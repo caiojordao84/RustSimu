@@ -93,6 +93,120 @@ impl std::fmt::Display for GridDensity {
     }
 }
 
+/// Formatos de folha suportados pelo CADe_SIMU (`DLG 130` / `Configuracion.cpp`).
+// RE: 0x00434680 (`format_code` em `DocumentSettings`)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum PageFormat {
+    A4Vertical = 0,
+    #[default]
+    A4Horizontal = 1,
+    A3Format1 = 2,
+    A3Format2 = 3,
+    Custom = 4,
+}
+
+impl PageFormat {
+    pub const ALL: [PageFormat; 5] = [
+        PageFormat::A4Vertical,
+        PageFormat::A4Horizontal,
+        PageFormat::A3Format1,
+        PageFormat::A3Format2,
+        PageFormat::Custom,
+    ];
+
+    pub fn from_code(code: i32) -> Self {
+        match code {
+            0 => PageFormat::A4Vertical,
+            2 => PageFormat::A3Format1,
+            3 => PageFormat::A3Format2,
+            4 => PageFormat::Custom,
+            _ => PageFormat::A4Horizontal,
+        }
+    }
+
+    pub fn code(self) -> i32 {
+        self as i32
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            PageFormat::A4Vertical => "A4 Vertical (210 x 297 mm)",
+            PageFormat::A4Horizontal => "A4 Horizontal (297 x 210 mm)",
+            PageFormat::A3Format1 => "A3 Formato 1 (420 x 297 mm)",
+            PageFormat::A3Format2 => "A3 Formato 2 (297 x 420 mm)",
+            PageFormat::Custom => "Personalizado",
+        }
+    }
+
+    pub fn dimensions_mm(self, custom_w: i32, custom_h: i32) -> (f32, f32) {
+        match self {
+            PageFormat::A4Vertical => (210.0, 297.0),
+            PageFormat::A4Horizontal => (297.0, 210.0),
+            PageFormat::A3Format1 => (420.0, 297.0),
+            PageFormat::A3Format2 => (297.0, 420.0),
+            PageFormat::Custom => (custom_w.max(100) as f32, custom_h.max(100) as f32),
+        }
+    }
+}
+
+impl std::fmt::Display for PageFormat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.label())
+    }
+}
+
+/// Estilo da legenda/carimbo (Cajetín) em `DLG 130` & `DLG 204`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum CajetinStyle {
+    None = 0,
+    #[default]
+    Cajetin1 = 1,
+    Cajetin2 = 2,
+}
+
+impl CajetinStyle {
+    pub const ALL: [CajetinStyle; 3] = [
+        CajetinStyle::None,
+        CajetinStyle::Cajetin1,
+        CajetinStyle::Cajetin2,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            CajetinStyle::None => "Nenhum",
+            CajetinStyle::Cajetin1 => "Cajetín 1 (Compacto)",
+            CajetinStyle::Cajetin2 => "Cajetín 2 (Completo ISO)",
+        }
+    }
+}
+
+impl std::fmt::Display for CajetinStyle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.label())
+    }
+}
+
+/// Aplica o balde de preenchimento de cor (`Rellenar color`, ferramenta `6`, `0x8017` `0x00439310`)
+/// em figuras fechadas (`tipo = 2, 3, 4, 5`), convertendo vazadas (`2 -> 4`, `3 -> 5`).
+// RE: 0x00439310 (`tipo == 2..=5`)
+pub fn apply_fill_bucket_to_item(item: &mut SchematicItem, color_rgb: i32) -> bool {
+    match item.tipo {
+        2 | 4 => {
+            item.tipo = 4;
+            item.color = color_rgb;
+            item.set_graphic_fill(true);
+            true
+        }
+        3 | 5 => {
+            item.tipo = 5;
+            item.color = color_rgb;
+            item.set_graphic_fill(true);
+            true
+        }
+        _ => false,
+    }
+}
+
 /// Potencial elétrico propagado nos barramentos, cabos e terminais durante a simulação.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum Potential {
@@ -128,7 +242,7 @@ impl Potential {
     }
 }
 
-/// Modo de operação de motores trifásicos (Partida Direta, Estrela `Y` ou Triângulo `Delta`).
+/// Modo de operação de motores elétricos (Partida Direta, Y/Δ, Dahlander, Rotor, VFD, CC, Passo).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum MotorMode {
     #[default]
@@ -136,6 +250,15 @@ pub enum MotorMode {
     Direct,
     Star,
     Delta,
+    LowSpeed,
+    HighSpeed,
+    RotorStart,
+    RotorShorted,
+    Braked,
+    SoftStarting,
+    VfdDrive,
+    DcDrive,
+    Stepper,
 }
 
 impl MotorMode {
@@ -145,6 +268,15 @@ impl MotorMode {
             MotorMode::Direct => "DIRETA",
             MotorMode::Star => "ESTRELA (Y)",
             MotorMode::Delta => "TRIÂNGULO (Δ)",
+            MotorMode::LowSpeed => "BAIXA VEL.",
+            MotorMode::HighSpeed => "ALTA VEL.",
+            MotorMode::RotorStart => "PARTIDA ROTOR",
+            MotorMode::RotorShorted => "NOMINAL ROTOR",
+            MotorMode::Braked => "FREADO",
+            MotorMode::SoftStarting => "SOFT-START",
+            MotorMode::VfdDrive => "INVERSOR CA",
+            MotorMode::DcDrive => "MOTOR CC",
+            MotorMode::Stepper => "PASSO",
         }
     }
 }
@@ -161,6 +293,24 @@ pub struct ItemSimState {
     pub motor_dir: i8, // 0 = parado, 1 = horário (CW), -1 = anti-horário (CCW)
     pub motor_mode: MotorMode,
     pub potential: Potential,
+    pub switch_pos: u8,
+    pub latched_coil: bool,
+    pub prev_input: bool,
+    pub prev_input_b: bool,
+    pub counter_value: u32,
+    pub drive_level_tenths: i32,
+    pub drive_setpoint_tenths: i32,
+    pub drive_setpoint_custom: bool,
+    pub stepper_angle_tenths: i32,
+    pub stepper_phase: u8,
+    pub brake_released: bool,
+    pub actuator_pos_permille: i32,
+    pub valve_spool: i8,
+    pub vacuum_active: bool,
+    pub sensor_triggered: bool,
+    pub logic_out: u8,
+    pub plc_io_inputs: u16,
+    pub plc_io_outputs: u16,
 }
 
 impl ItemSimState {
@@ -180,6 +330,32 @@ pub struct SimState {
     pub items: HashMap<i32, ItemSimState>,
     /// Cache da rede topológica estática do circuito (evita recalculação O(N^2) a cada tick).
     pub network_cache: Option<std::sync::Arc<crate::sim::NetworkGraph>>,
+    /// Motor pneumático didático (domínio separado de [`Potential`]).
+    pub pneumatic: crate::pneu::MotorAr,
+    /// Pressão por id de cabo, para colorir tubos (Suprimento / Escape).
+    pub air_by_wire: HashMap<i32, crate::pneu::NoAr>,
+    /// Relógio interno da simulação para Interruptor Horário Semanal (`9014`, minutos desde Segunda 00:00).
+    pub sim_clock_minutes: u32,
+    /// Contador de ticks da simulação (`0` no 1º tick para `First Scan` `10092`).
+    pub sim_tick_count: u64,
+    /// Tabela global unificada de variáveis lógicas booleanas (scan atual: `I0.0`, `Q0.0`, `M0.0`, `X0`, tags).
+    pub logic_vars: HashMap<String, bool>,
+    /// Tabela do scan anterior para detecção de bordas (`|P|`, `|N|`, `FP`, `FN`).
+    pub prev_logic_vars: HashMap<String, bool>,
+    /// Memória persistente de Set/Reset para bobinas Ladder `-(S)-`/`-(R)-` e ações GRAFCET `S`/`R`.
+    pub set_reset_vars: HashMap<String, bool>,
+    /// Indica se as etapas iniciais GRAFCET (`10100`) já foram inicializadas no ciclo atual.
+    pub grafcet_initialized: bool,
+    /// Temporizador acumulado (ms) em cada etapa ativa GRAFCET por `item.id` (usado em `5s/X2`, `D`, `L`).
+    pub grafcet_step_ms: HashMap<i32, u64>,
+    /// Entradas booleanas externas recebidas via ponte `PC_SIMU 3.0` / CLP externo / Arduino.
+    pub pc_simu_inputs: HashMap<String, bool>,
+    /// Saídas booleanas publicadas para `PC_SIMU 3.0` / CLP externo.
+    pub pc_simu_outputs: HashMap<String, bool>,
+    /// Modo `Intercambio E/S (PLC)` (`0x801F`) habilitado pelo usuário.
+    pub io_exchange_active: bool,
+    /// Máscara de 4 bits das teclas cursoras clicáveis do Siemens LOGO! (`C1=UP`, `C2=DOWN`, `C3=ESC`, `C4=OK`).
+    pub logo_cursor_keys: u8,
 }
 
 impl SimState {
@@ -248,6 +424,236 @@ impl SimState {
     pub fn reset(&mut self) {
         self.items.clear();
         self.network_cache = None;
+        self.pneumatic = Default::default();
+        self.air_by_wire.clear();
+        self.sim_clock_minutes = 0;
+        self.sim_tick_count = 0;
+        self.logic_vars.clear();
+        self.prev_logic_vars.clear();
+        self.set_reset_vars.clear();
+        self.grafcet_initialized = false;
+        self.grafcet_step_ms.clear();
+        self.pc_simu_inputs.clear();
+        self.pc_simu_outputs.clear();
+        self.logo_cursor_keys = 0;
+    }
+}
+
+/// Unidade de pressão operacional para fonte de ar comprimido (padrão FluidSIM: `MPa`, `bar`, `PSI`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum PneuPressureUnit {
+    #[default]
+    MPa,
+    Bar,
+    Psi,
+}
+
+impl PneuPressureUnit {
+    pub const ALL: [PneuPressureUnit; 3] = [
+        PneuPressureUnit::MPa,
+        PneuPressureUnit::Bar,
+        PneuPressureUnit::Psi,
+    ];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::MPa => "MPa",
+            Self::Bar => "bar",
+            Self::Psi => "PSI",
+        }
+    }
+
+    pub fn as_code(self) -> &'static str {
+        self.code()
+    }
+
+    pub fn format_value(self, val: f32) -> String {
+        match self {
+            Self::MPa => format!("{val:.2}"),
+            Self::Bar | Self::Psi => format!("{val:.1}"),
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::MPa => "MPa (0 ~ 2)",
+            Self::Bar => "bar (0 ~ 20)",
+            Self::Psi => "PSI (0 ~ 294)",
+        }
+    }
+
+    pub fn from_code(s: &str) -> Self {
+        match s.trim() {
+            "bar" | "BAR" => Self::Bar,
+            "PSI" | "psi" => Self::Psi,
+            _ => Self::MPa,
+        }
+    }
+
+    pub fn max_value(self) -> f32 {
+        match self {
+            Self::MPa => 2.0,
+            Self::Bar => 20.0,
+            Self::Psi => 294.0,
+        }
+    }
+
+    pub fn default_value(self) -> f32 {
+        match self {
+            Self::MPa => 0.6,
+            Self::Bar => 6.0,
+            Self::Psi => 88.2,
+        }
+    }
+
+    pub fn step(self) -> f32 {
+        match self {
+            Self::MPa => 0.1,
+            Self::Bar => 1.0,
+            Self::Psi => 10.0,
+        }
+    }
+
+    pub fn to_mpa(self, val: f32) -> f32 {
+        let mpa = match self {
+            Self::MPa => val,
+            Self::Bar => val / 10.0,
+            Self::Psi => val / 147.0,
+        };
+        mpa.clamp(0.0, 2.0)
+    }
+
+    pub fn from_mpa(self, mpa: f32) -> f32 {
+        let mpa = mpa.clamp(0.0, 2.0);
+        match self {
+            Self::MPa => mpa,
+            Self::Bar => mpa * 10.0,
+            Self::Psi => mpa * 147.0,
+        }
+    }
+}
+
+impl std::fmt::Display for PneuPressureUnit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.label())
+    }
+}
+
+/// Unidade de vazão máxima (flow rate) para fonte de ar comprimido (`l/min`, `US gal/min`, `UK gal/min`, `g/s`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum PneuFlowUnit {
+    #[default]
+    LMin,
+    UsGalMin,
+    UkGalMin,
+    GramSec,
+}
+
+impl PneuFlowUnit {
+    pub const ALL: [PneuFlowUnit; 4] = [
+        PneuFlowUnit::LMin,
+        PneuFlowUnit::UsGalMin,
+        PneuFlowUnit::UkGalMin,
+        PneuFlowUnit::GramSec,
+    ];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::LMin => "l/min",
+            Self::UsGalMin => "US gal/min",
+            Self::UkGalMin => "UK gal/min",
+            Self::GramSec => "g/s",
+        }
+    }
+
+    pub fn as_code(self) -> &'static str {
+        self.code()
+    }
+
+    pub fn format_value(self, val: f32) -> String {
+        match self {
+            Self::LMin => format!("{val:.0}"),
+            Self::UsGalMin | Self::UkGalMin | Self::GramSec => format!("{val:.1}"),
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::LMin => "l/min (0 ~ 5000)",
+            Self::UsGalMin => "US gal/min (0 ~ 1321)",
+            Self::UkGalMin => "UK gal/min (0 ~ 1100)",
+            Self::GramSec => "g/s (0 ~ 108)",
+        }
+    }
+
+    pub fn from_code(s: &str) -> Self {
+        match s.trim() {
+            "US gal/min" => Self::UsGalMin,
+            "UK gal/min" => Self::UkGalMin,
+            "g/s" => Self::GramSec,
+            _ => Self::LMin,
+        }
+    }
+
+    pub fn max_value(self) -> f32 {
+        match self {
+            Self::LMin => 5000.0,
+            Self::UsGalMin => 1321.0,
+            Self::UkGalMin => 1100.0,
+            Self::GramSec => 108.0,
+        }
+    }
+
+    pub fn default_value(self) -> f32 {
+        match self {
+            Self::LMin => 1000.0,
+            Self::UsGalMin => 264.2,
+            Self::UkGalMin => 220.0,
+            Self::GramSec => 21.6,
+        }
+    }
+
+    pub fn step(self) -> f32 {
+        match self {
+            Self::LMin => 100.0,
+            Self::UsGalMin => 25.0,
+            Self::UkGalMin => 20.0,
+            Self::GramSec => 2.0,
+        }
+    }
+
+    pub fn to_lpm(self, val: f32) -> f32 {
+        let lpm = match self {
+            Self::LMin => val,
+            Self::UsGalMin => val * (5000.0 / 1321.0),
+            Self::UkGalMin => val * (5000.0 / 1100.0),
+            Self::GramSec => val * (5000.0 / 108.0),
+        };
+        lpm.clamp(0.0, 5000.0)
+    }
+
+    pub fn from_lpm(self, lpm: f32) -> f32 {
+        let lpm = lpm.clamp(0.0, 5000.0);
+        match self {
+            Self::LMin => lpm,
+            Self::UsGalMin => lpm * (1321.0 / 5000.0),
+            Self::UkGalMin => lpm * (1100.0 / 5000.0),
+            Self::GramSec => lpm * (108.0 / 5000.0),
+        }
+    }
+
+    pub fn to_lmin(self, val: f32) -> f32 {
+        self.to_lpm(val)
+    }
+
+    pub fn from_lmin(self, lmin: f32) -> f32 {
+        self.from_lpm(lmin)
+    }
+}
+
+impl std::fmt::Display for PneuFlowUnit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.label())
     }
 }
 
@@ -387,6 +793,81 @@ impl DocumentSettings {
             6
         }
     }
+
+    /// Fórmula nativa de período do timer WM_TIMER extraída de `0x008691f0`: `1000 - sim_speed * 18` ms.
+    pub fn raw_cade_timer_ms(&self) -> u64 {
+        (1000 - self.sim_speed.clamp(0, 55) * 18).max(10) as u64
+    }
+
+    /// Período efetivo de tick da simulação em ms (mantém 40 ms suaves quando `sim_speed <= 1`).
+    pub fn sim_tick_period_ms(&self) -> u64 {
+        if self.sim_speed <= 1 {
+            40
+        } else {
+            self.raw_cade_timer_ms()
+        }
+    }
+
+    #[inline]
+    pub fn show_tags_flag(&self) -> bool {
+        self.view_flags[0] != 0
+    }
+
+    #[inline]
+    pub fn show_pin_numbers_flag(&self) -> bool {
+        self.show_pin_refs >= 1 && self.view_flags[1] != 0
+    }
+
+    #[inline]
+    pub fn show_values_flag(&self) -> bool {
+        self.view_flags[2] != 0
+    }
+
+    #[inline]
+    pub fn show_cajetin_flag(&self) -> bool {
+        self.view_flags[3] != 0
+    }
+
+    #[inline]
+    pub fn line_displacement_offset(&self) -> f32 {
+        if self.displace_lines != 0 {
+            1.5
+        } else {
+            0.0
+        }
+    }
+
+    pub fn page_format(&self) -> PageFormat {
+        PageFormat::from_code(self.format_code)
+    }
+
+    pub fn set_page_format(&mut self, fmt: PageFormat) {
+        self.format_code = fmt.code();
+        self.format_orientation = match fmt {
+            PageFormat::A4Vertical | PageFormat::A3Format2 => 0,
+            _ => 1,
+        };
+        if fmt != PageFormat::Custom {
+            let (w_mm, h_mm) = fmt.dimensions_mm(self.custom_width_mm, self.custom_height_mm);
+            self.custom_width_mm = w_mm.round() as i32;
+            self.custom_height_mm = h_mm.round() as i32;
+        }
+    }
+
+    pub fn cajetin_style(&self) -> CajetinStyle {
+        if self.view_flags[3] == 0 || self.border_ref == 0 {
+            CajetinStyle::None
+        } else if self.border_ref == 2 {
+            CajetinStyle::Cajetin2
+        } else {
+            CajetinStyle::Cajetin1
+        }
+    }
+
+    pub fn set_cajetin_style(&mut self, style: CajetinStyle) {
+        self.border_ref = style as i32;
+        self.view_flags[3] = if style == CajetinStyle::None { 0 } else { 1 };
+    }
 }
 
 /// Item do diagrama esquemático, compatível 1:1 com os arrays paralelos de `CCADe_SIMUView`.
@@ -507,6 +988,83 @@ impl SchematicItem {
         self.timer_off_base_value() * self.timer_off_scale_multiplier().factor()
     }
 
+    /// Verifica se este item é uma fonte de ar comprimido pneumática (`PPE1`, `PRV`, `PVP1`, `PPE2`).
+    pub fn is_pneumatic_air_source(&self) -> bool {
+        if let Some(fc) = crate::sim::pneumatic::fluidsim_class_of(self) {
+            matches!(fc.as_str(), "PPE1" | "PRV" | "PVP1" | "PPE2")
+        } else {
+            false
+        }
+    }
+
+    /// Unidade de pressão operacional configurada na fonte de ar comprimido (`pins[1]`, padrão `MPa`).
+    pub fn pneu_pressure_unit(&self) -> PneuPressureUnit {
+        PneuPressureUnit::from_code(&self.pins[1])
+    }
+
+    /// Valor numérico de pressão na unidade selecionada (`pins[2]`, padrão `0.6 MPa`).
+    pub fn pneu_pressure_raw_value(&self) -> f32 {
+        let unit = self.pneu_pressure_unit();
+        self.pins[2]
+            .trim()
+            .replace(',', ".")
+            .parse::<f32>()
+            .unwrap_or_else(|_| unit.default_value())
+            .clamp(0.0, unit.max_value())
+    }
+
+    /// Pressão operacional efetiva convertida para `MPa` (`0.0..=2.0`, padrão `0.6 MPa`).
+    pub fn pneu_pressure_mpa(&self) -> f32 {
+        let unit = self.pneu_pressure_unit();
+        unit.to_mpa(self.pneu_pressure_raw_value())
+    }
+
+    /// Pressão operacional efetiva em `kPa` inteiros (`1 MPa = 1000 kPa`, padrão `600` = `0.60 MPa`).
+    pub fn pneu_pressure_kpa(&self) -> u32 {
+        (self.pneu_pressure_mpa() * 1000.0)
+            .round()
+            .clamp(0.0, 2000.0) as u32
+    }
+
+    /// Unidade de vazão máxima configurada na fonte de ar comprimido (`pins[3]`, padrão `l/min`).
+    pub fn pneu_flow_unit(&self) -> PneuFlowUnit {
+        PneuFlowUnit::from_code(&self.pins[3])
+    }
+
+    /// Valor numérico de vazão máxima na unidade selecionada (`pins[4]`, padrão `1000 l/min`).
+    pub fn pneu_flow_raw_value(&self) -> f32 {
+        let unit = self.pneu_flow_unit();
+        self.pins[4]
+            .trim()
+            .replace(',', ".")
+            .parse::<f32>()
+            .unwrap_or_else(|_| unit.default_value())
+            .clamp(0.0, unit.max_value())
+    }
+
+    /// Vazão máxima efetiva convertida para `l/min` (`0.0..=5000.0`, padrão `1000.0 l/min`).
+    pub fn pneu_flow_lpm(&self) -> f32 {
+        let unit = self.pneu_flow_unit();
+        unit.to_lpm(self.pneu_flow_raw_value())
+    }
+
+    /// Vazão máxima efetiva em `l/min` inteiros (`0..=5000`, padrão `1000`).
+    pub fn pneu_flow_lpm_u32(&self) -> u32 {
+        self.pneu_flow_lpm().round().clamp(0.0, 5000.0) as u32
+    }
+
+    pub fn pneu_pressure_value(&self) -> f32 {
+        self.pneu_pressure_raw_value()
+    }
+
+    pub fn pneu_flow_value(&self) -> f32 {
+        self.pneu_flow_raw_value()
+    }
+
+    pub fn pneu_flow_lmin(&self) -> f32 {
+        self.pneu_flow_lpm()
+    }
+
     /// Verifica se este `tipo` utiliza o formato estendido (11 strings + 24 inteiros) no `.cad`
     /// conforme `0x00431886` em `CADe_SIMU.exe` (`1052`, `1073`, `10500..=10550`).
     pub fn is_extended_cad_type(tipo: i32) -> bool {
@@ -518,19 +1076,20 @@ impl SchematicItem {
     pub fn is_wire(&self) -> bool {
         matches!(
             self.tipo,
-            4000 | 4002
-                | 4003
-                | 4004
-                | 4005
-                | 4006
-                | 4007
-                | 4008
-                | 4009
-                | 4010
-                | 4011
-                | 4018
-                | 4019
+            4000 | 4002 | 4003 | 4004 | 4005 | 4006 | 4007 | 4008 | 4009 | 4010 | 4018 | 4019
         )
+    }
+
+    /// Indica linha tronco visual de mangueira multipolar (`4002` com `subvariant == 1`).
+    #[inline]
+    pub fn is_hose_trunk(&self) -> bool {
+        self.tipo == 4002 && self.subvariant == 1
+    }
+
+    /// Indica porta de entrada/saída de mangueira multipolar (`4003`/`4004` com `subvariant == 1`).
+    #[inline]
+    pub fn is_hose_port(&self) -> bool {
+        matches!(self.tipo, 4003 | 4004) && self.subvariant == 1
     }
 
     /// Verifica se este item é um ponto de conexão (nó / junção `4001`, `4013` ou `4014`).
@@ -539,12 +1098,12 @@ impl SchematicItem {
     }
 
     /// Verifica se este item é um sinaleiro luminoso / lâmpada indicadora / piloto.
-    /// Contatos auxiliares (7000..=7009) NUNCA são sinalizadores luminosos.
+    /// Contatos auxiliares (7000..=7015) NUNCA são sinalizadores luminosos.
     pub fn is_lamp_or_signaling(&self) -> bool {
-        if (7000..=7009).contains(&self.tipo) {
+        if (7000..=7015).contains(&self.tipo) {
             return false;
         }
-        if self.tipo == 9008 {
+        if matches!(self.tipo, 9008..=9013) {
             return true;
         }
         if let Some(ref qet) = self.qet_type {
@@ -625,7 +1184,26 @@ impl SchematicItem {
 
     #[inline]
     pub fn is_graphic(&self) -> bool {
-        matches!(self.tipo, 1 | 2 | 3 | 4 | 5 | 8)
+        matches!(self.tipo, 1..=5 | 8 | 9 | 10)
+    }
+
+    /// Indica se este item é uma figura vetorial auxiliar (`1`=Linha, `2`=Retângulo, `3`=Elipse,
+    /// `4`=Retângulo preenchido, `5`=Elipse preenchida, `10`=Arco RustSimu).
+    #[inline]
+    pub fn is_vector_graphic(&self) -> bool {
+        matches!(self.tipo, 1..=5 | 10)
+    }
+
+    /// Indica se este item é uma imagem BMP importada (`tipo == 9`, RE: 0x004338f0).
+    #[inline]
+    pub fn is_image_graphic(&self) -> bool {
+        self.tipo == 9
+    }
+
+    /// Indica se este item é um objeto gráfico ou imagem de desenho (`1..=5 | 9 | 10`).
+    #[inline]
+    pub fn is_graphic_object(&self) -> bool {
+        matches!(self.tipo, 1..=5 | 9 | 10)
     }
 
     /// Altura tipográfica em unidades de mundo `.cad` para anotações de texto (`tipo == 8`).
@@ -730,17 +1308,17 @@ impl SchematicItem {
         (min_x - 2, min_y - 2, max_x + 2, max_y + 2)
     }
 
-    /// Estilo do traço para objetos vetoriais (`tipo == 1..=4`), persistido em `extra_int1`.
+    /// Estilo do traço para objetos vetoriais (`tipo == 1..=5 | 10`), persistido em `extra_int1`.
     pub fn graphic_line_style(&self) -> GraphicLineStyle {
         GraphicLineStyle::from_raw(self.extra_int1)
     }
 
-    /// Define o estilo do traço (`extra_int1`) para objetos vetoriais (`tipo == 1..=4`).
+    /// Define o estilo do traço (`extra_int1`) para objetos vetoriais (`tipo == 1..=5 | 10`).
     pub fn set_graphic_line_style(&mut self, style: GraphicLineStyle) {
         self.extra_int1 = style as i32;
     }
 
-    /// Espessura do traço para objetos vetoriais (`tipo == 1..=5`), persistida em `extra_int2` (décimos de px).
+    /// Espessura do traço para objetos vetoriais (`tipo == 1..=5 | 9 | 10`), persistida em `extra_int2` (décimos de px).
     pub fn graphic_stroke_width(&self) -> f32 {
         if self.extra_int2 <= 0 {
             1.3
@@ -754,26 +1332,26 @@ impl SchematicItem {
         self.extra_int2 = (width.clamp(0.6, 8.0) * 10.0).round() as i32;
     }
 
-    /// Indica se retângulo/círculo (`tipo == 2 | 3`) possui preenchimento translúcido (`show_value != 0`).
+    /// Indica se retângulo/círculo (`tipo == 2..=5`) possui preenchimento (`4`/`5` preenchidos nativos ou `show_value != 0`).
     #[inline]
     pub fn graphic_has_fill(&self) -> bool {
-        self.show_value != 0
+        matches!(self.tipo, 4 | 5) || self.show_value != 0
     }
 
-    /// Define preenchimento translúcido em `show_value` para retângulo/círculo (`tipo == 2 | 3`).
+    /// Define preenchimento translúcido em `show_value` para retângulo/círculo (`tipo == 2..=5`).
     pub fn set_graphic_fill(&mut self, filled: bool) {
         self.show_value = if filled { 1 } else { 0 };
     }
 
-    /// Indica se o retângulo (`tipo == 2`) possui cantos arredondados (`subvariant == 1`).
+    /// Indica se o retângulo (`tipo == 2 | 4`) possui cantos arredondados (`subvariant == 1`).
     #[inline]
     pub fn graphic_rounded_corners(&self) -> bool {
-        self.tipo == 2 && self.subvariant == 1
+        matches!(self.tipo, 2 | 4) && self.subvariant == 1
     }
 
-    /// Rotaciona geometricamente um objeto vetorial (`tipo 1..=4`) em 90 graus no sentido horário ao redor do centro.
+    /// Rotaciona geometricamente um objeto vetorial (`tipo 1..=5 | 10`) em 90 graus no sentido horário ao redor do centro.
     pub fn rotate_graphic_90_cw(&mut self) {
-        if !matches!(self.tipo, 1..=4) {
+        if !self.is_vector_graphic() {
             return;
         }
         let cx = (self.x1 + self.x2) as f32 * 0.5;
@@ -785,7 +1363,7 @@ impl SchematicItem {
         self.y1 = (cy + dx1).round() as i32;
         self.x2 = (cx - dy2).round() as i32;
         self.y2 = (cy + dx2).round() as i32;
-        if self.tipo == 4 {
+        if self.tipo == 10 {
             let start = if self.aux_coords[0] == 0 && self.aux_coords[1] == 0 {
                 0
             } else {

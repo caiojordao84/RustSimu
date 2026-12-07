@@ -4,6 +4,7 @@ pub mod menu;
 pub mod modals;
 pub mod properties;
 pub mod statusbar;
+pub mod symbol_editor;
 pub mod toolbar;
 pub mod widgets;
 
@@ -12,10 +13,13 @@ pub use library::{view_collections_panel, view_unified_library_panel};
 pub use menu::{view_dropdown_menu, view_menubar, ActiveMenu};
 pub use modals::{
     view_about_modal, view_close_last_page_modal, view_color_modal,
-    view_confirm_delete_project_modal, view_export_modal, view_page_properties_modal,
-    view_print_modal, view_project_properties_modal, view_settings_modal, view_shortcuts_modal,
-    view_text_editor_modal,
+    view_confirm_delete_project_modal, view_drive_popup_modal, view_export_modal,
+    view_page_properties_modal, view_print_modal, view_project_properties_modal,
+    view_settings_modal, view_shortcuts_modal, view_text_editor_modal,
 };
 pub use properties::view_properties_panel;
 pub use statusbar::view_statusbar;
-pub use toolbar::view_toolbar;
+pub use symbol_editor::{
+    view_library_manager_modal, view_symbol_editor_modal, LibEditorState, LibEditorTool,
+};
+pub use toolbar::{view_cade_category_bar, view_toolbar};

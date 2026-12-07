@@ -71,6 +71,10 @@ pub enum Icon {
     Settings,
     Keyboard,
     Window,
+    ZoomWindow,
+    ZoomPrevious,
+    FillBucket,
+    Library,
 }
 
 impl Icon {
@@ -507,6 +511,39 @@ impl Icon {
                 r#"<rect x="3" y="4" width="18" height="16" rx="2"/>"#,
                 r#"<line x1="3" y1="9" x2="21" y2="9"/>"#,
                 r#"<line x1="9" y1="9" x2="9" y2="20"/>"#,
+                r#"</svg>"#
+            ).as_bytes(),
+
+            Icon::ZoomWindow => concat!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">"#,
+                r#"<rect x="3" y="3" width="13" height="13" stroke-dasharray="3 2"/>"#,
+                r#"<circle cx="15" cy="15" r="4"/>"#,
+                r#"<path d="M18 18l3 3"/>"#,
+                r#"</svg>"#
+            ).as_bytes(),
+
+            Icon::ZoomPrevious => concat!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">"#,
+                r#"<circle cx="10" cy="10" r="6"/>"#,
+                r#"<path d="M14.5 14.5L20 20"/>"#,
+                r#"<path d="M11.5 8L8.5 10l3 2"/>"#,
+                r#"</svg>"#
+            ).as_bytes(),
+
+            Icon::FillBucket => concat!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">"#,
+                r#"<path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z"/>"#,
+                r#"<path d="M5 2l5 5"/>"#,
+                r#"<path d="M2 13h15"/>"#,
+                r#"<path d="M20 15a2 2 0 0 0 0 4 2 2 0 0 0 0-4z"/>"#,
+                r#"</svg>"#
+            ).as_bytes(),
+
+            Icon::Library => concat!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">"#,
+                r#"<path d="M4 19.5V4.5A1.5 1.5 0 0 1 5.5 3H9v18H5.5A1.5 1.5 0 0 1 4 19.5z"/>"#,
+                r#"<path d="M9 3h5v18H9"/>"#,
+                r#"<path d="M14 5l5-1 2 16-5 1z"/>"#,
                 r#"</svg>"#
             ).as_bytes(),
         }

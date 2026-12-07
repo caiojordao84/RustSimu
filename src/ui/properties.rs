@@ -108,11 +108,13 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         match (item.tipo, item.subvariant) {
                             (8, 0) => "Texto em Linha".to_string(),
                             (8, _) => "Campo de Texto".to_string(),
-                            (5, _) => "Arco Vetorial".to_string(),
                             (1, _) => "Linha Gráfica".to_string(),
                             (2, _) => "Retângulo Gráfico".to_string(),
                             (3, _) => "Círculo / Elipse".to_string(),
                             (4, _) => "Retângulo Preenchido".to_string(),
+                            (5, _) => "Elipse Preenchida".to_string(),
+                            (9, _) => "Imagem BMP / Figura".to_string(),
+                            (10, _) => "Arco Vetorial".to_string(),
                             _ => "Elemento Gráfico".to_string(),
                         }
                     } else if item.is_wire() {
@@ -441,7 +443,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 ]
                                 .spacing(6),
                             );
-                        } else if item.tipo == 5 {
+                        } else if item.tipo == 9 {
                             let img_label = if item.trailing_str.trim().is_empty() {
                                 "Nenhuma imagem vinculada".to_string()
                             } else {
@@ -461,7 +463,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 ]
                                 .spacing(4),
                             );
-                        } else if item.tipo == 4 {
+                        } else if item.tipo == 10 {
                             let (start_deg, sweep_deg) =
                                 if item.aux_coords[0] == 0 && item.aux_coords[1] == 0 {
                                     (0, 180)
@@ -523,7 +525,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             );
                         }
 
-                        if matches!(item.tipo, 1..=4) {
+                        if item.is_vector_graphic() {
                             let cur_style = item.graphic_line_style();
                             let cur_width = item.graphic_stroke_width();
                             let style_btn = |st: crate::model::GraphicLineStyle| {
@@ -589,7 +591,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             );
                         }
 
-                        if matches!(item.tipo, 2 | 3) {
+                        if matches!(item.tipo, 2..=5) {
                             let is_filled = item.graphic_has_fill();
                             let mut opts_row = row![button(
                                 text(if is_filled {
@@ -609,7 +611,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             .on_press(Message::ToggleItemGraphicFill)]
                             .spacing(4)
                             .align_y(Alignment::Center);
-                            if item.tipo == 2 {
+                            if matches!(item.tipo, 2 | 4) {
                                 let is_round = item.graphic_rounded_corners();
                                 opts_row = opts_row.push(
                                     button(
@@ -673,6 +675,41 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             ]
                             .spacing(6),
                         );
+                    } else if item.is_wire() {
+                        let cur_th = if (1..=4).contains(&item.extra_int1) {
+                            item.extra_int1
+                        } else {
+                            app.doc.settings.line_thickness.clamp(1, 4)
+                        };
+                        let mut th_row =
+                            row![text("Espessura:").size(11).color(t.text2)].spacing(4);
+                        for lvl in 1..=4 {
+                            th_row = th_row.push(
+                                button(text(format!("{lvl}px")).size(10.5))
+                                    .style(if cur_th == lvl {
+                                        theme::tool_active
+                                    } else {
+                                        theme::tool
+                                    })
+                                    .padding(Padding::from([2.0, 6.0]))
+                                    .on_press(Message::SetWireThickness(lvl)),
+                            );
+                        }
+                        body_col = body_col.push(
+                            column![
+                                text("Numeração / Anilha:").size(11).color(t.text2),
+                                text_input("Ex: 1, L1, N", &item.tag)
+                                    .on_input(Message::EditTag)
+                                    .padding(Padding::from([5.0, 8.0]))
+                                    .size(12)
+                                    .style(theme::field),
+                                checkbox("Exibir no esquema", item.show_tag == 1)
+                                    .on_toggle(Message::ToggleShowTag)
+                                    .text_size(11.5),
+                                th_row.align_y(Alignment::Center),
+                            ]
+                            .spacing(5),
+                        );
                     } else if !item.is_wire() && !item.is_junction() {
                         // 1. Nome do Elemento (Tag)
                         body_col = body_col.push(
@@ -689,6 +726,23 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             ]
                             .spacing(4),
                         );
+                        if app.sim_running && matches!(item.tipo, 6005 | 6006) {
+                            let item_id = item.id;
+                            body_col = body_col.push(
+                                button(text("Disparar Teste (T)").size(11).font(UI))
+                                    .style(theme::danger)
+                                    .padding(Padding::from([4.0, 8.0]))
+                                    .on_press(Message::TriggerRcdTest(item_id)),
+                            );
+                        } else if app.sim_running && matches!(item.tipo, 9044 | 9045) {
+                            let item_id = item.id;
+                            body_col = body_col.push(
+                                button(text("Testar Sobretensão (POP)").size(11).font(UI))
+                                    .style(theme::danger)
+                                    .padding(Padding::from([4.0, 8.0]))
+                                    .on_press(Message::TriggerPopOvervoltage(item_id)),
+                            );
+                        }
 
                         // Validação Inteligente da Tag: Verificação de Bobina e Anti-Duplicidade
                         let role = classify_apparatus_role(item.tipo);
@@ -1288,6 +1342,704 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                             body_col = body_col.push(
                                 container(coil_box)
+                                    .style(theme::card)
+                                    .padding(Padding::from([6.0, 8.0]))
+                                    .width(Length::Fill),
+                            );
+                        } else if matches!(item.tipo, 7500..=7600) {
+                            let mode = crate::sim::actuators::DetectorWiringMode::from_item(item);
+                            let mut det_box = column![text("Detector Industrial (DLG 210):")
+                                .size(11.5)
+                                .font(Font {
+                                    weight: iced::font::Weight::Bold,
+                                    ..UI
+                                })]
+                            .spacing(4);
+
+                            if matches!(item.tipo, 7594 | 7600) {
+                                det_box = det_box.push(
+                                    text("Saída fixa: 2 Fios (contato série 1-2)")
+                                        .size(10.5)
+                                        .color(t.text2),
+                                );
+                            } else if item.tipo == 7551 {
+                                det_box = det_box.push(
+                                    text("Barreira Óptica: Emissor TX (+/-)")
+                                        .size(10.5)
+                                        .color(t.text2),
+                                );
+                            } else {
+                                let mode_row = row![
+                                    button(text("PNP (3F +)").size(10.0).font(UI))
+                                        .style(if mode == crate::sim::actuators::DetectorWiringMode::Pnp {
+                                            theme::primary
+                                        } else {
+                                            theme::tool
+                                        })
+                                        .padding(Padding::from([3.0, 6.0]))
+                                        .on_press(Message::SetDetectorMode(0)),
+                                    button(text("NPN (3F -)").size(10.0).font(UI))
+                                        .style(if mode == crate::sim::actuators::DetectorWiringMode::Npn {
+                                            theme::primary
+                                        } else {
+                                            theme::tool
+                                        })
+                                        .padding(Padding::from([3.0, 6.0]))
+                                        .on_press(Message::SetDetectorMode(1)),
+                                    button(text("2 Fios").size(10.0).font(UI))
+                                        .style(if mode == crate::sim::actuators::DetectorWiringMode::TwoWire {
+                                            theme::primary
+                                        } else {
+                                            theme::tool
+                                        })
+                                        .padding(Padding::from([3.0, 6.0]))
+                                        .on_press(Message::SetDetectorMode(2)),
+                                ]
+                                .spacing(4);
+                                det_box = det_box.push(mode_row);
+                            }
+
+                            if app.sim_running {
+                                let sim_st = app.doc.sim.get(item.id);
+                                let trig_txt = if sim_st.sensor_triggered {
+                                    "Alvo/Sinal: DETECTADO"
+                                } else {
+                                    "Alvo/Sinal: Livre"
+                                };
+                                let out_txt = if sim_st.active {
+                                    "Saída Q: CONDUZINDO"
+                                } else {
+                                    "Saída Q: Desligada"
+                                };
+                                det_box = det_box.push(
+                                    text(format!("{trig_txt} | {out_txt}"))
+                                        .size(10.5)
+                                        .font(MONO)
+                                        .color(if sim_st.sensor_triggered {
+                                            t.success
+                                        } else {
+                                            t.text2
+                                        }),
+                                );
+                            }
+
+                            body_col = body_col.push(
+                                container(det_box)
+                                    .style(theme::card)
+                                    .padding(Padding::from([6.0, 8.0]))
+                                    .width(Length::Fill),
+                            );
+                        } else if matches!(item.tipo, 10500..=10509 | 10550) {
+                            let cfg = crate::io::parse_native_actuator_config(item);
+                            let mut act_box = column![text(if item.tipo == 10550 {
+                                "Atuador Linear Elétrico (10550):"
+                            } else {
+                                "Atuador Pneumático Nativo (DLG 276):"
+                            })
+                            .size(11.5)
+                            .font(Font {
+                                weight: iced::font::Weight::Bold,
+                                ..UI
+                            })]
+                            .spacing(5);
+
+                            if item.tipo != 10550 {
+                                let mut row1 = row![].spacing(4);
+                                for vt in [
+                                    crate::io::NativeValveType::Valve32,
+                                    crate::io::NativeValveType::Valve42,
+                                    crate::io::NativeValveType::Valve52Mono,
+                                    crate::io::NativeValveType::Valve52Bi,
+                                ] {
+                                    let active_v = cfg.valve_type == vt;
+                                    row1 = row1.push(
+                                        button(text(vt.as_code()).size(10.0).font(UI))
+                                            .style(if active_v {
+                                                theme::primary
+                                            } else {
+                                                theme::tool
+                                            })
+                                            .padding(Padding::from([3.0, 6.0]))
+                                            .on_press(Message::SetActuatorValveType(
+                                                vt.as_code().to_string(),
+                                            )),
+                                    );
+                                }
+                                let mut row2 = row![].spacing(4);
+                                for vt in [
+                                    crate::io::NativeValveType::Valve53Closed,
+                                    crate::io::NativeValveType::Valve53Exhaust,
+                                    crate::io::NativeValveType::Direct,
+                                ] {
+                                    let active_v = cfg.valve_type == vt;
+                                    row2 = row2.push(
+                                        button(text(vt.as_code()).size(10.0).font(UI))
+                                            .style(if active_v {
+                                                theme::primary
+                                            } else {
+                                                theme::tool
+                                            })
+                                            .padding(Padding::from([3.0, 6.0]))
+                                            .on_press(Message::SetActuatorValveType(
+                                                vt.as_code().to_string(),
+                                            )),
+                                    );
+                                }
+                                act_box = act_box
+                                    .push(
+                                        text(format!("Válvula: {}", cfg.valve_type.label()))
+                                            .size(10.5)
+                                            .color(t.text2),
+                                    )
+                                    .push(row1)
+                                    .push(row2);
+                            }
+
+                            act_box = act_box.push(
+                                row![
+                                    text(format!("Vel. Avanço: {}%", cfg.advance_speed_pct))
+                                        .size(10.5)
+                                        .color(t.text2),
+                                    button(text("-10").size(9.5).font(UI))
+                                        .style(theme::tool)
+                                        .padding(Padding::from([2.0, 5.0]))
+                                        .on_press(Message::AdjustActuatorSpeeds(-10, 0)),
+                                    button(text("+10").size(9.5).font(UI))
+                                        .style(theme::tool)
+                                        .padding(Padding::from([2.0, 5.0]))
+                                        .on_press(Message::AdjustActuatorSpeeds(10, 0)),
+                                    horizontal_space(),
+                                    text(format!("Recuo: {}%", cfg.retract_speed_pct))
+                                        .size(10.5)
+                                        .color(t.text2),
+                                    button(text("-10").size(9.5).font(UI))
+                                        .style(theme::tool)
+                                        .padding(Padding::from([2.0, 5.0]))
+                                        .on_press(Message::AdjustActuatorSpeeds(0, -10)),
+                                    button(text("+10").size(9.5).font(UI))
+                                        .style(theme::tool)
+                                        .padding(Padding::from([2.0, 5.0]))
+                                        .on_press(Message::AdjustActuatorSpeeds(0, 10)),
+                                ]
+                                .spacing(3)
+                                .align_y(Alignment::Center),
+                            );
+
+                            let y1_cur = cfg.coil_advance_tag.clone();
+                            let y2_cur = cfg.coil_retract_tag.clone();
+                            let fc0_cur = cfg.fc_retracted_tag.clone();
+                            let fc1_cur = cfg.fc_extended_tag.clone();
+                            let y2_for_y1 = y2_cur.clone();
+                            let y1_for_y2 = y1_cur.clone();
+                            let fc1_for_fc0 = fc1_cur.clone();
+                            let fc0_for_fc1 = fc0_cur.clone();
+
+                            act_box = act_box
+                                .push(
+                                    row![
+                                        text("Sol. Y1:").size(10.0).color(t.text2),
+                                        text_input("-Y1", &y1_cur)
+                                            .on_input(move |v| Message::SetActuatorCoilTags(
+                                                v,
+                                                y2_for_y1.clone()
+                                            ))
+                                            .padding(Padding::from([2.0, 5.0]))
+                                            .size(10.5)
+                                            .style(theme::field),
+                                        text("Y2:").size(10.0).color(t.text2),
+                                        text_input("-Y2", &y2_cur)
+                                            .on_input(move |v| Message::SetActuatorCoilTags(
+                                                y1_for_y2.clone(),
+                                                v
+                                            ))
+                                            .padding(Padding::from([2.0, 5.0]))
+                                            .size(10.5)
+                                            .style(theme::field),
+                                    ]
+                                    .spacing(4)
+                                    .align_y(Alignment::Center),
+                                )
+                                .push(
+                                    row![
+                                        text("FC Recuado:").size(10.0).color(t.text2),
+                                        text_input("-S1", &fc0_cur)
+                                            .on_input(move |v| Message::SetActuatorLimitTags(
+                                                v,
+                                                fc1_for_fc0.clone()
+                                            ))
+                                            .padding(Padding::from([2.0, 5.0]))
+                                            .size(10.5)
+                                            .style(theme::field),
+                                        text("Avançado:").size(10.0).color(t.text2),
+                                        text_input("-S2", &fc1_cur)
+                                            .on_input(move |v| Message::SetActuatorLimitTags(
+                                                fc0_for_fc1.clone(),
+                                                v
+                                            ))
+                                            .padding(Padding::from([2.0, 5.0]))
+                                            .size(10.5)
+                                            .style(theme::field),
+                                    ]
+                                    .spacing(4)
+                                    .align_y(Alignment::Center),
+                                );
+
+                            if app.sim_running {
+                                let sim_st = app.doc.sim.get(item.id);
+                                let pct = sim_st.actuator_pos_permille as f32 / 10.0;
+                                let extra = if sim_st.vacuum_active {
+                                    " | VÁCUO ATIVO"
+                                } else if sim_st.motor_dir > 0 {
+                                    " | Avançando"
+                                } else if sim_st.motor_dir < 0 {
+                                    " | Recuando"
+                                } else {
+                                    ""
+                                };
+                                act_box = act_box.push(
+                                    text(format!("Curso: {pct:.0}%{extra}"))
+                                        .size(10.5)
+                                        .font(MONO)
+                                        .color(t.primary),
+                                );
+                            }
+
+                            body_col = body_col.push(
+                                container(act_box)
+                                    .style(theme::card)
+                                    .padding(Padding::from([6.0, 8.0]))
+                                    .width(Length::Fill),
+                            );
+                        } else if matches!(
+                            item.tipo,
+                            10000 | 10010 | 10020 | 10030 | 10056 | 10057 | 10079
+                                ..=10099 | 10102 | 10103
+                        ) {
+                            let mut auto_box = column![].spacing(4);
+                            if matches!(item.tipo, 10000 | 10010 | 10020 | 10030 | 10056 | 10057) {
+                                auto_box = auto_box.push(
+                                    text("Porta Lógica Digital (Barramento):").size(11.5).font(
+                                        Font {
+                                            weight: iced::font::Weight::Bold,
+                                            ..UI
+                                        },
+                                    ),
+                                );
+                                let inv0 = (item.subvariant & 1) != 0;
+                                let inv1 = (item.subvariant & 2) != 0;
+                                let mut inv_row = row![button(
+                                    text(if inv0 { "I1: Negada" } else { "I1: Direta" })
+                                        .size(10.0)
+                                        .font(UI)
+                                )
+                                .style(if inv0 { theme::primary } else { theme::tool })
+                                .padding(Padding::from([3.0, 6.0]))
+                                .on_press(Message::ToggleLogicInputInvert(0)),]
+                                .spacing(4);
+                                if item.tipo != 10056 {
+                                    inv_row = inv_row.push(
+                                        button(
+                                            text(if inv1 { "I2: Negada" } else { "I2: Direta" })
+                                                .size(10.0)
+                                                .font(UI),
+                                        )
+                                        .style(if inv1 { theme::primary } else { theme::tool })
+                                        .padding(Padding::from([3.0, 6.0]))
+                                        .on_press(Message::ToggleLogicInputInvert(1)),
+                                    );
+                                }
+                                auto_box = auto_box.push(inv_row);
+                            } else if item.tipo == 10090 {
+                                let digit = (app.doc.sim.get(item.id).counter_value % 10) as u8;
+                                auto_box = auto_box
+                                    .push(text("Preselector BCD (0..9):").size(11.5).font(Font {
+                                        weight: iced::font::Weight::Bold,
+                                        ..UI
+                                    }))
+                                    .push(
+                                        row![
+                                            button(text("-").size(11.0).font(UI))
+                                                .style(theme::tool)
+                                                .padding(Padding::from([3.0, 8.0]))
+                                                .on_press(Message::AdjustBcdPreselector(-1)),
+                                            text(format!("Dígito: {digit} (0b{digit:04b})"))
+                                                .size(11.0)
+                                                .font(MONO),
+                                            button(text("+").size(11.0).font(UI))
+                                                .style(theme::tool)
+                                                .padding(Padding::from([3.0, 8.0]))
+                                                .on_press(Message::AdjustBcdPreselector(1)),
+                                        ]
+                                        .spacing(6)
+                                        .align_y(Alignment::Center),
+                                    );
+                            } else if item.tipo == 10102 {
+                                auto_box = auto_box
+                                    .push(
+                                        text("GRAFCET Transição (DLG 240):")
+                                            .size(11.5)
+                                            .font(Font {
+                                                weight: iced::font::Weight::Bold,
+                                                ..UI
+                                            }),
+                                    )
+                                    .push(
+                                        text("Use 'Função/Valor': * (E), + (OU), _ (NAO), FP/FN, 5s/X2")
+                                            .size(10.0)
+                                            .color(t.text2),
+                                    );
+                            } else if item.tipo == 10103 {
+                                let cur_q = if !item.value.trim().is_empty() {
+                                    item.value.trim().to_ascii_uppercase()
+                                } else {
+                                    "N".to_string()
+                                };
+                                let mut q_row = row![].spacing(3);
+                                for q in ["N", "S", "R", "C", "D", "L", "P"] {
+                                    let is_cur = cur_q.starts_with(q);
+                                    q_row = q_row.push(
+                                        button(text(q).size(10.0).font(UI))
+                                            .style(if is_cur {
+                                                theme::primary
+                                            } else {
+                                                theme::tool
+                                            })
+                                            .padding(Padding::from([3.0, 5.0]))
+                                            .on_press(Message::SetGrafcetActionQualifier(
+                                                q.to_string(),
+                                            )),
+                                    );
+                                }
+                                let mut s_row =
+                                    row![text("Escala Tempo:").size(10.0).color(t.text2)]
+                                        .spacing(3);
+                                for sc in ["x1", "x10", "x60"] {
+                                    let is_sc = item.pins[4].trim().eq_ignore_ascii_case(sc);
+                                    s_row = s_row.push(
+                                        button(text(sc).size(9.5).font(UI))
+                                            .style(if is_sc { theme::primary } else { theme::tool })
+                                            .padding(Padding::from([2.0, 5.0]))
+                                            .on_press(Message::SetGrafcetTimeScale(sc.to_string())),
+                                    );
+                                }
+                                auto_box = auto_box
+                                    .push(text("GRAFCET Ação (DLG 234):").size(11.5).font(Font {
+                                        weight: iced::font::Weight::Bold,
+                                        ..UI
+                                    }))
+                                    .push(q_row)
+                                    .push(s_row);
+                            } else if app.sim_running {
+                                let st = app.doc.sim.get(item.id);
+                                auto_box = auto_box.push(
+                                    text(format!(
+                                        "Estado Lógico: Q={} | Cont={}",
+                                        if st.active { 1 } else { 0 },
+                                        st.counter_value
+                                    ))
+                                    .size(10.5)
+                                    .font(MONO)
+                                    .color(t.primary),
+                                );
+                            }
+
+                            body_col = body_col.push(
+                                container(auto_box)
+                                    .style(theme::card)
+                                    .padding(Padding::from([6.0, 8.0]))
+                                    .width(Length::Fill),
+                            );
+                        } else if matches!(item.tipo, 10200..=10220) {
+                            let mut plc_box = column![].spacing(5);
+                            if matches!(item.tipo, 10200 | 10201) {
+                                let vars = crate::sim::io_bridge::pc_simu_table_vars(item);
+                                plc_box = plc_box.push(
+                                    text(if item.tipo == 10200 {
+                                        "Tabela de Entradas PC_SIMU (I):"
+                                    } else {
+                                        "Tabela de Saídas PC_SIMU (Q):"
+                                    })
+                                    .size(11.5)
+                                    .font(Font {
+                                        weight: iced::font::Weight::Bold,
+                                        ..UI
+                                    }),
+                                );
+                                for chunk in [(0usize, 4usize), (4usize, 8usize)] {
+                                    let mut r = row![].spacing(4);
+                                    for (i, var_val) in
+                                        vars.iter().enumerate().take(chunk.1).skip(chunk.0)
+                                    {
+                                        r = r.push(
+                                            text_input("", var_val)
+                                                .on_input(move |v| Message::SetPcSimuVar(i, v))
+                                                .padding(Padding::from([2.0, 4.0]))
+                                                .size(10.5)
+                                                .style(theme::field),
+                                        );
+                                    }
+                                    plc_box = plc_box.push(r);
+                                }
+                                plc_box = plc_box.push(
+                                    checkbox(
+                                        "Intercambio E/S (PLC) ativo",
+                                        app.doc.sim.io_exchange_active,
+                                    )
+                                    .on_toggle(|_| Message::TogglePlcIoExchange)
+                                    .text_size(11.0),
+                                );
+                            } else if item.tipo == 10220 {
+                                let dir_mask = crate::sim::plc::arduino_dir_mask(item);
+                                let baud = if item.subvariant == 1 { 19200 } else { 9600 };
+                                let conn_on_sim = item.extra_int2 == 1;
+                                plc_box = plc_box
+                                    .push(text("Arduino UNO (DLG 278):").size(11.5).font(Font {
+                                        weight: iced::font::Weight::Bold,
+                                        ..UI
+                                    }))
+                                    .push(
+                                        row![
+                                            text("Porta: ").size(10.5).color(t.text2),
+                                            text(if item.value.trim().is_empty() {
+                                                "/dev/ttyUSB0"
+                                            } else {
+                                                item.value.trim()
+                                            })
+                                            .size(10.5)
+                                            .font(MONO),
+                                        ]
+                                        .align_y(Alignment::Center),
+                                    )
+                                    .push(
+                                        row![
+                                            button(text("9600 8E1").size(10.0).font(UI))
+                                                .style(if baud == 9600 {
+                                                    theme::primary
+                                                } else {
+                                                    theme::tool
+                                                })
+                                                .padding(Padding::from([2.0, 6.0]))
+                                                .on_press(Message::SetArduinoBaud(9600)),
+                                            button(text("19200 8E1").size(10.0).font(UI))
+                                                .style(if baud == 19200 {
+                                                    theme::primary
+                                                } else {
+                                                    theme::tool
+                                                })
+                                                .padding(Padding::from([2.0, 6.0]))
+                                                .on_press(Message::SetArduinoBaud(19200)),
+                                        ]
+                                        .spacing(4),
+                                    )
+                                    .push(
+                                        checkbox("Conectar Serial ao Simular", conn_on_sim)
+                                            .on_toggle(|_| Message::ToggleArduinoConnectOnSim)
+                                            .text_size(11.0),
+                                    )
+                                    .push(
+                                        text("Direção Pinos (clique IN <-> OUT):")
+                                            .size(10.0)
+                                            .color(t.text2),
+                                    );
+
+                                for base in [0usize, 7usize] {
+                                    let mut r = row![].spacing(2);
+                                    for d in base..(base + 7) {
+                                        let is_out = ((dir_mask >> d) & 1) == 1;
+                                        r = r.push(
+                                            button(
+                                                text(format!(
+                                                    "D{d}:{}",
+                                                    if is_out { "O" } else { "I" }
+                                                ))
+                                                .size(9.0)
+                                                .font(MONO),
+                                            )
+                                            .style(if is_out {
+                                                theme::primary
+                                            } else {
+                                                theme::tool
+                                            })
+                                            .padding(Padding::from([2.0, 4.0]))
+                                            .on_press(Message::ToggleArduinoPinDir(d)),
+                                        );
+                                    }
+                                    plc_box = plc_box.push(r);
+                                }
+                            } else {
+                                let read_in = crate::sim::plc::plc_read_inputs_enabled(item);
+                                plc_box = plc_box
+                                    .push(text("Módulo CLP / S7 ISO-on-TCP:").size(11.5).font(
+                                        Font {
+                                            weight: iced::font::Weight::Bold,
+                                            ..UI
+                                        },
+                                    ))
+                                    .push(
+                                        checkbox("Ler entradas (PE / porta 102)", read_in)
+                                            .on_toggle(|_| Message::TogglePlcReadInputs)
+                                            .text_size(11.0),
+                                    );
+                                if item.tipo == 10202 {
+                                    let mut k_row =
+                                        row![text("Cursor:").size(10.0).color(t.text2)].spacing(3);
+                                    for (bit, lbl) in
+                                        [(0u8, "UP"), (1, "DN"), (2, "ESC"), (3, "OK")]
+                                    {
+                                        let pressed =
+                                            ((app.doc.sim.logo_cursor_keys >> bit) & 1) == 1;
+                                        k_row = k_row.push(
+                                            button(text(lbl).size(9.5).font(UI))
+                                                .style(if pressed {
+                                                    theme::primary
+                                                } else {
+                                                    theme::tool
+                                                })
+                                                .padding(Padding::from([2.0, 5.0]))
+                                                .on_press(Message::PressLogoCursorKey(bit)),
+                                        );
+                                    }
+                                    plc_box = plc_box.push(k_row);
+                                }
+                                if app.sim_running {
+                                    let st = app.doc.sim.get(item.id);
+                                    plc_box = plc_box.push(
+                                        text(format!(
+                                            "DI: 0x{:04X} | DO: 0x{:04X}",
+                                            st.plc_io_inputs, st.plc_io_outputs
+                                        ))
+                                        .size(10.5)
+                                        .font(MONO)
+                                        .color(t.primary),
+                                    );
+                                }
+                            }
+
+                            body_col = body_col.push(
+                                container(plc_box)
+                                    .style(theme::card)
+                                    .padding(Padding::from([6.0, 8.0]))
+                                    .width(Length::Fill),
+                            );
+                        } else if item.is_pneumatic_air_source() {
+                            let p_unit = item.pneu_pressure_unit();
+                            let p_val_str = if item.pins[2].trim().is_empty() {
+                                p_unit.format_value(p_unit.default_value())
+                            } else {
+                                item.pins[2].clone()
+                            };
+                            let p_step = p_unit.step();
+                            let p_mpa = item.pneu_pressure_mpa();
+
+                            let f_unit = item.pneu_flow_unit();
+                            let f_val_str = if item.pins[4].trim().is_empty() {
+                                f_unit.format_value(f_unit.default_value())
+                            } else {
+                                item.pins[4].clone()
+                            };
+                            let f_step = f_unit.step();
+                            let f_lmin = item.pneu_flow_lmin();
+
+                            let pneu_source_box = column![
+                                text("Fonte de Ar Comprimido (ISO 1219 / FluidSIM):")
+                                    .size(11.5)
+                                    .font(Font {
+                                        weight: iced::font::Weight::Bold,
+                                        ..UI
+                                    }),
+                                column![
+                                    text(format!(
+                                        "Pressão Operacional (0 ~ {:.0} {}):",
+                                        p_unit.max_value(),
+                                        p_unit.as_code()
+                                    ))
+                                    .size(10.5)
+                                    .color(t.text2),
+                                    row![
+                                        button(text("-").size(11.0).font(MONO))
+                                            .style(theme::tool)
+                                            .padding(Padding::from([3.0, 7.0]))
+                                            .on_press(Message::AdjustPneuPressure(-p_step)),
+                                        text_input("0.60", &p_val_str)
+                                            .on_input(Message::SetPneuPressureValue)
+                                            .padding(Padding::from([4.0, 6.0]))
+                                            .size(11.0)
+                                            .font(MONO)
+                                            .width(Length::Fixed(70.0))
+                                            .style(theme::field),
+                                        button(text("+").size(11.0).font(MONO))
+                                            .style(theme::tool)
+                                            .padding(Padding::from([3.0, 7.0]))
+                                            .on_press(Message::AdjustPneuPressure(p_step)),
+                                        pick_list(
+                                            &crate::model::PneuPressureUnit::ALL[..],
+                                            Some(p_unit),
+                                            Message::SetPneuPressureUnit,
+                                        )
+                                        .text_size(10.5)
+                                        .padding(Padding::from([3.0, 6.0]))
+                                        .width(Length::Fill),
+                                    ]
+                                    .spacing(4)
+                                    .align_y(Alignment::Center),
+                                    text(format!(
+                                        "Efetiva: {:.2} MPa ({:.1} bar | {:.1} PSI)",
+                                        p_mpa,
+                                        p_mpa * 10.0,
+                                        p_mpa * 147.0
+                                    ))
+                                    .size(9.5)
+                                    .font(MONO)
+                                    .color(t.amber),
+                                ]
+                                .spacing(3),
+                                horizontal_rule(1),
+                                column![
+                                    text(format!(
+                                        "Vazão Máxima / Flow Rate (0 ~ {:.0} {}):",
+                                        f_unit.max_value(),
+                                        f_unit.as_code()
+                                    ))
+                                    .size(10.5)
+                                    .color(t.text2),
+                                    row![
+                                        button(text("-").size(11.0).font(MONO))
+                                            .style(theme::tool)
+                                            .padding(Padding::from([3.0, 7.0]))
+                                            .on_press(Message::AdjustPneuFlow(-f_step)),
+                                        text_input("1000", &f_val_str)
+                                            .on_input(Message::SetPneuFlowValue)
+                                            .padding(Padding::from([4.0, 6.0]))
+                                            .size(11.0)
+                                            .font(MONO)
+                                            .width(Length::Fixed(70.0))
+                                            .style(theme::field),
+                                        button(text("+").size(11.0).font(MONO))
+                                            .style(theme::tool)
+                                            .padding(Padding::from([3.0, 7.0]))
+                                            .on_press(Message::AdjustPneuFlow(f_step)),
+                                        pick_list(
+                                            &crate::model::PneuFlowUnit::ALL[..],
+                                            Some(f_unit),
+                                            Message::SetPneuFlowUnit,
+                                        )
+                                        .text_size(10.5)
+                                        .padding(Padding::from([3.0, 6.0]))
+                                        .width(Length::Fill),
+                                    ]
+                                    .spacing(4)
+                                    .align_y(Alignment::Center),
+                                    text(format!("Vazão Efetiva: {:.0} l/min", f_lmin))
+                                        .size(9.5)
+                                        .font(MONO)
+                                        .color(t.amber),
+                                ]
+                                .spacing(3),
+                            ]
+                            .spacing(6);
+
+                            body_col = body_col.push(
+                                container(pneu_source_box)
                                     .style(theme::card)
                                     .padding(Padding::from([6.0, 8.0]))
                                     .width(Length::Fill),

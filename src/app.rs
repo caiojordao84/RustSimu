@@ -188,8 +188,39 @@ pub enum Message {
     SelectCategory(SymbolCategory),
     SelectTool(EditorTool),
     ToggleSimulation,
+    PauseSimulation,
+    StepSimulation,
     StopSimulation,
     SimTick,
+    SetSimAllPages(bool),
+    TriggerRcdTest(i32),
+    TriggerPopOvervoltage(i32),
+    SetDriveSetpoint {
+        item_id: i32,
+        tenths: i32,
+    },
+    ToggleDriveRun {
+        item_id: i32,
+        mode: u8,
+    },
+    CloseDrivePopup,
+    SetDetectorMode(i32),
+    SetActuatorValveType(String),
+    SetActuatorCoilTags(String, String),
+    SetActuatorLimitTags(String, String),
+    AdjustActuatorSpeeds(i32, i32),
+    ToggleLogicInputInvert(usize),
+    AdjustBcdPreselector(i32),
+    SetGrafcetActionQualifier(String),
+    SetGrafcetTimeScale(String),
+    TogglePlcIoExchange,
+    TogglePlcReadInputs,
+    PressLogoCursorKey(u8),
+    ToggleArduinoPinDir(usize),
+    SetArduinoBaud(i32),
+    ToggleArduinoConnectOnSim,
+    SetPcSimuVar(usize, String),
+    SetWireThickness(i32),
     ToggleGrid(bool),
     ZoomIn,
     ZoomOut,
@@ -255,6 +286,8 @@ pub enum Message {
     SelectCollectionSymbol(i32),
     StartSymbolDrag(i32),
     InsertSelectedCollectionSymbol,
+    SetLibraryModeCade(bool),
+    SelectCadeCategoryFilter(Option<SymbolCategory>),
     CanonicalSearchChanged(String),
     SelectCanonicalScope(crate::canonical::CanonicalScope),
     SelectCanonicalFamily(Option<String>),
@@ -265,6 +298,9 @@ pub enum Message {
     SelectCanonicalSymbol(String),
     StartCanonicalSymbolDrag(String),
     InsertSelectedCanonicalSymbol,
+    /// Classe FluidSIM v1 (`PVWM8`, `PAL1`, …) — paleta Pneumática/Eletropneumática.
+    SelectFluidsimClass(String),
+    PlaceFluidsimClass(String),
     CancelAction,
     GlobalMouseReleased,
     SelectPropTab(usize),
@@ -430,6 +466,48 @@ pub enum Message {
     ToggleItemGraphicFill,
     ToggleItemRectRounded,
     SetItemArcSweepPreset(i32),
+    SetPneuPressureUnit(crate::model::PneuPressureUnit),
+    SetPneuPressureValue(String),
+    AdjustPneuPressure(f32),
+    SetPneuFlowUnit(crate::model::PneuFlowUnit),
+    SetPneuFlowValue(String),
+    AdjustPneuFlow(f32),
+    ZoomPrevious,
+    OpenPrintPreview,
+    ExportDrawnRegionImage(ExportFormat),
+    SetLanguage(crate::i18n::AppLanguage),
+    SetActiveFillColor(i32),
+    SelectPagePropFormat(crate::model::PageFormat),
+    SelectPagePropCajetinStyle(crate::model::CajetinStyle),
+    EditPagePropCheckedBy(String),
+    EditPagePropCheckedDate(String),
+    EditPagePropDrawnDate(String),
+    EditPagePropSheet(String),
+    EditPagePropFileRef(String),
+    EditPagePropSignature(String),
+    OpenLibraryManager,
+    CloseLibraryManager,
+    OpenSymbolEditor,
+    CloseSymbolEditor,
+    LibSelectLibrary(usize),
+    LibSelectSymbol(usize),
+    LibEditNewLibName(String),
+    LibEditNewSymName(String),
+    LibCreateLibrary,
+    LibDeleteLibrary,
+    LibNewSymbol,
+    LibEditSelectedSymbol,
+    LibDeleteSymbol,
+    LibSetTool(crate::ui::LibEditorTool),
+    LibSetZoom(f32),
+    LibToggleSnap(bool),
+    LibEditPinLabel(String),
+    LibEditTextContent(String),
+    LibCanvasClick(i32, i32),
+    LibFinishPolygon,
+    LibUndoPrimitive,
+    LibNormalizeSymbol,
+    LibSaveSymbol,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -464,6 +542,9 @@ pub struct CadeSimuApp {
     pub is_ctrl_pressed: bool,
     pub is_alt_pressed: bool,
     pub sim_running: bool,
+    pub sim_paused: bool,
+    pub sim_all_pages: bool,
+    pub active_drive_popup_id: Option<i32>,
     pub show_grid: bool,
     pub snap_to_grid: bool,
     pub grid_density: crate::model::GridDensity,
@@ -472,6 +553,10 @@ pub struct CadeSimuApp {
     pub auto_disconnect: bool,
     pub zoom: f32,
     pub pan: Vector,
+    pub zoom_history: Vec<(f32, Vector)>,
+    pub active_fill_color: i32,
+    pub language: crate::i18n::AppLanguage,
+    pub lib_editor: crate::ui::LibEditorState,
     pub placement_orientation: i32,
     pub cursor_world: (i32, i32),
     pub file_path: String,
@@ -488,6 +573,8 @@ pub struct CadeSimuApp {
     pub dragging_symbol: Option<i32>,
     pub last_collection_click: Option<(i32, std::time::Instant)>,
     pub last_placed_sym: Option<i32>,
+    pub show_cade_native_catalog: bool,
+    pub cade_category_filter: Option<SymbolCategory>,
     // Biblioteca Canônica D2
     pub canonical_search: String,
     pub canonical_scope: crate::canonical::CanonicalScope,
@@ -519,6 +606,14 @@ pub struct CadeSimuApp {
     pub page_prop_author: String,
     pub page_prop_width_mm: String,
     pub page_prop_height_mm: String,
+    pub page_prop_format: crate::model::PageFormat,
+    pub page_prop_cajetin_style: crate::model::CajetinStyle,
+    pub page_prop_checked_by: String,
+    pub page_prop_checked_date: String,
+    pub page_prop_drawn_date: String,
+    pub page_prop_sheet: String,
+    pub page_prop_file_ref: String,
+    pub page_prop_signature: String,
     pub pending_color_hex: String,
     pub pending_color_int: i32,
     pub export_format: ExportFormat,
@@ -669,6 +764,9 @@ impl CadeSimuApp {
                 is_ctrl_pressed: false,
                 is_alt_pressed: false,
                 sim_running: false,
+                sim_paused: false,
+                sim_all_pages: true,
+                active_drive_popup_id: None,
                 show_grid: true,
                 snap_to_grid: true,
                 grid_density: crate::model::GridDensity::Medium,
@@ -677,6 +775,10 @@ impl CadeSimuApp {
                 auto_disconnect: false,
                 zoom: 3.2,
                 pan: Vector::new(35.0, 20.0),
+                zoom_history: Vec::new(),
+                active_fill_color: 0x0025_63EB,
+                language: crate::i18n::AppLanguage::Pt,
+                lib_editor: crate::ui::LibEditorState::default(),
                 placement_orientation: 0,
                 cursor_world: (0, 0),
                 file_path: default_file.to_string_lossy().to_string(),
@@ -693,6 +795,8 @@ impl CadeSimuApp {
                 dragging_symbol: None,
                 last_collection_click: None,
                 last_placed_sym: None,
+                show_cade_native_catalog: true,
+                cade_category_filter: None,
                 canonical_search: String::new(),
                 canonical_scope: crate::canonical::CanonicalScope::All,
                 canonical_family_filter: None,
@@ -723,6 +827,14 @@ impl CadeSimuApp {
                 page_prop_author: String::new(),
                 page_prop_width_mm: "210".to_string(),
                 page_prop_height_mm: "279".to_string(),
+                page_prop_format: crate::model::PageFormat::A4Horizontal,
+                page_prop_cajetin_style: crate::model::CajetinStyle::Cajetin1,
+                page_prop_checked_by: "Engenharia".to_string(),
+                page_prop_checked_date: "31/10/2026".to_string(),
+                page_prop_drawn_date: "31/10/2026".to_string(),
+                page_prop_sheet: "1 / 1".to_string(),
+                page_prop_file_ref: "DOL_3F.cad".to_string(),
+                page_prop_signature: String::new(),
                 pending_color_hex: "#000000".to_string(),
                 pending_color_int: 0,
                 export_format: ExportFormat::Cad,
@@ -937,6 +1049,7 @@ impl CadeSimuApp {
     /// Reinicia a área de trabalho para uma única folha limpa sem arquivo vinculado.
     fn reset_to_blank_workspace(&mut self, status_msg: String) {
         self.sim_running = false;
+        self.sim_paused = false;
         self.doc = SchematicDocument::default();
         self.pages = vec![crate::model::ProjectPage::new(
             1,
@@ -1130,8 +1243,11 @@ impl CadeSimuApp {
 
     pub fn subscription(&self) -> Subscription<Message> {
         let mut subs = Vec::new();
-        if self.sim_running {
-            subs.push(iced::time::every(Duration::from_millis(80)).map(|_| Message::SimTick));
+        if self.sim_running && !self.sim_paused {
+            let period_ms = self.doc.settings.sim_tick_period_ms();
+            subs.push(
+                iced::time::every(Duration::from_millis(period_ms)).map(|_| Message::SimTick),
+            );
         }
         if self.theme_mode == ThemeMode::System {
             subs.push(
@@ -1235,6 +1351,7 @@ impl CadeSimuApp {
             | Message::ClearRecentFiles
             | Message::PrintDocument
             | Message::OpenPrintModal
+            | Message::OpenPrintPreview
             | Message::ClosePrintModal
             | Message::SelectPrintScope(_)
             | Message::SelectPrintPage(_)
@@ -1242,6 +1359,7 @@ impl CadeSimuApp {
             | Message::TogglePrintMonochrome(_)
             | Message::ConfirmPrint
             | Message::SavePrintPdf
+            | Message::ExportDrawnRegionImage(_)
             | Message::RecentProjectSelected(_)
             | Message::SelectRecentProject(_)
             | Message::RequestDeleteRecentProject(_)
@@ -1317,8 +1435,40 @@ impl CadeSimuApp {
             | Message::EditPagePropAuthor(_)
             | Message::EditPagePropWidthMm(_)
             | Message::EditPagePropHeightMm(_)
-            | Message::ApplyPageProperties
-            | Message::OpenProjectPropertiesModal
+            | Message::SelectPagePropFormat(_)
+            | Message::SelectPagePropCajetinStyle(_)
+            | Message::EditPagePropCheckedBy(_)
+            | Message::EditPagePropCheckedDate(_)
+            | Message::EditPagePropDrawnDate(_)
+            | Message::EditPagePropSheet(_)
+            | Message::EditPagePropFileRef(_)
+            | Message::EditPagePropSignature(_)
+            | Message::ApplyPageProperties => self.update_pages(message),
+
+            Message::OpenLibraryManager
+            | Message::CloseLibraryManager
+            | Message::OpenSymbolEditor
+            | Message::CloseSymbolEditor
+            | Message::LibSelectLibrary(_)
+            | Message::LibSelectSymbol(_)
+            | Message::LibEditNewLibName(_)
+            | Message::LibEditNewSymName(_)
+            | Message::LibCreateLibrary
+            | Message::LibDeleteLibrary
+            | Message::LibNewSymbol
+            | Message::LibEditSelectedSymbol
+            | Message::LibDeleteSymbol
+            | Message::LibSetTool(_)
+            | Message::LibSetZoom(_)
+            | Message::LibToggleSnap(_)
+            | Message::LibEditPinLabel(_)
+            | Message::LibEditTextContent(_)
+            | Message::LibCanvasClick(..)
+            | Message::LibFinishPolygon
+            | Message::LibUndoPrimitive
+            | Message::LibNormalizeSymbol
+            | Message::LibSaveSymbol => self.update_lib_editor(message),
+            Message::OpenProjectPropertiesModal
             | Message::CloseProjectPropertiesModal
             | Message::EditProjectPropTitle(_)
             | Message::EditProjectPropEntity(_)
@@ -1332,6 +1482,8 @@ impl CadeSimuApp {
             | Message::SelectCollectionSymbol(_)
             | Message::StartSymbolDrag(_)
             | Message::InsertSelectedCollectionSymbol
+            | Message::SetLibraryModeCade(_)
+            | Message::SelectCadeCategoryFilter(_)
             | Message::CanonicalSearchChanged(_)
             | Message::SelectCanonicalScope(_)
             | Message::SelectCanonicalFamily(_)
@@ -1341,7 +1493,9 @@ impl CadeSimuApp {
             | Message::PrevCanonicalPage
             | Message::SelectCanonicalSymbol(_)
             | Message::StartCanonicalSymbolDrag(_)
-            | Message::InsertSelectedCanonicalSymbol => self.update_library(message),
+            | Message::InsertSelectedCanonicalSymbol
+            | Message::SelectFluidsimClass(_)
+            | Message::PlaceFluidsimClass(_) => self.update_library(message),
 
             Message::EditTag(_)
             | Message::EditFunction(_)
@@ -1385,20 +1539,54 @@ impl CadeSimuApp {
             | Message::AdjustItemGraphicStrokeWidth(_)
             | Message::ToggleItemGraphicFill
             | Message::ToggleItemRectRounded
-            | Message::SetItemArcSweepPreset(_) => self.update_properties(message),
+            | Message::SetItemArcSweepPreset(_)
+            | Message::SetPneuPressureUnit(_)
+            | Message::SetPneuPressureValue(_)
+            | Message::AdjustPneuPressure(_)
+            | Message::SetPneuFlowUnit(_)
+            | Message::SetPneuFlowValue(_)
+            | Message::AdjustPneuFlow(_)
+            | Message::SetDetectorMode(_)
+            | Message::SetActuatorValveType(_)
+            | Message::SetActuatorCoilTags(_, _)
+            | Message::SetActuatorLimitTags(_, _)
+            | Message::AdjustActuatorSpeeds(_, _)
+            | Message::ToggleLogicInputInvert(_)
+            | Message::AdjustBcdPreselector(_)
+            | Message::SetGrafcetActionQualifier(_)
+            | Message::SetGrafcetTimeScale(_)
+            | Message::TogglePlcIoExchange
+            | Message::TogglePlcReadInputs
+            | Message::PressLogoCursorKey(_)
+            | Message::ToggleArduinoPinDir(_)
+            | Message::SetArduinoBaud(_)
+            | Message::ToggleArduinoConnectOnSim
+            | Message::SetPcSimuVar(_, _) => self.update_properties(message),
 
-            Message::ToggleSimulation | Message::StopSimulation | Message::SimTick => {
-                self.update_simulation(message)
-            }
+            Message::ToggleSimulation
+            | Message::PauseSimulation
+            | Message::StepSimulation
+            | Message::StopSimulation
+            | Message::SimTick
+            | Message::SetSimAllPages(_)
+            | Message::TriggerRcdTest(_)
+            | Message::TriggerPopOvervoltage(_)
+            | Message::SetDriveSetpoint { .. }
+            | Message::ToggleDriveRun { .. }
+            | Message::CloseDrivePopup => self.update_simulation(message),
 
             Message::SelectTool(_)
+            | Message::SetWireThickness(_)
             | Message::ToggleGrid(_)
             | Message::ZoomIn
             | Message::ZoomOut
             | Message::ZoomReset
             | Message::ZoomFit
             | Message::ZoomContent
+            | Message::ZoomPrevious
             | Message::CenterOnCursor
+            | Message::SetLanguage(_)
+            | Message::SetActiveFillColor(_)
             | Message::ToggleShowTexts
             | Message::SetTextVisibility(_)
             | Message::ToggleAutoConnect
@@ -1483,14 +1671,16 @@ impl CadeSimuApp {
                 return iced::Task::perform(
                     async move {
                         rfd::AsyncFileDialog::new()
-                            .set_title(
-                                "Abrir Projeto CADe_SIMU / QElectroTech (.cad, .json, .toml, .qet)",
-                            )
+                            .set_title("Abrir Projeto (.cad, .json, .toml, .qet, .ct)")
                             .set_directory(&start_dir)
                             .add_filter(
-                                "Todos os Projetos (*.cad, *.json, *.toml, *.qet)",
-                                &["cad", "CAD", "json", "JSON", "toml", "TOML", "qet", "QET"],
+                                "Todos os Projetos (*.cad, *.json, *.toml, *.qet, *.ct)",
+                                &[
+                                    "cad", "CAD", "json", "JSON", "toml", "TOML", "qet", "QET",
+                                    "ct", "CT",
+                                ],
                             )
+                            .add_filter("FluidSIM Pneumático (*.ct)", &["ct", "CT"])
                             .add_filter("Projeto QElectroTech (*.qet)", &["qet", "QET"])
                             .add_filter("CADe_SIMU Original (*.cad)", &["cad", "CAD"])
                             .add_filter("Projeto JSON (*.json)", &["json", "JSON"])
@@ -1691,7 +1881,7 @@ impl CadeSimuApp {
                 self.show_export_modal = true;
                 self.export_page_index = self.active_page_index;
                 self.status_msg =
-                    "Exportação: Escolha o formato desejado (.png, .jpg, .bmp, .svg, .dxf, .cad ou .pdf) e a folha a exportar."
+                    "Exportação: Escolha o formato (.png, .jpg, .bmp, .svg, .dxf, .cad, .ct ou .pdf) e a folha a exportar."
                         .to_string();
             }
             Message::CloseExportModal => {
@@ -1778,6 +1968,11 @@ impl CadeSimuApp {
                         clean_title.trim_matches('_'),
                         fmt.extension()
                     ),
+                    ExportScope::DrawnRegion => format!(
+                        "{stem}_{}_recorte.{}",
+                        clean_title.trim_matches('_'),
+                        fmt.extension()
+                    ),
                     ExportScope::Page => {
                         if self.pages.len() > 1 {
                             format!(
@@ -1833,42 +2028,77 @@ impl CadeSimuApp {
 
                 let filter_slice = if scope == ExportScope::Selection {
                     selected_id.map(|id| vec![id])
+                } else if scope == ExportScope::DrawnRegion {
+                    Some(doc.items.iter().map(|i| i.id).collect::<Vec<_>>())
                 } else {
                     None
                 };
                 let items_filter = filter_slice.as_deref();
+                let mut effective_options = export_options;
+                if scope == ExportScope::DrawnRegion {
+                    effective_options.include_cajetin = false;
+                }
 
                 let res: Result<(), String> = match fmt {
                     ExportFormat::Cad => {
                         let bytes =
-                            crate::export::export_to_cad(&doc, export_options.include_cajetin);
+                            crate::export::export_to_cad(&doc, effective_options.include_cajetin);
                         crate::io::atomic_write(&path, bytes)
                     }
+                    ExportFormat::Ct => crate::ct::export_doc_to_ct(&doc)
+                        .and_then(|bytes| crate::io::atomic_write(&path, bytes)),
                     ExportFormat::Svg => {
-                        let svg = crate::export::export_to_svg(&doc, items_filter, export_options);
-                        crate::io::atomic_write(&path, svg.as_bytes())
+                        if scope == ExportScope::DrawnRegion {
+                            crate::export::export_drawn_region_to_svg(&doc, effective_options)
+                                .and_then(|svg| crate::io::atomic_write(&path, svg.as_bytes()))
+                        } else {
+                            let svg =
+                                crate::export::export_to_svg(&doc, items_filter, effective_options);
+                            crate::io::atomic_write(&path, svg.as_bytes())
+                        }
                     }
                     ExportFormat::Dxf => {
-                        let dxf = crate::export::export_to_dxf(&doc, items_filter, export_options);
+                        let dxf =
+                            crate::export::export_to_dxf(&doc, items_filter, effective_options);
                         crate::io::atomic_write(&path, dxf)
                     }
                     ExportFormat::Png => {
-                        crate::export::export_to_png(&doc, items_filter, export_options, None)
+                        if scope == ExportScope::DrawnRegion {
+                            crate::export::export_drawn_region_to_png(&doc, effective_options, None)
+                                .and_then(|bytes| crate::io::atomic_write(&path, bytes))
+                        } else {
+                            crate::export::export_to_png(
+                                &doc,
+                                items_filter,
+                                effective_options,
+                                None,
+                            )
                             .and_then(|bytes| crate::io::atomic_write(&path, bytes))
+                        }
                     }
                     ExportFormat::Jpg => {
-                        crate::export::export_to_jpg(&doc, items_filter, export_options, None)
+                        crate::export::export_to_jpg(&doc, items_filter, effective_options, None)
                             .and_then(|bytes| crate::io::atomic_write(&path, bytes))
                     }
                     ExportFormat::Bmp => {
-                        crate::export::export_to_bmp(&doc, items_filter, export_options, None)
+                        if scope == ExportScope::DrawnRegion {
+                            crate::export::export_drawn_region_to_bmp(&doc, effective_options, None)
+                                .and_then(|bytes| crate::io::atomic_write(&path, bytes))
+                        } else {
+                            crate::export::export_to_bmp(
+                                &doc,
+                                items_filter,
+                                effective_options,
+                                None,
+                            )
                             .and_then(|bytes| crate::io::atomic_write(&path, bytes))
+                        }
                     }
                     ExportFormat::Pdf => {
                         let pdf_res = if scope == ExportScope::Project {
-                            crate::export::export_project_to_pdf(&self.pages, export_options)
+                            crate::export::export_project_to_pdf(&self.pages, effective_options)
                         } else {
-                            crate::export::export_doc_to_pdf(&doc, items_filter, export_options)
+                            crate::export::export_doc_to_pdf(&doc, items_filter, effective_options)
                         };
                         pdf_res.and_then(|bytes| crate::io::atomic_write(&path, bytes))
                     }
@@ -2091,13 +2321,30 @@ impl CadeSimuApp {
                 self.selected_recent_project = None;
                 self.status_msg = "Lista de últimos arquivos limpa.".to_string();
             }
-            Message::PrintDocument | Message::OpenPrintModal => {
+            Message::PrintDocument | Message::OpenPrintModal | Message::OpenPrintPreview => {
                 self.sync_active_page();
                 self.show_print_modal = true;
                 self.print_page_index = self.active_page_index;
+                self.open_menu = None;
+                self.open_submenu = None;
                 self.status_msg =
-                    "Impressão: Ajuste o escopo e as opções vetoriais antes de imprimir."
+                    "Apresentação Preliminar: verifique o layout vetorial antes de imprimir."
                         .to_string();
+            }
+            Message::ExportDrawnRegionImage(fmt) => {
+                self.sync_active_page();
+                if self.doc.items.is_empty() {
+                    self.status_msg =
+                        "Desenho vazio: adicione elementos antes de exportar a região.".to_string();
+                    return iced::Task::none();
+                }
+                self.export_format = fmt;
+                self.export_scope = ExportScope::DrawnRegion;
+                self.export_page_index = self.active_page_index;
+                self.export_include_cajetin = false;
+                self.open_menu = None;
+                self.open_submenu = None;
+                return self.update(Message::ConfirmExport);
             }
             Message::ClosePrintModal => {
                 self.show_print_modal = false;
@@ -2285,6 +2532,14 @@ impl CadeSimuApp {
                     self.show_confirm_delete_modal = false;
                     self.project_to_delete = None;
                     self.status_msg = "Exclusão cancelada.".to_string();
+                    return iced::Task::none();
+                }
+                if self.lib_editor.open_editor {
+                    self.lib_editor.open_editor = false;
+                    return iced::Task::none();
+                }
+                if self.lib_editor.open_manager {
+                    self.lib_editor.open_manager = false;
                     return iced::Task::none();
                 }
                 if self.show_color_modal {
@@ -2560,7 +2815,7 @@ impl CadeSimuApp {
                     let id = target_ids[0];
                     self.push_undo();
                     if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
-                        if matches!(item.tipo, 1..=4) {
+                        if item.is_vector_graphic() {
                             item.rotate_graphic_90_cw();
                         } else {
                             item.orientation = (item.orientation + 1) % 8;
@@ -2638,7 +2893,7 @@ impl CadeSimuApp {
                     let id = target_ids[0];
                     self.push_undo();
                     if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
-                        if matches!(item.tipo, 1..=4) {
+                        if item.is_vector_graphic() {
                             for _ in 0..3 {
                                 item.rotate_graphic_90_cw();
                             }
@@ -3056,6 +3311,9 @@ impl CadeSimuApp {
             }
             Message::SelectColor(color_code) => {
                 self.pending_color_int = color_code;
+                if color_code != 0 {
+                    self.active_fill_color = color_code;
+                }
                 self.pending_color_hex = if color_code != 0 {
                     format!("#{:06X}", color_code & 0xFFFFFF)
                 } else {
@@ -3079,6 +3337,9 @@ impl CadeSimuApp {
             }
             Message::ApplyColor(color_code) => {
                 self.pending_color_int = color_code;
+                if color_code != 0 {
+                    self.active_fill_color = color_code;
+                }
                 let targets = if !self.selected_ids.is_empty() {
                     self.selected_ids.iter().copied().collect::<Vec<_>>()
                 } else if let Some(id) = self.selected_id {
@@ -3189,8 +3450,9 @@ impl CadeSimuApp {
                 } else {
                     (48, 36)
                 };
-                let mut item =
-                    SchematicItem::new_graphic(new_id, 5, cx, cy, cx + w_cad, cy + h_cad);
+                let (nx, cy, nw, nh) =
+                    crate::grid_norm::normalize_image_bounds_to_grid(cx, cy, w_cad, h_cad);
+                let mut item = SchematicItem::new_graphic(new_id, 9, nx, cy, nx + nw, cy + nh);
                 item.trailing_str = path.to_string_lossy().to_string();
                 self.doc.items.push(item);
                 self.select_single(Some(new_id));
@@ -3596,6 +3858,14 @@ impl CadeSimuApp {
                 self.page_prop_author = self.doc.title_block.drawn_by.clone();
                 self.page_prop_width_mm = self.doc.settings.custom_width_mm.to_string();
                 self.page_prop_height_mm = self.doc.settings.custom_height_mm.to_string();
+                self.page_prop_format = self.doc.settings.page_format();
+                self.page_prop_cajetin_style = self.doc.settings.cajetin_style();
+                self.page_prop_checked_by = self.doc.title_block.checked_by.clone();
+                self.page_prop_checked_date = self.doc.title_block.checked_date.clone();
+                self.page_prop_drawn_date = self.doc.title_block.drawn_date.clone();
+                self.page_prop_sheet = self.doc.title_block.sheet.clone();
+                self.page_prop_file_ref = self.doc.title_block.file_ref.clone();
+                self.page_prop_signature = self.doc.title_block.signature.clone();
                 self.show_page_properties_modal = true;
             }
             Message::ClosePagePropertiesModal => {
@@ -3622,17 +3892,61 @@ impl CadeSimuApp {
             Message::EditPagePropHeightMm(v) => {
                 self.page_prop_height_mm = v;
             }
+            Message::SelectPagePropFormat(fmt) => {
+                self.page_prop_format = fmt;
+                if fmt != crate::model::PageFormat::Custom {
+                    let (w_mm, h_mm) = fmt.dimensions_mm(0, 0);
+                    self.page_prop_width_mm = (w_mm.round() as i32).to_string();
+                    self.page_prop_height_mm = (h_mm.round() as i32).to_string();
+                }
+            }
+            Message::SelectPagePropCajetinStyle(style) => {
+                self.page_prop_cajetin_style = style;
+            }
+            Message::EditPagePropCheckedBy(v) => {
+                self.page_prop_checked_by = v;
+            }
+            Message::EditPagePropCheckedDate(v) => {
+                self.page_prop_checked_date = v;
+            }
+            Message::EditPagePropDrawnDate(v) => {
+                self.page_prop_drawn_date = v;
+            }
+            Message::EditPagePropSheet(v) => {
+                self.page_prop_sheet = v;
+            }
+            Message::EditPagePropFileRef(v) => {
+                self.page_prop_file_ref = v;
+            }
+            Message::EditPagePropSignature(v) => {
+                self.page_prop_signature = v;
+            }
             Message::ApplyPageProperties => {
                 self.push_undo();
                 let new_name = self.page_prop_name.trim().to_string();
                 if !new_name.is_empty() && self.active_page_index < self.pages.len() {
                     self.pages[self.active_page_index].name = new_name.clone();
-                    self.doc.title_block.sheet = new_name;
+                    self.doc.title_block.sheet = if self.page_prop_sheet.trim().is_empty() {
+                        new_name
+                    } else {
+                        self.page_prop_sheet.clone()
+                    };
                 }
                 self.doc.title_block.title = self.page_prop_title.clone();
                 self.doc.title_block.subtitle = self.page_prop_subtitle.clone();
                 self.doc.title_block.entity = self.page_prop_entity.clone();
                 self.doc.title_block.drawn_by = self.page_prop_author.clone();
+                self.doc.title_block.checked_by = self.page_prop_checked_by.clone();
+                self.doc.title_block.checked_date = self.page_prop_checked_date.clone();
+                self.doc.title_block.drawn_date = self.page_prop_drawn_date.clone();
+                self.doc.title_block.file_ref = self.page_prop_file_ref.clone();
+                self.doc.title_block.signature = self.page_prop_signature.clone();
+                self.doc.settings.set_page_format(self.page_prop_format);
+                self.doc
+                    .settings
+                    .set_cajetin_style(self.page_prop_cajetin_style);
+                self.show_cajetin =
+                    self.doc.settings.cajetin_style() != crate::model::CajetinStyle::None;
                 if let Ok(w_mm) = self.page_prop_width_mm.trim().parse::<i32>() {
                     self.doc.settings.custom_width_mm = w_mm.clamp(100, 2000);
                 }
@@ -3704,6 +4018,32 @@ impl CadeSimuApp {
         match message {
             Message::SelectCategory(cat) => {
                 self.active_category = cat;
+                self.cade_category_filter = Some(cat);
+                self.show_cade_native_catalog = true;
+            }
+            Message::SetLibraryModeCade(enabled) => {
+                self.show_cade_native_catalog = enabled;
+                self.left_dock_tab = 0;
+                self.left_dock_collapsed = false;
+            }
+            Message::SelectCadeCategoryFilter(cat_opt) => {
+                self.cade_category_filter = cat_opt;
+                self.show_cade_native_catalog = true;
+                self.left_dock_tab = 0;
+                self.left_dock_collapsed = false;
+                if let Some(cat) = cat_opt {
+                    self.active_category = cat;
+                    if let Some(first) = crate::symbols::symbol_catalog()
+                        .iter()
+                        .find(|s| s.category == cat)
+                    {
+                        self.selected_collection_sym = Some(first.tipo);
+                    }
+                    self.status_msg = format!("Categoria CADe_SIMU: {}", cat.title());
+                } else {
+                    self.status_msg =
+                        "Exibindo todas as 17 barras (256 símbolos CADe_SIMU).".to_string();
+                }
             }
             Message::CollectionSearchChanged(query) => {
                 self.collection_search = query;
@@ -3763,6 +4103,11 @@ impl CadeSimuApp {
                 self.canonical_page = 0;
             }
             Message::SelectCanonicalFamily(fam) => {
+                if fam.as_deref() == Some("cade_native") {
+                    self.show_cade_native_catalog = true;
+                } else if fam.is_some() {
+                    self.show_cade_native_catalog = false;
+                }
                 self.canonical_family_filter = fam;
                 self.canonical_kind_filter = None;
                 self.canonical_page = 0;
@@ -3845,6 +4190,21 @@ impl CadeSimuApp {
                     }
                 }
             }
+            Message::SelectFluidsimClass(classe) => {
+                crate::pneu::palette::ensure_svg_registrados();
+                self.selected_canonical_id = Some(classe.clone());
+                self.status_msg = format!(
+                    "FluidSIM '{classe}' selecionado. Clique de novo para armar no ponteiro."
+                );
+            }
+            Message::PlaceFluidsimClass(classe) => {
+                crate::pneu::palette::ensure_svg_registrados();
+                self.selected_canonical_id = Some(classe.clone());
+                self.tool = EditorTool::PlaceCanonicalSymbol(classe.clone());
+                self.status_msg = format!(
+                    "Símbolo FluidSIM '{classe}' pronto no ponteiro — clique na folha para posicionar."
+                );
+            }
             _ => {}
         }
         iced::Task::none()
@@ -3920,6 +4280,210 @@ impl CadeSimuApp {
             }
             Message::SelectPropTab(tab) => {
                 self.prop_tab = tab;
+            }
+            Message::SetDetectorMode(mode_id) => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if matches!(item.tipo, 7500..=7590) && item.tipo != 7551 {
+                            let label = match mode_id {
+                                1 => "NPN",
+                                2 => "2F",
+                                _ => "PNP",
+                            };
+                            item.extra_int1 = mode_id.clamp(0, 2);
+                            item.value = label.to_string();
+                            self.is_modified = true;
+                            self.status_msg = format!("Detector configurado para modo {}.", label);
+                        }
+                    }
+                }
+            }
+            Message::SetActuatorValveType(code) => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if matches!(item.tipo, 10500..=10509 | 10550) {
+                            let mut cfg = crate::io::parse_native_actuator_config(item);
+                            if let Some(vt) = crate::io::NativeValveType::from_code(&code) {
+                                cfg.valve_type = vt;
+                                crate::io::apply_native_actuator_config(item, &cfg);
+                                item.value = vt.as_code().to_string();
+                                self.is_modified = true;
+                                self.status_msg =
+                                    format!("Válvula do atuador alterada para '{}'.", vt.label());
+                            }
+                        }
+                    }
+                }
+            }
+            Message::SetActuatorCoilTags(y1, y2) => {
+                if let Some(id) = self.selected_id {
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if matches!(item.tipo, 10500..=10509 | 10550) {
+                            let mut cfg = crate::io::parse_native_actuator_config(item);
+                            cfg.coil_advance_tag = y1;
+                            cfg.coil_retract_tag = y2;
+                            crate::io::apply_native_actuator_config(item, &cfg);
+                            self.is_modified = true;
+                        }
+                    }
+                }
+            }
+            Message::SetActuatorLimitTags(fc0, fc1) => {
+                if let Some(id) = self.selected_id {
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if matches!(item.tipo, 10500..=10509 | 10550) {
+                            let mut cfg = crate::io::parse_native_actuator_config(item);
+                            cfg.fc_retracted_tag = fc0;
+                            cfg.fc_extended_tag = fc1;
+                            crate::io::apply_native_actuator_config(item, &cfg);
+                            self.is_modified = true;
+                        }
+                    }
+                }
+            }
+            Message::AdjustActuatorSpeeds(adv_delta, ret_delta) => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if matches!(item.tipo, 10500..=10509 | 10550) {
+                            let mut cfg = crate::io::parse_native_actuator_config(item);
+                            let na =
+                                (i32::from(cfg.advance_speed_pct) + adv_delta).clamp(10, 100) as u8;
+                            let nr =
+                                (i32::from(cfg.retract_speed_pct) + ret_delta).clamp(10, 100) as u8;
+                            cfg.advance_speed_pct = na;
+                            cfg.retract_speed_pct = nr;
+                            crate::io::apply_native_actuator_config(item, &cfg);
+                            self.is_modified = true;
+                        }
+                    }
+                }
+            }
+            Message::ToggleLogicInputInvert(pin_idx) => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if matches!(item.tipo, 10000 | 10010 | 10020 | 10030 | 10056 | 10057)
+                            && pin_idx < 2
+                        {
+                            item.subvariant ^= 1 << pin_idx;
+                            self.is_modified = true;
+                        }
+                    }
+                }
+            }
+            Message::AdjustBcdPreselector(delta) => {
+                if let Some(id) = self.selected_id {
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if item.tipo == 10090 {
+                            let s = self.doc.sim.get_mut(id);
+                            let cur = s.counter_value as i32;
+                            let next = (cur + delta).rem_euclid(10) as u32;
+                            s.counter_value = next;
+                            s.logic_out = next as u8;
+                            s.active = next > 0;
+                            item.value = next.to_string();
+                            self.is_modified = true;
+                        }
+                    }
+                }
+            }
+            Message::SetGrafcetActionQualifier(qual) => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if item.tipo == 10103 {
+                            let q = qual.trim().to_ascii_uppercase();
+                            item.value = q.clone();
+                            item.pins[2] = q;
+                            self.is_modified = true;
+                        }
+                    }
+                }
+            }
+            Message::SetGrafcetTimeScale(scale) => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if item.tipo == 10103 {
+                            item.pins[4] = scale;
+                            self.is_modified = true;
+                        }
+                    }
+                }
+            }
+            Message::TogglePlcIoExchange => {
+                let next = !self.doc.sim.io_exchange_active;
+                self.doc.sim.io_exchange_active = next;
+                self.status_msg = if next {
+                    "Intercambio E/S (PLC / PC_SIMU) ativado.".to_string()
+                } else {
+                    "Intercambio E/S (PLC / PC_SIMU) desativado.".to_string()
+                };
+            }
+            Message::TogglePlcReadInputs => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if matches!(item.tipo, 10202..=10215) {
+                            item.extra_int2 = if item.extra_int2 == 2 { 0 } else { 2 };
+                            self.is_modified = true;
+                        }
+                    }
+                }
+            }
+            Message::PressLogoCursorKey(bit) => {
+                if bit < 4 {
+                    self.doc.sim.logo_cursor_keys ^= 1 << bit;
+                }
+            }
+            Message::ToggleArduinoPinDir(pin_idx) => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if item.tipo == 10220 && pin_idx < 14 {
+                            let cur = crate::sim::plc::arduino_dir_mask(item);
+                            let next = cur ^ (1 << pin_idx);
+                            item.extra_int1 = i32::from(next);
+                            item.pins[8] = "DIR".to_string();
+                            self.is_modified = true;
+                        }
+                    }
+                }
+            }
+            Message::SetArduinoBaud(baud) => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if item.tipo == 10220 {
+                            item.subvariant = if baud == 19200 { 1 } else { 0 };
+                            self.is_modified = true;
+                        }
+                    }
+                }
+            }
+            Message::ToggleArduinoConnectOnSim => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if item.tipo == 10220 {
+                            item.extra_int2 = if item.extra_int2 == 1 { 0 } else { 1 };
+                            self.is_modified = true;
+                        }
+                    }
+                }
+            }
+            Message::SetPcSimuVar(slot, val) => {
+                if let Some(id) = self.selected_id {
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if matches!(item.tipo, 10200 | 10201) && slot < 8 {
+                            item.pins[slot] = val;
+                            self.is_modified = true;
+                        }
+                    }
+                }
             }
             Message::SetLampColor(color_code) => {
                 if let Some(id) = self.selected_id {
@@ -4425,31 +4989,145 @@ impl CadeSimuApp {
             }
             Message::ToggleItemRectRounded => {
                 self.mutate_selected_graphic(|item| {
-                    if item.tipo == 2 {
+                    if matches!(item.tipo, 2 | 4) {
                         item.subvariant = if item.subvariant == 1 { 0 } else { 1 };
                     }
                 });
             }
             Message::SetItemArcSweepPreset(deg) => {
                 self.mutate_selected_graphic(|item| {
-                    if item.tipo == 4 {
+                    if item.tipo == 10 {
                         item.aux_coords[1] = deg.clamp(-360, 360);
                     }
                 });
+            }
+            Message::SetPneuPressureUnit(new_unit) => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        let mpa = item.pneu_pressure_mpa();
+                        let converted = new_unit.from_mpa(mpa).clamp(0.0, new_unit.max_value());
+                        item.pins[1] = new_unit.as_code().to_string();
+                        item.pins[2] = new_unit.format_value(converted);
+                        self.is_modified = true;
+                        self.status_msg = format!(
+                            "Pressão operacional da fonte de ar: {} {}",
+                            item.pins[2],
+                            new_unit.as_code()
+                        );
+                    }
+                }
+            }
+            Message::SetPneuPressureValue(raw) => {
+                if let Some(id) = self.selected_id {
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        let unit = item.pneu_pressure_unit();
+                        if item.pins[1].trim().is_empty() {
+                            item.pins[1] = unit.as_code().to_string();
+                        }
+                        item.pins[2] = raw;
+                        self.is_modified = true;
+                    }
+                }
+            }
+            Message::AdjustPneuPressure(delta) => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        let unit = item.pneu_pressure_unit();
+                        let next_val =
+                            (item.pneu_pressure_value() + delta).clamp(0.0, unit.max_value());
+                        item.pins[1] = unit.as_code().to_string();
+                        item.pins[2] = unit.format_value(next_val);
+                        self.is_modified = true;
+                        self.status_msg = format!(
+                            "Pressão operacional ajustada para {} {} ({:.2} MPa).",
+                            item.pins[2],
+                            unit.as_code(),
+                            unit.to_mpa(next_val)
+                        );
+                    }
+                }
+            }
+            Message::SetPneuFlowUnit(new_unit) => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        let lmin = item.pneu_flow_lmin();
+                        let converted = new_unit.from_lmin(lmin).clamp(0.0, new_unit.max_value());
+                        item.pins[3] = new_unit.as_code().to_string();
+                        item.pins[4] = new_unit.format_value(converted);
+                        self.is_modified = true;
+                        self.status_msg = format!(
+                            "Vazão máxima da fonte de ar: {} {}",
+                            item.pins[4],
+                            new_unit.as_code()
+                        );
+                    }
+                }
+            }
+            Message::SetPneuFlowValue(raw) => {
+                if let Some(id) = self.selected_id {
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        let unit = item.pneu_flow_unit();
+                        if item.pins[3].trim().is_empty() {
+                            item.pins[3] = unit.as_code().to_string();
+                        }
+                        item.pins[4] = raw;
+                        self.is_modified = true;
+                    }
+                }
+            }
+            Message::AdjustPneuFlow(delta) => {
+                if let Some(id) = self.selected_id {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        let unit = item.pneu_flow_unit();
+                        let next_val =
+                            (item.pneu_flow_value() + delta).clamp(0.0, unit.max_value());
+                        item.pins[3] = unit.as_code().to_string();
+                        item.pins[4] = unit.format_value(next_val);
+                        self.is_modified = true;
+                        self.status_msg = format!(
+                            "Vazão máxima ajustada para {} {} ({:.0} l/min).",
+                            item.pins[4],
+                            unit.as_code(),
+                            unit.to_lmin(next_val)
+                        );
+                    }
+                }
             }
             _ => {}
         }
         iced::Task::none()
     }
 
+    fn run_sim_step(&mut self, dt_ms: u64) {
+        if self.sim_all_pages && self.pages.len() > 1 {
+            if self.active_page_index < self.pages.len() {
+                self.pages[self.active_page_index].doc = self.doc.clone();
+            }
+            crate::sim::step_simulation_pages(&mut self.pages, dt_ms);
+            if let Some(active_page) = self.pages.get(self.active_page_index) {
+                self.doc.sim = active_page.doc.sim.clone();
+            }
+        } else {
+            step_simulation(&mut self.doc, dt_ms);
+            if self.active_page_index < self.pages.len() {
+                self.pages[self.active_page_index].doc.sim = self.doc.sim.clone();
+            }
+        }
+    }
+
     fn update_simulation(&mut self, message: Message) -> iced::Task<Message> {
         match message {
             Message::ToggleSimulation => {
                 self.sim_running = !self.sim_running;
+                self.sim_paused = false;
                 if self.sim_running {
                     self.tool = EditorTool::Select;
                     self.selected_id = None;
-                    step_simulation(&mut self.doc, 0);
+                    self.run_sim_step(0);
                     self.status_msg =
                         "SIMULAÇÃO ATIVA: Clique em -Q1 (Disjuntor) e -S1 (Botão Liga) para partir o motor -M1!"
                             .to_string();
@@ -4457,13 +5135,83 @@ impl CadeSimuApp {
                     self.status_msg = "Simulação pausada.".to_string();
                 }
             }
+            Message::PauseSimulation => {
+                if !self.sim_running {
+                    self.sim_running = true;
+                    self.sim_paused = true;
+                    self.tool = EditorTool::Select;
+                    self.selected_id = None;
+                    self.run_sim_step(0);
+                    self.status_msg = "Simulação iniciada em modo pausado.".to_string();
+                } else {
+                    self.sim_paused = !self.sim_paused;
+                    self.status_msg = if self.sim_paused {
+                        "Simulação pausada.".to_string()
+                    } else {
+                        "Simulação retomada.".to_string()
+                    };
+                }
+            }
+            Message::StepSimulation => {
+                if !self.sim_running {
+                    self.sim_running = true;
+                    self.tool = EditorTool::Select;
+                    self.selected_id = None;
+                }
+                self.sim_paused = true;
+                let dt = self.doc.settings.sim_tick_period_ms();
+                self.run_sim_step(dt);
+                self.status_msg = format!("Passo de simulação avançado ({dt} ms).");
+            }
             Message::StopSimulation => {
                 self.sim_running = false;
+                self.sim_paused = false;
+                self.active_drive_popup_id = None;
                 self.doc.reset_simulation_state();
+                for page in &mut self.pages {
+                    page.doc.reset_simulation_state();
+                }
                 self.status_msg = "Simulação parada e estados reiniciados.".to_string();
             }
-            Message::SimTick if self.sim_running => {
-                step_simulation(&mut self.doc, 80);
+            Message::SimTick if self.sim_running && !self.sim_paused => {
+                let dt = self.doc.settings.sim_tick_period_ms();
+                self.run_sim_step(dt);
+            }
+            Message::SetSimAllPages(enabled) => {
+                self.sim_all_pages = enabled;
+                self.status_msg = if enabled {
+                    "Simulação multipágina ativada.".to_string()
+                } else {
+                    "Simulação restrita à folha atual.".to_string()
+                };
+            }
+            Message::TriggerRcdTest(item_id)
+                if self.sim_running && crate::sim::trigger_rcd_test(&mut self.doc, item_id) =>
+            {
+                self.run_sim_step(0);
+                self.status_msg = "Teste diferencial (T) acionado: DR desarmado.".to_string();
+            }
+            Message::TriggerPopOvervoltage(item_id)
+                if self.sim_running
+                    && crate::sim::trigger_pop_overvoltage(&mut self.doc, item_id) =>
+            {
+                self.run_sim_step(0);
+                self.status_msg = "Sobretensão POP acionada: proteção IGA+POP aberta.".to_string();
+            }
+            Message::SetDriveSetpoint { item_id, tenths } => {
+                crate::sim::set_drive_setpoint(&mut self.doc, item_id, tenths);
+                if self.sim_running {
+                    self.run_sim_step(0);
+                }
+            }
+            Message::ToggleDriveRun { item_id, mode } => {
+                crate::sim::set_drive_direction(&mut self.doc, item_id, mode);
+                if self.sim_running {
+                    self.run_sim_step(0);
+                }
+            }
+            Message::CloseDrivePopup => {
+                self.active_drive_popup_id = None;
             }
             _ => {}
         }
@@ -4472,6 +5220,19 @@ impl CadeSimuApp {
 
     fn update_view_layout(&mut self, message: Message) -> iced::Task<Message> {
         match message {
+            Message::SetWireThickness(th) => {
+                let clamped = th.clamp(1, 4);
+                self.doc.settings.line_thickness = clamped;
+                if let Some(sel_id) = self.selected_id {
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == sel_id) {
+                        if item.is_wire() {
+                            item.extra_int1 = clamped;
+                        }
+                    }
+                }
+                self.is_modified = true;
+                self.status_msg = format!("Espessura de cabo ajustada para nível {clamped}.");
+            }
             Message::SelectTool(tool) => {
                 if self.sim_running && !matches!(tool, EditorTool::Select | EditorTool::Pan) {
                     self.sim_running = false;
@@ -4490,6 +5251,28 @@ impl CadeSimuApp {
                             "Modo Mover: arraste o canvas livremente com o botão do mouse."
                                 .to_string();
                     }
+                    EditorTool::DrawWire3Phase {
+                        horizontal,
+                        with_neutral,
+                    } => {
+                        let kind = if with_neutral {
+                            "Trifásico + Neutro"
+                        } else {
+                            "Trifásico"
+                        };
+                        let ori = if horizontal { "Horizontal" } else { "Vertical" };
+                        self.status_msg =
+                            format!("Modo Cabo {kind} ({ori}): clique inicial e clique final.");
+                    }
+                    EditorTool::ZoomWindow => {
+                        self.status_msg =
+                            "Zoom Janela: arraste um retângulo sobre a área a ampliar.".to_string();
+                    }
+                    EditorTool::FillBucket => {
+                        self.status_msg =
+                            "Balde de Preenchimento: clique em um retângulo ou elipse para preencher cor."
+                                .to_string();
+                    }
                     _ => {}
                 }
             }
@@ -4497,12 +5280,15 @@ impl CadeSimuApp {
                 self.show_grid = v;
             }
             Message::ZoomIn => {
+                self.push_zoom_history();
                 self.zoom = (self.zoom * 1.15).clamp(0.4, 8.0);
             }
             Message::ZoomOut => {
+                self.push_zoom_history();
                 self.zoom = (self.zoom / 1.15).clamp(0.4, 8.0);
             }
             Message::ZoomReset => {
+                self.push_zoom_history();
                 self.zoom = if self.qet_project.is_some() {
                     1.05
                 } else {
@@ -4511,6 +5297,7 @@ impl CadeSimuApp {
                 self.pan = Vector::new(35.0, 20.0);
             }
             Message::ZoomFit => {
+                self.push_zoom_history();
                 let (sheet_w, sheet_h) = crate::xref::sheet_dimensions(&self.doc);
                 let left_w = if self.focus_canvas {
                     0.0
@@ -4533,6 +5320,23 @@ impl CadeSimuApp {
                 self.zoom = zx.min(zy).clamp(0.6, 6.0);
                 self.pan = Vector::new((avail_w - sheet_w * self.zoom) * 0.5 + 20.0, 20.0);
                 self.status_msg = "Zoom ajustado às dimensões da folha.".to_string();
+            }
+            Message::ZoomPrevious => {
+                if self.apply_zoom_previous() {
+                    self.status_msg = "Zoom anterior restaurado.".to_string();
+                } else {
+                    self.status_msg = "Nenhum histórico de zoom anterior.".to_string();
+                }
+            }
+            Message::SetLanguage(lang) => {
+                self.language = lang;
+                self.open_menu = None;
+                self.open_submenu = None;
+                self.status_msg = format!("Idioma selecionado: {}", lang.label());
+            }
+            Message::SetActiveFillColor(col) => {
+                self.active_fill_color = col;
+                self.status_msg = format!("Cor do balde definida para #{:06X}.", col & 0xFFFFFF);
             }
             Message::CenterOnCursor => {
                 let (tx, ty) = if self.cursor_world != (0, 0) {
@@ -4774,7 +5578,62 @@ impl CadeSimuApp {
                 CanvasMessage::PlaceCanonicalComponent { symbol_id, x, y } => {
                     self.dragging_canonical_id = None;
                     self.tool = EditorTool::Select;
-                    if let Some(dict) = crate::canonical::global_dictionary() {
+                    // FluidSIM v1: symbol_id é a classe (PVWM8, PAL1, …).
+                    if let Some(concept) = crate::dictionary::global_concept_dictionary()
+                        .get_by_fluidsim_class(&symbol_id)
+                    {
+                        crate::pneu::palette::ensure_svg_registrados();
+                        self.push_undo();
+                        let new_id = self.doc.next_id();
+                        let prefix = concept.default_tag_prefix.as_str();
+                        let count = self
+                            .doc
+                            .items
+                            .iter()
+                            .filter(|i| i.tag.starts_with(prefix))
+                            .count()
+                            + 1;
+                        let tag = format!("{prefix}{count}");
+                        let mut pins: [String; 9] = Default::default();
+                        for (idx, p) in concept.canonical_pins.iter().take(9).enumerate() {
+                            pins[idx] = p.clone();
+                        }
+                        let item = SchematicItem {
+                            id: new_id,
+                            tipo: 20000,
+                            tag,
+                            value: String::new(),
+                            pins,
+                            pin_visibility: [1; 9],
+                            x1: x,
+                            y1: y,
+                            x2: x,
+                            y2: y,
+                            aux_coords: [0; 4],
+                            color: 0,
+                            orientation: self.placement_orientation,
+                            subvariant: 0,
+                            show_tag: 1,
+                            show_value: 0,
+                            extra_int1: 0,
+                            extra_int2: 0,
+                            trailing_str: String::new(),
+                            qet_type: Some(symbol_id.clone()),
+                            qet_uuid: None,
+                            symbol_id: Some(symbol_id.clone()),
+                            symbol_state: Some('0'),
+                            group_id: None,
+                            function: None,
+                            concept_id: Some(concept.concept_id.clone()),
+                        };
+                        self.doc.items.push(item);
+                        self.selected_id = Some(new_id);
+                        self.is_modified = true;
+                        self.status_msg = format!(
+                            "FluidSIM '{}' ({}) inserido em ({x}, {y}).",
+                            concept.name_pt, symbol_id
+                        );
+                    } else if let Some(dict) = crate::canonical::global_dictionary() {
                         if let Some(el) = dict.get_by_id(&symbol_id) {
                             self.push_undo();
                             let new_id = self.doc.next_id();
@@ -4863,11 +5722,69 @@ impl CadeSimuApp {
                 } => {
                     self.push_undo();
                     let new_id = self.doc.next_id();
-                    self.doc
-                        .items
-                        .push(SchematicItem::new_wire(new_id, tipo, x1, y1, x2, y2));
+                    let mut wire = SchematicItem::new_wire(new_id, tipo, x1, y1, x2, y2);
+                    if self.doc.settings.auto_number != 0 {
+                        let used: std::collections::HashSet<u32> = self
+                            .doc
+                            .items
+                            .iter()
+                            .filter(|i| i.is_wire())
+                            .filter_map(|i| i.tag.trim().parse::<u32>().ok())
+                            .collect();
+                        let next_num = (1..).find(|n| !used.contains(n)).unwrap_or(1);
+                        wire.tag = next_num.to_string();
+                        wire.show_tag = 1;
+                    }
+                    self.doc.items.push(wire);
                     self.is_modified = true;
                     self.status_msg = format!("Cabo traçado de ({x1}, {y1}) a ({x2}, {y2}).");
+                }
+                CanvasMessage::AddWire3Phase {
+                    horizontal,
+                    with_neutral,
+                    x1,
+                    y1,
+                    x2,
+                    y2,
+                } => {
+                    self.push_undo();
+                    let count = if with_neutral { 4 } else { 3 };
+                    let step = crate::model::GRID_MODULE_UNITS as i32;
+                    let mut used: std::collections::HashSet<u32> = self
+                        .doc
+                        .items
+                        .iter()
+                        .filter(|i| i.is_wire())
+                        .filter_map(|i| i.tag.trim().parse::<u32>().ok())
+                        .collect();
+                    for idx in 0..count {
+                        let (dx, dy) = if horizontal {
+                            (0, idx * step)
+                        } else {
+                            (idx * step, 0)
+                        };
+                        let tipo = if with_neutral && idx == 3 { 4009 } else { 4000 };
+                        let new_id = self.doc.next_id();
+                        let mut wire = SchematicItem::new_wire(
+                            new_id,
+                            tipo,
+                            x1 + dx,
+                            y1 + dy,
+                            x2 + dx,
+                            y2 + dy,
+                        );
+                        if self.doc.settings.auto_number != 0 {
+                            let next_num = (1..).find(|n| !used.contains(n)).unwrap_or(1);
+                            used.insert(next_num);
+                            wire.tag = next_num.to_string();
+                            wire.show_tag = 1;
+                        }
+                        self.doc.items.push(wire);
+                    }
+                    self.is_modified = true;
+                    let kind = if with_neutral { "3F+N" } else { "3F" };
+                    self.status_msg =
+                        format!("Barramento {kind} traçado de ({x1}, {y1}) a ({x2}, {y2}).");
                 }
                 CanvasMessage::AddJunction { x, y } => {
                     self.push_undo();
@@ -4903,7 +5820,7 @@ impl CadeSimuApp {
                             "Texto".to_string()
                         };
                         item.sync_text_bounds();
-                    } else if tipo == 4 {
+                    } else if tipo == 10 {
                         item.aux_coords[0] = 0;
                         item.aux_coords[1] = 90;
                     }
@@ -4921,7 +5838,10 @@ impl CadeSimuApp {
                         (1, _) => "Linha Gráfica",
                         (2, _) => "Retângulo",
                         (3, _) => "Círculo / Elipse",
-                        (4, _) => "Arco",
+                        (4, _) => "Retângulo Preenchido",
+                        (5, _) => "Elipse Preenchida",
+                        (9, _) => "Imagem",
+                        (10, _) => "Arco",
                         _ => "Objeto Gráfico",
                     };
                     self.status_msg = format!("{kind_name} inserido em ({nx1}, {ny1}).");
@@ -4973,6 +5893,26 @@ impl CadeSimuApp {
                     }
                 }
                 CanvasMessage::SimPressComponent(id) => {
+                    if let Some(clicked) = self.doc.items.iter().find(|i| i.id == id) {
+                        if matches!(clicked.tipo, 1054..=1061 | 1063) {
+                            let target_id = if matches!(clicked.tipo, 1056 | 1061 | 1063) {
+                                let t = clicked.tag.trim();
+                                self.doc
+                                    .items
+                                    .iter()
+                                    .find(|o| {
+                                        matches!(o.tipo, 1054 | 1055 | 1057..=1060)
+                                            && !t.is_empty()
+                                            && o.tag.trim().eq_ignore_ascii_case(t)
+                                    })
+                                    .map(|o| o.id)
+                                    .unwrap_or(id)
+                            } else {
+                                id
+                            };
+                            self.active_drive_popup_id = Some(target_id);
+                        }
+                    }
                     press_component_on_sim(&mut self.doc, id);
                     step_simulation(&mut self.doc, 0);
                     if let Some(item) = self.doc.items.iter().find(|i| i.id == id) {
@@ -5037,13 +5977,53 @@ impl CadeSimuApp {
                     self.pan.y += dy;
                 }
                 CanvasMessage::ZoomAt { factor, cursor } => {
+                    self.push_zoom_history();
                     let old_zoom = self.zoom;
-                    let new_zoom = (old_zoom * factor).clamp(0.8, 8.0);
+                    let new_zoom = (old_zoom * factor).clamp(0.4, 8.0);
                     let wx = (cursor.x - self.pan.x) / old_zoom;
                     let wy = (cursor.y - self.pan.y) / old_zoom;
                     self.zoom = new_zoom;
                     self.pan.x = cursor.x - wx * new_zoom;
                     self.pan.y = cursor.y - wy * new_zoom;
+                }
+                CanvasMessage::ZoomToRect {
+                    min_x,
+                    min_y,
+                    max_x,
+                    max_y,
+                    viewport_w,
+                    viewport_h,
+                } => {
+                    self.push_zoom_history();
+                    let w = (max_x - min_x).abs().max(6.0);
+                    let h = (max_y - min_y).abs().max(6.0);
+                    let vw = viewport_w.max(240.0);
+                    let vh = viewport_h.max(200.0);
+                    let new_zoom = ((vw * 0.90) / w).min((vh * 0.90) / h).clamp(0.4, 8.0);
+                    let cx = (min_x + max_x) * 0.5;
+                    let cy = (min_y + max_y) * 0.5;
+                    self.zoom = new_zoom;
+                    self.pan = Vector::new(vw * 0.5 - cx * new_zoom, vh * 0.5 - cy * new_zoom);
+                    self.tool = EditorTool::Select;
+                    self.status_msg = "Zoom Janela aplicado.".to_string();
+                }
+                CanvasMessage::FillGraphicAt { id } => {
+                    self.push_undo();
+                    let fill_col = if self.active_fill_color != 0 {
+                        self.active_fill_color
+                    } else {
+                        0x0025_63EB
+                    };
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        if crate::model::apply_fill_bucket_to_item(item, fill_col) {
+                            self.is_modified = true;
+                            self.status_msg = format!(
+                                "Preenchimento de cor aplicado na figura #{} (#{:06X}).",
+                                id,
+                                fill_col & 0xFFFFFF
+                            );
+                        }
+                    }
                 }
                 CanvasMessage::CursorMoved(wx, wy) => {
                     self.cursor_world = (wx, wy);
@@ -5313,6 +6293,7 @@ impl CadeSimuApp {
                 self.left_dock_tab = idx;
             }
             Message::ZoomContent => {
+                self.push_zoom_history();
                 if self.doc.items.is_empty() {
                     self.zoom = 3.2;
                     self.pan = Vector::new(35.0, 20.0);
@@ -5347,6 +6328,282 @@ impl CadeSimuApp {
         iced::Task::none()
     }
 
+    pub fn push_zoom_history(&mut self) {
+        let entry = (self.zoom, self.pan);
+        if self.zoom_history.last().is_some_and(|&(z, p)| {
+            (z - entry.0).abs() < 1e-3
+                && (p.x - entry.1.x).abs() < 0.5
+                && (p.y - entry.1.y).abs() < 0.5
+        }) {
+            return;
+        }
+        self.zoom_history.push(entry);
+        if self.zoom_history.len() > 24 {
+            self.zoom_history.remove(0);
+        }
+    }
+
+    pub fn apply_zoom_previous(&mut self) -> bool {
+        if let Some((z, p)) = self.zoom_history.pop() {
+            self.zoom = z;
+            self.pan = p;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn update_lib_editor(&mut self, message: Message) -> iced::Task<Message> {
+        use crate::grid_norm::snap_to_subgrid;
+        use crate::lib_format::{normalize_custom_symbol_to_grid, CustomSymbol, LibPrimitive};
+        use crate::ui::LibEditorTool;
+
+        match message {
+            Message::OpenLibraryManager => {
+                self.lib_editor.open_manager = true;
+                self.open_menu = None;
+                self.open_submenu = None;
+            }
+            Message::CloseLibraryManager => {
+                self.lib_editor.open_manager = false;
+            }
+            Message::OpenSymbolEditor => {
+                let sym = self
+                    .lib_editor
+                    .manager
+                    .libraries
+                    .get(self.lib_editor.selected_lib_idx)
+                    .and_then(|l| l.symbols.get(self.lib_editor.selected_sym_idx))
+                    .cloned()
+                    .unwrap_or_default();
+                self.lib_editor.editing_symbol = sym;
+                self.lib_editor.pending_point = None;
+                self.lib_editor.pending_poly.clear();
+                self.lib_editor.open_editor = true;
+                self.open_menu = None;
+                self.open_submenu = None;
+            }
+            Message::CloseSymbolEditor => {
+                self.lib_editor.open_editor = false;
+                self.lib_editor.pending_point = None;
+                self.lib_editor.pending_poly.clear();
+            }
+            Message::LibSelectLibrary(idx) => {
+                if idx < self.lib_editor.manager.libraries.len() {
+                    self.lib_editor.selected_lib_idx = idx;
+                    self.lib_editor.selected_sym_idx = 0;
+                }
+            }
+            Message::LibSelectSymbol(idx) => {
+                self.lib_editor.selected_sym_idx = idx;
+            }
+            Message::LibEditNewLibName(s) => {
+                self.lib_editor.new_lib_name = s;
+            }
+            Message::LibEditNewSymName(s) => {
+                self.lib_editor.new_sym_name = s;
+            }
+            Message::LibCreateLibrary => {
+                let name = self.lib_editor.new_lib_name.clone();
+                match self.lib_editor.manager.create_library(&name) {
+                    Ok(idx) => {
+                        self.lib_editor.selected_lib_idx = idx;
+                        self.lib_editor.selected_sym_idx = 0;
+                        self.lib_editor.new_lib_name.clear();
+                        self.status_msg = format!("Biblioteca '{name}' criada.");
+                    }
+                    Err(e) => self.status_msg = e,
+                }
+            }
+            Message::LibDeleteLibrary => {
+                let idx = self.lib_editor.selected_lib_idx;
+                match self.lib_editor.manager.delete_library(idx) {
+                    Ok(()) => {
+                        self.lib_editor.selected_lib_idx = 0;
+                        self.lib_editor.selected_sym_idx = 0;
+                        self.status_msg = "Biblioteca removida.".to_string();
+                    }
+                    Err(e) => self.status_msg = e,
+                }
+            }
+            Message::LibNewSymbol => {
+                let name = if self.lib_editor.new_sym_name.trim().is_empty() {
+                    "Novo Simbolo".to_string()
+                } else {
+                    self.lib_editor.new_sym_name.trim().to_string()
+                };
+                self.lib_editor.editing_symbol = CustomSymbol::new_sample(&name);
+                self.lib_editor.pending_point = None;
+                self.lib_editor.pending_poly.clear();
+                self.lib_editor.open_editor = true;
+            }
+            Message::LibEditSelectedSymbol => {
+                if let Some(sym) = self
+                    .lib_editor
+                    .manager
+                    .libraries
+                    .get(self.lib_editor.selected_lib_idx)
+                    .and_then(|l| l.symbols.get(self.lib_editor.selected_sym_idx))
+                    .cloned()
+                {
+                    self.lib_editor.editing_symbol = sym;
+                    self.lib_editor.pending_point = None;
+                    self.lib_editor.pending_poly.clear();
+                    self.lib_editor.open_editor = true;
+                }
+            }
+            Message::LibDeleteSymbol => {
+                let lib_idx = self.lib_editor.selected_lib_idx;
+                let sym_idx = self.lib_editor.selected_sym_idx;
+                match self.lib_editor.manager.delete_symbol(lib_idx, sym_idx) {
+                    Ok(()) => {
+                        self.lib_editor.selected_sym_idx = 0;
+                        self.status_msg = "Símbolo removido da biblioteca.".to_string();
+                    }
+                    Err(e) => self.status_msg = e,
+                }
+            }
+            Message::LibSetTool(tool) => {
+                self.lib_editor.tool = tool;
+                self.lib_editor.pending_point = None;
+            }
+            Message::LibSetZoom(z) => {
+                self.lib_editor.zoom = z.clamp(6.0, 24.0);
+            }
+            Message::LibToggleSnap(v) => {
+                self.lib_editor.snap_coords = v;
+            }
+            Message::LibEditPinLabel(s) => {
+                self.lib_editor.pin_label_input = s;
+            }
+            Message::LibEditTextContent(s) => {
+                self.lib_editor.text_input = s;
+            }
+            Message::LibCanvasClick(x, y) => {
+                let (cx, cy) = if self.lib_editor.snap_coords {
+                    (snap_to_subgrid(x), snap_to_subgrid(y))
+                } else {
+                    (x, y)
+                };
+                match self.lib_editor.tool {
+                    LibEditorTool::Linea => {
+                        if let Some((px, py)) = self.lib_editor.pending_point.take() {
+                            self.lib_editor
+                                .editing_symbol
+                                .primitives
+                                .push(LibPrimitive::Linea {
+                                    x1: px,
+                                    y1: py,
+                                    x2: cx,
+                                    y2: cy,
+                                });
+                        } else {
+                            self.lib_editor.pending_point = Some((cx, cy));
+                        }
+                    }
+                    LibEditorTool::Elipse => {
+                        if let Some((px, py)) = self.lib_editor.pending_point.take() {
+                            self.lib_editor
+                                .editing_symbol
+                                .primitives
+                                .push(LibPrimitive::Elipse {
+                                    x1: px.min(cx),
+                                    y1: py.min(cy),
+                                    x2: px.max(cx),
+                                    y2: py.max(cy),
+                                });
+                        } else {
+                            self.lib_editor.pending_point = Some((cx, cy));
+                        }
+                    }
+                    LibEditorTool::Arco => {
+                        if let Some((px, py)) = self.lib_editor.pending_point.take() {
+                            self.lib_editor
+                                .editing_symbol
+                                .primitives
+                                .push(LibPrimitive::Arco {
+                                    x1: px.min(cx),
+                                    y1: py.min(cy),
+                                    x2: px.max(cx).max(px.min(cx) + 6),
+                                    y2: py.max(cy).max(py.min(cy) + 6),
+                                    x3: px,
+                                    y3: py,
+                                    x4: cx,
+                                    y4: cy,
+                                });
+                        } else {
+                            self.lib_editor.pending_point = Some((cx, cy));
+                        }
+                    }
+                    LibEditorTool::Relleno => {
+                        self.lib_editor.pending_poly.push((cx, cy));
+                    }
+                    LibEditorTool::Numero => {
+                        let label = if self.lib_editor.pin_label_input.trim().is_empty() {
+                            (self.lib_editor.editing_symbol.pins().len() + 1).to_string()
+                        } else {
+                            self.lib_editor.pin_label_input.trim().to_string()
+                        };
+                        self.lib_editor
+                            .editing_symbol
+                            .primitives
+                            .push(LibPrimitive::Numero {
+                                x: cx,
+                                y: cy,
+                                label,
+                            });
+                    }
+                    LibEditorTool::Texto => {
+                        let content = self.lib_editor.text_input.trim().to_string();
+                        self.lib_editor
+                            .editing_symbol
+                            .primitives
+                            .push(LibPrimitive::Texto {
+                                x: cx,
+                                y: cy,
+                                content: if content.is_empty() {
+                                    "T".to_string()
+                                } else {
+                                    content
+                                },
+                            });
+                    }
+                }
+            }
+            Message::LibFinishPolygon => {
+                if self.lib_editor.pending_poly.len() >= 3 {
+                    let pts = std::mem::take(&mut self.lib_editor.pending_poly);
+                    self.lib_editor
+                        .editing_symbol
+                        .primitives
+                        .push(LibPrimitive::Relleno { pts });
+                }
+            }
+            Message::LibUndoPrimitive => {
+                self.lib_editor.editing_symbol.primitives.pop();
+            }
+            Message::LibNormalizeSymbol => {
+                let beta = normalize_custom_symbol_to_grid(&mut self.lib_editor.editing_symbol);
+                self.status_msg = format!("Símbolo normalizado ao grid 6u/3u (fator {beta:.2}).");
+            }
+            Message::LibSaveSymbol => {
+                normalize_custom_symbol_to_grid(&mut self.lib_editor.editing_symbol);
+                let lib_idx = self.lib_editor.selected_lib_idx;
+                let sym = self.lib_editor.editing_symbol.clone();
+                match self.lib_editor.manager.upsert_symbol(lib_idx, sym) {
+                    Ok(pos) => {
+                        self.lib_editor.selected_sym_idx = pos;
+                        self.lib_editor.open_editor = false;
+                        self.status_msg = "Símbolo salvo e alinhado ao grid 6u/3u.".to_string();
+                    }
+                    Err(e) => self.status_msg = e,
+                }
+            }
+            _ => {}
+        }
+        iced::Task::none()
+    }
+
     pub fn view(&self) -> Element<'_, Message> {
         let workspace_body: Element<'_, Message> = if self.focus_canvas {
             iced::widget::container(crate::ui::view_sheet_panel(self))
@@ -5370,6 +6627,7 @@ impl CadeSimuApp {
         let main_ui = column![
             crate::ui::view_menubar(self),
             crate::ui::view_toolbar(self),
+            crate::ui::view_cade_category_bar(self),
             workspace_body,
             crate::ui::view_statusbar(self),
         ]
@@ -5446,6 +6704,16 @@ impl CadeSimuApp {
             layers.push(crate::ui::view_text_editor_modal(self));
         }
 
+        // Modal Gerenciador de Bibliotecas (.lib, DLG 132)
+        if self.lib_editor.open_manager {
+            layers.push(crate::ui::view_library_manager_modal(self));
+        }
+
+        // Modal Editor Visual de Símbolos (.lib, DLG 133)
+        if self.lib_editor.open_editor {
+            layers.push(crate::ui::view_symbol_editor_modal(self));
+        }
+
         // Modal de Confirmação de Exclusão de Projeto Recente
         if self.show_confirm_delete_modal {
             layers.push(crate::ui::view_confirm_delete_project_modal(self));
@@ -5454,6 +6722,11 @@ impl CadeSimuApp {
         // Modal de Aviso de Fechamento ao Excluir a Última Folha
         if self.show_close_last_page_modal {
             layers.push(crate::ui::view_close_last_page_modal(self));
+        }
+
+        // Popup flutuante do Variador CA/CC ao vivo na simulação (DLG 220 / 222)
+        if self.sim_running && self.active_drive_popup_id.is_some() {
+            layers.push(crate::ui::view_drive_popup_modal(self));
         }
 
         Stack::with_children(layers)

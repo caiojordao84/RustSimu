@@ -262,6 +262,11 @@ pub fn view_toolbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 "Arco Vetorial"
             ),
             tool_btn(
+                EditorTool::FillBucket,
+                crate::icons::Icon::FillBucket,
+                "Balde de Preenchimento (Cor)"
+            ),
+            tool_btn(
                 EditorTool::Delete,
                 crate::icons::Icon::DeleteWire,
                 "Apagar Conexão"
@@ -294,6 +299,16 @@ pub fn view_toolbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 crate::icons::Icon::FitToPage,
                 "Ajustar à Vista (Ctrl+9)",
                 Message::FitToPage
+            ),
+            tool_btn(
+                EditorTool::ZoomWindow,
+                crate::icons::Icon::ZoomWindow,
+                "Zoom Janela"
+            ),
+            icon_btn(
+                crate::icons::Icon::ZoomPrevious,
+                "Zoom Anterior",
+                Message::ZoomPrevious
             ),
             icon_toggle(
                 crate::icons::Icon::Grid,
@@ -380,6 +395,32 @@ pub fn view_toolbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             app_tooltip(
                 button(
                     container(crate::icons::view_icon(
+                        crate::icons::Icon::Pause,
+                        13,
+                        t.text
+                    ))
+                    .width(20)
+                    .height(20)
+                    .center_x(20)
+                    .center_y(20),
+                )
+                .style(if app.sim_running && app.sim_paused {
+                    theme::tool_active
+                } else {
+                    theme::pill_ghost
+                })
+                .padding(Padding::from([3.0, 5.0]))
+                .on_press(Message::PauseSimulation),
+                if app.sim_running && app.sim_paused {
+                    "Retomar Simulação"
+                } else {
+                    "Pausar Simulação"
+                },
+                tooltip::Position::Bottom,
+            ),
+            app_tooltip(
+                button(
+                    container(crate::icons::view_icon(
                         crate::icons::Icon::Stop,
                         13,
                         t.on_danger
@@ -409,8 +450,24 @@ pub fn view_toolbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 )
                 .style(theme::pill_ghost)
                 .padding(Padding::from([3.0, 5.0]))
-                .on_press(Message::SimTick),
+                .on_press(Message::StepSimulation),
                 "Avançar Passo de Simulação",
+                tooltip::Position::Bottom,
+            ),
+            app_tooltip(
+                button(
+                    iced::widget::text("I/O PLC")
+                        .size(11.0)
+                        .font(crate::theme::UI),
+                )
+                .style(if app.doc.sim.io_exchange_active {
+                    theme::primary
+                } else {
+                    theme::pill_ghost
+                })
+                .padding(Padding::from([3.0, 7.0]))
+                .on_press(Message::TogglePlcIoExchange),
+                "Intercambio E/S (PLC / PC_SIMU)",
                 tooltip::Position::Bottom,
             ),
         ]
@@ -449,6 +506,96 @@ pub fn view_toolbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     .style(theme::bar)
     .height(TOOL_H)
     .padding(Padding::from([0.0, 10.0]))
+    .width(Length::Fill)
+    .into()
+}
+
+/// Barra horizontal com todas as 17 barras esquemáticas nativas do CADe_SIMU (256 símbolos) e atalho `.lib`.
+pub fn view_cade_category_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
+    use crate::symbols::SymbolCategory;
+    use iced::widget::text;
+
+    let t = tokens(&app.theme());
+    let total_syms = crate::symbols::symbol_catalog().len();
+
+    let mut items_row = row![button(
+        text(format!("Todas ({total_syms})"))
+            .size(10.5)
+            .font(theme::UI)
+    )
+    .style(
+        if app.show_cade_native_catalog && app.cade_category_filter.is_none() {
+            theme::primary
+        } else {
+            theme::tool
+        }
+    )
+    .padding(Padding::from([3.0, 8.0]))
+    .on_press(Message::SelectCadeCategoryFilter(None))]
+    .spacing(3)
+    .align_y(Alignment::Center);
+
+    for (cat, short_name) in [
+        (SymbolCategory::PowerSupply, "Alimentações"),
+        (SymbolCategory::Fuses, "Fusíveis"),
+        (SymbolCategory::BreakersRelays, "Disjuntores"),
+        (SymbolCategory::ContactorsSwitches, "Contatores"),
+        (SymbolCategory::Motors, "Motores"),
+        (SymbolCategory::PowerElectronics, "Potência/Drives"),
+        (SymbolCategory::ElectronicRelays, "Relés Eletr."),
+        (SymbolCategory::AuxiliaryContacts, "Contatos"),
+        (SymbolCategory::PushbuttonsActuators, "Botões"),
+        (SymbolCategory::Detectors, "Detectores"),
+        (SymbolCategory::CoilsTimersLamps, "Bobinas/Sinal"),
+        (SymbolCategory::PneumaticActuators, "Pneumática"),
+        (SymbolCategory::DigitalLogic, "Lógica"),
+        (SymbolCategory::LadderPlc, "Ladder"),
+        (SymbolCategory::GrafcetSfc, "GRAFCET"),
+        (SymbolCategory::PlcArduinoIo, "CLPs/Arduino"),
+        (SymbolCategory::WiresConnections, "Cabos"),
+    ] {
+        let active = app.show_cade_native_catalog && app.cade_category_filter == Some(cat);
+        items_row = items_row.push(
+            button(text(short_name).size(10.5).font(theme::UI))
+                .style(if active { theme::primary } else { theme::tool })
+                .padding(Padding::from([3.0, 7.0]))
+                .on_press(Message::SelectCadeCategoryFilter(Some(cat))),
+        );
+    }
+
+    let bar_scroll = scrollable(items_row)
+        .direction(scrollable::Direction::Horizontal(
+            scrollable::Scrollbar::new()
+                .width(2.0)
+                .scroller_width(2.0)
+                .margin(0.0),
+        ))
+        .width(Length::Fill);
+
+    let lib_btn = app_tooltip(
+        button(
+            row![
+                crate::icons::view_icon(crate::icons::Icon::Library, 13, t.text),
+                text(".lib").size(10.5).font(theme::UI),
+            ]
+            .spacing(4)
+            .align_y(Alignment::Center),
+        )
+        .style(theme::tool)
+        .padding(Padding::from([3.0, 8.0]))
+        .on_press(Message::OpenLibraryManager),
+        "Gerenciador e Editor de Bibliotecas (.lib)",
+        tooltip::Position::Bottom,
+    );
+
+    container(
+        row![bar_scroll, lib_btn]
+            .spacing(6)
+            .align_y(Alignment::Center),
+    )
+    .style(theme::bar)
+    .height(30)
+    .padding(Padding::from([2.0, 10.0]))
     .width(Length::Fill)
     .into()
 }

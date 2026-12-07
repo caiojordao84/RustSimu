@@ -69,6 +69,7 @@ pub enum CanonicalKind {
     CircuitBreaker,
     Connector,
     ContactorContact,
+    DirectionalValve,
     Disconnector,
     EmergencyStop,
     Fuse,
@@ -79,6 +80,12 @@ pub enum CanonicalKind {
     MomentaryButton,
     Motor,
     Passive,
+    PlcModule,
+    PneumaticCylinder,
+    PneumaticExhaust,
+    PneumaticSource,
+    PressureLogicValve,
+    PressureSwitch,
     RelayCoil,
     SelectorSwitch,
     Source,
@@ -93,6 +100,7 @@ impl CanonicalKind {
             Self::CircuitBreaker => "circuit_breaker",
             Self::Connector => "connector",
             Self::ContactorContact => "contactor_contact",
+            Self::DirectionalValve => "directional_valve",
             Self::Disconnector => "disconnector",
             Self::EmergencyStop => "emergency_stop",
             Self::Fuse => "fuse",
@@ -103,6 +111,12 @@ impl CanonicalKind {
             Self::MomentaryButton => "momentary_button",
             Self::Motor => "motor",
             Self::Passive => "passive",
+            Self::PlcModule => "plc_module",
+            Self::PneumaticCylinder => "pneumatic_cylinder",
+            Self::PneumaticExhaust => "pneumatic_exhaust",
+            Self::PneumaticSource => "pneumatic_source",
+            Self::PressureLogicValve => "pressure_logic_valve",
+            Self::PressureSwitch => "pressure_switch",
             Self::RelayCoil => "relay_coil",
             Self::SelectorSwitch => "selector_switch",
             Self::Source => "source",
@@ -114,6 +128,20 @@ impl CanonicalKind {
     #[inline]
     pub const fn is_wireable(&self) -> bool {
         !matches!(self, Self::Block)
+    }
+
+    /// Domínios de ar / eletropneumática introduzidos na branch `pneumatica`.
+    #[inline]
+    pub const fn is_pneumatic_family(&self) -> bool {
+        matches!(
+            self,
+            Self::DirectionalValve
+                | Self::PneumaticCylinder
+                | Self::PneumaticSource
+                | Self::PneumaticExhaust
+                | Self::PressureLogicValve
+                | Self::PressureSwitch
+        )
     }
 
     pub const fn default_tag_prefix(&self) -> &'static str {
@@ -133,6 +161,11 @@ impl CanonicalKind {
             Self::Terminal | Self::Connector => "-X",
             Self::Load => "-R",
             Self::Passive => "-E",
+            Self::PlcModule => "-A",
+            Self::DirectionalValve | Self::PressureLogicValve | Self::PneumaticExhaust => "-V",
+            Self::PneumaticCylinder => "-A",
+            Self::PneumaticSource => "-Z",
+            Self::PressureSwitch => "-B",
         }
     }
 }
@@ -284,6 +317,12 @@ pub fn is_plc_element(slug: &str, category: &str, name_en: &str) -> bool {
         || name.contains("automate")
 }
 
+/// Retorna `true` se o `tipo` pertence à família nativa de blocos CLP/Logo! do CADe_SIMU (`10200..=10220`).
+#[inline]
+pub const fn is_native_cade_plc(tipo: i32) -> bool {
+    tipo >= 10200 && tipo <= 10220
+}
+
 /// Classifica o elemento em um dos tipos canônicos da biblioteca.
 pub fn classify_element_kind(
     slug: &str,
@@ -291,6 +330,11 @@ pub fn classify_element_kind(
     name_en: &str,
     terminals_count: usize,
 ) -> CanonicalKind {
+    if terminals_count > 0
+        && (slug.starts_with("cade_plc_") || category.eq_ignore_ascii_case("cade_plc"))
+    {
+        return CanonicalKind::PlcModule;
+    }
     if terminals_count == 0 || is_plc_element(slug, category, name_en) {
         return CanonicalKind::Block;
     }
@@ -1450,13 +1494,17 @@ impl CanonicalDictionary {
 
             // Pneumática
             "pneu_valves" => {
-                cat_path_lower.contains("velve")
+                el.kind == CanonicalKind::DirectionalValve
+                    || el.kind == CanonicalKind::PressureLogicValve
+                    || el.kind == CanonicalKind::PneumaticExhaust
+                    || cat_path_lower.contains("velve")
                     || cat_path_lower.contains("valve")
                     || cat_path_lower.contains("distributor")
                     || el.slug.contains("valve")
             }
             "pneu_air" => {
-                cat_path_lower.contains("compressed_air")
+                el.kind == CanonicalKind::PneumaticSource
+                    || cat_path_lower.contains("compressed_air")
                     || cat_path_lower.contains("air_generation")
                     || cat_path_lower.contains("tank")
                     || cat_path_lower.contains("treatment")
@@ -1464,12 +1512,14 @@ impl CanonicalDictionary {
                     || cat_path_lower.contains("pipes")
             }
             "pneu_actuators" => {
-                cat_path_lower.contains("actuator")
+                el.kind == CanonicalKind::PneumaticCylinder
+                    || cat_path_lower.contains("actuator")
                     || cat_path_lower.contains("cylinder")
                     || el.slug.contains("cylinder")
             }
             "pneu_sensors" => {
-                cat_path_lower.contains("sensor")
+                el.kind == CanonicalKind::PressureSwitch
+                    || cat_path_lower.contains("sensor")
                     || cat_path_lower.contains("indicator")
                     || el.slug.contains("sensor")
             }

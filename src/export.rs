@@ -20,8 +20,8 @@ use flate2::Compression;
 use pdf_writer::Finish;
 
 use crate::model::{
-    transform_offset, transform_offset_f32, GraphicLineStyle, ProjectPage, SchematicDocument,
-    SchematicItem,
+    transform_offset, transform_offset_f32, CajetinStyle, GraphicLineStyle, PageFormat,
+    ProjectPage, SchematicDocument, SchematicItem,
 };
 use crate::symbols::find_symbol_ref;
 
@@ -52,17 +52,19 @@ pub enum ExportFormat {
     Svg,
     Dxf,
     Cad,
+    Ct,
     Pdf,
 }
 
 impl ExportFormat {
-    pub const ALL: [ExportFormat; 7] = [
+    pub const ALL: [ExportFormat; 8] = [
         ExportFormat::Png,
         ExportFormat::Jpg,
         ExportFormat::Bmp,
         ExportFormat::Svg,
         ExportFormat::Dxf,
         ExportFormat::Cad,
+        ExportFormat::Ct,
         ExportFormat::Pdf,
     ];
 
@@ -74,6 +76,7 @@ impl ExportFormat {
             ExportFormat::Svg => "svg",
             ExportFormat::Dxf => "dxf",
             ExportFormat::Cad => "cad",
+            ExportFormat::Ct => "ct",
             ExportFormat::Pdf => "pdf",
         }
     }
@@ -86,6 +89,7 @@ impl ExportFormat {
             ExportFormat::Svg => "Gráfico Vetorial SVG (*.svg)",
             ExportFormat::Dxf => "Desenho AutoCAD DXF (*.dxf)",
             ExportFormat::Cad => "CADe_SIMU Original (*.cad)",
+            ExportFormat::Ct => "FluidSIM Pneumático (*.ct)",
             ExportFormat::Pdf => "Documento PDF Vetorial (*.pdf)",
         }
     }
@@ -100,6 +104,7 @@ impl fmt::Display for ExportFormat {
             ExportFormat::Svg => write!(f, "Gráfico Vetorial (.svg)"),
             ExportFormat::Dxf => write!(f, "AutoCAD DXF (.dxf)"),
             ExportFormat::Cad => write!(f, "CADe_SIMU Original (.cad)"),
+            ExportFormat::Ct => write!(f, "FluidSIM Pneumático (.ct)"),
             ExportFormat::Pdf => write!(f, "Documento PDF (.pdf)"),
         }
     }
@@ -114,6 +119,8 @@ pub enum ExportScope {
     Page,
     /// Apenas os elementos atualmente selecionados pelo usuário.
     Selection,
+    /// Recorte automático apenas da região desenhada (`0x8111`, `0x00433d70`).
+    DrawnRegion,
 }
 
 impl ExportScope {
@@ -122,18 +129,22 @@ impl ExportScope {
             ExportScope::Project => "Projeto Completo (todas as folhas)",
             ExportScope::Page => "Folha Atual / Selecionada",
             ExportScope::Selection => "Seleção de Elementos",
+            ExportScope::DrawnRegion => "Região Desenhada (Recorte Automático)",
         }
     }
 
     /// Retorna os escopos válidos para um determinado formato de exportação.
     pub fn valid_scopes(format: ExportFormat, is_multipage: bool) -> Vec<ExportScope> {
         match format {
-            ExportFormat::Cad => vec![ExportScope::Page],
-            ExportFormat::Png
-            | ExportFormat::Jpg
-            | ExportFormat::Bmp
-            | ExportFormat::Svg
-            | ExportFormat::Dxf => {
+            ExportFormat::Cad | ExportFormat::Ct => vec![ExportScope::Page],
+            ExportFormat::Png | ExportFormat::Jpg | ExportFormat::Bmp | ExportFormat::Svg => {
+                vec![
+                    ExportScope::Page,
+                    ExportScope::Selection,
+                    ExportScope::DrawnRegion,
+                ]
+            }
+            ExportFormat::Dxf => {
                 vec![ExportScope::Page, ExportScope::Selection]
             }
             ExportFormat::Pdf => {
@@ -224,18 +235,66 @@ fn resolve_item_stroke_color(color: i32, monochrome: bool, default_hex: &str) ->
 
 /// Retorna as dimensões da folha em unidades CADe_SIMU (`sheet_w`, `sheet_h`).
 pub(crate) fn sheet_dimensions_cad(doc: &SchematicDocument) -> (f32, f32) {
-    if doc.settings.custom_width_mm > 0 && doc.settings.custom_height_mm > 0 {
-        let w_mm = doc.settings.custom_width_mm as f32;
-        let h_mm = doc.settings.custom_height_mm as f32;
-        let w_cad = (w_mm * (330.0 / 297.0)).max(100.0);
-        let h_cad = (h_mm * (330.0 / 297.0)).max(100.0);
-        (w_cad, h_cad)
-    } else {
-        (330.0, 330.0 * (210.0 / 297.0))
-    }
+    let fmt = doc.settings.page_format();
+    let (w_mm, h_mm) = match fmt {
+        PageFormat::A4Horizontal => {
+            if (doc.settings.custom_width_mm == 210 && doc.settings.custom_height_mm == 279)
+                || doc.settings.custom_width_mm <= 0
+                || doc.settings.custom_height_mm <= 0
+            {
+                (297.0, 210.0)
+            } else {
+                (
+                    doc.settings.custom_width_mm as f32,
+                    doc.settings.custom_height_mm as f32,
+                )
+            }
+        }
+        other => other.dimensions_mm(doc.settings.custom_width_mm, doc.settings.custom_height_mm),
+    };
+    let w_cad = (w_mm * (330.0 / 297.0)).max(100.0);
+    let h_cad = (h_mm * (330.0 / 297.0)).max(100.0);
+    (w_cad, h_cad)
 }
 
-/// Calcula centro, raios e ângulos (em graus) de um arco gráfico (`tipo == 4`).
+/// Retorna o retângulo envolvente `(min_x, min_y, max_x, max_y)` de todos os elementos desenhados no documento.
+// RE: 0x00433d70 (`Exportar imagen` região desenhada `0x8111`)
+pub fn drawn_region_bounds(doc: &SchematicDocument) -> Option<(f32, f32, f32, f32)> {
+    if doc.items.is_empty() {
+        return None;
+    }
+    let mut min_x = f32::MAX;
+    let mut min_y = f32::MAX;
+    let mut max_x = f32::MIN;
+    let mut max_y = f32::MIN;
+    for item in &doc.items {
+        if item.is_wire() || item.is_graphic_object() {
+            min_x = min_x.min(item.x1 as f32).min(item.x2 as f32);
+            max_x = max_x.max(item.x1 as f32).max(item.x2 as f32);
+            min_y = min_y.min(item.y1 as f32).min(item.y2 as f32);
+            max_y = max_y.max(item.y1 as f32).max(item.y2 as f32);
+        } else if item.tipo == 8 {
+            let (bx1, by1, bx2, by2) = item.text_world_bounds();
+            min_x = min_x.min(bx1 as f32);
+            max_x = max_x.max(bx2 as f32);
+            min_y = min_y.min(by1 as f32);
+            max_y = max_y.max(by2 as f32);
+        } else {
+            min_x = min_x.min((item.x1 - 6) as f32);
+            max_x = max_x.max((item.x1 + 12) as f32);
+            min_y = min_y.min((item.y1 - 6) as f32);
+            max_y = max_y.max((item.y1 + 12) as f32);
+        }
+    }
+    Some((
+        (min_x - 6.0).max(0.0),
+        (min_y - 6.0).max(0.0),
+        max_x + 6.0,
+        max_y + 6.0,
+    ))
+}
+
+/// Calcula centro, raios e ângulos (em graus) de um arco gráfico (`tipo == 10`).
 pub(crate) fn graphic_arc_params(item: &SchematicItem) -> (f32, f32, f32, f32, f32, f32) {
     let cx = (item.x1 + item.x2) as f32 * 0.5;
     let cy = (item.y1 + item.y2) as f32 * 0.5;
@@ -270,7 +329,12 @@ fn svg_graphic_fill_attrs(item: &SchematicItem, opts: &ExportOptions, stroke_col
     } else {
         "#2563eb"
     };
-    format!(r#"fill="{fill_col}" fill-opacity="0.12""#)
+    let opacity = if matches!(item.tipo, 4 | 5) {
+        "0.35"
+    } else {
+        "0.12"
+    };
+    format!(r#"fill="{fill_col}" fill-opacity="{opacity}""#)
 }
 
 fn emit_svg_vector_graphic(
@@ -292,7 +356,7 @@ fn emit_svg_vector_graphic(
             ));
             out.push('\n');
         }
-        2 => {
+        2 | 4 => {
             let min_x = item.x1.min(item.x2) as f32 * scale;
             let min_y = item.y1.min(item.y2) as f32 * scale;
             let w = (item.x2 - item.x1).abs().max(2) as f32 * scale;
@@ -311,7 +375,7 @@ fn emit_svg_vector_graphic(
             ));
             out.push('\n');
         }
-        3 => {
+        3 | 5 => {
             let cx = ((item.x1 + item.x2) as f32 * 0.5) * scale;
             let cy = ((item.y1 + item.y2) as f32 * 0.5) * scale;
             let rx = ((item.x2 - item.x1).abs() as f32 * 0.5).max(2.0) * scale;
@@ -330,7 +394,7 @@ fn emit_svg_vector_graphic(
             }
             out.push('\n');
         }
-        4 => {
+        10 => {
             let (cx, cy, rx, ry, start_deg, sweep_deg) = graphic_arc_params(item);
             let stroke_col = resolve_item_stroke_color(item.color, opts.monochrome, "#1b2230");
             let stroke_attrs = svg_graphic_stroke_attrs(item, &stroke_col);
@@ -359,7 +423,7 @@ fn emit_svg_vector_graphic(
             }
             out.push('\n');
         }
-        5 => {
+        9 => {
             let bx = item.x1.min(item.x2) as f32 * scale;
             let by = item.y1.min(item.y2) as f32 * scale;
             let bw = ((item.x2 - item.x1).abs().max(12) as f32) * scale;
@@ -618,9 +682,7 @@ fn render_svg_symbol_to_svg(
                 let (rx, ry) = transform_offset_f32(lx, ly, orientation);
                 let center_x = (ox + rx) * scale;
                 let center_y = (oy + ry) * scale;
-                let rad = if parsed.is_cade_svg {
-                    (*r / 5.0) * scale
-                } else if target_span > 1.0
+                let rad = if target_span > 1.0
                     && (parsed.term_bottom_y - parsed.term_top_y).abs() > 0.1
                 {
                     (*r * (target_span / (parsed.term_bottom_y - parsed.term_top_y).abs())) * scale
@@ -651,9 +713,7 @@ fn render_svg_symbol_to_svg(
                 let sc_cx = (ox + rot_x) * scale;
                 let sc_cy = (oy + rot_y) * scale;
 
-                let scale_factor = if parsed.is_cade_svg {
-                    scale / 5.0
-                } else if target_span > 1.0
+                let scale_factor = if target_span > 1.0
                     && (parsed.term_bottom_y - parsed.term_top_y).abs() > 0.1
                 {
                     (target_span / (parsed.term_bottom_y - parsed.term_top_y).abs()) * scale
@@ -932,7 +992,15 @@ pub fn export_to_svg(
                     min_y = min_y.min(item.y1 as f32).min(item.y2 as f32);
                     max_y = max_y.max(item.y1 as f32).max(item.y2 as f32);
                 } else if let Some(qet_type) = item.symbol_id_or_slug() {
-                    if let Some(parsed) = crate::svg_symbol::get_parsed_svg(qet_type) {
+                    let active_key = format!("{qet_type}_active");
+                    let effective_key = if item.symbol_state == Some('1')
+                        && crate::svg_symbol::get_parsed_svg(&active_key).is_some()
+                    {
+                        active_key.as_str()
+                    } else {
+                        qet_type
+                    };
+                    if let Some(parsed) = crate::svg_symbol::get_parsed_svg(effective_key) {
                         let (vx, vy, vw, vh) = parsed.view_box;
                         let s = parsed.scale_factor();
                         let (p1x, p1y) = transform_offset_f32(vx * s, vy * s, item.orientation);
@@ -968,7 +1036,9 @@ pub fn export_to_svg(
                         max_x = max_x.max(wx as f32);
                         min_y = min_y.min(wy as f32);
                         max_y = max_y.max(wy as f32);
-                        if doc.settings.show_pin_refs >= 1 && item.pin_visibility[idx] == 1 {
+                        if doc.settings.show_pin_numbers_flag()
+                            && item.pin_visibility.get(idx).copied().unwrap_or(1) == 1
+                        {
                             let p_def = &sym.pins[idx];
                             let (lx, ly) = transform_offset(
                                 p_def.label_pos.0,
@@ -981,7 +1051,7 @@ pub fn export_to_svg(
                             max_y = max_y.max((item.y1 + ly) as f32 + 3.0);
                         }
                     }
-                } else if matches!(item.tipo, 1..=5) {
+                } else if item.is_graphic_object() {
                     min_x = min_x.min(item.x1.min(item.x2) as f32 - 2.0);
                     max_x = max_x.max(item.x1.max(item.x2) as f32 + 2.0);
                     min_y = min_y.min(item.y1.min(item.y2) as f32 - 2.0);
@@ -1000,7 +1070,7 @@ pub fn export_to_svg(
                 }
 
                 // Inclui tag do componente no bounding box para evitar corte
-                if item.show_tag == 1 && !item.tag.is_empty() {
+                if doc.settings.show_tags_flag() && item.show_tag == 1 && !item.tag.is_empty() {
                     let (tx, ty) = match item.tipo {
                         3000..=3009 => (item.x1 - 5, item.y1 - 5),
                         1000..=1012 => (item.x1 - 8, item.y1 + 9),
@@ -1136,9 +1206,17 @@ pub fn export_to_svg(
             out.push('\n');
         }
 
-        // Bloco de legenda (Cajetín) estruturado em células no canto inferior direito
-        let caj_w = 115.0;
-        let caj_h = 22.0;
+        let caj_style = doc.settings.cajetin_style();
+        let caj_w = if caj_style == CajetinStyle::Cajetin2 {
+            (sheet_w - 12.0).max(115.0)
+        } else {
+            115.0
+        };
+        let caj_h = if caj_style == CajetinStyle::Cajetin2 {
+            24.0
+        } else {
+            22.0
+        };
         let caj_x = sheet_w - caj_w - 6.0;
         let caj_y = sheet_h - caj_h - 6.0;
         let cp_x = caj_x * scale;
@@ -1157,46 +1235,6 @@ pub fn export_to_svg(
             "#cbd5e1"
         };
 
-        out.push_str(&format!(
-            r###"  <rect x="{cp_x:.1}" y="{cp_y:.1}" width="{cs_w:.1}" height="{cs_h:.1}" fill="{caj_bg}" stroke="{border_col}" stroke-width="{border_stroke_w}"/>"###
-        ));
-        out.push('\n');
-
-        // Divisórias horizontais (y = 7.0 e y = 14.0)
-        let line_y1 = (caj_y + 7.0) * scale;
-        let line_y2 = (caj_y + 14.0) * scale;
-        out.push_str(&format!(
-            r###"  <line x1="{cp_x:.1}" y1="{line_y1:.1}" x2="{:.1}" y2="{line_y1:.1}" stroke="{div_line}" stroke-width="1.0"/>"###,
-            cp_x + cs_w
-        ));
-        out.push('\n');
-        out.push_str(&format!(
-            r###"  <line x1="{cp_x:.1}" y1="{line_y2:.1}" x2="{:.1}" y2="{line_y2:.1}" stroke="{div_line}" stroke-width="1.0"/>"###,
-            cp_x + cs_w
-        ));
-        out.push('\n');
-
-        // Divisória vertical Linha 1 (x = 75.0: Entidade | Data)
-        let col_x1 = (caj_x + 75.0) * scale;
-        out.push_str(&format!(
-            r###"  <line x1="{col_x1:.1}" y1="{cp_y:.1}" x2="{col_x1:.1}" y2="{line_y1:.1}" stroke="{div_line}" stroke-width="1.0"/>"###
-        ));
-        out.push('\n');
-
-        // Divisórias verticais Linha 3 (x = 45.0 e x = 90.0: Desenhado por | Arquivo | Folha)
-        let col_x2 = (caj_x + 45.0) * scale;
-        let col_x3 = (caj_x + 90.0) * scale;
-        out.push_str(&format!(
-            r###"  <line x1="{col_x2:.1}" y1="{line_y2:.1}" x2="{col_x2:.1}" y2="{:.1}" stroke="{div_line}" stroke-width="1.0"/>"###,
-            cp_y + cs_h
-        ));
-        out.push('\n');
-        out.push_str(&format!(
-            r###"  <line x1="{col_x3:.1}" y1="{line_y2:.1}" x2="{col_x3:.1}" y2="{:.1}" stroke="{div_line}" stroke-width="1.0"/>"###,
-            cp_y + cs_h
-        ));
-        out.push('\n');
-
         let tb = &doc.title_block;
         let lbl_col = if opts.monochrome {
             "#475569"
@@ -1211,87 +1249,184 @@ pub fn export_to_svg(
         let lbl_font_sz = (1.8 * scale).clamp(5.0, 9.0);
         let val_font_sz = (2.6 * scale).clamp(7.0, 12.0);
 
-        // Célula 1,1: Entidade
-        let c1_x = (caj_x + 2.0) * scale;
-        let c1_y = (caj_y + 2.0) * scale + lbl_font_sz * 0.78;
-        let c1_val_y = (caj_y + 4.8) * scale + val_font_sz * 0.78;
-        out.push_str(&format!(
-            r###"  <text x="{c1_x:.1}" y="{c1_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">Entidade:</text>"###
-        ));
-        out.push('\n');
-        out.push_str(&format!(
-            r###"  <text x="{c1_x:.1}" y="{c1_val_y:.1}" font-size="{val_font_sz:.1}" font-weight="bold" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
-            xml_escape(&truncate_str(&tb.entity, 35))
-        ));
-        out.push('\n');
+        if caj_style == CajetinStyle::Cajetin1 {
+            // Bloco de legenda compacto (Cajetín 1) no canto inferior direito
+            out.push_str(&format!(
+                r###"  <rect x="{cp_x:.1}" y="{cp_y:.1}" width="{cs_w:.1}" height="{cs_h:.1}" fill="{caj_bg}" stroke="{border_col}" stroke-width="{border_stroke_w}"/>"###
+            ));
+            out.push('\n');
 
-        // Célula 1,2: Data
-        let c2_x = (caj_x + 77.0) * scale;
-        out.push_str(&format!(
-            r###"  <text x="{c2_x:.1}" y="{c1_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">DATA</text>"###
-        ));
-        out.push('\n');
-        out.push_str(&format!(
-            r###"  <text x="{c2_x:.1}" y="{c1_val_y:.1}" font-size="{val_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
-            xml_escape(&truncate_str(&tb.drawn_date, 16))
-        ));
-        out.push('\n');
+            // Divisórias horizontais (y = 7.0 e y = 14.0)
+            let line_y1 = (caj_y + 7.0) * scale;
+            let line_y2 = (caj_y + 14.0) * scale;
+            out.push_str(&format!(
+                r###"  <line x1="{cp_x:.1}" y1="{line_y1:.1}" x2="{:.1}" y2="{line_y1:.1}" stroke="{div_line}" stroke-width="1.0"/>"###,
+                cp_x + cs_w
+            ));
+            out.push('\n');
+            out.push_str(&format!(
+                r###"  <line x1="{cp_x:.1}" y1="{line_y2:.1}" x2="{:.1}" y2="{line_y2:.1}" stroke="{div_line}" stroke-width="1.0"/>"###,
+                cp_x + cs_w
+            ));
+            out.push('\n');
 
-        // Célula 2: Título e Subtítulo
-        let c3_y = (caj_y + 8.8) * scale + lbl_font_sz * 0.78;
-        let c3_val_y = (caj_y + 11.8) * scale + val_font_sz * 0.78;
-        let full_title = if tb.subtitle.is_empty() {
-            tb.title.clone()
-        } else {
-            format!("{} — {}", tb.title, tb.subtitle)
-        };
-        let title_font_sz = (2.9 * scale).clamp(8.0, 13.5);
-        out.push_str(&format!(
-            r###"  <text x="{c1_x:.1}" y="{c3_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">TÍTULO DO PROJETO</text>"###
-        ));
-        out.push('\n');
-        out.push_str(&format!(
-            r###"  <text x="{c1_x:.1}" y="{c3_val_y:.1}" font-size="{title_font_sz:.1}" font-weight="bold" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
-            xml_escape(&truncate_str(&full_title, 55))
-        ));
-        out.push('\n');
+            // Divisória vertical Linha 1 (x = 75.0: Entidade | Data)
+            let col_x1 = (caj_x + 75.0) * scale;
+            out.push_str(&format!(
+                r###"  <line x1="{col_x1:.1}" y1="{cp_y:.1}" x2="{col_x1:.1}" y2="{line_y1:.1}" stroke="{div_line}" stroke-width="1.0"/>"###
+            ));
+            out.push('\n');
 
-        // Célula 3,1: Desenhado por
-        let c4_y = (caj_y + 15.6) * scale + lbl_font_sz * 0.78;
-        let c4_val_y = (caj_y + 18.8) * scale + val_font_sz * 0.78;
-        out.push_str(&format!(
-            r###"  <text x="{c1_x:.1}" y="{c4_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">DESENHADO POR</text>"###
-        ));
-        out.push('\n');
-        out.push_str(&format!(
-            r###"  <text x="{c1_x:.1}" y="{c4_val_y:.1}" font-size="{val_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
-            xml_escape(&truncate_str(&tb.drawn_by, 22))
-        ));
-        out.push('\n');
+            // Divisórias verticais Linha 3 (x = 45.0 e x = 90.0: Desenhado por | Arquivo | Folha)
+            let col_x2 = (caj_x + 45.0) * scale;
+            let col_x3 = (caj_x + 90.0) * scale;
+            out.push_str(&format!(
+                r###"  <line x1="{col_x2:.1}" y1="{line_y2:.1}" x2="{col_x2:.1}" y2="{:.1}" stroke="{div_line}" stroke-width="1.0"/>"###,
+                cp_y + cs_h
+            ));
+            out.push('\n');
+            out.push_str(&format!(
+                r###"  <line x1="{col_x3:.1}" y1="{line_y2:.1}" x2="{col_x3:.1}" y2="{:.1}" stroke="{div_line}" stroke-width="1.0"/>"###,
+                cp_y + cs_h
+            ));
+            out.push('\n');
 
-        // Célula 3,2: Arquivo
-        let c5_x = (caj_x + 47.0) * scale;
-        out.push_str(&format!(
-            r###"  <text x="{c5_x:.1}" y="{c4_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">ARQUIVO</text>"###
-        ));
-        out.push('\n');
-        out.push_str(&format!(
-            r###"  <text x="{c5_x:.1}" y="{c4_val_y:.1}" font-size="{val_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
-            xml_escape(&truncate_str(&tb.file_ref, 22))
-        ));
-        out.push('\n');
+            let c1_x = (caj_x + 2.0) * scale;
+            let c1_y = (caj_y + 2.0) * scale + lbl_font_sz * 0.78;
+            let c1_val_y = (caj_y + 4.8) * scale + val_font_sz * 0.78;
+            out.push_str(&format!(
+                r###"  <text x="{c1_x:.1}" y="{c1_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">Entidade:</text>"###
+            ));
+            out.push('\n');
+            out.push_str(&format!(
+                r###"  <text x="{c1_x:.1}" y="{c1_val_y:.1}" font-size="{val_font_sz:.1}" font-weight="bold" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
+                xml_escape(&truncate_str(&tb.entity, 35))
+            ));
+            out.push('\n');
 
-        // Célula 3,3: Folha
-        let c6_x = (caj_x + 92.0) * scale;
-        out.push_str(&format!(
-            r###"  <text x="{c6_x:.1}" y="{c4_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">FOLHA</text>"###
-        ));
-        out.push('\n');
-        out.push_str(&format!(
-            r###"  <text x="{c6_x:.1}" y="{c4_val_y:.1}" font-size="{val_font_sz:.1}" font-weight="bold" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
-            xml_escape(&truncate_str(&tb.sheet, 10))
-        ));
-        out.push('\n');
+            let c2_x = (caj_x + 77.0) * scale;
+            out.push_str(&format!(
+                r###"  <text x="{c2_x:.1}" y="{c1_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">DATA</text>"###
+            ));
+            out.push('\n');
+            out.push_str(&format!(
+                r###"  <text x="{c2_x:.1}" y="{c1_val_y:.1}" font-size="{val_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
+                xml_escape(&truncate_str(&tb.drawn_date, 16))
+            ));
+            out.push('\n');
+
+            let c3_y = (caj_y + 8.8) * scale + lbl_font_sz * 0.78;
+            let c3_val_y = (caj_y + 11.8) * scale + val_font_sz * 0.78;
+            let full_title = if tb.subtitle.is_empty() {
+                tb.title.clone()
+            } else {
+                format!("{} — {}", tb.title, tb.subtitle)
+            };
+            let title_font_sz = (2.9 * scale).clamp(8.0, 13.5);
+            out.push_str(&format!(
+                r###"  <text x="{c1_x:.1}" y="{c3_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">TÍTULO DO PROJETO</text>"###
+            ));
+            out.push('\n');
+            out.push_str(&format!(
+                r###"  <text x="{c1_x:.1}" y="{c3_val_y:.1}" font-size="{title_font_sz:.1}" font-weight="bold" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
+                xml_escape(&truncate_str(&full_title, 55))
+            ));
+            out.push('\n');
+
+            let c4_y = (caj_y + 15.6) * scale + lbl_font_sz * 0.78;
+            let c4_val_y = (caj_y + 18.8) * scale + val_font_sz * 0.78;
+            out.push_str(&format!(
+                r###"  <text x="{c1_x:.1}" y="{c4_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">DESENHADO POR</text>"###
+            ));
+            out.push('\n');
+            out.push_str(&format!(
+                r###"  <text x="{c1_x:.1}" y="{c4_val_y:.1}" font-size="{val_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
+                xml_escape(&truncate_str(&tb.drawn_by, 22))
+            ));
+            out.push('\n');
+
+            let c5_x = (caj_x + 47.0) * scale;
+            out.push_str(&format!(
+                r###"  <text x="{c5_x:.1}" y="{c4_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">ARQUIVO</text>"###
+            ));
+            out.push('\n');
+            out.push_str(&format!(
+                r###"  <text x="{c5_x:.1}" y="{c4_val_y:.1}" font-size="{val_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
+                xml_escape(&truncate_str(&tb.file_ref, 22))
+            ));
+            out.push('\n');
+
+            let c6_x = (caj_x + 92.0) * scale;
+            out.push_str(&format!(
+                r###"  <text x="{c6_x:.1}" y="{c4_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">FOLHA</text>"###
+            ));
+            out.push('\n');
+            out.push_str(&format!(
+                r###"  <text x="{c6_x:.1}" y="{c4_val_y:.1}" font-size="{val_font_sz:.1}" font-weight="bold" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
+                xml_escape(&truncate_str(&tb.sheet, 10))
+            ));
+            out.push('\n');
+        } else if caj_style == CajetinStyle::Cajetin2 {
+            // Cajetín 2 estendido cobrindo toda a largura útil inferior com os 10 campos ISO
+            out.push_str(&format!(
+                r###"  <rect x="{cp_x:.1}" y="{cp_y:.1}" width="{cs_w:.1}" height="{cs_h:.1}" fill="{caj_bg}" stroke="{border_col}" stroke-width="{border_stroke_w}"/>"###
+            ));
+            out.push('\n');
+            let row_mid = (caj_y + 12.0) * scale;
+            out.push_str(&format!(
+                r###"  <line x1="{cp_x:.1}" y1="{row_mid:.1}" x2="{:.1}" y2="{row_mid:.1}" stroke="{div_line}" stroke-width="1.0"/>"###,
+                cp_x + cs_w
+            ));
+            out.push('\n');
+            for frac in [0.22_f32, 0.44, 0.74, 0.88] {
+                let lx = (caj_x + caj_w * frac) * scale;
+                out.push_str(&format!(
+                    r###"  <line x1="{lx:.1}" y1="{cp_y:.1}" x2="{lx:.1}" y2="{:.1}" stroke="{div_line}" stroke-width="1.0"/>"###,
+                    cp_y + cs_h
+                ));
+                out.push('\n');
+            }
+            let r1_lbl = (caj_y + 2.5) * scale + lbl_font_sz * 0.78;
+            let r1_val = (caj_y + 6.5) * scale + val_font_sz * 0.78;
+            let r2_lbl = (caj_y + 14.5) * scale + lbl_font_sz * 0.78;
+            let r2_val = (caj_y + 18.5) * scale + val_font_sz * 0.78;
+            let cells = [
+                (
+                    0.015_f32,
+                    r1_lbl,
+                    r1_val,
+                    "Desenhado:",
+                    tb.drawn_by.as_str(),
+                ),
+                (0.235, r1_lbl, r1_val, "Data Des.:", tb.drawn_date.as_str()),
+                (0.455, r1_lbl, r1_val, "Título:", tb.title.as_str()),
+                (0.755, r1_lbl, r1_val, "Entidade:", tb.entity.as_str()),
+                (0.895, r1_lbl, r1_val, "Folha:", tb.sheet.as_str()),
+                (0.015, r2_lbl, r2_val, "Verificado:", tb.checked_by.as_str()),
+                (
+                    0.235,
+                    r2_lbl,
+                    r2_val,
+                    "Data Verif.:",
+                    tb.checked_date.as_str(),
+                ),
+                (0.455, r2_lbl, r2_val, "Subtítulo:", tb.subtitle.as_str()),
+                (0.755, r2_lbl, r2_val, "Arquivo:", tb.file_ref.as_str()),
+                (0.895, r2_lbl, r2_val, "Assinatura:", tb.signature.as_str()),
+            ];
+            for (fx, ly, vy, lbl, val) in cells {
+                let tx = (caj_x + caj_w * fx) * scale;
+                out.push_str(&format!(
+                    r###"  <text x="{tx:.1}" y="{ly:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">{lbl}</text>"###
+                ));
+                out.push('\n');
+                out.push_str(&format!(
+                    r###"  <text x="{tx:.1}" y="{vy:.1}" font-size="{val_font_sz:.1}" font-weight="bold" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
+                    xml_escape(&truncate_str(val, 24))
+                ));
+                out.push('\n');
+            }
+        }
     }
 
     // Grupo com pontas e junções arredondadas para todos os elementos gráficos
@@ -1304,10 +1439,12 @@ pub fn export_to_svg(
                 continue;
             }
         }
-        if matches!(item.tipo, 1..=5) {
+        if item.is_graphic_object() {
             emit_svg_vector_graphic(&mut out, item, scale, &opts);
         }
     }
+
+    let sim_has_pneu = !doc.sim.pneumatic.dispositivos.is_empty();
 
     // 1. Cabos (fios)
     for item in &doc.items {
@@ -1327,6 +1464,24 @@ pub fn export_to_svg(
 
         let (stroke_color, stroke_w) = if opts.monochrome {
             ("#000000".to_string(), 1.4)
+        } else if sim_has_pneu && item.tipo == 4005 {
+            match doc.sim.air_by_wire.get(&item.id) {
+                Some(crate::pneu::NoAr::Suprimento) => ("#000084".to_string(), 2.4),
+                Some(crate::pneu::NoAr::Escape) | Some(crate::pneu::NoAr::SemPressao) => {
+                    ("#00cbd4".to_string(), 1.8)
+                }
+                None => ("#1b2230".to_string(), 1.6),
+            }
+        } else if sim_has_pneu && item.tipo == 4003 {
+            match doc.sim_potential(item.id) {
+                crate::model::Potential::DcPos | crate::model::Potential::L1 => {
+                    ("#e60000".to_string(), 2.4)
+                }
+                crate::model::Potential::DcNeg | crate::model::Potential::N => {
+                    ("#1461d1".to_string(), 2.2)
+                }
+                _ => ("#64748b".to_string(), 1.4),
+            }
         } else if item.color != 0 {
             let r_col = ((item.color >> 16) & 0xFF) as u8;
             let g_col = ((item.color >> 8) & 0xFF) as u8;
@@ -1340,6 +1495,9 @@ pub fn export_to_svg(
                 60..=69 => "#b45309",
                 70..=79 => "#b91c1c",
                 80..=89 => "#0284c7",
+                4003 => "#b91c1c",
+                4004 => "#2563eb",
+                4005 => "#1b2230",
                 _ => "#1b2230",
             };
             (col.to_string(), 1.6)
@@ -1392,7 +1550,7 @@ pub fn export_to_svg(
                 continue;
             }
         }
-        if item.is_wire() || matches!(item.tipo, 1..=5) {
+        if item.is_wire() || item.is_graphic_object() {
             continue;
         }
 
@@ -1467,21 +1625,84 @@ pub fn export_to_svg(
 
         // Símbolos QET ou gerados pelo cade2svg
         if let Some(qet_type) = item.symbol_id_or_slug() {
+            let sim_has_pneu = !doc.sim.pneumatic.dispositivos.is_empty();
+            let sim_st = doc.sim.get(item.id);
+            let effective_key_owned = if sim_has_pneu
+                && (matches!(qet_type, "PAL1" | "PAL2") || qet_type.starts_with("PVW"))
+            {
+                let pos_pm = (sim_st.timer_elapsed_ms.min(1000) / 20) * 20;
+                let key = format!("{qet_type}_p{pos_pm}");
+                if crate::svg_symbol::get_parsed_svg(&key).is_none() {
+                    if let Some((svg, _)) =
+                        crate::pneu::symbols::svg_v1_classe_pos(qet_type, pos_pm as f64 / 1000.0)
+                    {
+                        if let Ok(parsed) = crate::svg_symbol::parse_svg_content(&svg) {
+                            crate::svg_symbol::register_parsed_svg(&key, parsed);
+                        }
+                    }
+                }
+                if crate::svg_symbol::get_parsed_svg(&key).is_some() {
+                    key
+                } else {
+                    qet_type.to_string()
+                }
+            } else {
+                let active_key = format!("{qet_type}_active");
+                let use_active = if sim_has_pneu {
+                    sim_st.active || qet_type == "152841"
+                } else {
+                    item.symbol_state == Some('1')
+                };
+                if use_active && crate::svg_symbol::get_parsed_svg(&active_key).is_some() {
+                    active_key
+                } else {
+                    qet_type.to_string()
+                }
+            };
+            let effective_key = effective_key_owned.as_str();
             let stroke_col = resolve_item_stroke_color(item.color, opts.monochrome, "#111827");
             render_svg_symbol_to_svg(
                 &mut out,
                 item.x1,
                 item.y1,
                 item.orientation,
-                qet_type,
+                effective_key,
                 &stroke_col,
                 1.5,
                 None,
                 1.0,
                 scale,
             );
+            if sim_has_pneu && qet_type == "152841" {
+                let press_mpa = sim_st.timer_elapsed_ms as f32 / 1000.0;
+                let (cx_off, cy_off) = transform_offset_f32(0.0, -6.6, item.orientation);
+                let cx = (item.x1 as f32 + cx_off) * scale;
+                let cy = (item.y1 as f32 + cy_off + 0.9) * scale;
+                let font_sz = (2.6 * scale).clamp(7.0, 14.0);
+                out.push_str(&format!(
+                    r###"  <text x="{cx:.1}" y="{cy:.1}" text-anchor="middle" font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{stroke_col}">{press_mpa:.2}</text>"###
+                ));
+                out.push('\n');
+            }
+
+            if item.show_tag == 1 && !item.tag.is_empty() {
+                let tpos_x = (item.x1 - 6) as f32 * scale;
+                let tpos_y = (item.y1 - 6) as f32 * scale;
+                let font_sz = (3.0 * scale).clamp(8.0, 15.0);
+                let baseline_y = tpos_y + font_sz * 0.78;
+                let tag_col = if opts.monochrome {
+                    "#000000"
+                } else {
+                    "#8c2e1f"
+                };
+                out.push_str(&format!(
+                    r###"  <text x="{tpos_x:.1}" y="{baseline_y:.1}" font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{tag_col}">{}</text>"###,
+                    xml_escape(&item.tag)
+                ));
+                out.push('\n');
+            }
             if opts.show_terminals {
-                if let Some(parsed) = crate::svg_symbol::get_parsed_svg(qet_type) {
+                if let Some(parsed) = crate::svg_symbol::get_parsed_svg(effective_key) {
                     let pin_rad = (crate::model::TERMINAL_RADIUS_UNITS * scale).max(1.2);
                     let pin_col = if opts.monochrome {
                         "#000000"
@@ -1574,9 +1795,9 @@ pub fn export_to_svg(
         }
 
         // Referências numéricas dos pinos (13/14, A1/A2, U1/V1/W1)
-        if doc.settings.show_pin_refs >= 1 {
+        if doc.settings.show_pin_numbers_flag() {
             for (idx, pin_label, (_wx, _wy)) in sym.world_pins(item) {
-                if item.pin_visibility[idx] == 1 {
+                if item.pin_visibility.get(idx).copied().unwrap_or(1) == 1 {
                     let p_def = &sym.pins[idx];
                     let (lx, ly) =
                         transform_offset(p_def.label_pos.0, p_def.label_pos.1, item.orientation);
@@ -1599,7 +1820,7 @@ pub fn export_to_svg(
         }
 
         // Tag do componente (-KM1, -Q1, -S1, -M1)
-        if item.show_tag == 1 && !item.tag.is_empty() {
+        if doc.settings.show_tags_flag() && item.show_tag == 1 && !item.tag.is_empty() {
             let (tx, ty) = match item.tipo {
                 3000..=3009 => (item.x1 - 5, item.y1 - 5),
                 1000..=1012 => (item.x1 - 8, item.y1 + 9),
@@ -1622,7 +1843,7 @@ pub fn export_to_svg(
         }
 
         // Valor do componente (tempo em segundos, ohms, etc.)
-        if item.show_value == 1 && !item.value.is_empty() {
+        if doc.settings.show_values_flag() && item.show_value == 1 && !item.value.is_empty() {
             let vpos_x = (item.x1 + 5) as f32 * scale;
             let vpos_y = (item.y1 + 5) as f32 * scale;
             let font_sz = (2.7 * scale).clamp(7.0, 12.5);
@@ -1761,6 +1982,50 @@ pub fn export_to_bmp(
         )
         .map_err(|e| format!("Erro ao codificar BMP: {e}"))?;
     Ok(buf)
+}
+
+/// `[F6-06]` Exporta exclusivamente a região desenhada para SVG com recorte automático (`0x8111`, `0x00433d70`).
+pub fn export_drawn_region_to_svg(
+    doc: &SchematicDocument,
+    options: impl Into<ExportOptions>,
+) -> Result<String, String> {
+    if doc.items.is_empty() {
+        return Err("Nenhum elemento desenhado na folha para recortar.".to_string());
+    }
+    let ids: Vec<i32> = doc.items.iter().map(|i| i.id).collect();
+    let mut opts = options.into();
+    opts.include_cajetin = false;
+    Ok(export_to_svg(doc, Some(&ids), opts))
+}
+
+/// `[F6-06]` Exporta exclusivamente a região desenhada para PNG com recorte automático (`0x8111`).
+pub fn export_drawn_region_to_png(
+    doc: &SchematicDocument,
+    options: impl Into<ExportOptions>,
+    scale: impl Into<Option<f32>>,
+) -> Result<Vec<u8>, String> {
+    if doc.items.is_empty() {
+        return Err("Nenhum elemento desenhado na folha para exportar PNG.".to_string());
+    }
+    let ids: Vec<i32> = doc.items.iter().map(|i| i.id).collect();
+    let mut opts = options.into();
+    opts.include_cajetin = false;
+    export_to_png(doc, Some(&ids), opts, scale)
+}
+
+/// `[F6-06]` Exporta exclusivamente a região desenhada para BMP 24-bit com recorte automático (`0x8111`).
+pub fn export_drawn_region_to_bmp(
+    doc: &SchematicDocument,
+    options: impl Into<ExportOptions>,
+    scale: impl Into<Option<f32>>,
+) -> Result<Vec<u8>, String> {
+    if doc.items.is_empty() {
+        return Err("Nenhum elemento desenhado na folha para exportar BMP.".to_string());
+    }
+    let ids: Vec<i32> = doc.items.iter().map(|i| i.id).collect();
+    let mut opts = options.into();
+    opts.include_cajetin = false;
+    export_to_bmp(doc, Some(&ids), opts, scale)
 }
 
 struct DxfWriter {
@@ -1961,6 +2226,9 @@ fn wire_tipo_to_dxf_aci(tipo: i32, color: i32, monochrome: bool) -> u8 {
         60..=69 => 2,
         70..=79 => 1,
         80..=89 => 4,
+        4003 => 1,
+        4004 => 5,
+        4005 => 7,
         _ => 7,
     }
 }
@@ -2035,21 +2303,21 @@ pub fn export_to_dxf(
                     item.y2 as f32,
                 );
             }
-            2 => {
+            2 | 4 => {
                 let x = item.x1.min(item.x2) as f32;
                 let y = item.y1.min(item.y2) as f32;
                 let w = (item.x2 - item.x1).abs().max(2) as f32;
                 let h = (item.y2 - item.y1).abs().max(2) as f32;
                 dxf.rect_styled("GRAPHICS", aci, ltype, x, y, w, h);
             }
-            3 => {
+            3 | 5 => {
                 let cx = (item.x1 + item.x2) as f32 * 0.5;
                 let cy = (item.y1 + item.y2) as f32 * 0.5;
                 let rx = ((item.x2 - item.x1).abs() as f32 * 0.5).max(2.0);
                 let ry = ((item.y2 - item.y1).abs() as f32 * 0.5).max(2.0);
                 dxf.ellipse_approx_styled("GRAPHICS", aci, ltype, cx, cy, rx, ry);
             }
-            4 => {
+            10 => {
                 let (cx, cy, rx, ry, start_deg, sweep_deg) = graphic_arc_params(item);
                 if (rx - ry).abs() < 0.05 && sweep_deg.abs() < 360.0 {
                     let (a0, a1) = if sweep_deg >= 0.0 {
@@ -2076,7 +2344,7 @@ pub fn export_to_dxf(
                     }
                 }
             }
-            5 => {
+            9 => {
                 let x = item.x1.min(item.x2) as f32;
                 let y = item.y1.min(item.y2) as f32;
                 let w = (item.x2 - item.x1).abs().max(12) as f32;
@@ -2130,7 +2398,15 @@ pub fn export_to_dxf(
                 let ox = item.x1 as f32;
                 let oy = item.y1 as f32;
                 if let Some(qet_path) = item.symbol_id_or_slug() {
-                    if let Some(parsed) = crate::svg_symbol::get_parsed_svg(qet_path) {
+                    let active_key = format!("{qet_path}_active");
+                    let effective_key = if item.symbol_state == Some('1')
+                        && crate::svg_symbol::get_parsed_svg(&active_key).is_some()
+                    {
+                        active_key.as_str()
+                    } else {
+                        qet_path
+                    };
+                    if let Some(parsed) = crate::svg_symbol::get_parsed_svg(effective_key) {
                         emit_dxf_qet_shapes(
                             &mut dxf,
                             &parsed,
@@ -2155,7 +2431,7 @@ pub fn export_to_dxf(
                             dxf.circle("SYMBOLS", 1, wx as f32, wy as f32, 0.7);
                         }
                     }
-                    if item.show_tag == 1 && !item.tag.is_empty() {
+                    if doc.settings.show_tags_flag() && item.show_tag == 1 && !item.tag.is_empty() {
                         let (tx, ty) = match item.tipo {
                             3000..=3009 => (item.x1 - 5, item.y1 - 5),
                             1000..=1012 => (item.x1 - 8, item.y1 + 9),
@@ -2234,22 +2510,13 @@ fn emit_dxf_qet_shapes(
                 }
                 let (lx, ly) = parsed.map_point(*cx, *cy, 1.0);
                 let (rx, ry) = transform_offset_f32(lx, ly, orientation);
-                let scale_r = if parsed.is_cade_svg {
-                    *r / 5.0
-                } else {
-                    *r * parsed.scale_factor()
-                }
-                .max(0.6);
+                let scale_r = (*r * parsed.scale_factor()).max(0.6);
                 dxf.circle("SYMBOLS", aci, ox + rx, oy + ry, scale_r);
             }
             crate::svg_symbol::SvgShape::Ellipse { cx, cy, rx, ry, .. } => {
                 let (lx, ly) = parsed.map_point(*cx, *cy, 1.0);
                 let (rot_x, rot_y) = transform_offset_f32(lx, ly, orientation);
-                let sf = if parsed.is_cade_svg {
-                    0.2
-                } else {
-                    parsed.scale_factor()
-                };
+                let sf = parsed.scale_factor();
                 let (m_rx, m_ry) = if orientation.rem_euclid(2) == 1 {
                     (*ry * sf, *rx * sf)
                 } else {
@@ -2384,7 +2651,7 @@ pub fn export_doc_to_pdf(
     let mut pdf_bytes = svg2pdf::to_pdf(
         &tree,
         svg2pdf::ConversionOptions::default(),
-        svg2pdf::PageOptions::default(),
+        svg2pdf::PageOptions { dpi: 300.0 },
     );
     if pdf_bytes.starts_with(b"%PDF-1.7") {
         pdf_bytes[7] = b'4';
@@ -2695,7 +2962,7 @@ mod tests {
         circle.y2 = 60;
         doc.items.push(circle);
 
-        let mut arc = SchematicItem::new_symbol(4, 4, 140, 40, "");
+        let mut arc = SchematicItem::new_symbol(4, 10, 140, 40, "");
         arc.x2 = 160;
         arc.y2 = 60;
         arc.aux_coords[0] = 0;
@@ -2771,7 +3038,7 @@ mod tests {
         ellipse.extra_int2 = 15; // 1.5 px
         doc.items.push(ellipse);
 
-        let mut arc = SchematicItem::new_graphic(4, 4, 220, 150, 280, 210);
+        let mut arc = SchematicItem::new_graphic(4, 10, 220, 150, 280, 210);
         arc.aux_coords[0] = 0;
         arc.aux_coords[1] = 180;
         arc.extra_int1 = 1;

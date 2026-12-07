@@ -3,8 +3,8 @@ use iced::widget::canvas::{self, Canvas, Event, Frame, Geometry, Path, Stroke, T
 use iced::{Color, Element, Length, Point, Rectangle, Renderer, Size, Theme, Vector};
 
 use crate::model::{
-    transform_offset, transform_offset_f32, GraphicLineStyle, Potential, SchematicDocument,
-    SchematicItem,
+    transform_offset, transform_offset_f32, CajetinStyle, GraphicLineStyle, Potential,
+    SchematicDocument, SchematicItem,
 };
 use crate::sim::timer_preset_ms;
 use crate::symbols::{find_symbol_ref, parse_vector_cmd, VectorPrimitive};
@@ -18,6 +18,10 @@ pub enum EditorTool {
     PlaceSymbol(i32),
     PlaceCanonicalSymbol(String),
     DrawWire(i32), // 4000=Fase, 4001=Neutro, 4002=PE, 4003=DC+, 4004=DC-
+    DrawWire3Phase {
+        horizontal: bool,
+        with_neutral: bool,
+    },
     PlaceJunction,
     PlaceText,
     PlaceTextField,
@@ -25,6 +29,8 @@ pub enum EditorTool {
     DrawGraphicRect,
     DrawGraphicCircle,
     DrawGraphicArc,
+    ZoomWindow,
+    FillBucket,
     Delete,
 }
 
@@ -62,6 +68,14 @@ pub enum CanvasMessage {
         x2: i32,
         y2: i32,
     },
+    AddWire3Phase {
+        horizontal: bool,
+        with_neutral: bool,
+        x1: i32,
+        y1: i32,
+        x2: i32,
+        y2: i32,
+    },
     AddJunction {
         x: i32,
         y: i32,
@@ -93,6 +107,17 @@ pub enum CanvasMessage {
         y: i32,
     },
     EndResizeGraphicHandle,
+    ZoomToRect {
+        min_x: f32,
+        min_y: f32,
+        max_x: f32,
+        max_y: f32,
+        viewport_w: f32,
+        viewport_h: f32,
+    },
+    FillGraphicAt {
+        id: i32,
+    },
 }
 
 /// Estado local de interação do mouse no Canvas (arraste de objetos, desenho de cabo, pan, botão pulsador segurado).
@@ -332,7 +357,7 @@ impl<'a> SchematicCanvas<'a> {
             let min_y = item.y1.min(item.y2) - 2;
             let max_y = item.y1.max(item.y2) + 2;
             (min_x, min_y, max_x, max_y)
-        } else if matches!(item.tipo, 1..=5) {
+        } else if item.is_graphic_object() {
             let min_x = item.x1.min(item.x2) - 2;
             let max_x = item.x1.max(item.x2).max(min_x + 4) + 2;
             let min_y = item.y1.min(item.y2) - 2;
@@ -355,6 +380,7 @@ impl<'a> SchematicCanvas<'a> {
             let max_y = item.y1 + p1y.max(p2y) + 2;
             (min_x, min_y, max_x, max_y)
         } else if let Some(qet_type) = item.symbol_id_or_slug() {
+            crate::pneu::palette::ensure_svg_registrados();
             if let Some(parsed) = crate::svg_symbol::get_parsed_svg(qet_type) {
                 let (vx, vy, vw, vh) = parsed.view_box;
                 let s = parsed.scale_factor();
@@ -382,7 +408,7 @@ impl<'a> SchematicCanvas<'a> {
 
     #[inline]
     fn is_background_vector(item: &SchematicItem) -> bool {
-        matches!(item.tipo, 1..=5)
+        item.is_graphic_object()
     }
 
     fn point_near_segment(x1: i32, y1: i32, x2: i32, y2: i32, wx: i32, wy: i32, tol: f32) -> bool {
@@ -422,6 +448,7 @@ impl<'a> SchematicCanvas<'a> {
             return wx >= min_x && wx <= max_x && wy >= min_y && wy <= max_y;
         }
         if let Some(qet_type) = item.symbol_id_or_slug() {
+            crate::pneu::palette::ensure_svg_registrados();
             if let Some(parsed) = crate::svg_symbol::get_parsed_svg(qet_type) {
                 let (vx, vy, vw, vh) = parsed.view_box;
                 let s = parsed.scale_factor();
@@ -443,7 +470,7 @@ impl<'a> SchematicCanvas<'a> {
         if item.is_junction() {
             return (wx - item.x1).abs() <= 3 && (wy - item.y1).abs() <= 3;
         }
-        if matches!(item.tipo, 2 | 3 | 4 | 5 | 8) {
+        if item.is_graphic_object() || item.tipo == 8 {
             let (min_x, min_y, max_x, max_y) = Self::item_bounds(item);
             return wx >= min_x && wx <= max_x && wy >= min_y && wy <= max_y;
         }
@@ -666,10 +693,19 @@ impl<'a> SchematicCanvas<'a> {
             });
         }
 
-        // Cajetín (Bloco de legenda no canto inferior direito)
-        if self.show_cajetin {
-            let caj_w = 115.0;
-            let caj_h = 22.0;
+        // Cajetín (Bloco de legenda no canto inferior direito: Nenhum / Compacto / Completo ISO)
+        let caj_style = self.doc.settings.cajetin_style();
+        if self.show_cajetin && caj_style != CajetinStyle::None {
+            let caj_w = if caj_style == CajetinStyle::Cajetin2 {
+                (sheet_w - 12.0).max(115.0)
+            } else {
+                115.0
+            };
+            let caj_h = if caj_style == CajetinStyle::Cajetin2 {
+                24.0
+            } else {
+                22.0
+            };
             let caj_x = sheet_w - caj_w - 6.0;
             let caj_y = sheet_h - caj_h - 6.0;
             let cp = self.world_to_screen(caj_x, caj_y);
@@ -683,36 +719,101 @@ impl<'a> SchematicCanvas<'a> {
             let caj_text1 = tok.text2;
             let caj_text2 = tok.text;
             let caj_text3 = tok.text2;
-            frame.fill_text(Text {
-                content: format!("Entidade: {}  |  Data: {}", tb.entity, tb.drawn_date),
-                position: self.world_to_screen(caj_x + 3.0, caj_y + 2.5),
-                color: caj_text1,
-                size: font_sz.into(),
-                ..Text::default()
-            });
-            frame.fill_text(Text {
-                content: format!("Título: {} - {}", tb.title, tb.subtitle),
-                position: self.world_to_screen(caj_x + 3.0, caj_y + 8.5),
-                color: caj_text2,
-                size: (font_sz * 1.08).into(),
-                ..Text::default()
-            });
-            frame.fill_text(Text {
-                content: format!(
-                    "Autor: {}  |  Arquivo: {}  |  Folha: {}",
-                    tb.drawn_by, tb.file_ref, tb.sheet
-                ),
-                position: self.world_to_screen(caj_x + 3.0, caj_y + 15.0),
-                color: caj_text3,
-                size: font_sz.into(),
-                ..Text::default()
-            });
+            if caj_style == CajetinStyle::Cajetin1 {
+                frame.fill_text(Text {
+                    content: format!("Entidade: {}  |  Data: {}", tb.entity, tb.drawn_date),
+                    position: self.world_to_screen(caj_x + 3.0, caj_y + 2.5),
+                    color: caj_text1,
+                    size: font_sz.into(),
+                    ..Text::default()
+                });
+                frame.fill_text(Text {
+                    content: format!("Título: {} - {}", tb.title, tb.subtitle),
+                    position: self.world_to_screen(caj_x + 3.0, caj_y + 8.5),
+                    color: caj_text2,
+                    size: (font_sz * 1.08).into(),
+                    ..Text::default()
+                });
+                frame.fill_text(Text {
+                    content: format!(
+                        "Autor: {}  |  Arquivo: {}  |  Folha: {}",
+                        tb.drawn_by, tb.file_ref, tb.sheet
+                    ),
+                    position: self.world_to_screen(caj_x + 3.0, caj_y + 15.0),
+                    color: caj_text3,
+                    size: font_sz.into(),
+                    ..Text::default()
+                });
+            } else {
+                let row_mid = self.world_to_screen(caj_x, caj_y + 12.0);
+                let row_mid_end = self.world_to_screen(caj_x + caj_w, caj_y + 12.0);
+                frame.stroke(&Path::line(row_mid, row_mid_end), border_stroke);
+                for frac in [0.22_f32, 0.44, 0.74, 0.88] {
+                    let top = self.world_to_screen(caj_x + caj_w * frac, caj_y);
+                    let bot = self.world_to_screen(caj_x + caj_w * frac, caj_y + caj_h);
+                    frame.stroke(&Path::line(top, bot), border_stroke);
+                }
+                let cols = [
+                    (
+                        0.015_f32,
+                        2.5_f32,
+                        format!("Desenhado: {} ({})", tb.drawn_by, tb.drawn_date),
+                        caj_text1,
+                    ),
+                    (
+                        0.015,
+                        14.5,
+                        format!("Verificado: {} ({})", tb.checked_by, tb.checked_date),
+                        caj_text1,
+                    ),
+                    (0.455, 2.5, format!("Título: {}", tb.title), caj_text2),
+                    (
+                        0.455,
+                        14.5,
+                        format!("Subtítulo: {}", tb.subtitle),
+                        caj_text3,
+                    ),
+                    (0.755, 2.5, format!("Entidade: {}", tb.entity), caj_text2),
+                    (0.755, 14.5, format!("Arquivo: {}", tb.file_ref), caj_text3),
+                    (0.895, 2.5, format!("Folha: {}", tb.sheet), caj_text2),
+                    (
+                        0.895,
+                        14.5,
+                        format!("Assinatura: {}", tb.signature),
+                        caj_text3,
+                    ),
+                ];
+                for (fx, dy, txt, col) in cols {
+                    frame.fill_text(Text {
+                        content: txt,
+                        position: self.world_to_screen(caj_x + caj_w * fx, caj_y + dy),
+                        color: col,
+                        size: (font_sz * 0.92).into(),
+                        ..Text::default()
+                    });
+                }
+            }
         }
     }
 
     pub fn wire_color(&self, item: &SchematicItem) -> (Color, f32) {
         let tok = self.tokens();
         if self.sim_running {
+            // Tubos pneumáticos: NoAr sobrepõe potencial elétrico nulo.
+            if let Some(ar) = self.doc.sim.air_by_wire.get(&item.id) {
+                match ar {
+                    crate::pneu::NoAr::Suprimento => {
+                        return (Color::from_rgb(0.10, 0.35, 0.85), 2.6);
+                    }
+                    crate::pneu::NoAr::Escape => {
+                        return (Color::from_rgb(0.20, 0.80, 0.95), 2.2);
+                    }
+                    crate::pneu::NoAr::SemPressao => {}
+                }
+            }
+            if item.tipo == 4005 {
+                return (tok.ink, 2.0);
+            }
             match self.doc.sim_potential(item.id) {
                 Potential::L1 => (tok.potential_l1, 2.5),
                 Potential::L2 => (tok.potential_l2, 2.5),
@@ -734,19 +835,38 @@ impl<'a> SchematicCanvas<'a> {
                 }
             }
         } else {
+            let base_width = if item.is_hose_trunk() {
+                3.2
+            } else if (1..=4).contains(&item.extra_int1) {
+                match item.extra_int1 {
+                    1 => 1.0,
+                    2 => 1.4,
+                    3 => 1.9,
+                    _ => 2.6,
+                }
+            } else {
+                match self.doc.settings.line_thickness.clamp(1, 4) {
+                    1 => 1.0,
+                    2 => 1.3,
+                    3 => 1.6,
+                    _ => 1.8,
+                }
+            };
             if item.color != 0 {
                 let r = ((item.color >> 16) & 0xFF) as f32 / 255.0;
                 let g = ((item.color >> 8) & 0xFF) as f32 / 255.0;
                 let b = (item.color & 0xFF) as f32 / 255.0;
-                return (Color::from_rgb(r, g, b), 1.8);
+                return (Color::from_rgb(r, g, b), base_width);
             }
             match item.tipo {
-                4000 | 4018 => (tok.w_power, 1.8),
-                4009 | 4019 => (tok.w_neutral, 1.8), // Neutro / 0V
-                4002 | 4010 => (tok.w_pe, 1.6),      // PE
-                4003 => (tok.w_dc, 1.8),             // DC+
-                4004 => (tok.w_dc_neg, 1.8),         // DC-
-                _ => (tok.ink, 1.6),                 // Genérico
+                4000 | 4018 => (tok.w_power, base_width),
+                4009 | 4019 => (tok.w_neutral, base_width), // Neutro / 0V
+                4002 if item.is_hose_trunk() => (tok.ink, base_width),
+                4002 | 4010 => (tok.w_pe, (base_width * 0.9).max(1.0)), // PE
+                4003 => (tok.w_dc, base_width),                         // DC+
+                4004 => (tok.w_dc_neg, base_width),                     // DC-
+                4005 => (tok.ink, base_width.max(2.0)), // Tubo Pneumático (cor dos elementos, respeita temas)
+                _ => (tok.ink, base_width.min(1.8)),    // Genérico
             }
         }
     }
@@ -1007,9 +1127,7 @@ impl<'a> SchematicCanvas<'a> {
                     let (lx, ly) = parsed.map_point(*cx, *cy, target_span);
                     let (rx, ry) = transform_offset_f32(lx, ly, orientation);
                     let center = self.world_to_screen(ox + rx, oy + ry);
-                    let rad = if parsed.is_cade_svg {
-                        (r / 5.0) * self.zoom
-                    } else if target_span > 1.0
+                    let rad = if target_span > 1.0
                         && (parsed.term_bottom_y - parsed.term_top_y).abs() > 0.1
                     {
                         (r * (target_span / (parsed.term_bottom_y - parsed.term_top_y).abs()))
@@ -1158,10 +1276,74 @@ impl<'a> SchematicCanvas<'a> {
                 color = tok.focus;
                 width += 1.0;
             }
-            let a = self.world_to_screen(item.x1 as f32, item.y1 as f32);
-            let b = self.world_to_screen(item.x2 as f32, item.y2 as f32);
+            let disp = if self.doc.settings.displace_lines != 0 {
+                let is_horiz = item.y1 == item.y2 && item.x1 != item.x2;
+                let is_vert = item.x1 == item.x2 && item.y1 != item.y2;
+                let mut overlap_rank = 0usize;
+                if is_horiz || is_vert {
+                    let a_min = if is_horiz {
+                        item.x1.min(item.x2)
+                    } else {
+                        item.y1.min(item.y2)
+                    };
+                    let a_max = if is_horiz {
+                        item.x1.max(item.x2)
+                    } else {
+                        item.y1.max(item.y2)
+                    };
+                    for other in &self.doc.items {
+                        if other.id < item.id && other.is_wire() {
+                            if is_horiz && other.y1 == item.y1 && other.y2 == item.y2 {
+                                let b_min = other.x1.min(other.x2);
+                                let b_max = other.x1.max(other.x2);
+                                if a_min < b_max && b_min < a_max {
+                                    overlap_rank += 1;
+                                }
+                            } else if is_vert && other.x1 == item.x1 && other.x2 == item.x2 {
+                                let b_min = other.y1.min(other.y2);
+                                let b_max = other.y1.max(other.y2);
+                                if a_min < b_max && b_min < a_max {
+                                    overlap_rank += 1;
+                                }
+                            }
+                        }
+                    }
+                }
+                overlap_rank as f32 * self.doc.settings.line_displacement_offset()
+            } else {
+                0.0
+            };
+            let (ox, oy) = if item.x1 == item.x2 {
+                (disp, 0.0)
+            } else {
+                (0.0, disp)
+            };
+            let a = self.world_to_screen(item.x1 as f32 + ox, item.y1 as f32 + oy);
+            let b = self.world_to_screen(item.x2 as f32 + ox, item.y2 as f32 + oy);
             let stroke = Stroke::default().with_color(color).with_width(width);
             frame.stroke(&Path::line(a, b), stroke);
+            if item.is_hose_trunk() {
+                let inner_stroke = Stroke::default()
+                    .with_color(tok.bg_canvas)
+                    .with_width((width * 0.35).max(0.8));
+                frame.stroke(&Path::line(a, b), inner_stroke);
+            }
+            if !item.tag.is_empty()
+                && item.show_tag == 1
+                && self.show_texts
+                && self.doc.settings.show_tags_flag()
+            {
+                let mx = (item.x1 + item.x2) as f32 * 0.5 + ox;
+                let my = (item.y1 + item.y2) as f32 * 0.5 + oy;
+                let tpos = self.world_to_screen(mx + 0.5, my - 2.2);
+                frame.fill_text(Text {
+                    content: item.tag.clone(),
+                    position: tpos,
+                    color,
+                    size: (2.6 * self.zoom).clamp(7.0, 12.0).into(),
+                    ..Text::default()
+                });
+            }
             return;
         }
 
@@ -1279,8 +1461,8 @@ impl<'a> SchematicCanvas<'a> {
             return;
         }
 
-        // Retângulo gráfico (tipo == 2)
-        if item.tipo == 2 {
+        // Retângulo gráfico (tipo == 2 vazado, tipo == 4 preenchido/colorido RE: 0x00439210)
+        if matches!(item.tipo, 2 | 4) {
             let min_x = item.x1.min(item.x2) as f32;
             let min_y = item.y1.min(item.y2) as f32;
             let w = (item.x2 - item.x1).abs().max(2) as f32;
@@ -1301,7 +1483,7 @@ impl<'a> SchematicCanvas<'a> {
                 frame.fill(
                     &path,
                     Color {
-                        a: 0.12,
+                        a: if item.tipo == 4 { 0.30 } else { 0.12 },
                         ..base_fill
                     },
                 );
@@ -1313,8 +1495,8 @@ impl<'a> SchematicCanvas<'a> {
             return;
         }
 
-        // Círculo / Elipse gráfica (tipo == 3)
-        if item.tipo == 3 {
+        // Círculo / Elipse gráfica (tipo == 3 vazado, tipo == 5 preenchida/colorida RE: 0x00439290)
+        if matches!(item.tipo, 3 | 5) {
             let cx = (item.x1 + item.x2) as f32 * 0.5;
             let cy = (item.y1 + item.y2) as f32 * 0.5;
             let rx = ((item.x2 - item.x1).abs() as f32 * 0.5).max(2.0);
@@ -1340,7 +1522,7 @@ impl<'a> SchematicCanvas<'a> {
                 frame.fill(
                     &fill_path,
                     Color {
-                        a: 0.12,
+                        a: if item.tipo == 5 { 0.30 } else { 0.12 },
                         ..base_fill
                     },
                 );
@@ -1352,8 +1534,8 @@ impl<'a> SchematicCanvas<'a> {
             return;
         }
 
-        // Arco gráfico (tipo == 4)
-        if item.tipo == 4 {
+        // Arco gráfico (tipo == 10 no RustSimu para evitar colisão com tipo == 4 Retângulo preenchido no .cad)
+        if item.tipo == 10 {
             let (cx, cy, rx, ry, start_deg, sweep_deg) = crate::export::graphic_arc_params(item);
             let stroke_col =
                 Self::resolve_graphic_color(item, is_selected, tok.focus, tok.sheet_line);
@@ -1369,8 +1551,8 @@ impl<'a> SchematicCanvas<'a> {
             return;
         }
 
-        // Imagem gráfica (tipo == 5)
-        if item.tipo == 5 {
+        // Imagem BMP/gráfica importada (tipo == 9 RE: 0x004338f0 + Cdib.cpp)
+        if item.tipo == 9 {
             let min_x = item.x1.min(item.x2) as f32;
             let min_y = item.y1.min(item.y2) as f32;
             let w = (item.x2 - item.x1).abs().max(12) as f32;
@@ -1482,17 +1664,71 @@ impl<'a> SchematicCanvas<'a> {
                 }
             }
 
+            // FluidSIM: cilindros usam haste interpolada por pos_pm; manômetro usa `_active` na simulação.
+            let svg_key = {
+                crate::pneu::palette::ensure_svg_registrados();
+                if self.sim_running
+                    && (matches!(qet_type, "PAL1" | "PAL2") || qet_type.starts_with("PVW"))
+                {
+                    let pos_pm = (sim_st.timer_elapsed_ms.min(1000) / 20) * 20;
+                    let key = format!("{qet_type}_p{pos_pm}");
+                    if crate::svg_symbol::get_parsed_svg(&key).is_none() {
+                        if let Some((svg, _)) = crate::pneu::symbols::svg_v1_classe_pos(
+                            qet_type,
+                            pos_pm as f64 / 1000.0,
+                        ) {
+                            if let Ok(parsed) = crate::svg_symbol::parse_svg_content(&svg) {
+                                crate::svg_symbol::register_parsed_svg(&key, parsed);
+                            }
+                        }
+                    }
+                    if crate::svg_symbol::get_parsed_svg(&key).is_some() {
+                        key
+                    } else {
+                        qet_type.to_string()
+                    }
+                } else {
+                    let active_key = format!("{qet_type}_active");
+                    let use_active = if self.sim_running {
+                        active_in_sim || qet_type == "152841"
+                    } else {
+                        item.symbol_state == Some('1')
+                    };
+                    if use_active && crate::svg_symbol::get_parsed_svg(&active_key).is_some() {
+                        active_key
+                    } else {
+                        qet_type.to_string()
+                    }
+                }
+            };
+
             self.draw_svg_symbol(
                 frame,
                 item.x1,
                 item.y1,
                 item.orientation,
-                qet_type,
+                &svg_key,
                 stroke_color,
                 1.5,
                 fill_active,
                 1.0,
             );
+
+            // Manômetro (152841): exibe a pressão exata do ramo em MPa dentro do visor circular durante a simulação.
+            if self.sim_running && qet_type == "152841" {
+                let press_mpa = sim_st.timer_elapsed_ms as f32 / 1000.0;
+                let (cx_off, cy_off) = transform_offset_f32(0.0, -6.6, item.orientation);
+                let cpos = self.world_to_screen(item.x1 as f32 + cx_off, item.y1 as f32 + cy_off);
+                frame.fill_text(Text {
+                    content: format!("{press_mpa:.2}"),
+                    position: cpos,
+                    color: tok.ink,
+                    size: (2.6 * self.zoom).clamp(7.0, 14.0).into(),
+                    horizontal_alignment: iced::alignment::Horizontal::Center,
+                    vertical_alignment: iced::alignment::Vertical::Center,
+                    ..Text::default()
+                });
+            }
 
             // Desenha bornes (pinos) nos terminais do símbolo SVG apenas se for cabável
             let is_wireable = if let Some(dict) = crate::canonical::global_dictionary() {
@@ -1502,7 +1738,7 @@ impl<'a> SchematicCanvas<'a> {
             };
 
             if self.show_terminals && is_wireable {
-                if let Some(parsed) = crate::svg_symbol::get_parsed_svg(qet_type) {
+                if let Some(parsed) = crate::svg_symbol::get_parsed_svg(&svg_key) {
                     for shape in &parsed.shapes {
                         if let crate::svg_symbol::SvgShape::Circle {
                             cx,
@@ -1527,7 +1763,11 @@ impl<'a> SchematicCanvas<'a> {
             }
 
             // Desenha tag do elemento
-            if self.show_texts && item.show_tag == 1 && !item.tag.is_empty() {
+            if self.show_texts
+                && self.doc.settings.show_tags_flag()
+                && item.show_tag == 1
+                && !item.tag.is_empty()
+            {
                 let tpos = self.world_to_screen((item.x1 - 6) as f32, (item.y1 - 6) as f32);
                 let tag_color = tok.w_cmd;
                 frame.fill_text(Text {
@@ -1601,9 +1841,12 @@ impl<'a> SchematicCanvas<'a> {
 
         // Escolhe comandos vetoriais e cores conforme o estado de simulação
         let sim_st = self.doc.sim.get(item.id);
-        let is_motor_active = matches!(item.tipo, 1000..=1002)
+        let is_motor_active = matches!(item.tipo, 1000..=1012)
             && (sim_st.motor_dir != 0 || sim_st.motor_mode != crate::model::MotorMode::Off);
-        let active_in_sim = self.sim_running && (sim_st.active || is_motor_active);
+        let active_in_sim = self.sim_running
+            && (sim_st.active
+                || is_motor_active
+                || (matches!(item.tipo, 7500..=7600) && sim_st.sensor_triggered));
         let cmds = if active_in_sim {
             sym.active_cmds
         } else {
@@ -1621,7 +1864,17 @@ impl<'a> SchematicCanvas<'a> {
                 tok.lamp_color(item.color)
             } else {
                 match item.tipo {
-                    1000..=1002 => tok.success,
+                    1000..=1012 => tok.success,
+                    1053..=1067 | 10500..=10509 | 10550 => tok.primary,
+                    7500..=7600 => {
+                        if sim_st.sensor_triggered {
+                            tok.success
+                        } else {
+                            tok.primary
+                        }
+                    }
+                    10050..=10062 | 10086 | 10087 | 10092 | 10100..=10103 | 10111 => tok.success,
+                    10000..=10049 | 10079..=10085 | 10091..=10099 | 10200..=10220 => tok.primary,
                     _ => tok.danger,
                 }
             }
@@ -1635,20 +1888,52 @@ impl<'a> SchematicCanvas<'a> {
         };
 
         let fill_active = if active_in_sim {
-            if is_lamp {
+            if item.tipo == 9009 {
+                let alpha = if sim_st.timer_phase == 0 { 0.85 } else { 0.12 };
+                Some(Color {
+                    a: alpha,
+                    ..tok.lamp_color(item.color)
+                })
+            } else if is_lamp || item.tipo == 8023 {
                 Some(Color {
                     a: 0.75,
                     ..tok.lamp_color(item.color)
                 })
             } else {
                 match item.tipo {
-                    9000 | 9004 | 9005 | 9013 => Some(Color {
-                        a: 0.35,
-                        ..tok.danger
+                    9000 | 9001 | 9002 | 9004..=9007 | 9013..=9016 | 1070..=1076 | 9040..=9043 => {
+                        Some(Color {
+                            a: 0.35,
+                            ..tok.danger
+                        })
+                    }
+                    1053..=1067 => Some(Color {
+                        a: 0.22,
+                        ..tok.primary
                     }),
-                    1000..=1002 => Some(Color {
+                    1000..=1012 => Some(Color {
                         a: 0.30,
                         ..tok.success
+                    }),
+                    7500..=7600 => Some(Color {
+                        a: 0.25,
+                        ..if sim_st.sensor_triggered {
+                            tok.success
+                        } else {
+                            tok.primary
+                        }
+                    }),
+                    10500..=10509 | 10550 => Some(Color {
+                        a: 0.20,
+                        ..tok.primary
+                    }),
+                    10050..=10062 | 10086 | 10087 | 10092 | 10100..=10103 | 10111 => Some(Color {
+                        a: 0.25,
+                        ..tok.success
+                    }),
+                    10000..=10049 | 10079..=10085 | 10091..=10099 | 10200..=10220 => Some(Color {
+                        a: 0.18,
+                        ..tok.primary
                     }),
                     _ => None,
                 }
@@ -1658,10 +1943,10 @@ impl<'a> SchematicCanvas<'a> {
                 a: 0.30,
                 ..tok.danger
             })
-        } else if is_lamp {
-            // Em repouso (idle), preenchimento suave da lente para indicar visualmente a cor configurada
+        } else if is_lamp || item.tipo == 8023 {
+            // Em repouso (idle), preenchimento suave da lente/botão para indicar visualmente a cor configurada
             Some(Color {
-                a: 0.20,
+                a: if item.tipo == 8023 { 0.30 } else { 0.20 },
                 ..tok.lamp_color(item.color)
             })
         } else {
@@ -1709,8 +1994,8 @@ impl<'a> SchematicCanvas<'a> {
                 );
             }
             if self.show_texts
-                && self.doc.settings.show_pin_refs >= 1
-                && item.pin_visibility[idx] == 1
+                && self.doc.settings.show_pin_numbers_flag()
+                && item.pin_visibility.get(idx).copied().unwrap_or(1) == 1
             {
                 let p_def = &sym.pins[idx];
                 let (lx, ly) =
@@ -1729,7 +2014,11 @@ impl<'a> SchematicCanvas<'a> {
         }
 
         // Desenha Tag (-KM1, -Q1, -S1, -M1)
-        if self.show_texts && item.show_tag == 1 && !item.tag.is_empty() {
+        if self.show_texts
+            && self.doc.settings.show_tags_flag()
+            && item.show_tag == 1
+            && !item.tag.is_empty()
+        {
             let (tx, ty) = match item.tipo {
                 3000..=3009 => (item.x1 - 5, item.y1 - 5),
                 1000..=1012 => (item.x1 - 8, item.y1 + 9),
@@ -1752,16 +2041,22 @@ impl<'a> SchematicCanvas<'a> {
         } else {
             crate::model::ItemSimState::default()
         };
-        if self.sim_running && (item.tipo == 9004 || item.tipo == 9005) {
+        if self.sim_running && matches!(item.tipo, 9004 | 9005 | 9006 | 9007 | 9015) {
             let sec = sim_st.timer_elapsed_ms as f64 / 1000.0;
             let preset = timer_preset_ms(&item.pins, &item.value) as f64 / 1000.0;
-            let display_txt = if item.subvariant == 2 {
+            let display_txt = if item.subvariant == 2 || matches!(item.tipo, 9006 | 9007 | 9015) {
                 let off_preset =
                     crate::sim::timers::timer_off_preset_ms(&item.pins) as f64 / 1000.0;
-                let phase_str = if sim_st.timer_phase == 0 {
-                    "TON"
+                let phase_str = if item.tipo == 9006 {
+                    if sim_st.timer_phase == 0 {
+                        "TON"
+                    } else {
+                        "TOF"
+                    }
+                } else if sim_st.timer_phase == 0 {
+                    "ON"
                 } else {
-                    "TOFF"
+                    "OFF"
                 };
                 let cycle_total = preset + off_preset;
                 let cur = if cycle_total > 0.0 {
@@ -1781,9 +2076,382 @@ impl<'a> SchematicCanvas<'a> {
                 size: (2.7 * self.zoom).clamp(7.0, 12.5).into(),
                 ..Text::default()
             });
-        } else if self.sim_running && (item.tipo == 1000 || item.tipo == 1001) {
+        } else if self.sim_running && item.tipo == 9014 {
+            let minutes = self.doc.sim.sim_clock_minutes % 1440;
+            let hh = minutes / 60;
+            let mm = minutes % 60;
+            let state_str = if crate::sim::weekly_timer_is_on(item, self.doc.sim.sim_clock_minutes)
+            {
+                "ON"
+            } else {
+                "OFF"
+            };
+            let vpos = self.world_to_screen((item.x1 + 5) as f32, (item.y1 + 4) as f32);
+            frame.fill_text(Text {
+                content: format!("{hh:02}:{mm:02} {state_str}"),
+                position: vpos,
+                color: tok.danger,
+                size: (2.7 * self.zoom).clamp(7.0, 12.5).into(),
+                ..Text::default()
+            });
+        } else if self.sim_running && item.tipo == 9016 {
+            let preset = item.value.trim().parse::<u32>().unwrap_or(5).max(1);
+            let vpos = self.world_to_screen((item.x1 + 5) as f32, (item.y1 + 4) as f32);
+            frame.fill_text(Text {
+                content: format!("{}/{preset}", sim_st.counter_value),
+                position: vpos,
+                color: tok.danger,
+                size: (2.7 * self.zoom).clamp(7.0, 12.5).into(),
+                ..Text::default()
+            });
+        } else if self.sim_running && (item.tipo == 8020 || item.tipo == 8021) {
+            let pos_lbl = if item.tipo == 8020 {
+                match sim_st.switch_pos % 3 {
+                    1 => "I",
+                    2 => "II",
+                    _ => "0",
+                }
+            } else {
+                match sim_st.switch_pos % 4 {
+                    1 => "I",
+                    2 => "II",
+                    3 => "III",
+                    _ => "0",
+                }
+            };
+            let vpos = self.world_to_screen((item.x1 + 6) as f32, (item.y1 + 4) as f32);
+            frame.fill_text(Text {
+                content: format!("[{pos_lbl}]"),
+                position: vpos,
+                color: tok.primary,
+                size: (2.7 * self.zoom).clamp(7.0, 12.5).into(),
+                ..Text::default()
+            });
+        } else if self.sim_running && matches!(item.tipo, 1011 | 1012) {
+            let deg = sim_st.stepper_angle_tenths as f32 / 10.0;
+            let rad = deg.to_radians();
+            let cx = item.x1 as f32 + 9.0;
+            let cy = item.y1 as f32 + 9.6;
+            let r = 3.6;
+            let p_c = self.world_to_screen(cx, cy);
+            let p_t = self.world_to_screen(cx + r * rad.sin(), cy - r * rad.cos());
+            frame.stroke(
+                &Path::line(p_c, p_t),
+                Stroke::default().with_color(tok.danger).with_width(2.0),
+            );
+            let spos = self.world_to_screen((item.x1 + 2) as f32, (item.y1 + 17) as f32);
+            frame.fill_text(Text {
+                content: format!("{deg:.0}°"),
+                position: spos,
+                color: if sim_st.active {
+                    tok.success
+                } else {
+                    tok.text2
+                },
+                size: (2.7 * self.zoom).clamp(7.0, 12.5).into(),
+                ..Text::default()
+            });
+        } else if self.sim_running && item.tipo == 1009 {
+            let lbl = if sim_st.brake_released {
+                "LIBERADO"
+            } else {
+                "FREADO"
+            };
+            let spos = self.world_to_screen((item.x1 - 2) as f32, (item.y1 + 10) as f32);
+            frame.fill_text(Text {
+                content: lbl.to_string(),
+                position: spos,
+                color: if sim_st.brake_released {
+                    tok.success
+                } else {
+                    tok.amber
+                },
+                size: (2.6 * self.zoom).clamp(7.0, 12.0).into(),
+                ..Text::default()
+            });
+        } else if self.sim_running && matches!(item.tipo, 1053..=1055 | 1057..=1060) {
+            let val = sim_st.drive_level_tenths as f32 / 10.0;
+            let txt = match item.tipo {
+                1053 => format!("{val:.0}%"),
+                1054 | 1055 => {
+                    let dir = match sim_st.motor_dir {
+                        1 => " CW",
+                        -1 => " CCW",
+                        _ => "",
+                    };
+                    format!("{val:.1} Hz{dir}")
+                }
+                _ => format!("{val:+.1} V"),
+            };
+            let vpos = self.world_to_screen((item.x1 + 1) as f32, (item.y1 + 20) as f32);
+            frame.fill_text(Text {
+                content: txt,
+                position: vpos,
+                color: tok.primary,
+                size: (2.7 * self.zoom).clamp(7.5, 13.0).into(),
+                ..Text::default()
+            });
+        } else if self.sim_running && matches!(item.tipo, 7500..=7600) {
+            let mode = crate::sim::actuators::DetectorWiringMode::from_item(item);
+            let txt = if item.tipo == 7551 {
+                if sim_st.active {
+                    "FEIXE ON"
+                } else if sim_st.manual_latched {
+                    "BLOQ"
+                } else {
+                    "OFF"
+                }
+            } else if sim_st.sensor_triggered {
+                match mode {
+                    crate::sim::actuators::DetectorWiringMode::Npn => "NPN!",
+                    crate::sim::actuators::DetectorWiringMode::TwoWire => "2F!",
+                    crate::sim::actuators::DetectorWiringMode::Pnp => "PNP!",
+                }
+            } else {
+                mode.code()
+            };
+            let spos = self.world_to_screen((item.x1 - 3) as f32, (item.y1 + 12) as f32);
+            frame.fill_text(Text {
+                content: txt.to_string(),
+                position: spos,
+                color: if sim_st.sensor_triggered {
+                    tok.success
+                } else {
+                    tok.text2
+                },
+                size: (2.5 * self.zoom).clamp(7.0, 11.5).into(),
+                ..Text::default()
+            });
+        } else if self.sim_running && matches!(item.tipo, 10500..=10509 | 10550) {
+            let frac = (sim_st.actuator_pos_permille as f32 / 1000.0).clamp(0.0, 1.0);
+            if matches!(item.tipo, 10500..=10505 | 10550) {
+                let (ox, oy) = crate::model::transform_offset(2, 1, item.orientation);
+                let px_start = self.world_to_screen((item.x1 + ox) as f32, (item.y1 + oy) as f32);
+                let bar_w = (12.0 * frac * self.zoom).max(2.0);
+                let bar_h = (3.5 * self.zoom).max(3.0);
+                frame.fill_rectangle(
+                    px_start,
+                    Size::new(bar_w, bar_h),
+                    Color {
+                        a: 0.45,
+                        ..tok.success
+                    },
+                );
+            }
+            let lbl = if item.tipo == 10507 {
+                if sim_st.vacuum_active {
+                    "VACUO!".to_string()
+                } else {
+                    "0 kPa".to_string()
+                }
+            } else if item.tipo == 10509 {
+                let deg = sim_st.stepper_angle_tenths as f32 / 10.0;
+                format!("{deg:.0}°")
+            } else {
+                format!("{:.0}%", frac * 100.0)
+            };
+            let spos = self.world_to_screen((item.x1 + 1) as f32, (item.y1 - 2) as f32);
+            frame.fill_text(Text {
+                content: lbl,
+                position: spos,
+                color: if sim_st.active || frac > 0.05 || sim_st.vacuum_active {
+                    tok.primary
+                } else {
+                    tok.text2
+                },
+                size: (2.6 * self.zoom).clamp(7.0, 12.0).into(),
+                ..Text::default()
+            });
+        } else if self.sim_running && matches!(item.tipo, 10088 | 10089) {
+            let mask = if item.tipo == 10088 {
+                crate::sim::logic::bcd_to_7seg_mask(sim_st.logic_out)
+            } else {
+                sim_st.logic_out
+            };
+            let cx1 = (item.x1 + 4) as f32;
+            let cx2 = (item.x1 + 10) as f32;
+            let yt = (item.y1 + 2) as f32;
+            let ym = (item.y1 + 9) as f32;
+            let yb = (item.y1 + 16) as f32;
+            let segs = [
+                ((cx1, yt), (cx2, yt)), // a
+                ((cx2, yt), (cx2, ym)), // b
+                ((cx2, ym), (cx2, yb)), // c
+                ((cx1, yb), (cx2, yb)), // d
+                ((cx1, ym), (cx1, yb)), // e
+                ((cx1, yt), (cx1, ym)), // f
+                ((cx1, ym), (cx2, ym)), // g
+            ];
+            for (bit, ((ax, ay), (bx, by))) in segs.iter().enumerate() {
+                let on = ((mask >> bit) & 1) == 1;
+                let col = if on {
+                    tok.danger
+                } else {
+                    Color {
+                        a: 0.20,
+                        ..tok.border
+                    }
+                };
+                frame.stroke(
+                    &Path::line(
+                        self.world_to_screen(*ax, *ay),
+                        self.world_to_screen(*bx, *by),
+                    ),
+                    Stroke::default()
+                        .with_color(col)
+                        .with_width((if on { 2.4 } else { 1.1 } * self.zoom).clamp(1.2, 5.0)),
+                );
+            }
+            if item.tipo == 10089 && ((mask >> 7) & 1) == 1 {
+                frame.fill(
+                    &Path::circle(
+                        self.world_to_screen(cx2 + 1.4, yb),
+                        (1.0 * self.zoom).clamp(1.5, 4.0),
+                    ),
+                    tok.danger,
+                );
+            }
+        } else if self.sim_running && matches!(item.tipo, 10086 | 10087 | 10090) {
+            let txt = if item.tipo == 10090 {
+                format!("{}", sim_st.counter_value % 10)
+            } else if sim_st.active {
+                "1".to_string()
+            } else {
+                "0".to_string()
+            };
+            let spos = self.world_to_screen((item.x1 + 1) as f32, (item.y1 - 1) as f32);
+            frame.fill_text(Text {
+                content: txt,
+                position: spos,
+                color: if sim_st.active {
+                    tok.success
+                } else {
+                    tok.text2
+                },
+                size: (2.9 * self.zoom).clamp(8.0, 14.0).into(),
+                ..Text::default()
+            });
+        } else if self.sim_running
+            && matches!(item.tipo, 10079 | 10091 | 10093 | 10094 | 10098 | 10099)
+        {
+            let cnt = if matches!(item.tipo, 10093 | 10094 | 10098 | 10099) {
+                sim_st.logic_out as u32
+            } else {
+                sim_st.counter_value
+            };
+            let spos = self.world_to_screen((item.x1 + 3) as f32, (item.y1 - 1) as f32);
+            frame.fill_text(Text {
+                content: format!("{cnt}"),
+                position: spos,
+                color: if sim_st.active {
+                    tok.success
+                } else {
+                    tok.primary
+                },
+                size: (2.6 * self.zoom).clamp(7.0, 12.0).into(),
+                ..Text::default()
+            });
+        } else if self.sim_running && matches!(item.tipo, 10100 | 10101 | 10111) {
+            if sim_st.active {
+                let cpos = self.world_to_screen(item.x1 as f32, (item.y1 + 6) as f32);
+                frame.fill(
+                    &Path::circle(cpos, (1.4 * self.zoom).clamp(2.5, 6.0)),
+                    tok.success,
+                );
+                if let Some(&ms) = self.doc.sim.grafcet_step_ms.get(&item.id) {
+                    if ms > 0 {
+                        let tpos = self.world_to_screen((item.x1 - 7) as f32, (item.y1 + 5) as f32);
+                        frame.fill_text(Text {
+                            content: format!("{:.1}s", ms as f32 / 1000.0),
+                            position: tpos,
+                            color: tok.success,
+                            size: (2.4 * self.zoom).clamp(7.0, 11.5).into(),
+                            ..Text::default()
+                        });
+                    }
+                }
+            }
+        } else if self.sim_running && matches!(item.tipo, 10200..=10220) {
+            let status_pos = self.world_to_screen((item.x1 + 2) as f32, (item.y1 + 10) as f32);
+            let txt = match item.tipo {
+                10202 | 10214 => format!(
+                    "I:{:02X} Q:{:01X}",
+                    sim_st.plc_io_inputs & 0xFF,
+                    sim_st.plc_io_outputs & 0xF
+                ),
+                10220 => format!(
+                    "D_IN:{:04X} OUT:{:04X}",
+                    sim_st.plc_io_inputs, sim_st.plc_io_outputs
+                ),
+                10200 => format!("PC_IN:{:02X}", sim_st.plc_io_inputs & 0xFF),
+                10201 => format!("PC_OUT:{:02X}", sim_st.plc_io_outputs & 0xFF),
+                _ => format!(
+                    "DI:{:04X} DO:{:04X}",
+                    sim_st.plc_io_inputs, sim_st.plc_io_outputs
+                ),
+            };
+            frame.fill_text(Text {
+                content: txt,
+                position: status_pos,
+                color: if sim_st.active {
+                    tok.success
+                } else {
+                    tok.primary
+                },
+                size: (2.4 * self.zoom).clamp(7.0, 11.5).into(),
+                ..Text::default()
+            });
+            // Pequenos LEDs verdes para os bits DI/DO ativos
+            for bit in 0..8u16 {
+                if ((sim_st.plc_io_inputs >> bit) & 1) == 1 {
+                    let pt = self.world_to_screen(
+                        (item.x1 + 3 + (bit as i32) * 3) as f32,
+                        (item.y1 + 3) as f32,
+                    );
+                    frame.fill(
+                        &Path::circle(pt, (0.8 * self.zoom).clamp(1.5, 3.5)),
+                        tok.success,
+                    );
+                }
+                if ((sim_st.plc_io_outputs >> bit) & 1) == 1 {
+                    let pt = self.world_to_screen(
+                        (item.x1 + 3 + (bit as i32) * 3) as f32,
+                        (item.y1 + 16) as f32,
+                    );
+                    frame.fill(
+                        &Path::circle(pt, (0.8 * self.zoom).clamp(1.5, 3.5)),
+                        tok.danger,
+                    );
+                }
+            }
+        } else if self.sim_running && matches!(item.tipo, 9040..=9043) {
+            if sim_st.active || sim_st.fault {
+                let spos = self.world_to_screen((item.x1 + 2) as f32, (item.y1 + 13) as f32);
+                frame.fill_text(Text {
+                    content: if sim_st.active {
+                        "OK".to_string()
+                    } else {
+                        "FALHA!".to_string()
+                    },
+                    position: spos,
+                    color: if sim_st.active {
+                        tok.success
+                    } else {
+                        tok.danger
+                    },
+                    size: (2.6 * self.zoom).clamp(7.0, 12.0).into(),
+                    ..Text::default()
+                });
+            }
+        } else if self.sim_running && matches!(item.tipo, 1000..=1010) {
             let status_txt = if sim_st.fault {
-                "FALTA DE FASE!".to_string()
+                if item.tipo == 1005 {
+                    "CURTO ENROL.!".to_string()
+                } else {
+                    "FALTA DE FASE!".to_string()
+                }
+            } else if sim_st.motor_mode == crate::model::MotorMode::Braked {
+                "FREADO!".to_string()
             } else if sim_st.motor_dir != 0 {
                 let dir_str = if sim_st.motor_dir == 1 { "CW" } else { "CCW" };
                 format!("{} ({dir_str})", sim_st.motor_mode.label())
@@ -1797,6 +2465,8 @@ impl<'a> SchematicCanvas<'a> {
                     position: spos,
                     color: if sim_st.fault {
                         tok.danger
+                    } else if sim_st.motor_mode == crate::model::MotorMode::Braked {
+                        tok.amber
                     } else {
                         tok.success
                     },
@@ -1804,7 +2474,11 @@ impl<'a> SchematicCanvas<'a> {
                     ..Text::default()
                 });
             }
-        } else if self.show_texts && item.show_value == 1 && !item.value.is_empty() {
+        } else if self.show_texts
+            && self.doc.settings.show_values_flag()
+            && item.show_value == 1
+            && !item.value.is_empty()
+        {
             let vpos = self.world_to_screen((item.x1 + 5) as f32, (item.y1 + 5) as f32);
             let val_color = tok.text2;
             frame.fill_text(Text {
@@ -1856,6 +2530,24 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                 if let Some(start_pos) = state.marquee_start.take() {
                     let curr_pos = state.marquee_current.take().unwrap_or(start_pos);
                     let dist = (start_pos.x - curr_pos.x).hypot(start_pos.y - curr_pos.y);
+                    if matches!(self.tool, EditorTool::ZoomWindow) {
+                        if dist >= 6.0 {
+                            let (wx1, wy1) = self.screen_to_world(start_pos);
+                            let (wx2, wy2) = self.screen_to_world(curr_pos);
+                            return (
+                                canvas::event::Status::Captured,
+                                Some(CanvasMessage::ZoomToRect {
+                                    min_x: wx1.min(wx2),
+                                    min_y: wy1.min(wy2),
+                                    max_x: wx1.max(wx2),
+                                    max_y: wy1.max(wy2),
+                                    viewport_w: bounds.width,
+                                    viewport_h: bounds.height,
+                                }),
+                            );
+                        }
+                        return (canvas::event::Status::Captured, None);
+                    }
                     let is_additive = self.is_shift_pressed
                         || self.is_ctrl_pressed
                         || state.is_shift_pressed
@@ -2119,7 +2811,7 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                                     .doc
                                     .items
                                     .iter()
-                                    .find(|i| i.id == *sel_id && matches!(i.tipo, 1..=5))
+                                    .find(|i| i.id == *sel_id && i.is_graphic_object())
                                 {
                                     let d1 = (wx_f - item.x1 as f32).hypot(wy_f - item.y1 as f32);
                                     if d1 <= handle_tol {
@@ -2234,6 +2926,30 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                         }
                         (canvas::event::Status::Captured, None)
                     }
+                    EditorTool::DrawWire3Phase {
+                        horizontal,
+                        with_neutral,
+                    } => {
+                        if let Some((sx, sy)) = state.wire_start {
+                            if (sx, sy) != (snapped_x, snapped_y) {
+                                state.wire_start = Some((snapped_x, snapped_y));
+                                return (
+                                    canvas::event::Status::Captured,
+                                    Some(CanvasMessage::AddWire3Phase {
+                                        horizontal,
+                                        with_neutral,
+                                        x1: sx,
+                                        y1: sy,
+                                        x2: snapped_x,
+                                        y2: snapped_y,
+                                    }),
+                                );
+                            }
+                        } else {
+                            state.wire_start = Some((snapped_x, snapped_y));
+                        }
+                        (canvas::event::Status::Captured, None)
+                    }
                     EditorTool::PlaceText => (
                         canvas::event::Status::Captured,
                         Some(CanvasMessage::AddGraphicItem {
@@ -2255,7 +2971,7 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                             EditorTool::DrawGraphicLine => (1, 0),
                             EditorTool::DrawGraphicRect => (2, 0),
                             EditorTool::DrawGraphicCircle => (3, 0),
-                            EditorTool::DrawGraphicArc => (4, 0),
+                            EditorTool::DrawGraphicArc => (10, 0),
                             _ => (1, 0),
                         };
                         if let Some((sx, sy)) = state.wire_start.take() {
@@ -2300,6 +3016,49 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                             }
                         } else {
                             state.wire_start = Some((snapped_x, snapped_y));
+                        }
+                        (canvas::event::Status::Captured, None)
+                    }
+                    EditorTool::ZoomWindow => {
+                        state.marquee_start = Some(cursor_pos);
+                        state.marquee_current = Some(cursor_pos);
+                        (canvas::event::Status::Captured, None)
+                    }
+                    EditorTool::FillBucket => {
+                        // Localiza a figura fechada (`tipo = 2, 3, 4, 5`) sob o cursor para preencher cor
+                        let target_id = self
+                            .doc
+                            .items
+                            .iter()
+                            .rev()
+                            .find(|item| match item.tipo {
+                                2 | 4 => {
+                                    let min_x = item.x1.min(item.x2) as f32;
+                                    let max_x = item.x1.max(item.x2) as f32;
+                                    let min_y = item.y1.min(item.y2) as f32;
+                                    let max_y = item.y1.max(item.y2) as f32;
+                                    wx_f >= min_x - 1.5
+                                        && wx_f <= max_x + 1.5
+                                        && wy_f >= min_y - 1.5
+                                        && wy_f <= max_y + 1.5
+                                }
+                                3 | 5 => {
+                                    let cx = (item.x1 + item.x2) as f32 * 0.5;
+                                    let cy = (item.y1 + item.y2) as f32 * 0.5;
+                                    let rx = ((item.x2 - item.x1).abs() as f32 * 0.5).max(1.5);
+                                    let ry = ((item.y2 - item.y1).abs() as f32 * 0.5).max(1.5);
+                                    let nx = (wx_f - cx) / rx;
+                                    let ny = (wy_f - cy) / ry;
+                                    nx * nx + ny * ny <= 1.25
+                                }
+                                _ => false,
+                            })
+                            .map(|item| item.id);
+                        if let Some(id) = target_id {
+                            return (
+                                canvas::event::Status::Captured,
+                                Some(CanvasMessage::FillGraphicAt { id }),
+                            );
                         }
                         (canvas::event::Status::Captured, None)
                     }
@@ -2406,20 +3165,34 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                 _ => self.dragging_canonical_symbol,
             };
             if let Some(sym_id) = active_canonical {
-                self.draw_svg_symbol(
-                    &mut frame,
-                    hx,
-                    hy,
-                    self.placement_orientation,
-                    sym_id,
-                    Color {
-                        a: 0.65,
-                        ..tok.focus
-                    },
-                    1.8,
-                    None,
-                    1.0,
-                );
+                crate::pneu::palette::ensure_svg_registrados();
+                let resolved_svg = if crate::svg_symbol::get_parsed_svg(sym_id).is_some() {
+                    Some(sym_id)
+                } else if let Some(dict) = crate::canonical::global_dictionary() {
+                    dict.get_by_id(sym_id).map(|el| el.svg_base.as_str())
+                } else if let Some(c) =
+                    crate::dictionary::global_concept_dictionary().get_by_id(sym_id)
+                {
+                    c.fluidsim_class.as_deref()
+                } else {
+                    None
+                };
+                if let Some(svg_key) = resolved_svg {
+                    self.draw_svg_symbol(
+                        &mut frame,
+                        hx,
+                        hy,
+                        self.placement_orientation,
+                        svg_key,
+                        Color {
+                            a: 0.65,
+                            ..tok.focus
+                        },
+                        1.8,
+                        None,
+                        1.0,
+                    );
+                }
             }
             match self.tool {
                 EditorTool::DrawWire(_) => {
@@ -2439,6 +3212,37 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                                 })
                                 .with_width(2.0),
                         );
+                    }
+                }
+                EditorTool::DrawWire3Phase {
+                    horizontal,
+                    with_neutral,
+                } => {
+                    let count = if with_neutral { 4 } else { 3 };
+                    let step = crate::model::GRID_MODULE_UNITS as i32;
+                    for idx in 0..count {
+                        let (dx, dy) = if horizontal {
+                            (0, idx * step)
+                        } else {
+                            (idx * step, 0)
+                        };
+                        let hpt = self.world_to_screen((hx + dx) as f32, (hy + dy) as f32);
+                        frame.stroke(
+                            &Path::circle(hpt, 3.0 * self.zoom),
+                            Stroke::default().with_color(tok.focus).with_width(1.3),
+                        );
+                        if let Some((sx, sy)) = state.wire_start {
+                            let spt = self.world_to_screen((sx + dx) as f32, (sy + dy) as f32);
+                            frame.stroke(
+                                &Path::line(spt, hpt),
+                                Stroke::default()
+                                    .with_color(Color {
+                                        a: 0.75,
+                                        ..tok.focus
+                                    })
+                                    .with_width(1.8),
+                            );
+                        }
                     }
                 }
                 EditorTool::PlaceJunction => {
@@ -2659,24 +3463,41 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
             }
         }
 
-        // Retângulo elástico de seleção em caixa (Marquee selection)
+        // Retângulo elástico de seleção em caixa (Marquee) ou Zoom Janela (`0x8007`)
         if let (Some(m_start), Some(m_curr)) = (state.marquee_start, state.marquee_current) {
             let x = m_start.x.min(m_curr.x);
             let y = m_start.y.min(m_curr.y);
             let w = (m_start.x - m_curr.x).abs();
             let h = (m_start.y - m_curr.y).abs();
             if w > 2.0 && h > 2.0 {
-                frame.fill_rectangle(
-                    Point::new(x, y),
-                    Size::new(w, h),
+                let fill_col = if matches!(self.tool, EditorTool::ZoomWindow) {
+                    Color {
+                        a: 0.12,
+                        ..tok.amber
+                    }
+                } else {
                     Color {
                         a: 0.15,
                         ..tok.primary
-                    },
-                );
+                    }
+                };
+                frame.fill_rectangle(Point::new(x, y), Size::new(w, h), fill_col);
+                let mut rect_stroke = Stroke::default()
+                    .with_color(if matches!(self.tool, EditorTool::ZoomWindow) {
+                        tok.amber
+                    } else {
+                        tok.primary
+                    })
+                    .with_width(1.6);
+                if matches!(self.tool, EditorTool::ZoomWindow) {
+                    rect_stroke.line_dash = iced::widget::canvas::stroke::LineDash {
+                        segments: &[5.0, 4.0],
+                        offset: 0,
+                    };
+                }
                 frame.stroke(
                     &Path::rectangle(Point::new(x, y), Size::new(w, h)),
-                    Stroke::default().with_color(tok.primary).with_width(1.5),
+                    rect_stroke,
                 );
             }
         }
@@ -2812,7 +3633,9 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
             mouse::Interaction::Grab
         } else if state.dragging_item.is_some() {
             mouse::Interaction::Grabbing
-        } else if state.marquee_start.is_some() {
+        } else if state.marquee_start.is_some()
+            || matches!(self.tool, EditorTool::ZoomWindow | EditorTool::FillBucket)
+        {
             mouse::Interaction::Crosshair
         } else {
             mouse::Interaction::default()

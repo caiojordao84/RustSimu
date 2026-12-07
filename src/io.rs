@@ -296,12 +296,16 @@ pub fn parse_cad_str(input: &str) -> Result<SchematicDocument, String> {
         }
     }
 
-    Ok(SchematicDocument {
+    let mut doc = SchematicDocument {
         items,
         settings,
         title_block,
         ..Default::default()
-    })
+    };
+    if !doc.items.is_empty() {
+        crate::grid_norm::normalize_imported_cad_to_grid(&mut doc);
+    }
+    Ok(doc)
 }
 
 /// Faz o parse de um arquivo `.cad` legado a partir de seus bytes brutos (codificados em CP-1252 ou UTF-8).
@@ -352,7 +356,7 @@ pub fn atomic_write(path: &Path, content: impl AsRef<[u8]>) -> Result<(), String
     })
 }
 
-/// Salva um documento em `.cad`, `.json`, `.toml` ou `.qet` com base na extensão do arquivo.
+/// Salva um documento em `.cad`, `.ct`, `.json`, `.toml` ou `.qet` com base na extensão.
 pub fn save_document(path: &Path, doc: &SchematicDocument) -> Result<(), String> {
     let ext = path
         .extension()
@@ -362,6 +366,10 @@ pub fn save_document(path: &Path, doc: &SchematicDocument) -> Result<(), String>
 
     if ext == "qet" {
         return crate::qet::export_doc_to_qet(doc, path);
+    }
+    if ext == "ct" {
+        let bytes = crate::ct::export_doc_to_ct(doc)?;
+        return atomic_write(path, bytes);
     }
 
     let content: Vec<u8> = match ext.as_str() {
@@ -393,12 +401,12 @@ pub fn save_project(
         return crate::qet::export_pages_to_qet(pages, active_page_index, path, None);
     }
 
-    if ext == "cad" {
+    if ext == "cad" || ext == "ct" {
         let active_doc = pages
             .get(active_page_index)
             .map(|p| &p.doc)
             .or_else(|| pages.first().map(|p| &p.doc))
-            .ok_or_else(|| "Nenhuma folha disponível para salvar em CAD".to_string())?;
+            .ok_or_else(|| "Nenhuma folha disponível para salvar em CAD/CT".to_string())?;
         return save_document(path, active_doc);
     }
 
@@ -411,17 +419,31 @@ pub fn save_project(
     atomic_write(path, content)
 }
 
-/// Carrega um projeto completo (mono ou multipáginas) a partir de `.json`, `.toml`, `.cad` ou `.qet`.
+/// Carrega um projeto completo (mono ou multipáginas) a partir de `.json`, `.toml`, `.cad`, `.qet` ou `.ct`.
 pub fn load_project(path: &Path) -> Result<ProjectDocument, String> {
     let bytes = fs::read(path).map_err(|e| format!("Falha ao ler {}: {e}", path.display()))?;
-    // Decodifica bytes com suporte completo a Windows-1252 (CP-1252) e UTF-8
-    let text = crate::cp1252::decode_cad_bytes(&bytes);
 
     let ext = path
         .extension()
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
+
+    if ext == "ct" {
+        let doc = crate::ct::schematic_from_ct_bytes(&bytes)?;
+        let title = if doc.title_block.title.trim().is_empty() {
+            path.file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("FluidSIM")
+                .to_string()
+        } else {
+            doc.title_block.title.clone()
+        };
+        return Ok(ProjectDocument::from_single_document(title, doc));
+    }
+
+    // Decodifica bytes com suporte completo a Windows-1252 (CP-1252) e UTF-8
+    let text = crate::cp1252::decode_cad_bytes(&bytes);
 
     let proj: ProjectDocument = if ext == "qet" || text.trim_start().starts_with("<project") {
         let proj = crate::qet::load_qet_from_str(&text)?;
@@ -453,7 +475,7 @@ pub fn load_project(path: &Path) -> Result<ProjectDocument, String> {
         ProjectDocument::from_single_document(title, doc)
     } else if ext == "toml" {
         // Tenta desserializar primeiro como ProjectDocument (multipáginas)
-        match toml::from_str::<ProjectDocument>(&text) {
+        let mut proj = match toml::from_str::<ProjectDocument>(&text) {
             Ok(proj) => proj,
             Err(err_proj) => {
                 // Fallback para SchematicDocument (monofolha legado)
@@ -480,10 +502,12 @@ pub fn load_project(path: &Path) -> Result<ProjectDocument, String> {
                     }
                 }
             }
-        }
+        };
+        migrate_legacy_rustsimu_project(&mut proj);
+        proj
     } else {
         // JSON: Tenta desserializar primeiro como ProjectDocument (multipáginas)
-        match serde_json::from_str::<ProjectDocument>(&text) {
+        let mut proj = match serde_json::from_str::<ProjectDocument>(&text) {
             Ok(proj) => proj,
             Err(err_proj) => {
                 // Fallback para SchematicDocument (monofolha legado)
@@ -510,7 +534,9 @@ pub fn load_project(path: &Path) -> Result<ProjectDocument, String> {
                     }
                 }
             }
-        }
+        };
+        migrate_legacy_rustsimu_project(&mut proj);
+        proj
     };
 
     if proj.version > crate::model::CURRENT_PROJECT_VERSION {
@@ -522,6 +548,37 @@ pub fn load_project(path: &Path) -> Result<ProjectDocument, String> {
     }
 
     Ok(proj)
+}
+
+/// Migra `tipo` legados salvos em JSON/TOML do RustSimu antes do alinhamento
+/// com os códigos binários nativos do CADe_SIMU (`9014` -> `9003`, gráficos `4/5` -> `10/9`).
+pub fn migrate_legacy_rustsimu_items(items: &mut [SchematicItem]) {
+    for item in items {
+        if item.tipo == 9014 {
+            let tag_up = item.tag.trim().to_ascii_uppercase();
+            let desc_low = item.trailing_str.to_ascii_lowercase();
+            if tag_up.starts_with('Y')
+                || tag_up.starts_with("-Y")
+                || desc_low.contains("solenoid")
+                || desc_low.contains("solenóide")
+                || desc_low.contains("solenoide")
+                || desc_low.contains("válvula")
+                || desc_low.contains("valvula")
+            {
+                item.tipo = 9003;
+            }
+        } else if item.tipo == 5 && !item.trailing_str.trim().is_empty() {
+            item.tipo = 9;
+        } else if item.tipo == 4 && item.aux_coords[1] != 0 {
+            item.tipo = 10;
+        }
+    }
+}
+
+fn migrate_legacy_rustsimu_project(proj: &mut ProjectDocument) {
+    for page in &mut proj.pages {
+        migrate_legacy_rustsimu_items(&mut page.doc.items);
+    }
 }
 
 /// Carrega um documento `.cad`, `.json`, `.toml` ou `.qet`.
@@ -722,4 +779,203 @@ pub fn check_cad_export_compatibility(doc: &SchematicDocument) -> Vec<String> {
         }
     }
     warnings
+}
+
+/// Tipo de válvula de comando integrada aos atuadores pneumáticos nativos (`10500..=10509`)
+/// e atuador linear elétrico (`10550`), espelhando `DLG 276` (`Editar_Neuma.cpp`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NativeValveType {
+    /// Acionamento direto sem válvula direcional integrada (ou elétrico direto em `10550`).
+    Direct,
+    /// Válvula 3/2 vias monoestável (retorno por mola).
+    Valve32,
+    /// Válvula 4/2 vias.
+    Valve42,
+    /// Válvula 5/2 vias monoestável (retorno por mola).
+    Valve52Mono,
+    /// Válvula 5/2 vias biestável (duplo solenoide / piloto).
+    Valve52Bi,
+    /// Válvula 5/3 vias centro fechado.
+    Valve53Closed,
+    /// Válvula 5/3 vias centro em exaustão / descarga.
+    Valve53Exhaust,
+}
+
+impl NativeValveType {
+    /// Identificador textual curto gravado em `pins[8]`.
+    pub fn as_code(self) -> &'static str {
+        match self {
+            Self::Direct => "DIRETA",
+            Self::Valve32 => "3/2",
+            Self::Valve42 => "4/2",
+            Self::Valve52Mono => "5/2M",
+            Self::Valve52Bi => "5/2B",
+            Self::Valve53Closed => "5/3C",
+            Self::Valve53Exhaust => "5/3E",
+        }
+    }
+
+    /// Código inteiro auxiliar compatível com `subvariant` no `.cad`.
+    pub fn code_id(self) -> i32 {
+        match self {
+            Self::Direct => 0,
+            Self::Valve32 => 1,
+            Self::Valve42 => 2,
+            Self::Valve52Mono => 3,
+            Self::Valve52Bi => 4,
+            Self::Valve53Closed => 5,
+            Self::Valve53Exhaust => 6,
+        }
+    }
+
+    /// Converte código textual (`"3/2"`, `"4/2"`, `"5/2M"`, `"5/2B"`, `"5/3C"`, `"5/3E"`, `"DIRETA"`).
+    pub fn from_code(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_uppercase().as_str() {
+            "DIRETA" | "DIRECT" => Some(Self::Direct),
+            "3/2" => Some(Self::Valve32),
+            "4/2" => Some(Self::Valve42),
+            "5/2M" | "5/2_MONO" => Some(Self::Valve52Mono),
+            "5/2B" | "5/2" | "5/2_BI" => Some(Self::Valve52Bi),
+            "5/3C" | "5/3_CF" => Some(Self::Valve53Closed),
+            "5/3E" | "5/3_CE" => Some(Self::Valve53Exhaust),
+            _ => None,
+        }
+    }
+
+    /// Converte `subvariant` inteiro (`0..=6`).
+    pub fn from_code_id(id: i32) -> Option<Self> {
+        match id {
+            0 => Some(Self::Direct),
+            1 => Some(Self::Valve32),
+            2 => Some(Self::Valve42),
+            3 => Some(Self::Valve52Mono),
+            4 => Some(Self::Valve52Bi),
+            5 => Some(Self::Valve53Closed),
+            6 => Some(Self::Valve53Exhaust),
+            _ => None,
+        }
+    }
+
+    /// Válvula padrão por `tipo` nativo do CADe_SIMU (`10500..=10509`, `10550`).
+    pub fn default_for_tipo(tipo: i32) -> Self {
+        match tipo {
+            10500 | 10501 | 10507 => Self::Valve32,
+            10506 => Self::Valve52Mono,
+            10502..=10505 | 10508 => Self::Valve52Bi,
+            10509 => Self::Valve53Closed,
+            10550 => Self::Direct,
+            _ => Self::Direct,
+        }
+    }
+
+    /// Rótulo legível na UI.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Direct => "Direta / Elétrica",
+            Self::Valve32 => "3/2 Monoestável",
+            Self::Valve42 => "4/2 Vias",
+            Self::Valve52Mono => "5/2 Monoestável",
+            Self::Valve52Bi => "5/2 Biestável",
+            Self::Valve53Closed => "5/3 Centro Fechado",
+            Self::Valve53Exhaust => "5/3 Centro Exaustão",
+        }
+    }
+
+    /// Todas as opções selecionáveis no inspetor.
+    pub const ALL: &'static [NativeValveType] = &[
+        Self::Direct,
+        Self::Valve32,
+        Self::Valve42,
+        Self::Valve52Mono,
+        Self::Valve52Bi,
+        Self::Valve53Closed,
+        Self::Valve53Exhaust,
+    ];
+}
+
+/// Configuração completa de um atuador nativo (`10500..=10509` ou `10550`) extraída do formato estendido `.cad`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NativeActuatorConfig {
+    pub valve_type: NativeValveType,
+    pub advance_speed_pct: u8,
+    pub retract_speed_pct: u8,
+    pub coil_advance_tag: String,
+    pub coil_retract_tag: String,
+    pub fc_retracted_tag: String,
+    pub fc_extended_tag: String,
+    pub fc_mid_tag: String,
+    pub mid_pos_pct: u8,
+}
+
+impl Default for NativeActuatorConfig {
+    fn default() -> Self {
+        Self {
+            valve_type: NativeValveType::Valve52Bi,
+            advance_speed_pct: 50,
+            retract_speed_pct: 50,
+            coil_advance_tag: String::new(),
+            coil_retract_tag: String::new(),
+            fc_retracted_tag: String::new(),
+            fc_extended_tag: String::new(),
+            fc_mid_tag: String::new(),
+            mid_pos_pct: 50,
+        }
+    }
+}
+
+/// Extrai a configuração paramétrica de atuadores nativos (`10500..=10509` e `10550`)
+/// a partir dos campos estendidos de `SchematicItem` (`pins[4..9]`, `extra_int1`, `extra_int2`, `aux_coords`, `subvariant`).
+pub fn parse_native_actuator_config(item: &SchematicItem) -> NativeActuatorConfig {
+    let valve_type = NativeValveType::from_code(&item.pins[8])
+        .or_else(|| {
+            if item.subvariant > 0 {
+                NativeValveType::from_code_id(item.subvariant)
+            } else {
+                None
+            }
+        })
+        .unwrap_or_else(|| NativeValveType::default_for_tipo(item.tipo));
+
+    let adv_speed = if (1..=100).contains(&item.extra_int1) {
+        item.extra_int1 as u8
+    } else {
+        50
+    };
+    let ret_speed = if (1..=100).contains(&item.extra_int2) {
+        item.extra_int2 as u8
+    } else {
+        50
+    };
+    let mid_pct = if (1..=99).contains(&item.aux_coords[0]) {
+        item.aux_coords[0] as u8
+    } else {
+        50
+    };
+
+    NativeActuatorConfig {
+        valve_type,
+        advance_speed_pct: adv_speed,
+        retract_speed_pct: ret_speed,
+        coil_advance_tag: item.pins[4].trim().to_string(),
+        coil_retract_tag: item.pins[5].trim().to_string(),
+        fc_retracted_tag: item.pins[6].trim().to_string(),
+        fc_extended_tag: item.pins[7].trim().to_string(),
+        fc_mid_tag: item.trailing_str.trim().to_string(),
+        mid_pos_pct: mid_pct,
+    }
+}
+
+/// Aplica `NativeActuatorConfig` nos campos estendidos `.cad` de `SchematicItem`,
+/// preservando compatibilidade de serialização/deserialização `.cad` (9 pinos + inteiros estendidos).
+pub fn apply_native_actuator_config(item: &mut SchematicItem, cfg: &NativeActuatorConfig) {
+    item.pins[4] = cfg.coil_advance_tag.trim().to_string();
+    item.pins[5] = cfg.coil_retract_tag.trim().to_string();
+    item.pins[6] = cfg.fc_retracted_tag.trim().to_string();
+    item.pins[7] = cfg.fc_extended_tag.trim().to_string();
+    item.pins[8] = cfg.valve_type.as_code().to_string();
+    item.subvariant = cfg.valve_type.code_id();
+    item.extra_int1 = i32::from(cfg.advance_speed_pct.clamp(1, 100));
+    item.extra_int2 = i32::from(cfg.retract_speed_pct.clamp(1, 100));
+    item.aux_coords[0] = i32::from(cfg.mid_pos_pct.clamp(1, 99));
+    item.trailing_str = cfg.fc_mid_tag.trim().to_string();
 }
