@@ -97,7 +97,18 @@ pub fn is_qet_source_ground(label: &str) -> bool {
 pub fn is_item_manual(item: &SchematicItem) -> bool {
     if matches!(
         item.tipo,
-        2004 | 5000 | 5003 | 5008 | 6000 | 6003 | 6004 | 6007 | 6008 | 6009 | 8000..=8034
+        2003
+            | 2004
+            | 2005
+            | 2007
+            | 5000..=5009
+            | 6000..=6014
+            | 7500..=7600
+            | 8000..=8034
+            | 9044
+            | 9045
+            | 10086
+            | 10090
     ) {
         return true;
     }
@@ -135,7 +146,7 @@ pub fn is_item_manual(item: &SchematicItem) -> bool {
         if let Some(cade_tipo) = res.concept.cade_tipo {
             if matches!(
                 cade_tipo,
-                2004 | 5000 | 5003 | 5008 | 6000 | 6003 | 6004 | 6007 | 6008 | 6009 | 8000..=8034
+                2003 | 2004 | 2005 | 2007 | 5000..=5009 | 6000..=6014 | 8000..=8034 | 9044 | 9045
             ) {
                 return true;
             }
@@ -171,6 +182,12 @@ pub fn is_momentary_button(tipo: i32) -> bool {
 }
 
 pub fn is_item_momentary(item: &SchematicItem) -> bool {
+    if matches!(item.tipo, 7500..=7600 | 10086 | 10090) {
+        return false;
+    }
+    if item.tipo == 8023 && item.subvariant == 1 {
+        return false;
+    }
     if is_momentary_button(item.tipo) {
         return true;
     }
@@ -217,7 +234,10 @@ pub fn is_item_momentary(item: &SchematicItem) -> bool {
 /// Verifica se o item representa um disjuntor ou chave seccionadora de proteção
 /// que conduz quando acionado manualmente (`sim_manual_latched == true`).
 pub fn is_circuit_breaker(item: &SchematicItem) -> bool {
-    if matches!(item.tipo, 5008 | 6000 | 6003 | 6004 | 6008 | 6009) {
+    if matches!(
+        item.tipo,
+        5005..=5009 | 6000..=6006 | 6008..=6012 | 9044 | 9045
+    ) {
         return true;
     }
     if let Some(res) = crate::dictionary::global_concept_dictionary().resolve_item(item) {
@@ -228,7 +248,10 @@ pub fn is_circuit_breaker(item: &SchematicItem) -> bool {
             return true;
         }
         if let Some(cade_tipo) = res.concept.cade_tipo {
-            if matches!(cade_tipo, 5008 | 6000 | 6003 | 6004 | 6008 | 6009) {
+            if matches!(
+                cade_tipo,
+                5005..=5009 | 6000..=6006 | 6008..=6012 | 9044 | 9045
+            ) {
                 return true;
             }
         }
@@ -254,17 +277,23 @@ pub fn is_circuit_breaker(item: &SchematicItem) -> bool {
 /// Verifica se o item representa um cartucho fusível permanente
 /// que conduz em repouso (`sim_manual_latched == false`) e abre ao queimar.
 pub fn is_fuse(item: &SchematicItem) -> bool {
-    if matches!(item.tipo, 5000 | 5003) {
+    if matches!(item.tipo, 5000..=5004) {
         return true;
     }
+    if matches!(item.tipo, 5005..=5009) {
+        return false;
+    }
     if let Some(res) = crate::dictionary::global_concept_dictionary().resolve_item(item) {
-        if res.concept.kind == CanonicalKind::Fuse {
-            return true;
-        }
         if let Some(cade_tipo) = res.concept.cade_tipo {
-            if matches!(cade_tipo, 5000 | 5003) {
+            if matches!(cade_tipo, 5005..=5009) {
+                return false;
+            }
+            if matches!(cade_tipo, 5000..=5004) {
                 return true;
             }
+        }
+        if res.concept.kind == CanonicalKind::Fuse {
+            return true;
         }
     }
     if let Some(sym_ref) = item.symbol_id_or_slug() {
@@ -284,15 +313,226 @@ pub fn is_fuse(item: &SchematicItem) -> bool {
 pub fn protective_device_poles(tipo: i32) -> &'static [(usize, usize)] {
     match tipo {
         // Unipolar 1P: pino 0 (entrada) - pino 1 (saída)
-        5000 | 6000 => &[(0, 1)],
-        // Bipolar 2P: polos 1-2 e 3-4 (pinos 0-2 e 1-3)
-        6008 => &[(0, 2), (1, 3)],
+        5000 | 5005 | 6000 | 6010 => &[(0, 1)],
+        // Bipolar 2P / I+N: polos 1-2 e 3-4 / N-N (pinos 0-2 e 1-3)
+        5001 | 5002 | 5006 | 5007 | 6001 | 6002 | 6005 | 6008 | 6011 | 9044 => &[(0, 2), (1, 3)],
         // Tripolar 3P: polos 1-2, 3-4, 5-6 (pinos 0-3, 1-4, 2-5)
         5003 | 5008 | 6003 | 6009 => &[(0, 3), (1, 4), (2, 5)],
-        // Tetrapolar 4P: polo Neutro N-N e polos 1-2, 3-4, 5-6 (pinos 0-4, 1-5, 2-6, 3-7)
-        6004 => &[(0, 4), (1, 5), (2, 6), (3, 7)],
+        // Tetrapolar 4P / IIIN: N-N e 1-2, 3-4, 5-6 (pinos 0-4, 1-5, 2-6, 3-7)
+        5004 | 5009 | 6004 | 6006 | 6012 | 9045 => &[(0, 4), (1, 5), (2, 6), (3, 7)],
         _ => &[],
     }
+}
+
+/// Dispara proteção contra sobretensão `IGA + POP` (`9044`/`9045`), abrindo polos e sinalizando falha.
+pub fn trigger_pop_overvoltage_state(
+    items: &[SchematicItem],
+    sim: &mut SimState,
+    item_id: i32,
+) -> bool {
+    let Some(item) = items.iter().find(|i| i.id == item_id) else {
+        return false;
+    };
+    if !matches!(item.tipo, 9044 | 9045) {
+        return false;
+    }
+    let st = sim.get(item.id);
+    if !st.manual_latched {
+        return false;
+    }
+    let tag = item.tag.trim().to_uppercase();
+    {
+        let s = sim.get_mut(item.id);
+        s.manual_latched = false;
+        s.fault = true;
+        s.active = false;
+    }
+    if !tag.is_empty() {
+        for other in items {
+            if matches!(other.tipo, 9044 | 9045) && other.tag.trim().eq_ignore_ascii_case(&tag) {
+                let s = sim.get_mut(other.id);
+                s.manual_latched = false;
+                s.fault = true;
+                s.active = false;
+            }
+        }
+    }
+    true
+}
+
+pub fn trigger_pop_overvoltage(doc: &mut SchematicDocument, item_id: i32) -> bool {
+    trigger_pop_overvoltage_state(&doc.items, &mut doc.sim, item_id)
+}
+
+/// Define o setpoint de frequência (`Hz * 10`) ou tensão (`V * 10`) de um drive (`1054..=1061`).
+pub fn set_drive_setpoint_state(sim: &mut SimState, item_id: i32, tenths: i32) {
+    let s = sim.get_mut(item_id);
+    s.drive_setpoint_tenths = tenths;
+    s.drive_setpoint_custom = true;
+}
+
+pub fn set_drive_setpoint(doc: &mut SchematicDocument, item_id: i32, tenths: i32) {
+    set_drive_setpoint_state(&mut doc.sim, item_id, tenths);
+}
+
+/// Define o comando manual de sentido/parada (`0=Auto, 1=Avanço, 2=Reverso, 3=Parado`) no popup ao vivo do drive.
+pub fn set_drive_direction_state(sim: &mut SimState, item_id: i32, mode: u8) {
+    let s = sim.get_mut(item_id);
+    s.switch_pos = mode.min(3);
+}
+
+pub fn set_drive_direction(doc: &mut SchematicDocument, item_id: i32, mode: u8) {
+    set_drive_direction_state(&mut doc.sim, item_id, mode);
+}
+
+/// Aciona o botão físico de teste `T` de um Diferencial Residual (DR `6005`/`6006`),
+/// provocando o desarme imediato por falha se o dispositivo estiver fechado.
+pub fn trigger_rcd_test_state(items: &[SchematicItem], sim: &mut SimState, rcd_id: i32) -> bool {
+    let Some(item) = items.iter().find(|i| i.id == rcd_id) else {
+        return false;
+    };
+    if !matches!(item.tipo, 6005 | 6006) {
+        return false;
+    }
+    let st = sim.get(item.id);
+    if !st.manual_latched {
+        return false;
+    }
+    let tag = item.tag.trim().to_uppercase();
+    {
+        let s = sim.get_mut(item.id);
+        s.manual_latched = false;
+        s.fault = true;
+        s.active = false;
+    }
+    if !tag.is_empty() {
+        for other in items {
+            if matches!(other.tipo, 6005 | 6006) && other.tag.trim().eq_ignore_ascii_case(&tag) {
+                let s = sim.get_mut(other.id);
+                s.manual_latched = false;
+                s.fault = true;
+                s.active = false;
+            }
+        }
+    }
+    true
+}
+
+pub fn trigger_rcd_test(doc: &mut SchematicDocument, rcd_id: i32) -> bool {
+    trigger_rcd_test_state(&doc.items, &mut doc.sim, rcd_id)
+}
+
+/// Detecta fuga elétrica para terra (`PE`) a jusante de dispositivos DR (`6005`/`6006`) fechados
+/// e realiza o disparo diferencial automático (`fault = true`, `manual_latched = false`).
+pub fn detect_and_trip_rcd_earth_leakage(
+    items: &[SchematicItem],
+    sim: &mut SimState,
+    network: &crate::sim::NetworkGraph,
+    adj: &[Vec<usize>],
+    node_potentials: &[Potential],
+) -> bool {
+    let num_nodes = adj.len();
+    if num_nodes == 0 {
+        return false;
+    }
+
+    let mut pe_reachable = vec![false; num_nodes];
+    let mut queue = std::collections::VecDeque::new();
+    for (idx, item) in items.iter().enumerate() {
+        let Some(p) = network.item_pin_nodes.get(&idx) else {
+            continue;
+        };
+        let pe_pin = match item.tipo {
+            3002 | 3015 if !p.is_empty() => Some(p[0]),
+            3005 if p.len() >= 4 => Some(p[3]),
+            3007 if p.len() >= 5 => Some(p[4]),
+            3011 if p.len() >= 3 => Some(p[2]),
+            _ => None,
+        };
+        if let Some(node) = pe_pin {
+            if !pe_reachable[node] {
+                pe_reachable[node] = true;
+                queue.push_back(node);
+            }
+        }
+    }
+    for (node, &pot) in node_potentials.iter().enumerate() {
+        if pot == Potential::PE && !pe_reachable[node] {
+            pe_reachable[node] = true;
+            queue.push_back(node);
+        }
+    }
+    if queue.is_empty() {
+        return false;
+    }
+
+    while let Some(u) = queue.pop_front() {
+        for &v in &adj[u] {
+            if !pe_reachable[v] {
+                pe_reachable[v] = true;
+                queue.push_back(v);
+            }
+        }
+    }
+
+    let is_live_pot = |pot: Potential| {
+        matches!(
+            pot,
+            Potential::L1
+                | Potential::L2
+                | Potential::L3
+                | Potential::DcPos
+                | Potential::ShortCircuit
+        )
+    };
+    let mut live_reachable = vec![false; num_nodes];
+    let mut live_queue = std::collections::VecDeque::new();
+    for (node, &pot) in node_potentials.iter().enumerate() {
+        if is_live_pot(pot) {
+            live_reachable[node] = true;
+            live_queue.push_back(node);
+        }
+    }
+    while let Some(u) = live_queue.pop_front() {
+        for &v in &adj[u] {
+            if !live_reachable[v] {
+                live_reachable[v] = true;
+                live_queue.push_back(v);
+            }
+        }
+    }
+
+    let mut tripped_ids = Vec::new();
+    for (idx, item) in items.iter().enumerate() {
+        if !matches!(item.tipo, 6005 | 6006) {
+            continue;
+        }
+        if !sim.get(item.id).manual_latched {
+            continue;
+        }
+        let Some(p) = network.item_pin_nodes.get(&idx) else {
+            continue;
+        };
+        let out_phase_pins: &[usize] = match item.tipo {
+            6005 => &[2],
+            6006 => &[4, 5, 6],
+            _ => &[],
+        };
+        let has_leakage = out_phase_pins.iter().any(|&pin_idx| {
+            pin_idx < p.len() && pe_reachable[p[pin_idx]] && live_reachable[p[pin_idx]]
+        });
+        if has_leakage {
+            tripped_ids.push(item.id);
+        }
+    }
+
+    if tripped_ids.is_empty() {
+        return false;
+    }
+    for id in tripped_ids {
+        let _ = trigger_rcd_test_state(items, sim, id);
+    }
+    true
 }
 
 /// Detecta se algum disjuntor fechado ou fusível intacto está conduzindo corrente de curto-circuito
@@ -393,12 +633,18 @@ pub fn press_component_on_sim_state(items: &[SchematicItem], sim: &mut SimState,
         return;
     };
     let tag = items[idx].tag.trim().to_uppercase();
+    let tipo = items[idx].tipo;
 
     if is_item_momentary(&items[idx]) {
         sim.get_mut(clicked_id).manual_latched = true;
         if !tag.is_empty() {
             for item in items {
-                if is_item_momentary(item) && item.tag.trim().eq_ignore_ascii_case(&tag) {
+                let same_group = if tipo == 8023 {
+                    matches!(item.tipo, 8000..=8015 | 8023 | 8030..=8034)
+                } else {
+                    is_item_momentary(item)
+                };
+                if same_group && item.tag.trim().eq_ignore_ascii_case(&tag) {
                     sim.get_mut(item.id).manual_latched = true;
                 }
             }
@@ -427,10 +673,16 @@ pub fn release_component_on_sim_state(
         return;
     }
     let tag = items[idx].tag.trim().to_uppercase();
+    let tipo = items[idx].tipo;
     sim.get_mut(released_id).manual_latched = false;
     if !tag.is_empty() {
         for item in items {
-            if is_item_momentary(item) && item.tag.trim().eq_ignore_ascii_case(&tag) {
+            let same_group = if tipo == 8023 {
+                matches!(item.tipo, 8000..=8015 | 8023 | 8030..=8034)
+            } else {
+                is_item_momentary(item)
+            };
+            if same_group && item.tag.trim().eq_ignore_ascii_case(&tag) {
                 sim.get_mut(item.id).manual_latched = false;
             }
         }
@@ -442,7 +694,7 @@ pub fn release_component_on_sim(doc: &mut SchematicDocument, released_id: i32) {
 }
 
 /// Alterna o estado manual de um componente clicado durante a simulação
-/// (disjuntores, chaves, botões pulsadores, relés térmicos) e sincroniza irmãos com a mesma tag.
+/// (disjuntores, chaves, botões pulsadores, comutadores 3 posições, relés térmicos) e sincroniza irmãos com a mesma tag.
 pub fn toggle_component_on_click_state(
     items: &[SchematicItem],
     sim: &mut SimState,
@@ -452,8 +704,51 @@ pub fn toggle_component_on_click_state(
         return;
     };
     let tag = items[idx].tag.trim().to_uppercase();
+    let tipo = items[idx].tipo;
 
     if !is_item_manual(&items[idx]) {
+        return;
+    }
+
+    if tipo == 10090 {
+        let next_digit = (sim.get(clicked_id).counter_value + 1) % 10;
+        let s = sim.get_mut(clicked_id);
+        s.counter_value = next_digit;
+        s.logic_out = next_digit as u8;
+        s.active = next_digit > 0;
+        if !tag.is_empty() {
+            for item in items {
+                if item.tipo == 10090 && item.tag.trim().eq_ignore_ascii_case(&tag) {
+                    let s2 = sim.get_mut(item.id);
+                    s2.counter_value = next_digit;
+                    s2.logic_out = next_digit as u8;
+                    s2.active = next_digit > 0;
+                }
+            }
+        }
+        return;
+    }
+
+    if matches!(tipo, 8020 | 8021) {
+        let positions = if tipo == 8020 { 3 } else { 4 };
+        let next_pos = (sim.get(clicked_id).switch_pos + 1) % positions;
+        let active = next_pos != 0;
+        {
+            let s = sim.get_mut(clicked_id);
+            s.switch_pos = next_pos;
+            s.manual_latched = active;
+            s.fault = false;
+        }
+        if !tag.is_empty() {
+            for item in items {
+                if item.tipo == tipo && item.tag.trim().eq_ignore_ascii_case(&tag) {
+                    let s = sim.get_mut(item.id);
+                    s.switch_pos = next_pos;
+                    s.manual_latched = active;
+                    s.fault = false;
+                }
+            }
+        }
         return;
     }
 
@@ -468,7 +763,12 @@ pub fn toggle_component_on_click_state(
 
     if !tag.is_empty() {
         for item in items {
-            if item.tag.trim().eq_ignore_ascii_case(&tag) && is_item_manual(item) {
+            let is_match = if tipo == 8023 {
+                matches!(item.tipo, 8000..=8015 | 8023 | 8030..=8034)
+            } else {
+                is_item_manual(item)
+            };
+            if item.tag.trim().eq_ignore_ascii_case(&tag) && is_match {
                 let s = sim.get_mut(item.id);
                 s.manual_latched = new_state;
                 if new_state {
@@ -513,6 +813,7 @@ mod tests {
     #[test]
     fn test_protective_device_poles_mapping() {
         assert_eq!(protective_device_poles(5000), &[(0, 1)]);
+        assert_eq!(protective_device_poles(6002), &[(0, 2), (1, 3)]);
         assert_eq!(protective_device_poles(6008), &[(0, 2), (1, 3)]);
         assert_eq!(protective_device_poles(5003), &[(0, 3), (1, 4), (2, 5)]);
         assert_eq!(

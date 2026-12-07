@@ -131,11 +131,11 @@ fn diag_demo_09() {
     let y_sol = doc
         .items
         .iter()
-        .find(|i| i.tag == "1Y" && i.tipo == 9014)
+        .find(|i| i.tag == "1Y" && i.tipo == 9003)
         .unwrap();
     assert_eq!(
-        y_sol.tipo, 9014,
-        "Solenoide de comando deve usar tipo nativo 9014"
+        y_sol.tipo, 9003,
+        "Solenoide de comando deve usar tipo nativo 9003"
     );
     assert!(y_sol.symbol_id.is_none());
 
@@ -240,7 +240,7 @@ fn test_demo_09_simulation_eletropneumatica() {
     let y1_id = doc
         .items
         .iter()
-        .find(|i| i.tag == "1Y" && i.tipo == 9014)
+        .find(|i| i.tag == "1Y" && i.tipo == 9003)
         .unwrap()
         .id;
     let _v1_id = doc.items.iter().find(|i| i.tag == "1V").unwrap().id;
@@ -457,9 +457,17 @@ fn test_tp101_01_simulation() {
     cade_simu_rs::pneu::palette::force_reregister_svgs();
     let mut doc = schematic_from_ct_path(path).expect("schematic import");
 
-    let s1 = doc.items.iter().find(|i| i.tag == "1S1").expect("1S1 presente");
+    let s1 = doc
+        .items
+        .iter()
+        .find(|i| i.tag == "1S1")
+        .expect("1S1 presente");
     let s1_id = s1.id;
-    let a1 = doc.items.iter().find(|i| i.tag == "1A1").expect("1A1 presente");
+    let a1 = doc
+        .items
+        .iter()
+        .find(|i| i.tag == "1A1")
+        .expect("1A1 presente");
     let a1_id = a1.id;
 
     // 1. Em repouso: válvula 1S1 fechada, cilindro 1A1 recuado
@@ -467,7 +475,8 @@ fn test_tp101_01_simulation() {
         cade_simu_rs::sim::step_simulation(&mut doc, 40);
     }
     assert_eq!(
-        doc.sim.get(a1_id).timer_elapsed_ms, 0,
+        doc.sim.get(a1_id).timer_elapsed_ms,
+        0,
         "Cilindro 1A1 deve iniciar recuado em repouso"
     );
 
@@ -490,7 +499,8 @@ fn test_tp101_01_simulation() {
         cade_simu_rs::sim::step_simulation(&mut doc, 40);
     }
     assert_eq!(
-        doc.sim.get(a1_id).timer_elapsed_ms, 1000,
+        doc.sim.get(a1_id).timer_elapsed_ms,
+        1000,
         "Cilindro 1A1 deve avançar a 100% com 1S1 acionado"
     );
 
@@ -508,7 +518,8 @@ fn test_tp101_01_simulation() {
         cade_simu_rs::sim::step_simulation(&mut doc, 40);
     }
     assert_eq!(
-        doc.sim.get(a1_id).timer_elapsed_ms, 0,
+        doc.sim.get(a1_id).timer_elapsed_ms,
+        0,
         "Cilindro 1A1 deve recuar por mola ao soltar 1S1"
     );
 }

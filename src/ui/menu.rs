@@ -36,14 +36,15 @@ pub fn view_menubar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             .on_press(Message::ToggleMenu(Some(menu)))
     };
 
+    let s = crate::i18n::strings(app.language);
     let menus = row![
-        menu_btn(ActiveMenu::Arquivo, "Arquivo"),
-        menu_btn(ActiveMenu::Editar, "Editar"),
-        menu_btn(ActiveMenu::Projeto, "Projeto"),
-        menu_btn(ActiveMenu::Exibicao, "Exibição"),
-        menu_btn(ActiveMenu::Configuracoes, "Configurações"),
-        menu_btn(ActiveMenu::Janela, "Janela"),
-        menu_btn(ActiveMenu::Ajuda, "Ajuda"),
+        menu_btn(ActiveMenu::Arquivo, s.menu_file),
+        menu_btn(ActiveMenu::Editar, s.menu_edit),
+        menu_btn(ActiveMenu::Projeto, s.menu_project),
+        menu_btn(ActiveMenu::Exibicao, s.menu_view),
+        menu_btn(ActiveMenu::Configuracoes, s.menu_settings),
+        menu_btn(ActiveMenu::Janela, s.menu_window),
+        menu_btn(ActiveMenu::Ajuda, s.menu_help),
     ]
     .spacing(2)
     .align_y(Alignment::Center);
@@ -63,9 +64,9 @@ pub fn view_menubar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         t.primary
     }));
     let mode_label = text(if app.sim_running {
-        "Simulação"
+        s.mode_sim
     } else {
-        "Edição"
+        s.mode_edit
     })
     .size(10.5)
     .font(MONO);
@@ -285,6 +286,24 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                     Message::OpenExportModal,
                 ))
                 .push(menu_item_btn(
+                    Some(crate::icons::Icon::FitToPage),
+                    crate::i18n::strings(app.language).export_region_img,
+                    "",
+                    Message::ExportDrawnRegionImage(crate::app::ExportFormat::Png),
+                ))
+                .push(menu_item_btn(
+                    Some(crate::icons::Icon::Image),
+                    "Exportar Região Desenhada (BMP)...",
+                    "",
+                    Message::ExportDrawnRegionImage(crate::app::ExportFormat::Bmp),
+                ))
+                .push(menu_item_btn(
+                    Some(crate::icons::Icon::Print),
+                    crate::i18n::strings(app.language).print_preview,
+                    "",
+                    Message::OpenPrintPreview,
+                ))
+                .push(menu_item_btn(
                     Some(crate::icons::Icon::Print),
                     "Imprimir...",
                     "Ctrl+P",
@@ -466,6 +485,12 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                         "",
                         Message::SelectTool(EditorTool::DrawGraphicArc)
                     ),
+                    menu_item_btn(
+                        Some(crate::icons::Icon::FillBucket),
+                        crate::i18n::strings(app.language).fill_bucket,
+                        "",
+                        Message::SelectTool(EditorTool::FillBucket)
+                    ),
                 ]
                 .spacing(2);
                 col = col.push(
@@ -559,6 +584,19 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                         "Colorir Elemento...",
                         "",
                         Message::ColorElement
+                    ),
+                    horizontal_rule(1),
+                    menu_item_btn(
+                        Some(crate::icons::Icon::Library),
+                        crate::i18n::strings(app.language).libraries_manager,
+                        "",
+                        Message::OpenLibraryManager
+                    ),
+                    menu_item_btn(
+                        Some(crate::icons::Icon::Pencil),
+                        crate::i18n::strings(app.language).symbol_editor,
+                        "",
+                        Message::OpenSymbolEditor
                     ),
                 ]
                 .spacing(2);
@@ -860,6 +898,18 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                         Message::ZoomFit
                     ),
                     menu_item_btn(
+                        Some(crate::icons::Icon::ZoomWindow),
+                        crate::i18n::strings(app.language).zoom_window,
+                        "",
+                        Message::SelectTool(EditorTool::ZoomWindow)
+                    ),
+                    menu_item_btn(
+                        Some(crate::icons::Icon::ZoomPrevious),
+                        crate::i18n::strings(app.language).zoom_previous,
+                        "",
+                        Message::ZoomPrevious
+                    ),
+                    menu_item_btn(
                         Some(crate::icons::Icon::ZoomReset),
                         "Zoom do Conteúdo",
                         "Ctrl+8",
@@ -932,6 +982,42 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                 "Snap (Imã à Grelha)",
                 "Ctrl+Shift+G",
                 Message::ToggleSnap
+            ),
+            horizontal_rule(1),
+            toggle_item_btn(
+                app.language == crate::i18n::AppLanguage::Pt,
+                None,
+                "Idioma: Português (PT)",
+                "",
+                Message::SetLanguage(crate::i18n::AppLanguage::Pt)
+            ),
+            toggle_item_btn(
+                app.language == crate::i18n::AppLanguage::Es,
+                None,
+                "Idioma: Español (ES)",
+                "",
+                Message::SetLanguage(crate::i18n::AppLanguage::Es)
+            ),
+            toggle_item_btn(
+                app.language == crate::i18n::AppLanguage::En,
+                None,
+                "Idioma: English (EN)",
+                "",
+                Message::SetLanguage(crate::i18n::AppLanguage::En)
+            ),
+            toggle_item_btn(
+                app.language == crate::i18n::AppLanguage::Fr,
+                None,
+                "Idioma: Français (FR)",
+                "",
+                Message::SetLanguage(crate::i18n::AppLanguage::Fr)
+            ),
+            toggle_item_btn(
+                app.language == crate::i18n::AppLanguage::It,
+                None,
+                "Idioma: Italiano (IT)",
+                "",
+                Message::SetLanguage(crate::i18n::AppLanguage::It)
             ),
         ]
         .spacing(2)

@@ -2002,8 +2002,8 @@
           <definition version="0.80" type="element" link_type="simple" width="130" height="110" hotspot_x="50" hotspot_y="30">
             <uuid uuid="{27c7aaa7-e9b7-4e54-b0b4-490cb0f18562}"/>
             <names>
-              <name lang="pt">Contato Temporizado Comutador (On-Delay)</name>
-              <name lang="en">On-Delay Changeover Timer Contact</name>
+              <name lang="pt">Contato Temporizado Comutador NA+NF (On-Delay)</name>
+              <name lang="en">On-Delay Dual Timer Contact NO+NC</name>
             </names>
             <elementInformations/>
             <informations/>

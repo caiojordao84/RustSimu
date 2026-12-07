@@ -130,16 +130,80 @@ pub fn timer_off_base_value(pins: &[String; 9]) -> f64 {
     (total_sec / mult.factor()).max(0.1)
 }
 
-/// Estado agregado dos temporizadores TON e TOF ativos no circuito por tag.
+/// Estado agregado dos temporizadores TON, TOF, TON+TOF e pisca-pisca/pulsadores ativos por tag.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ActiveTimers {
     pub ton_triggered: HashSet<String>,
     pub tof_triggered: HashSet<String>,
+    pub ton_tof_triggered: HashSet<String>,
+    pub flasher_triggered: HashSet<String>,
 }
 
 impl ActiveTimers {
     pub fn new() -> Self {
         Self::default()
+    }
+}
+
+fn flasher_on_ms(pins: &[String; 9], value: &str) -> u64 {
+    if pins[3].trim().is_empty() && value.trim().is_empty() {
+        500
+    } else {
+        timer_preset_ms(pins, value)
+    }
+}
+
+fn flasher_off_ms(pins: &[String; 9]) -> u64 {
+    if pins[5].trim().is_empty() {
+        500
+    } else {
+        timer_off_preset_ms(pins)
+    }
+}
+
+fn parse_hhmm_minutes(raw: &str, default_min: u32) -> u32 {
+    let trimmed = raw.trim();
+    if let Some((h_str, m_str)) = trimmed.split_once(':') {
+        if let (Ok(h), Ok(m)) = (h_str.trim().parse::<u32>(), m_str.trim().parse::<u32>()) {
+            if h < 24 && m < 60 {
+                return h * 60 + m;
+            }
+        }
+    }
+    default_min
+}
+
+/// Avalia se um Interruptor Horário Semanal (`9014`) deve estar ligado para `sim_clock_minutes`
+/// (minutos corridos desde Segunda-feira 00:00).
+/// - `pins[2]`: máscara de 7 dias (`'1'`/`'0'`, Seg..Dom, padrão `"1111111"`).
+/// - `pins[3]`: horário ON `"HH:MM"` (padrão `"08:00"`).
+/// - `pins[4]`: horário OFF `"HH:MM"` (padrão `"18:00"`).
+pub fn weekly_timer_is_on(item: &SchematicItem, sim_clock_minutes: u32) -> bool {
+    let norm = sim_clock_minutes % 10_080;
+    let day = (norm / 1_440) as usize;
+    let tod = norm % 1_440;
+
+    let mask = item.pins[2].trim();
+    let day_enabled = if mask.is_empty() {
+        true
+    } else {
+        mask.chars()
+            .nth(day)
+            .map(|c| c == '1' || c == 'S' || c == 's' || c == 'X' || c == 'x')
+            .unwrap_or(false)
+    };
+    if !day_enabled {
+        return false;
+    }
+
+    let on_min = parse_hhmm_minutes(&item.pins[3], 8 * 60);
+    let off_min = parse_hhmm_minutes(&item.pins[4], 18 * 60);
+    if on_min == off_min {
+        false
+    } else if on_min < off_min {
+        tod >= on_min && tod < off_min
+    } else {
+        tod >= on_min || tod < off_min
     }
 }
 
@@ -171,13 +235,24 @@ pub fn collect_initial_timers(items: &[SchematicItem], sim: &SimState) -> Active
             9005 if (s.active || s.timer_elapsed_ms > 0) => {
                 timers.tof_triggered.insert(tag);
             }
+            9006 if s.timer_phase == 1 => {
+                timers.ton_tof_triggered.insert(tag);
+            }
+            9007 | 9015 if s.active => {
+                let on_ms = flasher_on_ms(&item.pins, &item.value);
+                let off_ms = flasher_off_ms(&item.pins);
+                let cycle = on_ms.saturating_add(off_ms).max(50);
+                if (s.timer_elapsed_ms % cycle) < on_ms {
+                    timers.flasher_triggered.insert(tag);
+                }
+            }
             _ => {}
         }
     }
     timers
 }
 
-/// Avança os acumuladores de tempo dos temporizadores TON (`9004`), TOF (`9005`) e Cíclico (`subvariant 2`) em `dt_ms`.
+/// Avança os acumuladores de tempo dos temporizadores (`9004`..`9007`, `9009`, `9015`) em `dt_ms`.
 /// Retorna `true` se houve alteração no conjunto de temporizadores disparados (necessitando nova cascata).
 pub fn advance_timers(
     items: &[SchematicItem],
@@ -191,6 +266,8 @@ pub fn advance_timers(
 
     let mut new_ton = HashSet::new();
     let mut new_tof = HashSet::new();
+    let mut new_ton_tof = HashSet::new();
+    let mut new_flasher = HashSet::new();
 
     for item in items {
         let tag = item.tag.trim().to_uppercase();
@@ -238,14 +315,72 @@ pub fn advance_timers(
                     new_tof.insert(tag);
                 }
             }
+            9006 => {
+                let t_on = timer_preset_ms(&item.pins, &item.value);
+                let t_off = timer_off_preset_ms(&item.pins);
+                if s.active {
+                    if s.timer_phase == 0 {
+                        s.timer_elapsed_ms = s.timer_elapsed_ms.saturating_add(dt_ms);
+                        if s.timer_elapsed_ms >= t_on {
+                            s.timer_phase = 1;
+                            s.timer_elapsed_ms = t_off;
+                        }
+                    } else {
+                        s.timer_elapsed_ms = t_off;
+                    }
+                } else if s.timer_phase == 1 {
+                    s.timer_elapsed_ms = s.timer_elapsed_ms.saturating_sub(dt_ms);
+                    if s.timer_elapsed_ms == 0 {
+                        s.timer_phase = 0;
+                    }
+                } else {
+                    s.timer_elapsed_ms = 0;
+                }
+                if s.timer_phase == 1 && !tag.is_empty() {
+                    new_ton_tof.insert(tag);
+                }
+            }
+            9007 | 9015 => {
+                let on_ms = flasher_on_ms(&item.pins, &item.value);
+                let off_ms = flasher_off_ms(&item.pins);
+                let cycle = on_ms.saturating_add(off_ms).max(50);
+                if s.active {
+                    s.timer_elapsed_ms = s.timer_elapsed_ms.saturating_add(dt_ms);
+                    if (s.timer_elapsed_ms % cycle) < on_ms {
+                        s.timer_phase = 0;
+                        if !tag.is_empty() {
+                            new_flasher.insert(tag);
+                        }
+                    } else {
+                        s.timer_phase = 1;
+                    }
+                } else {
+                    s.timer_elapsed_ms = 0;
+                    s.timer_phase = 0;
+                }
+            }
+            9009 => {
+                if s.active {
+                    s.timer_elapsed_ms = s.timer_elapsed_ms.saturating_add(dt_ms);
+                    s.timer_phase = ((s.timer_elapsed_ms / 500) % 2) as u8;
+                } else {
+                    s.timer_elapsed_ms = 0;
+                    s.timer_phase = 0;
+                }
+            }
             _ => {}
         }
     }
 
-    let changed = new_ton != active_timers.ton_triggered || new_tof != active_timers.tof_triggered;
+    let changed = new_ton != active_timers.ton_triggered
+        || new_tof != active_timers.tof_triggered
+        || new_ton_tof != active_timers.ton_tof_triggered
+        || new_flasher != active_timers.flasher_triggered;
     if changed {
         active_timers.ton_triggered = new_ton;
         active_timers.tof_triggered = new_tof;
+        active_timers.ton_tof_triggered = new_ton_tof;
+        active_timers.flasher_triggered = new_flasher;
     }
     changed
 }

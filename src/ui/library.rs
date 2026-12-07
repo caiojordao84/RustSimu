@@ -377,6 +377,20 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
             .style(theme::tool)
             .padding(Padding::from([2.0, 6.0]))
             .on_press(Message::SelectTool(EditorTool::DrawWire(4010))),
+        button(text("+ 3F").size(10.5))
+            .style(theme::tool)
+            .padding(Padding::from([2.0, 6.0]))
+            .on_press(Message::SelectTool(EditorTool::DrawWire3Phase {
+                horizontal: false,
+                with_neutral: false,
+            })),
+        button(text("+ 3F+N").size(10.5))
+            .style(theme::tool)
+            .padding(Padding::from([2.0, 6.0]))
+            .on_press(Message::SelectTool(EditorTool::DrawWire3Phase {
+                horizontal: false,
+                with_neutral: true,
+            })),
         button(text("+ Nó").size(10.5))
             .style(theme::tool)
             .padding(Padding::from([2.0, 6.0]))
@@ -388,6 +402,50 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
     let shortcuts_box = container(wire_shortcuts)
         .padding(Padding::from([4.0, 10.0]))
         .width(Length::Fill);
+
+    let mode_switch = container(
+        row![
+            button(
+                text(format!(
+                    "CADe_SIMU ({})",
+                    crate::symbols::symbol_catalog().len()
+                ))
+                .size(10.5)
+                .font(UI),
+            )
+            .style(if app.show_cade_native_catalog {
+                theme::primary
+            } else {
+                theme::tool
+            })
+            .padding(Padding::from([4.0, 8.0]))
+            .width(Length::Fill)
+            .on_press(Message::SetLibraryModeCade(true)),
+            button(text("QET / FluidSIM").size(10.5).font(UI))
+                .style(if !app.show_cade_native_catalog {
+                    theme::primary
+                } else {
+                    theme::tool
+                })
+                .padding(Padding::from([4.0, 8.0]))
+                .width(Length::Fill)
+                .on_press(Message::SetLibraryModeCade(false)),
+        ]
+        .spacing(4)
+        .width(Length::Fill),
+    )
+    .padding(Padding::from([2.0, 10.0]));
+
+    if app.show_cade_native_catalog {
+        return column![
+            shortcuts_box,
+            mode_switch,
+            horizontal_rule(1),
+            view_cade_native_catalog_body(app),
+        ]
+        .height(Length::Fill)
+        .into();
+    }
 
     // 2. Barra de busca com botão de limpar
     let search_input = text_input(
@@ -805,6 +863,7 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
 
     column![
         shortcuts_box,
+        mode_switch,
         horizontal_rule(1),
         search_box,
         scope_scroll,
@@ -812,6 +871,226 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
         sub_scroll,
         horizontal_rule(1),
         pagination_bar,
+        list_scroll,
+        preview_dock
+    ]
+    .height(Length::Fill)
+    .into()
+}
+
+fn view_cade_native_catalog_body<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
+    use crate::symbols::{
+        find_symbol, get_themed_symbol_svg_string, symbol_catalog, SymbolCategory,
+    };
+
+    let t = tokens(&app.theme());
+    let is_dark = app.is_dark();
+    let catalog = symbol_catalog();
+
+    let search_input = text_input(
+        "Buscar nos 256 símbolos CADe_SIMU...",
+        &app.collection_search,
+    )
+    .on_input(Message::CollectionSearchChanged)
+    .padding(Padding::from([5.0, 8.0]))
+    .size(11.5)
+    .style(theme::field);
+
+    let search_box = if app.collection_search.is_empty() {
+        container(search_input).padding(Padding::from([4.0, 10.0]))
+    } else {
+        container(
+            row![
+                search_input,
+                button(text("x").size(10.0).font(UI))
+                    .style(theme::tool)
+                    .padding(Padding::from([4.0, 6.0]))
+                    .on_press(Message::CollectionSearchChanged(String::new())),
+            ]
+            .spacing(4)
+            .align_y(Alignment::Center),
+        )
+        .padding(Padding::from([4.0, 10.0]))
+    };
+
+    let mut cat_chips = row![button(text("Todas (17)").size(10.0).font(UI))
+        .style(if app.cade_category_filter.is_none() {
+            theme::tool_active
+        } else {
+            theme::tool
+        })
+        .padding(Padding::from([2.0, 6.0]))
+        .on_press(Message::SelectCadeCategoryFilter(None))]
+    .spacing(4)
+    .align_y(Alignment::Center);
+
+    for cat in SymbolCategory::ALL {
+        let is_active = app.cade_category_filter == Some(cat);
+        cat_chips = cat_chips.push(
+            button(text(cat.title()).size(10.0).font(UI))
+                .style(if is_active {
+                    theme::tool_active
+                } else {
+                    theme::tool
+                })
+                .padding(Padding::from([2.0, 6.0]))
+                .on_press(Message::SelectCadeCategoryFilter(Some(cat))),
+        );
+    }
+
+    let cat_scroll = container(
+        scrollable(cat_chips)
+            .direction(scrollable::Direction::Horizontal(
+                scrollable::Scrollbar::new()
+                    .width(2.0)
+                    .scroller_width(2.0)
+                    .margin(0.0),
+            ))
+            .width(Length::Fill),
+    )
+    .padding(Padding::from([2.0, 10.0]));
+
+    let q = app.collection_search.trim().to_ascii_lowercase();
+    let filtered: Vec<_> = catalog
+        .iter()
+        .filter(|sym| {
+            let cat_ok = app.cade_category_filter.is_none_or(|c| sym.category == c);
+            let q_ok = q.is_empty()
+                || sym.name.to_ascii_lowercase().contains(&q)
+                || sym.short_label.to_ascii_lowercase().contains(&q)
+                || sym.category.title().to_ascii_lowercase().contains(&q)
+                || sym.tipo.to_string().contains(&q);
+            cat_ok && q_ok
+        })
+        .collect();
+
+    let count_bar = container(
+        text(format!(
+            "Exibindo {} de {} símbolos CADe_SIMU",
+            filtered.len(),
+            catalog.len()
+        ))
+        .size(10.5)
+        .font(UI)
+        .color(t.text2),
+    )
+    .padding(Padding::from([3.0, 10.0]));
+
+    let mut list_col = column![].spacing(3).padding(Padding::from([0.0, 10.0]));
+    if filtered.is_empty() {
+        list_col = list_col.push(
+            container(
+                text("Nenhum símbolo CADe_SIMU encontrado.")
+                    .size(11.0)
+                    .color(t.text2),
+            )
+            .padding(Padding::from([12.0, 4.0])),
+        );
+    } else {
+        for sym in filtered {
+            let is_selected = app.selected_collection_sym == Some(sym.tipo);
+            let item_row = container(
+                row![
+                    container(text(format!("[{}]", sym.tipo)).size(9.5).font(MONO))
+                        .style(theme::tag_badge)
+                        .padding(Padding::from([1.0, 3.0])),
+                    column![
+                        text(sym.name).size(11.0).font(UI).width(Length::Fill),
+                        text(sym.category.title())
+                            .size(9.0)
+                            .font(MONO)
+                            .color(t.text2),
+                    ]
+                    .spacing(1)
+                    .width(Length::Fill),
+                    text(format!("{}b", sym.pins.len()))
+                        .size(10.0)
+                        .font(MONO)
+                        .color(t.text2),
+                ]
+                .spacing(5)
+                .align_y(Alignment::Center),
+            )
+            .style(theme::catalog_item(is_selected))
+            .padding(Padding::from([3.0, 5.0]))
+            .width(Length::Fill);
+
+            let item_area = mouse_area(item_row)
+                .interaction(iced::mouse::Interaction::Pointer)
+                .on_press(Message::StartSymbolDrag(sym.tipo))
+                .on_release(Message::SelectCollectionSymbol(sym.tipo));
+
+            list_col = list_col.push(item_area);
+        }
+    }
+
+    let list_scroll = container(scrollable(list_col)).height(Length::Fill);
+
+    let preview_content = if let Some(sym) = app.selected_collection_sym.and_then(find_symbol) {
+        let raw_svg = get_themed_symbol_svg_string(&sym, is_dark);
+        let pin_names: Vec<&str> = sym.pins.iter().map(|p| p.default_label).collect();
+        let pin_str = if pin_names.is_empty() {
+            "Sem bornes".to_string()
+        } else {
+            format!("Bornes: {}", pin_names.join(", "))
+        };
+        column![
+            row![
+                text(sym.name)
+                    .size(11.5)
+                    .font(Font {
+                        weight: iced::font::Weight::Semibold,
+                        ..UI
+                    })
+                    .width(Length::Fill),
+                text(format!("[{}]", sym.tipo))
+                    .size(10.0)
+                    .font(MONO)
+                    .color(t.primary),
+            ]
+            .align_y(Alignment::Center),
+            row![
+                text(sym.category.title())
+                    .size(9.5)
+                    .font(MONO)
+                    .color(t.text2)
+                    .width(Length::Fill),
+                text(pin_str).size(9.5).font(MONO).color(t.text2),
+            ]
+            .align_y(Alignment::Center),
+            container(
+                svg(svg::Handle::from_memory(raw_svg.into_bytes()))
+                    .width(Length::Fixed(80.0))
+                    .height(Length::Fixed(60.0)),
+            )
+            .align_x(iced::alignment::Horizontal::Center)
+            .align_y(iced::alignment::Vertical::Center),
+            button(text("Inserir no Esquema").size(11.0).font(UI))
+                .style(theme::primary)
+                .padding(Padding::from([3.0, 8.0]))
+                .width(Length::Fill)
+                .on_press(Message::InsertSelectedCollectionSymbol),
+        ]
+        .spacing(3)
+        .align_x(Alignment::Center)
+    } else {
+        column![text("Selecione um símbolo CADe_SIMU acima")
+            .size(11.5)
+            .color(t.text2)]
+        .align_x(Alignment::Center)
+    };
+
+    let preview_dock = container(preview_content)
+        .style(theme::preview_box)
+        .padding(Padding::from([6.0, 10.0]))
+        .width(Length::Fill)
+        .height(155);
+
+    column![
+        search_box,
+        cat_scroll,
+        horizontal_rule(1),
+        count_bar,
         list_scroll,
         preview_dock
     ]

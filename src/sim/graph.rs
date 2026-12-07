@@ -52,6 +52,11 @@ impl NetworkGraph {
     pub fn num_nodes(&self) -> usize {
         self.all_points.len()
     }
+
+    #[inline]
+    pub fn node_at(&self, x: i32, y: i32) -> Option<usize> {
+        self.pt_map.get(&(x, y)).copied()
+    }
 }
 
 /// Constrói o grafo topológico elétrico a partir da lista de elementos do circuito.
@@ -71,10 +76,15 @@ pub fn build_network_graph(items: &[SchematicItem], topology_hash: u64) -> Netwo
         }
     };
 
-    // 1. Registra pontas de cabos e pontos de conexão (empalmes 4001)
+    // 1. Registra pontas de cabos e pontos de conexão (empalmes 4001) e portas de mangueira multipolar
     let mut wire_nodes: Vec<(usize, usize, usize)> = Vec::new(); // (item_idx, n1, n2)
     for (idx, item) in items.iter().enumerate() {
-        if item.is_wire() {
+        if item.is_hose_trunk() {
+            // Linha tronco visual de mangueira (4002 subvariant=1) não cria curto entre condutores internos.
+            continue;
+        } else if item.is_hose_port() {
+            add_unique_pt((item.x1, item.y1));
+        } else if item.is_wire() {
             let n1 = add_unique_pt((item.x1, item.y1));
             let n2 = add_unique_pt((item.x2, item.y2));
             wire_nodes.push((idx, n1, n2));
@@ -105,10 +115,11 @@ pub fn build_network_graph(items: &[SchematicItem], topology_hash: u64) -> Netwo
                 }
             }
         } else if let Some(qet_type) = item.symbol_id_or_slug() {
-            // Elementos de montagem visual não cabáveis (kind == "block" ou sem bornes) não participam da simulação
+            // Elementos de montagem visual não cabáveis (kind == "block" ou sem bornes) não participam da simulação,
+            // exceto blocos CLP nativos do CADe_SIMU (`10200..=10220`) que sempre expõem bornes simuláveis.
             if let Some(dict) = crate::canonical::global_dictionary() {
                 if let Some(el) = dict.get(qet_type) {
-                    if !el.is_wireable() {
+                    if !el.is_wireable() && !crate::canonical::is_native_cade_plc(item.tipo) {
                         continue;
                     }
                 }
@@ -153,6 +164,56 @@ pub fn build_network_graph(items: &[SchematicItem], topology_hash: u64) -> Netwo
                 .collect();
             on_seg.sort_by_key(|&u| all_points[u]);
             for pair in on_seg.windows(2) {
+                let u = pair[0];
+                let v = pair[1];
+                if u != v {
+                    base_adj[u].push(v);
+                    base_adj[v].push(u);
+                }
+            }
+        }
+
+        // 4. Interliga referências cruzadas de fio (4013/4014) com a mesma tag na mesma folha
+        let mut cross_refs: HashMap<String, Vec<usize>> = HashMap::new();
+        for item in items {
+            if matches!(item.tipo, 4013 | 4014) {
+                let tag = item.tag.trim().to_ascii_uppercase();
+                if !tag.is_empty() {
+                    if let Some(&node) = pt_map.get(&(item.x1, item.y1)) {
+                        cross_refs.entry(tag).or_default().push(node);
+                    }
+                }
+            }
+        }
+        for nodes in cross_refs.into_values() {
+            for pair in nodes.windows(2) {
+                let u = pair[0];
+                let v = pair[1];
+                if u != v {
+                    base_adj[u].push(v);
+                    base_adj[v].push(u);
+                }
+            }
+        }
+
+        // 5. Interliga portas de entrada/saída de mangueira multipolar (4003/4004 subvariant=1) por (tag_mangueira, canal)
+        let mut hose_channels: HashMap<(String, String), Vec<usize>> = HashMap::new();
+        for item in items {
+            if item.is_hose_port() {
+                let hose_tag = item.tag.trim().to_ascii_uppercase();
+                let wire_ch = item.value.trim().to_ascii_uppercase();
+                if !hose_tag.is_empty() && !wire_ch.is_empty() {
+                    if let Some(&node) = pt_map.get(&(item.x1, item.y1)) {
+                        hose_channels
+                            .entry((hose_tag, wire_ch))
+                            .or_default()
+                            .push(node);
+                    }
+                }
+            }
+        }
+        for nodes in hose_channels.into_values() {
+            for pair in nodes.windows(2) {
                 let u = pair[0];
                 let v = pair[1];
                 if u != v {

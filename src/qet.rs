@@ -1853,7 +1853,7 @@ pub fn document_to_diagram(
             });
             continue;
         }
-        if (1..=5).contains(&item.tipo) {
+        if item.is_graphic_object() {
             let el_type = format!(
                 "embed://import/cade_native/graphic_{order}_{}.elmt",
                 item.id

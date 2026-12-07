@@ -8,22 +8,38 @@ pub enum SymbolCategory {
     BreakersRelays,
     ContactorsSwitches,
     Motors,
+    PowerElectronics,
+    ElectronicRelays,
     AuxiliaryContacts,
     PushbuttonsActuators,
+    Detectors,
     CoilsTimersLamps,
+    PneumaticActuators,
+    DigitalLogic,
+    LadderPlc,
+    GrafcetSfc,
+    PlcArduinoIo,
     WiresConnections,
 }
 
 impl SymbolCategory {
-    pub const ALL: [SymbolCategory; 9] = [
+    pub const ALL: [SymbolCategory; 17] = [
         SymbolCategory::PowerSupply,
         SymbolCategory::Fuses,
         SymbolCategory::BreakersRelays,
         SymbolCategory::ContactorsSwitches,
         SymbolCategory::Motors,
+        SymbolCategory::PowerElectronics,
+        SymbolCategory::ElectronicRelays,
         SymbolCategory::AuxiliaryContacts,
         SymbolCategory::PushbuttonsActuators,
+        SymbolCategory::Detectors,
         SymbolCategory::CoilsTimersLamps,
+        SymbolCategory::PneumaticActuators,
+        SymbolCategory::DigitalLogic,
+        SymbolCategory::LadderPlc,
+        SymbolCategory::GrafcetSfc,
+        SymbolCategory::PlcArduinoIo,
         SymbolCategory::WiresConnections,
     ];
 
@@ -34,9 +50,17 @@ impl SymbolCategory {
             SymbolCategory::BreakersRelays => "Disjuntores/Térmicos",
             SymbolCategory::ContactorsSwitches => "Contatores/Chaves",
             SymbolCategory::Motors => "Motores",
+            SymbolCategory::PowerElectronics => "Potência / Drives",
+            SymbolCategory::ElectronicRelays => "Relés Eletrônicos",
             SymbolCategory::AuxiliaryContacts => "Contatos NA/NC/Temp",
             SymbolCategory::PushbuttonsActuators => "Botões/Acionamentos",
+            SymbolCategory::Detectors => "Detectores / Sensores",
             SymbolCategory::CoilsTimersLamps => "Bobinas/Sinalização",
+            SymbolCategory::PneumaticActuators => "Atuadores Pneumáticos / Linear",
+            SymbolCategory::DigitalLogic => "Lógica Digital / Displays",
+            SymbolCategory::LadderPlc => "Ladder PLC",
+            SymbolCategory::GrafcetSfc => "GRAFCET / SFC",
+            SymbolCategory::PlcArduinoIo => "CLPs / Arduino / I/O",
             SymbolCategory::WiresConnections => "Cabos/Conexões",
         }
     }
@@ -206,7 +230,7 @@ impl SymbolDef {
             subvariant: 0,
             show_tag: if self.default_tag.is_empty() { 0 } else { 1 },
             show_value: if self.default_value.is_empty() { 0 } else { 1 },
-            extra_int1: 0,
+            extra_int1: if self.tipo == 10220 { 0x3F00 } else { 0 },
             extra_int2: 0,
             trailing_str: String::new(),
             qet_type: None,
@@ -249,26 +273,86 @@ impl SymbolDef {
                 "symbols_qet/electric/037-001FB-1.svg",
             )),
             // Catálogo completo de componentes convertidos em SVG animado
-            1000 => Some(("symbols_qet/cade_native/000-00001-0.svg", "symbols_qet/cade_native/000-00001-1.svg")),
-            1001 => Some(("symbols_qet/cade_native/000-00002-0.svg", "symbols_qet/cade_native/000-00002-1.svg")),
-            1002 => Some(("symbols_qet/cade_native/000-00003-0.svg", "symbols_qet/cade_native/000-00003-1.svg")),
-            2000 => Some(("symbols_qet/cade_native/000-00004-0.svg", "symbols_qet/cade_native/000-00004-1.svg")),
-            2001 => Some(("symbols_qet/cade_native/000-00005-0.svg", "symbols_qet/cade_native/000-00005-1.svg")),
-            2004 => Some(("symbols_qet/cade_native/000-00006-0.svg", "symbols_qet/cade_native/000-00006-1.svg")),
-            2006 => Some(("symbols_qet/cade_native/000-00007-0.svg", "symbols_qet/cade_native/000-00007-1.svg")),
-            2008 => Some(("symbols_qet/cade_native/000-00008-0.svg", "symbols_qet/cade_native/000-00008-1.svg")),
-            3000 => Some(("symbols_qet/cade_native/000-00009-0.svg", "symbols_qet/cade_native/000-00009-1.svg")),
-            3001 => Some(("symbols_qet/cade_native/000-0000A-0.svg", "symbols_qet/cade_native/000-0000A-1.svg")),
-            3002 => Some(("symbols_qet/cade_native/000-0000B-0.svg", "symbols_qet/cade_native/000-0000B-1.svg")),
-            3003 => Some(("symbols_qet/cade_native/000-0000C-0.svg", "symbols_qet/cade_native/000-0000C-1.svg")),
-            3004 => Some(("symbols_qet/cade_native/000-0000D-0.svg", "symbols_qet/cade_native/000-0000D-1.svg")),
-            3005 => Some(("symbols_qet/cade_native/000-0000E-0.svg", "symbols_qet/cade_native/000-0000E-1.svg")),
-            3008 => Some(("symbols_qet/cade_native/000-0000F-0.svg", "symbols_qet/cade_native/000-0000F-1.svg")),
-            3009 => Some(("symbols_qet/cade_native/000-00010-0.svg", "symbols_qet/cade_native/000-00010-1.svg")),
-            5000 => Some(("symbols_qet/cade_native/000-00011-0.svg", "symbols_qet/cade_native/000-00011-1.svg")),
-            5003 => Some(("symbols_qet/cade_native/000-00012-0.svg", "symbols_qet/cade_native/000-00012-1.svg")),
-            5008 => Some(("symbols_qet/cade_native/000-00013-0.svg", "symbols_qet/cade_native/000-00013-1.svg")),
-            6000 => Some(("symbols_qet/cade_native/000-00014-0.svg", "symbols_qet/cade_native/000-00014-1.svg")),
+            1000 => Some((
+                "symbols_qet/cade_native/000-00001-0.svg",
+                "symbols_qet/cade_native/000-00001-1.svg",
+            )),
+            1001 => Some((
+                "symbols_qet/cade_native/000-00002-0.svg",
+                "symbols_qet/cade_native/000-00002-1.svg",
+            )),
+            1002 => Some((
+                "symbols_qet/cade_native/000-00003-0.svg",
+                "symbols_qet/cade_native/000-00003-1.svg",
+            )),
+            2000 => Some((
+                "symbols_qet/cade_native/000-00004-0.svg",
+                "symbols_qet/cade_native/000-00004-1.svg",
+            )),
+            2001 => Some((
+                "symbols_qet/cade_native/000-00005-0.svg",
+                "symbols_qet/cade_native/000-00005-1.svg",
+            )),
+            2004 => Some((
+                "symbols_qet/cade_native/000-00006-0.svg",
+                "symbols_qet/cade_native/000-00006-1.svg",
+            )),
+            2006 => Some((
+                "symbols_qet/cade_native/000-00007-0.svg",
+                "symbols_qet/cade_native/000-00007-1.svg",
+            )),
+            2008 => Some((
+                "symbols_qet/cade_native/000-00008-0.svg",
+                "symbols_qet/cade_native/000-00008-1.svg",
+            )),
+            3000 => Some((
+                "symbols_qet/cade_native/000-00009-0.svg",
+                "symbols_qet/cade_native/000-00009-1.svg",
+            )),
+            3001 => Some((
+                "symbols_qet/cade_native/000-0000A-0.svg",
+                "symbols_qet/cade_native/000-0000A-1.svg",
+            )),
+            3002 => Some((
+                "symbols_qet/cade_native/000-0000B-0.svg",
+                "symbols_qet/cade_native/000-0000B-1.svg",
+            )),
+            3003 => Some((
+                "symbols_qet/cade_native/000-0000C-0.svg",
+                "symbols_qet/cade_native/000-0000C-1.svg",
+            )),
+            3004 => Some((
+                "symbols_qet/cade_native/000-0000D-0.svg",
+                "symbols_qet/cade_native/000-0000D-1.svg",
+            )),
+            3005 => Some((
+                "symbols_qet/cade_native/000-0000E-0.svg",
+                "symbols_qet/cade_native/000-0000E-1.svg",
+            )),
+            3008 => Some((
+                "symbols_qet/cade_native/000-0000F-0.svg",
+                "symbols_qet/cade_native/000-0000F-1.svg",
+            )),
+            3009 => Some((
+                "symbols_qet/cade_native/000-00010-0.svg",
+                "symbols_qet/cade_native/000-00010-1.svg",
+            )),
+            5000 => Some((
+                "symbols_qet/cade_native/000-00011-0.svg",
+                "symbols_qet/cade_native/000-00011-1.svg",
+            )),
+            5003 => Some((
+                "symbols_qet/cade_native/000-00012-0.svg",
+                "symbols_qet/cade_native/000-00012-1.svg",
+            )),
+            5008 => Some((
+                "symbols_qet/cade_native/000-00013-0.svg",
+                "symbols_qet/cade_native/000-00013-1.svg",
+            )),
+            6000 => Some((
+                "symbols_qet/cade_native/000-00014-0.svg",
+                "symbols_qet/cade_native/000-00014-1.svg",
+            )),
             // 6003: Disjuntor Termomagnético 3P (QElectroTech IEC - magneto-thermal_circuit_breaker_gv_4)
             6003 => Some((
                 "symbols_qet/electric/014-0010F-0.svg",
@@ -284,7 +368,7 @@ impl SymbolDef {
                 "symbols_qet/electric/016-0011F-0.svg",
                 "symbols_qet/electric/016-0011F-1.svg",
             )),
-            // 6008: Disjuntor Termomagnético 2P (QElectroTech IEC - magneto-thermal_circuit_breaker_gv_2p)
+            // 6008: Disjuntor-Motor / Guardamotor 2P (QElectroTech IEC - magneto-thermal_circuit_breaker_gv_2p)
             6008 => Some((
                 "symbols_qet/electric/014-0010D-0.svg",
                 "symbols_qet/electric/014-0010D-1.svg",
@@ -294,16 +378,46 @@ impl SymbolDef {
                 "symbols_qet/electric/014-0010F-0.svg",
                 "symbols_qet/electric/014-0010F-1.svg",
             )),
-            7000 => Some(("symbols_qet/cade_native/000-00019-0.svg", "symbols_qet/cade_native/000-00019-1.svg")),
-            7001 => Some(("symbols_qet/cade_native/000-0001A-0.svg", "symbols_qet/cade_native/000-0001A-1.svg")),
-            7002 => Some(("symbols_qet/cade_native/000-0001B-0.svg", "symbols_qet/cade_native/000-0001B-1.svg")),
-            7004 => Some(("symbols_qet/cade_native/000-0001C-0.svg", "symbols_qet/cade_native/000-0001C-1.svg")),
-            7005 => Some(("symbols_qet/cade_native/000-0001D-0.svg", "symbols_qet/cade_native/000-0001D-1.svg")),
-            7006 => Some(("symbols_qet/cade_native/000-0001E-0.svg", "symbols_qet/cade_native/000-0001E-1.svg")),
-            7008 => Some(("symbols_qet/cade_native/000-0001F-0.svg", "symbols_qet/cade_native/000-0001F-1.svg")),
-            7009 => Some(("symbols_qet/cade_native/000-00020-0.svg", "symbols_qet/cade_native/000-00020-1.svg")),
-            8002 => Some(("symbols_qet/cade_native/000-00023-0.svg", "symbols_qet/cade_native/000-00023-1.svg")),
-            8003 => Some(("symbols_qet/cade_native/000-00024-0.svg", "symbols_qet/cade_native/000-00024-1.svg")),
+            7000 => Some((
+                "symbols_qet/cade_native/000-00019-0.svg",
+                "symbols_qet/cade_native/000-00019-1.svg",
+            )),
+            7001 => Some((
+                "symbols_qet/cade_native/000-0001A-0.svg",
+                "symbols_qet/cade_native/000-0001A-1.svg",
+            )),
+            7002 => Some((
+                "symbols_qet/cade_native/000-0001B-0.svg",
+                "symbols_qet/cade_native/000-0001B-1.svg",
+            )),
+            7004 => Some((
+                "symbols_qet/cade_native/000-0001C-0.svg",
+                "symbols_qet/cade_native/000-0001C-1.svg",
+            )),
+            7005 => Some((
+                "symbols_qet/cade_native/000-0001D-0.svg",
+                "symbols_qet/cade_native/000-0001D-1.svg",
+            )),
+            7006 => Some((
+                "symbols_qet/cade_native/000-0001E-0.svg",
+                "symbols_qet/cade_native/000-0001E-1.svg",
+            )),
+            7008 => Some((
+                "symbols_qet/cade_native/000-0001F-0.svg",
+                "symbols_qet/cade_native/000-0001F-1.svg",
+            )),
+            7009 => Some((
+                "symbols_qet/cade_native/000-00020-0.svg",
+                "symbols_qet/cade_native/000-00020-1.svg",
+            )),
+            8002 => Some((
+                "symbols_qet/cade_native/000-00023-0.svg",
+                "symbols_qet/cade_native/000-00023-1.svg",
+            )),
+            8003 => Some((
+                "symbols_qet/cade_native/000-00024-0.svg",
+                "symbols_qet/cade_native/000-00024-1.svg",
+            )),
             // 8008: Chave Seletora / Interruptor NA padronizada (96 px / 12 unidades CADe)
             8008 => Some((
                 "symbols_qet/cade_native/000-02440-0.svg",
@@ -340,14 +454,32 @@ impl SymbolDef {
                 "symbols_qet/electric/023-00173-0.svg",
                 "symbols_qet/electric/023-00173-1.svg",
             )),
-            8023 => Some(("symbols_qet/cade_native/000-00028-0.svg", "symbols_qet/cade_native/000-00028-1.svg")),
-            9000 => Some(("symbols_qet/cade_native/000-00029-0.svg", "symbols_qet/cade_native/000-00029-1.svg")),
-            9004 => Some(("symbols_qet/cade_native/000-0002A-0.svg", "symbols_qet/cade_native/000-0002A-1.svg")),
-            9005 => Some(("symbols_qet/cade_native/000-0002B-0.svg", "symbols_qet/cade_native/000-0002B-1.svg")),
-            9008 => Some(("symbols_qet/cade_native/000-0002C-0.svg", "symbols_qet/cade_native/000-0002C-1.svg")),
-            9013 => Some(("symbols_qet/cade_native/000-0002D-0.svg", "symbols_qet/cade_native/000-0002D-1.svg")),
-            // 9014: Bobina de Solenoide / Eletroválvula de Comando
-            9014 => Some((
+            8023 => Some((
+                "symbols_qet/cade_native/000-00028-0.svg",
+                "symbols_qet/cade_native/000-00028-1.svg",
+            )),
+            9000 => Some((
+                "symbols_qet/cade_native/000-00029-0.svg",
+                "symbols_qet/cade_native/000-00029-1.svg",
+            )),
+            9004 => Some((
+                "symbols_qet/cade_native/000-0002A-0.svg",
+                "symbols_qet/cade_native/000-0002A-1.svg",
+            )),
+            9005 => Some((
+                "symbols_qet/cade_native/000-0002B-0.svg",
+                "symbols_qet/cade_native/000-0002B-1.svg",
+            )),
+            9008 => Some((
+                "symbols_qet/cade_native/000-0002C-0.svg",
+                "symbols_qet/cade_native/000-0002C-1.svg",
+            )),
+            9013 => Some((
+                "symbols_qet/cade_native/000-0002D-0.svg",
+                "symbols_qet/cade_native/000-0002D-1.svg",
+            )),
+            // 9003: Bobina de Eletroválvula / Solenoide (RE: 0x004a4be0 -> 0x232B = 9003)
+            9003 => Some((
                 "symbols_qet/electric/055-002B1-0.svg",
                 "symbols_qet/electric/055-002B1-0.svg",
             )),
@@ -411,7 +543,7 @@ pub fn parse_vector_cmd(cmd: &str) -> Option<VectorPrimitive> {
 /// Constrói um `SymbolPin` usando a fórmula exata de `NUME,+nx,+ny` em `0x0084c0e9` de `CADe_SIMU.exe`
 /// convertida pela constante `ds:0xb4d278 = 5.0` para a escala `.cad`:
 /// `conn_x = (nx - 5) / 5`, `conn_y = if ny <= 0 { ny / 5 } else { (ny + 15) / 5 }`.
-fn nume_pin(index: usize, default_label: &'static str, nx: i32, ny: i32) -> SymbolPin {
+pub(crate) fn nume_pin(index: usize, default_label: &'static str, nx: i32, ny: i32) -> SymbolPin {
     let conn_x = (nx - 5) / 5;
     let conn_y = if ny <= 0 { ny / 5 } else { (ny + 15) / 5 };
     SymbolPin {
@@ -423,7 +555,12 @@ fn nume_pin(index: usize, default_label: &'static str, nx: i32, ny: i32) -> Symb
 }
 
 /// Constrói um pino de alimentação (`tipo 3000..3011` tratado em `0x0084d52a`) na escala `.cad` (`1/5`).
-fn supply_pin(index: usize, default_label: &'static str, conn_x: i32, conn_y: i32) -> SymbolPin {
+pub(crate) fn supply_pin(
+    index: usize,
+    default_label: &'static str,
+    conn_x: i32,
+    conn_y: i32,
+) -> SymbolPin {
     SymbolPin {
         index,
         default_label,
@@ -450,7 +587,7 @@ pub fn symbol_catalog() -> &'static [SymbolDef] {
 
 /// Constrói o catálogo completo de símbolos na primeira inicialização.
 fn build_symbol_catalog() -> Vec<SymbolDef> {
-    vec![
+    let mut defs = vec![
         // ======================== 1. ALIMENTAÇÕES (3000..3009) ========================
         SymbolDef {
             tipo: 3000,
@@ -756,12 +893,54 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
             ],
             bounds: (-22, 0, 15, 60),
         },
-        // 6008: Disjuntor Termomagnético 2P (com 2 pontos - QElectroTech GV 2P)
+        // 6002: Disjuntor Termomagnético 2P (Automático II - RE: 0x004a38f0)
         SymbolDef {
-            tipo: 6008,
+            tipo: 6002,
             category: SymbolCategory::BreakersRelays,
             name: "Disjuntor Termomagnético 2P",
             short_label: "Disjuntor 2P",
+            default_tag: "-Q",
+            default_value: "",
+            pins: vec![
+                nume_pin(0, "1", 5, 0),
+                nume_pin(1, "3", 35, 0),
+                nume_pin(2, "2", 5, 45),
+                nume_pin(3, "4", 35, 45),
+            ],
+            idle_cmds: &[
+                "LINE,+000,+000,+000,+015",
+                "LINE,+030,+000,+030,+015",
+                "LINE,-015,+015,+000,+045",
+                "LINE,+015,+015,+030,+045",
+                "LINE,+000,+045,+000,+060",
+                "LINE,+030,+045,+030,+060",
+                "POLI,-020,+024,-012,+020,-008,+028,-016,+032",
+                "POLI,+010,+024,+018,+020,+022,+028,+014,+032",
+                "LINE,-007,+030,+003,+030",
+                "LINE,+018,+030,+028,+030",
+            ],
+            active_cmds: &[
+                "LINE,+000,+000,+000,+015",
+                "LINE,+030,+000,+030,+015",
+                "LINE,-005,+015,+000,+045",
+                "LINE,+025,+015,+030,+045",
+                "LINE,-005,+015,+000,+015",
+                "LINE,+025,+015,+030,+015",
+                "LINE,+000,+045,+000,+060",
+                "LINE,+030,+045,+030,+060",
+                "LINE,+003,+030,+013,+030",
+                "LINE,+028,+030,+038,+030",
+                "POLI,-010,+024,-002,+020,+002,+028,-006,+032",
+                "POLI,+020,+024,+028,+020,+032,+028,+024,+032",
+            ],
+            bounds: (-20, 0, 45, 60),
+        },
+        // 6008: Disjuntor-Motor / Guardamotor 2P (QElectroTech GV 2P)
+        SymbolDef {
+            tipo: 6008,
+            category: SymbolCategory::BreakersRelays,
+            name: "Disjuntor-Motor Guardamotor 2P",
+            short_label: "Guardamotor 2P",
             default_tag: "-Q",
             default_value: "",
             pins: vec![
@@ -1364,6 +1543,40 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
             bounds: (-15, 0, 58, 60),
         },
         SymbolDef {
+            tipo: 7003,
+            category: SymbolCategory::AuxiliaryContacts,
+            name: "Contato Auxiliar Comutador (CON)",
+            short_label: "Aux CON",
+            default_tag: "-KM",
+            default_value: "",
+            pins: vec![
+                nume_pin(0, "11", 20, 0),
+                nume_pin(1, "12", 5, 45),
+                nume_pin(2, "14", 35, 45),
+            ],
+            idle_cmds: &[
+                "LINE,+015,+000,+015,+015",
+                "LINE,+000,+045,+000,+060",
+                "LINE,+030,+045,+030,+060",
+                "LINE,+015,+015,+003,+045",
+                "LINE,+000,+042,+000,+045",
+                "LINE,+000,+042,+007,+042",
+                "LINE,+030,+042,+030,+045",
+                "LINE,+030,+042,+023,+042",
+            ],
+            active_cmds: &[
+                "LINE,+015,+000,+015,+015",
+                "LINE,+000,+045,+000,+060",
+                "LINE,+030,+045,+030,+060",
+                "LINE,+015,+015,+027,+045",
+                "LINE,+000,+042,+000,+045",
+                "LINE,+000,+042,+007,+042",
+                "LINE,+030,+042,+030,+045",
+                "LINE,+030,+042,+023,+042",
+            ],
+            bounds: (-5, 0, 38, 60),
+        },
+        SymbolDef {
             tipo: 7004,
             category: SymbolCategory::AuxiliaryContacts,
             name: "Contato Temporizado NA (On-Delay)",
@@ -1454,6 +1667,46 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "ARCO,-032,+020,-012,+040,-020,+020,-020,+040",
             ],
             bounds: (-32, 0, 58, 60),
+        },
+        SymbolDef {
+            tipo: 7007,
+            category: SymbolCategory::AuxiliaryContacts,
+            name: "Contato Temporizado Comutador (On-Delay CON)",
+            short_label: "Temp CON (ON)",
+            default_tag: "-KT",
+            default_value: "",
+            pins: vec![
+                nume_pin(0, "15", 20, 0),
+                nume_pin(1, "16", 5, 45),
+                nume_pin(2, "18", 35, 45),
+            ],
+            idle_cmds: &[
+                "LINE,+015,+000,+015,+015",
+                "LINE,+000,+045,+000,+060",
+                "LINE,+030,+045,+030,+060",
+                "LINE,+015,+015,+003,+045",
+                "LINE,+000,+042,+000,+045",
+                "LINE,+000,+042,+007,+042",
+                "LINE,+030,+042,+030,+045",
+                "LINE,+030,+042,+023,+042",
+                "LINE,-012,+028,+010,+028",
+                "LINE,-012,+032,+008,+032",
+                "ARCO,-024,+020,-004,+040,-012,+020,-012,+040",
+            ],
+            active_cmds: &[
+                "LINE,+015,+000,+015,+015",
+                "LINE,+000,+045,+000,+060",
+                "LINE,+030,+045,+030,+060",
+                "LINE,+015,+015,+027,+045",
+                "LINE,+000,+042,+000,+045",
+                "LINE,+000,+042,+007,+042",
+                "LINE,+030,+042,+030,+045",
+                "LINE,+030,+042,+023,+042",
+                "LINE,-012,+028,+021,+028",
+                "LINE,-012,+032,+022,+032",
+                "ARCO,-024,+020,-004,+040,-012,+020,-012,+040",
+            ],
+            bounds: (-24, 0, 38, 60),
         },
         SymbolDef {
             tipo: 7008,
@@ -2604,8 +2857,9 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
             ],
             bounds: (-15, 0, 45, 60),
         },
+        // RE: 0x004a4be0 -> 0x232B = 9003 (Bobina de Eletroválvula / Solenoide)
         SymbolDef {
-            tipo: 9014,
+            tipo: 9003,
             category: SymbolCategory::CoilsTimersLamps,
             name: "Bobina de Solenoide / Eletroválvula",
             short_label: "Solenoide Y",
@@ -2904,7 +3158,13 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
             ],
             bounds: (-35, 0, 22, 60),
         },
-    ]
+    ];
+    defs.extend(crate::symbols_phase1::phase1_symbol_defs());
+    defs.extend(crate::symbols_phase2::phase2_symbol_defs());
+    defs.extend(crate::symbols_phase3::phase3_symbol_defs());
+    defs.extend(crate::symbols_phase4::phase4_symbol_defs());
+    defs.extend(crate::symbols_phase5::phase5_symbol_defs());
+    defs
 }
 
 /// Busca a referência estática a um símbolo pelo seu código `tipo` sem clonar (O(1)).
@@ -2941,6 +3201,8 @@ pub enum ContactKind {
     TimedNC,
     /// Contato Temporizado Duplo NA+NF com 4 bornes (.5, .7, .6, .8), e.g. 15, 17, 16, 18.
     TimedDouble,
+    /// Contato Temporizado Comutador CON com 3 bornes (.5 comum, .6 NF, .8 NA), e.g. 15, 16, 18.
+    TimedChangeover,
     /// Contato Térmico Comutador CON com 3 bornes (.5 comum, .6 NF, .8 NA), e.g. 95, 96, 98.
     ThermalChangeover,
 }
@@ -2967,7 +3229,7 @@ impl ContactKind {
                 format!("{d}6"),
                 format!("{d}8"),
             ],
-            ContactKind::ThermalChangeover => {
+            ContactKind::TimedChangeover | ContactKind::ThermalChangeover => {
                 vec![format!("{d}5"), format!("{d}6"), format!("{d}8")]
             }
         }
@@ -2980,21 +3242,29 @@ pub fn detect_contact_kind(tipo: i32, default_pins: &[SymbolPin]) -> Option<Cont
         7000 | 8000 | 8004 | 8008 | 8012 | 8031 => Some(ContactKind::NO),
         7001 | 8001 | 8005 | 8009 | 8013 | 8030 | 8033 | 8034 => Some(ContactKind::NC),
         7002 | 8002 | 8006 | 8010 | 8014 | 8032 => Some(ContactKind::Double),
-        8003 | 8007 | 8011 | 8015 => Some(ContactKind::Changeover),
-        7004 | 7008 | 8016 => Some(ContactKind::TimedNO),
-        7005 | 7009 | 8017 => Some(ContactKind::TimedNC),
-        7006 | 8018 => Some(ContactKind::TimedDouble),
+        7003 | 8003 | 8007 | 8011 | 8015 => Some(ContactKind::Changeover),
+        7004 | 7008 | 7012 | 8016 => Some(ContactKind::TimedNO),
+        7005 | 7009 | 7013 | 8017 => Some(ContactKind::TimedNC),
+        7006 | 7010 | 7014 | 8018 => Some(ContactKind::TimedDouble),
+        7007 | 7011 | 7015 => Some(ContactKind::TimedChangeover),
         8019 => Some(ContactKind::ThermalChangeover),
         // Símbolos que NUNCA são contatos subordinados (devem manter seus bornes fixos de catálogo):
-        9000 | 9004 | 9005 | 9014 // Bobinas, solenoides e temporizadores: sempre A1-A2 (IEC 60947-1 / EN 50012)
-        | 9008 // Sinaleiros luminosos: sempre X1-X2
-        | 9013 // Sirenes / alarmes sonoros
-        | 1000 | 1001 | 1002 // Motores: sempre U, V, W, PE
-        | 2000 | 2001 | 2006 | 2008 // Contatores de força: sempre 1-2, 3-4, 5-6
-        | 5000 | 5003 | 5008 // Fusíveis: 1-2, 3-4, 5-6
-        | 6000 | 6003 | 6004 | 6007 | 6008 | 6009 // Disjuntores e relé térmico de força
+        9000..=9007 | 9014..=9016 // Bobinas, eletroválvulas, temporizadores, relógio e contador: sempre A1-A2
+        | 9008..=9013 // Sinaleiros luminosos e sirenes/timbres/zumbadores: sempre X1-X2
+        | 9040..=9045 // Relés supervisores de fase e proteções IGA+POP
+        | 1000..=1012 // Motores e freio eletromagnético
+        | 1050..=1067 // Resistências, autotrafo, soft-starter, VFDs, variadores CC e drivers
+        | 1070..=1076 // SSR e relés eletrônicos
+        | 2000..=2009 // Contatores e interruptores de força: sempre 1-2, 3-4, 5-6, 7-8
+        | 5000..=5009 // Fusíveis: 1-2, 3-4, 5-6, N
+        | 6000..=6014 // Disjuntores, DR, DPS e relé térmico de força
         | 8020 | 8021 | 8022 // Chaves comutadoras multiseletoras de polos fixos
-        | 3000..=3009 // Linhas de alimentação L, N, PE
+        | 3000..=3020 // Linhas de alimentação, fontes, trafos, diodos, baterias
+        | 4011 | 4012 | 4015 | 4016 | 4017 // Bornes de régua -X
+        | 7500..=7600 // Detectores industriais (Barra 9): pinos +, -, Q ou 1, 2
+        | 10500..=10550 // Atuadores pneumáticos nativos (Barra 16) e linear elétrico 10550
+        | 10000..=10112 // Lógica Digital, Ladder PLC e GRAFCET (Barras 12, 13, 14)
+        | 10200..=10220 // CLPs cabáveis, Arduino UNO e tabelas PC_SIMU (Barra 15)
         => None,
         _ => {
             // Detecção heurística estrita para símbolos customizados/SVG/QET:
@@ -3261,18 +3531,21 @@ impl ApparatusRole {
 
 pub fn classify_apparatus_role(tipo: i32) -> ApparatusRole {
     match tipo {
-        9000 | 9014 => ApparatusRole::Coil,
-        9004 | 9005 => ApparatusRole::Timer,
+        9000..=9003 | 9016 => ApparatusRole::Coil,
+        9004..=9007 | 9014..=9015 => ApparatusRole::Timer,
         6007 => ApparatusRole::ThermalRelay,
-        6000 | 6003 | 6004 | 6008 | 6009 => ApparatusRole::Breaker,
-        5000 | 5003 | 5008 => ApparatusRole::Fuse,
-        1000..=1002 => ApparatusRole::Motor,
-        8000..=8015 | 8020..=8023 | 8030..=8034 | 2004 => ApparatusRole::SwitchOrButton,
-        9008 | 9013 => ApparatusRole::Signaling,
-        2000 | 2001 | 2006 | 2008 => ApparatusRole::PowerContactorPoles,
-        7000..=7002 => ApparatusRole::AuxiliaryContact,
-        7004..=7006 | 7008..=7009 => ApparatusRole::TimedContact,
+        6000..=6006 | 6008..=6014 | 9044 | 9045 => ApparatusRole::Breaker,
+        5000..=5009 => ApparatusRole::Fuse,
+        1000..=1008 | 1010..=1012 => ApparatusRole::Motor,
+        8000..=8015 | 8020..=8023 | 8030..=8034 | 2003..=2005 | 2007 | 7500..=7600 => {
+            ApparatusRole::SwitchOrButton
+        }
+        9008..=9013 => ApparatusRole::Signaling,
+        2000..=2002 | 2006 | 2008 => ApparatusRole::PowerContactorPoles,
+        7000..=7003 => ApparatusRole::AuxiliaryContact,
+        7004..=7015 => ApparatusRole::TimedContact,
         8016..=8019 => ApparatusRole::ThermalAuxContact,
+        4011 | 4012 | 4015 | 4016 | 4017 => ApparatusRole::Terminal,
         _ => ApparatusRole::Other,
     }
 }
@@ -3382,20 +3655,7 @@ pub fn is_power_apparatus(item: &SchematicItem) -> bool {
     }
     matches!(
         item.tipo,
-        1000..=1002
-            | 2000
-            | 2001
-            | 2006
-            | 2008
-            | 5000
-            | 5003
-            | 5008
-            | 6000
-            | 6003
-            | 6004
-            | 6007
-            | 6008
-            | 6009
+        1000..=1012 | 1050..=1067 | 1070..=1073 | 2000..=2008 | 5000..=5009 | 6000..=6014 | 9044 | 9045
     )
 }
 
@@ -3403,7 +3663,7 @@ pub fn is_power_apparatus(item: &SchematicItem) -> bool {
 pub fn is_coil_or_timer_apparatus(item: &SchematicItem) -> bool {
     let role = classify_item_role(item);
     matches!(role, ApparatusRole::Coil | ApparatusRole::Timer)
-        || matches!(item.tipo, 9000 | 9004 | 9005 | 9014)
+        || matches!(item.tipo, 9000..=9007 | 9014..=9016)
 }
 
 /// Extrai o prefixo literal de uma tag (ex: "-KM" de "-KM1", "-S" de "-S2", "-B" de "-B1").
@@ -3659,7 +3919,7 @@ pub fn generate_svg_from_cmds(
     let mut svg = String::new();
     svg.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     svg.push_str(&format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width:.1}\" height=\"{height:.1}\" viewBox=\"{min_x:.1} {min_y:.1} {width:.1} {height:.1}\" data-generator=\"cade2svg\">\n"
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width:.1}\" height=\"{height:.1}\" viewBox=\"{min_x:.1} {min_y:.1} {width:.1} {height:.1}\" data-generator=\"cade2svg\" data-standard=\"48px\">\n"
     ));
     svg.push_str(&format!("  <title>{title}</title>\n"));
     svg.push_str(&format!(
@@ -3795,21 +4055,25 @@ mod tests {
 
     #[test]
     fn test_contact_kind_and_no_phantom_types() {
-        // Contatos instantâneos válidos
+        // Contatos instantâneos válidos (incluindo CON 7003)
         assert_eq!(detect_contact_kind(7000, &[]), Some(ContactKind::NO));
         assert_eq!(detect_contact_kind(7001, &[]), Some(ContactKind::NC));
         assert_eq!(detect_contact_kind(7002, &[]), Some(ContactKind::Double));
+        assert_eq!(
+            detect_contact_kind(7003, &[]),
+            Some(ContactKind::Changeover)
+        );
 
-        // Tipos fantasma 7003 e 7007 não devem ser classificados como contatos válidos
-        assert_eq!(detect_contact_kind(7003, &[]), None);
-        assert_eq!(detect_contact_kind(7007, &[]), None);
-
-        // Contatos temporizados válidos (On-Delay e Off-Delay)
+        // Contatos temporizados válidos (On-Delay e Off-Delay, incluindo CON 7007)
         assert_eq!(detect_contact_kind(7004, &[]), Some(ContactKind::TimedNO));
         assert_eq!(detect_contact_kind(7005, &[]), Some(ContactKind::TimedNC));
         assert_eq!(
             detect_contact_kind(7006, &[]),
             Some(ContactKind::TimedDouble)
+        );
+        assert_eq!(
+            detect_contact_kind(7007, &[]),
+            Some(ContactKind::TimedChangeover)
         );
         assert_eq!(detect_contact_kind(7008, &[]), Some(ContactKind::TimedNO));
         assert_eq!(detect_contact_kind(7009, &[]), Some(ContactKind::TimedNC));
@@ -3835,12 +4099,15 @@ mod tests {
             classify_apparatus_role(7002),
             ApparatusRole::AuxiliaryContact
         );
-        assert_eq!(classify_apparatus_role(7003), ApparatusRole::Other);
+        assert_eq!(
+            classify_apparatus_role(7003),
+            ApparatusRole::AuxiliaryContact
+        );
 
         assert_eq!(classify_apparatus_role(7004), ApparatusRole::TimedContact);
         assert_eq!(classify_apparatus_role(7005), ApparatusRole::TimedContact);
         assert_eq!(classify_apparatus_role(7006), ApparatusRole::TimedContact);
-        assert_eq!(classify_apparatus_role(7007), ApparatusRole::Other);
+        assert_eq!(classify_apparatus_role(7007), ApparatusRole::TimedContact);
         assert_eq!(classify_apparatus_role(7008), ApparatusRole::TimedContact);
         assert_eq!(classify_apparatus_role(7009), ApparatusRole::TimedContact);
     }

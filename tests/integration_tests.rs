@@ -5168,9 +5168,9 @@ fn test_canonical_library_ui_and_canvas_placement() {
     let _ = app.view();
 
     // 12. Verificação de escala proporcional 0.30 para elementos QET inseridos no CADe
-    let parsed_motor = cade_simu_rs::svg_symbol::get_parsed_svg(
-        "symbols_qet/electric/054-00292-0.svg",
-    ).expect("Motor QET 6 terminais deve existir");
+    let parsed_motor =
+        cade_simu_rs::svg_symbol::get_parsed_svg("symbols_qet/electric/054-00292-0.svg")
+            .expect("Motor QET 6 terminais deve existir");
     assert!(!parsed_motor.is_cade_svg);
     assert!(!parsed_motor.is_qet_native);
 
@@ -7342,7 +7342,7 @@ fn test_section1_arquivo_save_copy_recent_print_and_all_7_export_formats() {
         .push(SchematicItem::new_graphic(903, 2, 20, 50, 70, 70));
     doc.items
         .push(SchematicItem::new_graphic(904, 3, 90, 50, 120, 80));
-    let mut arc = SchematicItem::new_graphic(905, 4, 130, 50, 160, 80);
+    let mut arc = SchematicItem::new_graphic(905, 10, 130, 50, 160, 80);
     arc.aux_coords = [0, 180, 0, 0];
     doc.items.push(arc);
 
@@ -8024,7 +8024,7 @@ fn test_section1_2_vector_annotation_tools_handles_styles_and_rotation() {
         (EditorTool::DrawGraphicLine, 1),
         (EditorTool::DrawGraphicRect, 2),
         (EditorTool::DrawGraphicCircle, 3),
-        (EditorTool::DrawGraphicArc, 4),
+        (EditorTool::DrawGraphicArc, 10),
     ];
     for (tool, expected_tipo) in tools {
         let _ = app.update(Message::SelectTool(tool.clone()));
@@ -8085,7 +8085,7 @@ fn test_section1_2_vector_annotation_tools_handles_styles_and_rotation() {
         .doc
         .items
         .iter()
-        .find(|i| i.tipo == 4)
+        .find(|i| i.tipo == 10)
         .expect("Arco criado")
         .id;
     let _ = app.update(Message::Canvas(CanvasMessage::SelectItem(Some(arc_id))));

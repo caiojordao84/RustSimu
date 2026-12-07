@@ -59,7 +59,7 @@ pub fn schematic_from_ct_bytes(bruto: &[u8]) -> Result<SchematicDocument, String
         let y = px_adaptador_para_world(item.y);
 
         // pol1/pol2 → tipos nativos CC para o solver injetar DcNeg/DcPos.
-        // Componentes de comando elétrico recebem seus tipos nativos RustSimu (8008, 7000, 9000, 9014).
+        // Componentes de comando elétrico recebem seus tipos nativos RustSimu (8008, 7000, 9000, 9003).
         // Demais FluidSIM: tipo 20000 + symbol_id (padrão QET externo).
         let concept = concept_dict.get_by_fluidsim_class(&fs_class);
         let tipo = match fs_class.as_str() {
@@ -70,7 +70,7 @@ pub fn schematic_from_ct_bytes(bruto: &[u8]) -> Result<SchematicDocument, String
 
         let is_native_electrical = matches!(
             tipo,
-            7000..=7009 | 8000..=8011 | 9000..=9014 | 3008 | 3009
+            7000..=7009 | 8000..=8011 | 9000..=9013 | 3008 | 3009
         );
 
         let has_explicit_label = pagina

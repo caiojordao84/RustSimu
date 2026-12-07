@@ -1,6 +1,6 @@
 use iced::widget::{
     button, checkbox, column, container, horizontal_rule, horizontal_space, mouse_area, pick_list,
-    row, scrollable, stack, text, text_editor, text_input, vertical_space, Space,
+    row, scrollable, slider, stack, svg, text, text_editor, text_input, vertical_space, Space,
 };
 use iced::{Alignment, Element, Font, Length, Padding};
 
@@ -303,6 +303,23 @@ pub fn view_export_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         modal_content = modal_content.push(project_notice);
     }
 
+    if app.export_scope == ExportScope::DrawnRegion {
+        modal_content = modal_content.push(
+            container(
+                row![
+                    crate::icons::view_icon(crate::icons::Icon::FitToPage, 16, t.primary),
+                    text("Exporta exclusivamente o recorte automático ao redor dos elementos desenhados (0x8111), sem moldura externa.")
+                        .size(11.0)
+                        .color(t.text2),
+                ]
+                .spacing(8)
+                .align_y(Alignment::Center),
+            )
+            .style(theme::card)
+            .padding(Padding::from([8.0, 10.0])),
+        );
+    }
+
     // Opção Cajetín (apenas se não for seleção)
     if app.export_scope != ExportScope::Selection {
         let cajetin_box = column![
@@ -434,17 +451,35 @@ pub fn view_print_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         vec![ExportScope::Page]
     };
 
+    let s = crate::i18n::strings(app.language);
+    let preview_doc = app
+        .pages
+        .get(app.print_page_index)
+        .map(|p| &p.doc)
+        .unwrap_or(&app.doc);
+    let preview_opts = crate::export::ExportOptions {
+        include_cajetin: app.print_include_cajetin,
+        show_terminals: false,
+        monochrome: app.print_monochrome,
+    };
+    let preview_svg = crate::export::export_to_svg(preview_doc, None, preview_opts);
+    let preview_handle = svg::Handle::from_memory(preview_svg.into_bytes());
+
     let mut modal_content = column![
         row![
             crate::icons::view_icon(crate::icons::Icon::Print, 22, t.primary),
             column![
-                text("Imprimir Esquema Elétrico").size(17).font(Font {
+                text(s.print_preview_title).size(17).font(Font {
                     weight: iced::font::Weight::Bold,
                     ..UI
                 }),
-                text("Gera documento PDF vetorial em alta definição pronto para impressão")
-                    .size(11.5)
-                    .color(t.text2),
+                text(format!(
+                    "Formato: {} | {}",
+                    preview_doc.settings.page_format().label(),
+                    preview_doc.settings.cajetin_style().label(),
+                ))
+                .size(11.5)
+                .color(t.text2),
             ]
             .spacing(2),
             horizontal_space(),
@@ -516,22 +551,31 @@ pub fn view_print_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         )
         .push(
             container(
-                row![
-                    crate::icons::view_icon(crate::icons::Icon::Info, 16, t.primary),
-                    text("O RustSimu renderiza o circuito em escala A4 vetorial sem pixelização e abre o visualizador/spooler de impressão padrão do sistema.")
-                        .size(11.0)
-                        .color(t.text2),
+                column![
+                    text("Pré-visualização Vetorial da Página (300 DPI):")
+                        .size(11.5)
+                        .font(Font {
+                            weight: iced::font::Weight::Semibold,
+                            ..UI
+                        }),
+                    container(
+                        svg(preview_handle)
+                            .width(Length::Fixed(360.0))
+                            .height(Length::Fixed(220.0)),
+                    )
+                    .center_x(Length::Fill)
+                    .padding(Padding::from([4.0, 4.0])),
                 ]
-                .spacing(8)
-                .align_y(Alignment::Center),
+                .spacing(6),
             )
             .style(theme::card)
-            .padding(Padding::from([8.0, 10.0])),
+            .padding(Padding::from([8.0, 10.0]))
+            .width(Length::Fill),
         )
         .push(horizontal_rule(1))
         .push(
             row![
-                button(text("Cancelar").size(12).font(UI))
+                button(text(s.cancel).size(12).font(UI))
                     .style(theme::tool)
                     .padding(Padding::from([6.0, 14.0]))
                     .on_press(Message::ClosePrintModal),
@@ -540,7 +584,7 @@ pub fn view_print_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                     .style(theme::tool)
                     .padding(Padding::from([6.0, 12.0]))
                     .on_press(Message::SavePrintPdf),
-                button(text("Imprimir / Abrir PDF").size(12).font(Font {
+                button(text(s.print_btn).size(12).font(Font {
                     weight: iced::font::Weight::Bold,
                     ..UI
                 }))
@@ -552,7 +596,7 @@ pub fn view_print_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             .align_y(Alignment::Center),
         );
 
-    let print_card = container(modal_content.width(500))
+    let print_card = container(modal_content.width(560))
         .style(theme::dropdown_menu)
         .padding(Padding::from([16.0, 20.0]));
 
@@ -640,6 +684,39 @@ pub fn view_page_properties_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
         ]
         .spacing(10),
         row![
+            column![
+                text("Formato da Folha (DLG 130):")
+                    .size(11.5)
+                    .color(t.text2),
+                pick_list(
+                    &crate::model::PageFormat::ALL[..],
+                    Some(app.page_prop_format),
+                    Message::SelectPagePropFormat,
+                )
+                .text_size(11.5)
+                .padding(Padding::from([5.0, 8.0]))
+                .width(Length::Fill),
+            ]
+            .spacing(4)
+            .width(Length::Fill),
+            column![
+                text("Cajetín / Carimbo (DLG 204):")
+                    .size(11.5)
+                    .color(t.text2),
+                pick_list(
+                    &crate::model::CajetinStyle::ALL[..],
+                    Some(app.page_prop_cajetin_style),
+                    Message::SelectPagePropCajetinStyle,
+                )
+                .text_size(11.5)
+                .padding(Padding::from([5.0, 8.0]))
+                .width(Length::Fill),
+            ]
+            .spacing(4)
+            .width(Length::Fill),
+        ]
+        .spacing(10),
+        row![
             field_block(
                 "Largura da Folha (mm):",
                 "297",
@@ -654,6 +731,27 @@ pub fn view_page_properties_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
             ),
         ]
         .spacing(10),
+        row![
+            field_block(
+                "Data Desenho:",
+                "31/10/2026",
+                &app.page_prop_drawn_date,
+                Message::EditPagePropDrawnDate,
+            ),
+            field_block(
+                "Verificado por:",
+                "Engenharia",
+                &app.page_prop_checked_by,
+                Message::EditPagePropCheckedBy,
+            ),
+            field_block(
+                "Arquivo / Ref.:",
+                "ESQUEMA.cad",
+                &app.page_prop_file_ref,
+                Message::EditPagePropFileRef,
+            ),
+        ]
+        .spacing(8),
         container(
             column![
                 text("Linhas e Colunas da Moldura (Referência Cruzada)")
@@ -1264,6 +1362,29 @@ pub fn view_settings_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         horizontal_rule(1),
         container(
             column![
+                text(crate::i18n::strings(app.language).language_label)
+                    .size(12)
+                    .font(Font {
+                        weight: iced::font::Weight::Bold,
+                        ..UI
+                    }),
+                row(crate::i18n::AppLanguage::ALL.iter().map(|&lang| {
+                    let active = app.language == lang;
+                    button(text(lang.code()).size(11.5).font(UI))
+                        .style(if active { theme::primary } else { theme::tool })
+                        .padding(Padding::from([5.0, 12.0]))
+                        .on_press(Message::SetLanguage(lang))
+                        .into()
+                }))
+                .spacing(6),
+            ]
+            .spacing(8),
+        )
+        .style(theme::card)
+        .padding(Padding::from([10.0, 12.0]))
+        .width(Length::Fill),
+        container(
+            column![
                 text("Tema da Interface").size(12).font(Font {
                     weight: iced::font::Weight::Bold,
                     ..UI
@@ -1797,4 +1918,115 @@ pub fn view_text_editor_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
     .padding(Padding::from([16.0, 18.0]));
 
     wrap_modal(card, Message::CloseTextEditorModal)
+}
+
+/// Popup interativo ao vivo para Variador CA (`DLG 220`, Hz) e Variador CC (`DLG 222`, V).
+pub fn view_drive_popup_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
+    let t = tokens(&app.theme());
+    let Some(drive_id) = app.active_drive_popup_id else {
+        return container(Space::new(0, 0)).into();
+    };
+    let Some(item) = app.doc.items.iter().find(|i| i.id == drive_id) else {
+        return container(Space::new(0, 0)).into();
+    };
+    let st = app.doc.sim.get(drive_id);
+    let is_dc = matches!(item.tipo, 1057..=1061);
+    let is_4q = matches!(item.tipo, 1058 | 1060);
+    let (min_val, max_val, unit, title) = if is_dc {
+        (
+            if is_4q { -240.0 } else { 0.0 },
+            240.0,
+            "V",
+            "Variador de Velocidade CC (DLG 222)",
+        )
+    } else {
+        (
+            0.0,
+            120.0,
+            "Hz",
+            "Variador de Velocidade CA / VFD (DLG 220)",
+        )
+    };
+    let cur_sp = if st.drive_setpoint_custom {
+        st.drive_setpoint_tenths as f32 / 10.0
+    } else {
+        item.value
+            .split([';', ','])
+            .next()
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .unwrap_or(if is_dc { 120.0 } else { 50.0 })
+            .clamp(min_val, max_val)
+    };
+    let live_val = st.drive_level_tenths as f32 / 10.0;
+
+    let cmd_btn = |lbl: &'static str, mode: u8| {
+        button(text(lbl).size(11.0).font(UI))
+            .style(if st.switch_pos == mode {
+                theme::tool_active
+            } else {
+                theme::tool
+            })
+            .padding(Padding::from([5.0, 10.0]))
+            .on_press(Message::ToggleDriveRun {
+                item_id: drive_id,
+                mode,
+            })
+    };
+
+    let card = container(
+        column![
+            row![
+                text(format!("{title} — {}", item.tag))
+                    .size(13.5)
+                    .font(Font {
+                        weight: iced::font::Weight::Bold,
+                        ..UI
+                    })
+                    .color(t.text),
+                horizontal_space(),
+                button(text("X").size(11.5))
+                    .style(theme::tool)
+                    .padding(Padding::from([2.0, 6.0]))
+                    .on_press(Message::CloseDrivePopup),
+            ]
+            .align_y(Alignment::Center),
+            horizontal_rule(1),
+            row![
+                text("Saída Atual:").size(11.5).color(t.text2),
+                horizontal_space(),
+                text(format!("{live_val:.1} {unit}"))
+                    .size(16.0)
+                    .font(Font {
+                        weight: iced::font::Weight::Bold,
+                        ..MONO
+                    })
+                    .color(if st.active { t.success } else { t.text2 }),
+            ]
+            .align_y(Alignment::Center),
+            row![text(format!("Referência: {cur_sp:.1} {unit}"))
+                .size(11.5)
+                .font(MONO)
+                .color(t.primary),],
+            slider(min_val..=max_val, cur_sp, move |v| {
+                Message::SetDriveSetpoint {
+                    item_id: drive_id,
+                    tenths: (v * 10.0).round() as i32,
+                }
+            })
+            .step(0.5_f32),
+            row![
+                cmd_btn("Avanço", 1),
+                cmd_btn("Parar", 3),
+                cmd_btn("Reverso", 2),
+                cmd_btn("Auto (Bornes)", 0),
+            ]
+            .spacing(6),
+        ]
+        .spacing(8)
+        .width(360),
+    )
+    .style(theme::dropdown_menu)
+    .padding(Padding::from([14.0, 16.0]));
+
+    wrap_modal(card, Message::CloseDrivePopup)
 }

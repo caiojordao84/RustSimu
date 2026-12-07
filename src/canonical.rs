@@ -80,6 +80,7 @@ pub enum CanonicalKind {
     MomentaryButton,
     Motor,
     Passive,
+    PlcModule,
     PneumaticCylinder,
     PneumaticExhaust,
     PneumaticSource,
@@ -110,6 +111,7 @@ impl CanonicalKind {
             Self::MomentaryButton => "momentary_button",
             Self::Motor => "motor",
             Self::Passive => "passive",
+            Self::PlcModule => "plc_module",
             Self::PneumaticCylinder => "pneumatic_cylinder",
             Self::PneumaticExhaust => "pneumatic_exhaust",
             Self::PneumaticSource => "pneumatic_source",
@@ -159,6 +161,7 @@ impl CanonicalKind {
             Self::Terminal | Self::Connector => "-X",
             Self::Load => "-R",
             Self::Passive => "-E",
+            Self::PlcModule => "-A",
             Self::DirectionalValve | Self::PressureLogicValve | Self::PneumaticExhaust => "-V",
             Self::PneumaticCylinder => "-A",
             Self::PneumaticSource => "-Z",
@@ -314,6 +317,12 @@ pub fn is_plc_element(slug: &str, category: &str, name_en: &str) -> bool {
         || name.contains("automate")
 }
 
+/// Retorna `true` se o `tipo` pertence à família nativa de blocos CLP/Logo! do CADe_SIMU (`10200..=10220`).
+#[inline]
+pub const fn is_native_cade_plc(tipo: i32) -> bool {
+    tipo >= 10200 && tipo <= 10220
+}
+
 /// Classifica o elemento em um dos tipos canônicos da biblioteca.
 pub fn classify_element_kind(
     slug: &str,
@@ -321,6 +330,11 @@ pub fn classify_element_kind(
     name_en: &str,
     terminals_count: usize,
 ) -> CanonicalKind {
+    if terminals_count > 0
+        && (slug.starts_with("cade_plc_") || category.eq_ignore_ascii_case("cade_plc"))
+    {
+        return CanonicalKind::PlcModule;
+    }
     if terminals_count == 0 || is_plc_element(slug, category, name_en) {
         return CanonicalKind::Block;
     }
