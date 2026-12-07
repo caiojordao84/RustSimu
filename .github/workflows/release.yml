@@ -64,14 +64,15 @@ jobs:
           (cd dist && 7z a -tzip -mx=9 RustSimu-windows-x86_64-portable.zip RustSimu)
 
       - name: Build Windows Per-User Installer (No Admin / UAC)
-        shell: bash
+        shell: pwsh
         run: |
-          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
-          if [[ ! -f "$ISCC" ]]; then
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
             choco install innosetup -y
-          fi
-          "$ISCC" "/DAppVersion=${APP_VERSION}" packaging/windows/rustsimu.iss
-          ls -lh dist/RustSimu-windows-x86_64-portable.zip dist/RustSimu-windows-x86_64-setup.exe
+          }
+          & $iscc "/DAppVersion=$env:APP_VERSION" "packaging\windows\rustsimu.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item dist\RustSimu-windows-x86_64-portable.zip, dist\RustSimu-windows-x86_64-setup.exe | Format-Table Name, Length
 
       - name: Upload Windows Workflow Artifacts
         uses: actions/upload-artifact@v4

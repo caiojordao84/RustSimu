@@ -54,32 +54,58 @@ fn main() {
         return;
     };
 
-    let pkg_version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.4.0".to_string());
-    let (maj, min, pat) = parse_version_triple(&pkg_version);
-    let out_res = out_dir.join("rustsimu.res");
+    let rc_body = match std::fs::read_to_string(&rc_script) {
+        Ok(text) => text,
+        Err(err) => {
+            println!("cargo:warning=Falha ao ler {}: {err}", rc_script.display());
+            return;
+        }
+    };
 
-    let status = Command::new(&rc_exe)
+    let pkg_version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.4.0".to_string());
+    let sanitized_ver: String = pkg_version
+        .chars()
+        .filter(|&c| c != '"' && c != '\\' && c != '\n' && c != '\r')
+        .collect();
+    let (maj, min, pat) = parse_version_triple(&sanitized_ver);
+
+    let gen_rc = out_dir.join("rustsimu_gen.rc");
+    let gen_content = format!(
+        "#define VER_MAJOR {maj}\n#define VER_MINOR {min}\n#define VER_PATCH {pat}\n#define VER_STR \"{sanitized_ver}\"\n\n{rc_body}"
+    );
+    if let Err(err) = std::fs::write(&gen_rc, gen_content) {
+        println!("cargo:warning=Falha ao gravar {}: {err}", gen_rc.display());
+        return;
+    }
+
+    let out_res = out_dir.join("rustsimu.res");
+    let output = Command::new(&rc_exe)
         .arg("/nologo")
         .arg("/I")
         .arg(&icons_dir)
-        .arg(format!("/DVER_MAJOR={maj}"))
-        .arg(format!("/DVER_MINOR={min}"))
-        .arg(format!("/DVER_PATCH={pat}"))
-        .arg(format!("/DVER_STR=\\\"{pkg_version}\\\""))
         .arg("/fo")
         .arg(&out_res)
-        .arg(&rc_script)
-        .status();
+        .arg(&gen_rc)
+        .output();
 
-    match status {
-        Ok(s) if s.success() && out_res.exists() => {
+    match output {
+        Ok(out) if out.status.success() && out_res.exists() => {
             println!(
                 "cargo:rustc-link-arg-bin=cade-simu-rs={}",
                 out_res.display()
             );
         }
-        Ok(s) => {
-            println!("cargo:warning=rc.exe falhou com codigo {s}; icone nao embutido.");
+        Ok(out) => {
+            println!(
+                "cargo:warning=rc.exe falhou ({}); icone nao embutido.",
+                out.status
+            );
+            for stream in [&out.stdout, &out.stderr] {
+                let txt = String::from_utf8_lossy(stream);
+                for line in txt.lines().map(str::trim).filter(|l| !l.is_empty()) {
+                    println!("cargo:warning=rc.exe: {line}");
+                }
+            }
         }
         Err(err) => {
             println!("cargo:warning=Falha ao executar rc.exe ({err}); icone nao embutido.");
