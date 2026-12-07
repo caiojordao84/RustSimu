@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 67584 30720" width="316.8" height="144">
+  <g stroke="#000" stroke-width="256" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<line x1="6144" y1="24576" x2="6144" y2="30720"/>
+<line x1="61440" y1="24576" x2="61440" y2="30720"/>
+<circle cx="6144" cy="30720" r="600" fill="#e11" stroke="none"/>
+<text x="6144" y="31280" font-size="1600" fill="#e11" text-anchor="middle">1</text>
+<circle cx="61440" cy="30720" r="600" fill="#e11" stroke="none"/>
+<text x="61440" y="31280" font-size="1600" fill="#e11" text-anchor="middle">2</text>
+<line x1="0" y1="24576" x2="67584" y2="24576"/>
+<line x1="0" y1="0" x2="67584" y2="0"/>
+<line x1="0" y1="0" x2="0" y2="24576"/>
+<line x1="67584" y1="15360" x2="67584" y2="24576"/>
+<line x1="67584" y1="0" x2="67584" y2="9216"/>
+  </g>
+</svg>

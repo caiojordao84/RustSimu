@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36864 36864" width="172.8" height="172.8">
+  <g stroke="#000" stroke-width="256" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<rect x="0" y="0" width="36864" height="36864" stroke="#ccc" stroke-width="256" stroke-dasharray="512 512"/>
+<line x1="24576" y1="18432" x2="36864" y2="18432"/>
+<line x1="0" y1="36864" x2="0" y2="0"/>
+<line x1="0" y1="0" x2="24576" y2="0"/>
+<line x1="24576" y1="0" x2="24576" y2="36864"/>
+<line x1="24576" y1="36864" x2="0" y2="36864"/>
+<text x="10240" y="18432" font-size="10240"  fill="#000" text-anchor="middle" dominant-baseline="central">hi</text>
+  </g>
+</svg>

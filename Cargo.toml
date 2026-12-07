@@ -5,6 +5,10 @@ edition = "2021"
 default-run = "cade-simu-rs"
 description = "Reescrita nativa em Rust (iced) do CADe_SIMU 4.0 — Editor CAD Eletrotécnico e Simulador de Comandos Elétricos"
 
+[workspace]
+members = [".", "crates/ct-parser"]
+default-members = ["."]
+
 [dependencies]
 flate2 = "1.0"
 iced = { version = "0.13", features = ["canvas", "tokio", "svg"] }
@@ -19,4 +23,4 @@ svg2pdf = "0.11"
 tiny-skia = "0.11"
 toml = "0.8"
 # Parser do corpo .ct (integração FluidSIM); decifragem Str2+LZ77 fica em `src/ct/`.
-ct-parser = { path = "/mnt/Dados/Downloads/FluidSim Pneumatic/FluidSim Pneumatic/integracao-rustsimu/testes/ct-parser" }
+ct-parser = { path = "crates/ct-parser" }

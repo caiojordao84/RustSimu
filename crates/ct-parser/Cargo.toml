@@ -1,0 +1,13 @@
+[package]
+name = "ct-parser"
+version = "0.1.0"
+edition = "2021"
+description = "Parser do corpo .ct do FluidSIM (pós-descompressão) para o modelo do RustSimu"
+
+[lib]
+name = "ct_parser"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ct-parser"
+path = "src/main.rs"
