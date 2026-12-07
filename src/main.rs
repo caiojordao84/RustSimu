@@ -1,3 +1,5 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use cade_simu_rs::app::CadeSimuApp;
 
 pub fn main() -> iced::Result {

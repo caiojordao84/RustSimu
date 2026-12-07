@@ -1,0 +1,20 @@
+RustSimu — Versão Portátil para Windows (Sem Administrador)
+==============================================================
+
+Esta versão foi preparada especialmente para computadores de escolas,
+laboratórios e estações de trabalho onde o usuário não possui permissão
+de administrador.
+
+Como usar:
+1. Extraia TODO o conteúdo do arquivo .zip para qualquer pasta onde você
+   tenha acesso (ex.: Área de Trabalho, Downloads, Documentos ou um pendrive).
+2. Mantenha as pastas "symbols_qet" e "Projetos" na mesma pasta do arquivo
+   "RustSimu.exe".
+3. Dê um duplo clique em "RustSimu.exe".
+
+Observações importantes:
+- Não requer privilégios de administrador nem aprovação UAC.
+- Não requer instalação prévia do Microsoft Visual C++ Redistributable.
+- Caso o aplicativo esteja em uma pasta somente leitura (ou pasta protegida),
+  os seus novos projetos e exportações serão direcionados automaticamente
+  para a sua pasta "Documentos".

@@ -371,6 +371,7 @@ impl S7MockServer {
             while !s_bg.load(Ordering::Relaxed) {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
+                        let _ = stream.set_nonblocking(false);
                         let _ = stream.set_read_timeout(Some(Duration::from_millis(200)));
                         while !s_bg.load(Ordering::Relaxed) {
                             let req = match read_tpkt(&mut stream) {

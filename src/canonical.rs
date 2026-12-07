@@ -1640,30 +1640,7 @@ static GLOBAL_DICT: OnceLock<Option<CanonicalDictionary>> = OnceLock::new();
 pub fn global_dictionary() -> Option<&'static CanonicalDictionary> {
     GLOBAL_DICT
         .get_or_init(|| {
-            // Procura symbols_qet no diretório de trabalho, no CARGO_MANIFEST_DIR ou relativo ao exe
-            let candidates = [
-                PathBuf::from("symbols_qet"),
-                PathBuf::from("cade-simu-rs/symbols_qet"),
-                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("symbols_qet"),
-            ];
-            for candidate in &candidates {
-                if candidate.join("catalog.json").exists() {
-                    if let Ok(dict) = CanonicalDictionary::load(candidate.clone()) {
-                        return Some(dict);
-                    }
-                }
-            }
-            if let Ok(exe) = std::env::current_exe() {
-                if let Some(parent) = exe.parent() {
-                    let p = parent.join("symbols_qet");
-                    if p.join("catalog.json").exists() {
-                        if let Ok(dict) = CanonicalDictionary::load(p) {
-                            return Some(dict);
-                        }
-                    }
-                }
-            }
-            None
+            crate::paths::find_symbols_dir().and_then(|dir| CanonicalDictionary::load(dir).ok())
         })
         .as_ref()
 }

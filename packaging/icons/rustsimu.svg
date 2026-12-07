@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#11161F"/>
+      <stop offset="100%" stop-color="#0B0D11"/>
+    </linearGradient>
+    <linearGradient id="boltGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34F5B2"/>
+      <stop offset="100%" stop-color="#00B87A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base rounded badge -->
+  <rect x="12" y="12" width="232" height="232" rx="48" ry="48" fill="url(#bgGrad)" stroke="#1E293B" stroke-width="6"/>
+
+  <!-- Subtle CAD schematic grid -->
+  <g stroke="#1E293B" stroke-width="2" opacity="0.7">
+    <line x1="64" y1="24" x2="64" y2="232"/>
+    <line x1="128" y1="24" x2="128" y2="232"/>
+    <line x1="192" y1="24" x2="192" y2="232"/>
+    <line x1="24" y1="64" x2="232" y2="64"/>
+    <line x1="24" y1="128" x2="232" y2="128"/>
+    <line x1="24" y1="192" x2="232" y2="192"/>
+  </g>
+
+  <!-- Subtle electrical rail lines & terminals -->
+  <g stroke="#334155" stroke-width="6" stroke-linecap="round" fill="none">
+    <path d="M 48 64 H 92"/>
+    <path d="M 164 192 H 208"/>
+  </g>
+  <circle cx="48" cy="64" r="9" fill="#DC2626" stroke="#0B0D11" stroke-width="3"/>
+  <circle cx="208" cy="192" r="9" fill="#00E599" stroke="#0B0D11" stroke-width="3"/>
+
+  <!-- RustSimu emblematic bolt -->
+  <path d="M 142 36 L 68 136 H 124 L 112 220 L 188 118 H 132 Z"
+        fill="url(#boltGrad)"
+        stroke="#0B0D11"
+        stroke-width="6"
+        stroke-linejoin="round"/>
+</svg>

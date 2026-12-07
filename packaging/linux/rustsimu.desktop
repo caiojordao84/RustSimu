@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=RustSimu
+GenericName=Electrical CAD Simulator
+GenericName[pt_BR]=Simulador Elétrico CAD
+Comment=Electrical and Pneumatic CAD Editor and Simulator
+Comment[pt_BR]=Editor CAD Eletrotécnico e Simulador de Comandos Elétricos e Pneumáticos
+Exec=rustsimu
+Icon=rustsimu
+Terminal=false
+Categories=Education;Engineering;Electronics;
+StartupNotify=true
+StartupWMClass=RustSimu

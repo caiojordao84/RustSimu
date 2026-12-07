@@ -124,26 +124,8 @@ impl ParsedSvgSymbol {
 
 /// Resolve o caminho de um SVG relativo ou absoluto.
 pub fn resolve_svg_path(rel_path: &str) -> PathBuf {
-    let p = Path::new(rel_path);
-    if p.exists() {
-        return p.to_path_buf();
-    }
-    // Procura na mesma pasta do executável (essencial para pacote portátil no Windows)
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(exe_dir) = exe.parent() {
-            let p_exe = exe_dir.join(rel_path);
-            if p_exe.exists() {
-                return p_exe;
-            }
-        }
-    }
-    let p_sub = Path::new("cade-simu-rs").join(rel_path);
-    if p_sub.exists() {
-        return p_sub;
-    }
-    let p_manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join(rel_path);
-    if p_manifest.exists() {
-        return p_manifest;
+    if let Some(resolved) = crate::paths::resolve_resource_path(rel_path) {
+        return resolved;
     }
     // Se não encontrou diretamente, tenta resolver via dicionário canônico D2 (ID 5hex ou slug)
     if let Some(dict) = crate::canonical::global_dictionary() {
@@ -151,7 +133,7 @@ pub fn resolve_svg_path(rel_path: &str) -> PathBuf {
             return resolved;
         }
     }
-    p.to_path_buf()
+    Path::new(rel_path).to_path_buf()
 }
 
 static PARSED_CACHE: OnceLock<Mutex<HashMap<String, ParsedSvgSymbol>>> = OnceLock::new();

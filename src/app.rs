@@ -676,34 +676,7 @@ fn load_recent_files(dir: &std::path::Path) -> Vec<String> {
 }
 
 fn default_projects_dir() -> PathBuf {
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(exe_dir) = exe.parent() {
-            let p_exe = exe_dir.join("Projetos");
-            if p_exe.is_dir() {
-                return p_exe;
-            }
-        }
-    }
-    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let in_manifest = manifest_dir.join("Projetos");
-    if in_manifest.is_dir() {
-        return in_manifest;
-    }
-    let manifest_parent = manifest_dir
-        .parent()
-        .map(|p| p.join("Projetos"))
-        .unwrap_or_else(|| PathBuf::from("Projetos"));
-    if manifest_parent.is_dir() {
-        return manifest_parent;
-    }
-    if let Ok(cwd) = std::env::current_dir() {
-        let candidate = cwd.join("Projetos");
-        if candidate.is_dir() {
-            return candidate;
-        }
-        return cwd;
-    }
-    PathBuf::from(".")
+    crate::paths::find_bundled_projects_dir()
 }
 
 async fn pick_save_project_path(
@@ -733,7 +706,8 @@ async fn pick_save_project_path(
 impl CadeSimuApp {
     pub fn new() -> (Self, iced::Task<Message>) {
         let doc = build_dol_starter_preset();
-        let last_dir = default_projects_dir();
+        let examples_dir = default_projects_dir();
+        let last_dir = crate::paths::default_writable_dir(Some(&examples_dir));
         let default_file = last_dir.join("partida_direta.cad");
         let layout = Layout::new(1420.0);
         let pages = vec![crate::model::ProjectPage::new(
@@ -741,7 +715,7 @@ impl CadeSimuApp {
             "Potência e Comando",
             doc.clone(),
         )];
-        let recent_files = load_recent_files(&last_dir);
+        let recent_files = load_recent_files(&examples_dir);
         (
             Self {
                 doc,
@@ -1829,6 +1803,18 @@ impl CadeSimuApp {
                         .map(|s| s.to_ascii_lowercase())
                         .unwrap_or_default();
                     if ext == "json" || ext == "toml" || ext == "qet" {
+                        let parent_writable = path
+                            .parent()
+                            .map(crate::paths::is_dir_writable)
+                            .unwrap_or(false);
+                        if !parent_writable {
+                            self.last_dir = crate::paths::writable_dir_or_fallback(&self.last_dir);
+                            let task = self.update(Message::SaveFileDialog);
+                            self.status_msg =
+                                "Pasta de origem é somente leitura; escolha onde salvar sua cópia do projeto."
+                                    .to_string();
+                            return task;
+                        }
                         let path_clone = path.clone();
                         match self.write_project_to_path(&path_clone) {
                             Ok(()) => {
@@ -1851,7 +1837,7 @@ impl CadeSimuApp {
                 return self.update(Message::SaveFileDialog);
             }
             Message::SaveFileDialog => {
-                let start_dir = self.last_dir.clone();
+                let start_dir = crate::paths::writable_dir_or_fallback(&self.last_dir);
                 let preferred_fmt = self.save_format;
                 let stem = self
                     .current_file
@@ -1942,7 +1928,7 @@ impl CadeSimuApp {
                     "Folha 1".to_string()
                 };
 
-                let start_dir = self.last_dir.clone();
+                let start_dir = crate::paths::writable_dir_or_fallback(&self.last_dir);
                 let stem = self
                     .current_file
                     .as_ref()
@@ -2273,7 +2259,7 @@ impl CadeSimuApp {
             }
             Message::SaveCopyDialog => {
                 self.sync_active_page();
-                let start_dir = self.last_dir.clone();
+                let start_dir = crate::paths::writable_dir_or_fallback(&self.last_dir);
                 let preferred_fmt = self.save_format;
                 let stem = self
                     .current_file

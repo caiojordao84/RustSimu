@@ -349,8 +349,13 @@ fn f6_08_final_e2e_real_cad_projects_and_all_17_bars_parity() {
     }
 
     // 2. Abrir, redimensionar ao grid [G-01]/[G-05], simular e gravar round-trip .cad
-    // em todos os projetos reais da pasta ../Projetos/
-    let projects_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../Projetos");
+    // em todos os projetos reais da pasta Projetos/ (ou ../Projetos/)
+    let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let projects_dir = if manifest_dir.join("Projetos").is_dir() {
+        manifest_dir.join("Projetos")
+    } else {
+        manifest_dir.join("../Projetos")
+    };
     assert!(
         projects_dir.is_dir(),
         "Diretório de projetos reais ausente: {}",

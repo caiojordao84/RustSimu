@@ -23,7 +23,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config libxkbcommon-dev libfontconfig1-dev
+          sudo apt-get install -y pkg-config libxkbcommon-dev libfontconfig1-dev desktop-file-utils
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -32,6 +32,12 @@ jobs:
 
       - name: Rust Cache
         uses: Swatinem/rust-cache@v2
+
+      - name: Validate packaging scripts and metadata
+        run: |
+          bash -n packaging/linux/build-deb.sh packaging/linux/build-rpm.sh packaging/linux/build-appimage.sh
+          desktop-file-validate packaging/linux/rustsimu.desktop
+          python3 -c "import xml.etree.ElementTree as ET; [ET.parse(p) for p in ('packaging/windows/rustsimu.manifest', 'packaging/icons/rustsimu.svg', 'packaging/linux/io.github.caiojordao84.RustSimu.metainfo.xml')]"
 
       - name: Check code formatting (cargo fmt)
         run: cargo fmt --all -- --check

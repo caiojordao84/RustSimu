@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.caiojordao84.RustSimu</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>RustSimu</name>
+  <summary>Editor CAD Eletrotécnico e Simulador de Comandos Elétricos e Pneumáticos</summary>
+  <description>
+    <p>
+      RustSimu é uma reescrita nativa em Rust inspirada no CADe_SIMU, com simulação em tempo real
+      de circuitos elétricos de comando e potência trifásica, inversores, softstarters,
+      electropneumática e compatibilidade com arquivos .cad, .qet, .json e .toml.
+    </p>
+  </description>
+  <launchable type="desktop-id">rustsimu.desktop</launchable>
+  <url type="homepage">https://github.com/caiojordao84/RustSimu</url>
+  <provides>
+    <binary>rustsimu</binary>
+  </provides>
+  <categories>
+    <category>Education</category>
+    <category>Engineering</category>
+    <category>Electronics</category>
+    <category>Science</category>
+  </categories>
+</component>

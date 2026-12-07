@@ -35,10 +35,10 @@ pub fn serialize_cad_str(doc: &SchematicDocument) -> String {
         out.push('#');
         out.push_str(&item.value);
         let num_pins = if extended { 9 } else { 8 };
-        for i in 0..num_pins {
+        for (i, pin) in item.pins.iter().enumerate().take(num_pins) {
             out.push('#');
-            if !item.pins[i].is_empty() {
-                out.push_str(&item.pins[i]);
+            if !pin.is_empty() {
+                out.push_str(pin);
             } else if let Some(ref sym) = fallback_sym {
                 if let Some(pin_def) = sym.pins.get(i) {
                     out.push_str(pin_def.default_label);
@@ -47,8 +47,8 @@ pub fn serialize_cad_str(doc: &SchematicDocument) -> String {
         }
 
         // *vis1..*vis8 (e *vis9 se estendido)
-        for i in 0..num_pins {
-            out.push_str(&format!("*{}", item.pin_visibility[i]));
+        for vis in item.pin_visibility.iter().take(num_pins) {
+            out.push_str(&format!("*{vis}"));
         }
 
         // *x1*y1*x2*y2*aux0*aux1*aux2*aux3*color*orientation*subvariant*show_tag*show_value*extra1*extra2

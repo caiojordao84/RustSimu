@@ -5,13 +5,22 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publicar GitHub Release com os pacotes gerados'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Tag da Release (ex.: v0.4.1) caso publish_release esteja ativo'
+        type: string
+        default: ''
 
 permissions:
   contents: write
 
 jobs:
   build-windows:
-    name: Build Windows Portable
+    name: Build Windows (Portable ZIP + User Setup)
     runs-on: windows-latest
     steps:
       - name: Enable long paths in Git
@@ -25,9 +34,23 @@ jobs:
         with:
           targets: x86_64-pc-windows-msvc
 
-      - name: Build Release Binary
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Resolve package version
+        shell: bash
         run: |
-          cargo build --release --locked
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            APP_VERSION="${GITHUB_REF_NAME#v}"
+          else
+            APP_VERSION="$(awk -F'"' '/^version = "/ && !f {print $2; f=1}' Cargo.toml)"
+          fi
+          echo "APP_VERSION=${APP_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Build Release Binary (Static CRT)
+        env:
+          RUSTFLAGS: "-C target-feature=+crt-static"
+        run: cargo build --release --locked --bin cade-simu-rs
 
       - name: Prepare Windows Portable Package
         shell: bash
@@ -37,50 +60,146 @@ jobs:
           cp -r symbols_qet dist/RustSimu/
           cp -r Projetos dist/RustSimu/
           cp README.md dist/RustSimu/
-          cd dist
-          7z a ../RustSimu-windows-x86_64.zip RustSimu
+          cp packaging/windows/LEIA-ME-PORTATIL.txt dist/RustSimu/
+          (cd dist && 7z a -tzip -mx=9 RustSimu-windows-x86_64-portable.zip RustSimu)
 
-      - name: Upload Windows Asset
-        uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+      - name: Build Windows Per-User Installer (No Admin / UAC)
+        shell: bash
+        run: |
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          if [[ ! -f "$ISCC" ]]; then
+            choco install innosetup -y
+          fi
+          "$ISCC" "/DAppVersion=${APP_VERSION}" packaging/windows/rustsimu.iss
+          ls -lh dist/RustSimu-windows-x86_64-portable.zip dist/RustSimu-windows-x86_64-setup.exe
+
+      - name: Upload Windows Workflow Artifacts
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ github.ref_name || 'v0.1.0-demo' }}
-          name: RustSimu ${{ github.ref_name || 'v0.1.0-demo' }}
-          draft: false
-          prerelease: false
-          files: RustSimu-windows-x86_64.zip
+          name: release-windows
+          path: |
+            dist/RustSimu-windows-x86_64-portable.zip
+            dist/RustSimu-windows-x86_64-setup.exe
+          if-no-files-found: error
 
   build-linux:
-    name: Build Linux Portable
-    runs-on: ubuntu-latest
+    name: Build Linux (tar.gz, AppImage, deb, rpm)
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Linux build dependencies
+      - name: Install Linux build and packaging dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config libxkbcommon-dev libfontconfig1-dev
+          sudo apt-get install -y \
+            pkg-config \
+            libxkbcommon-dev \
+            libfontconfig1-dev \
+            rpm \
+            file \
+            desktop-file-utils \
+            curl
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Resolve package version
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            APP_VERSION="${GITHUB_REF_NAME#v}"
+          else
+            APP_VERSION="$(awk -F'"' '/^version = "/ && !f {print $2; f=1}' Cargo.toml)"
+          fi
+          echo "APP_VERSION=${APP_VERSION}" >> "$GITHUB_ENV"
+
       - name: Build Release Binary
         run: |
-          cargo build --release --locked
+          cargo build --release --locked --bin cade-simu-rs
+          strip target/release/cade-simu-rs
 
-      - name: Prepare Linux Portable Package
+      - name: Prepare Linux Portable Archive (tar.gz)
         run: |
           mkdir -p dist/RustSimu
           cp target/release/cade-simu-rs dist/RustSimu/RustSimu
+          chmod 0755 dist/RustSimu/RustSimu
           cp -r symbols_qet dist/RustSimu/
           cp -r Projetos dist/RustSimu/
           cp README.md dist/RustSimu/
-          tar -czf RustSimu-linux-x86_64.tar.gz -C dist RustSimu
+          tar -czf dist/RustSimu-linux-x86_64.tar.gz -C dist RustSimu
 
-      - name: Upload Linux Asset
-        uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+      - name: Build Debian (.deb), RPM (.rpm) and AppImage (.AppImage)
+        run: |
+          ./packaging/linux/build-deb.sh target/release/cade-simu-rs "${APP_VERSION}" dist
+          ./packaging/linux/build-rpm.sh target/release/cade-simu-rs "${APP_VERSION}" dist
+          ./packaging/linux/build-appimage.sh target/release/cade-simu-rs "${APP_VERSION}" dist
+          ls -lh dist/RustSimu-linux-x86_64.*
+
+      - name: Upload Linux Workflow Artifacts
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ github.ref_name || 'v0.1.0-demo' }}
-          files: RustSimu-linux-x86_64.tar.gz
+          name: release-linux
+          path: |
+            dist/RustSimu-linux-x86_64.tar.gz
+            dist/RustSimu-linux-x86_64.deb
+            dist/RustSimu-linux-x86_64.rpm
+            dist/RustSimu-linux-x86_64.AppImage
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    steps:
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Resolve Release Tag & Generate Checksums
+        env:
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${INPUT_RELEASE_TAG:-}"
+          fi
+          if [[ -z "$TAG" || "$TAG" == "main" ]]; then
+            echo "Erro: release_tag invalida ou ausente ('$TAG'). Informe uma tag no formato vX.Y.Z." >&2
+            exit 1
+          fi
+          echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
+          (
+            cd release-assets
+            LC_ALL=C sha256sum RustSimu-* > SHA256SUMS.txt
+          )
+          ls -lh release-assets
+          cat release-assets/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: RustSimu ${{ env.RELEASE_TAG }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: release-assets/*
+          body: |
+            ### Pacotes Disponíveis
+
+            #### Windows (Sem permissão de administrador — ideal para escolas e laboratórios)
+            - **`RustSimu-windows-x86_64-setup.exe`**: Instalador por usuário (instala em `%LOCALAPPDATA%\Programs\RustSimu`, sem pedir senha de administrador/UAC e sem exigir Visual C++ Redistributable).
+            - **`RustSimu-windows-x86_64-portable.zip`**: Versão portátil — basta extrair em `Downloads`, `Área de Trabalho` ou pendrive e executar `RustSimu.exe`.
+
+            #### Linux (x86_64)
+            - **`RustSimu-linux-x86_64.AppImage`**: Executável único autocontido (`chmod +x` e rodar).
+            - **`RustSimu-linux-x86_64.deb`**: Pacote para Debian, Ubuntu, Linux Mint, Pop!_OS (`sudo apt install ./RustSimu-linux-x86_64.deb`).
+            - **`RustSimu-linux-x86_64.rpm`**: Pacote para Fedora, RHEL, Rocky, AlmaLinux e openSUSE (`sudo dnf install ./RustSimu-linux-x86_64.rpm`).
+            - **`RustSimu-linux-x86_64.tar.gz`**: Arquivo portátil tradicional.

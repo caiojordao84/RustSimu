@@ -13,6 +13,7 @@ pub mod io;
 pub mod layout;
 pub mod lib_format;
 pub mod model;
+pub mod paths;
 pub mod pneu;
 pub mod qet;
 pub mod sim;

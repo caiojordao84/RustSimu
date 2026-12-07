@@ -5,6 +5,8 @@
 # Compilação e binários gerados pelo Rust (evita subir gigabytes de cache)
 /target/
 target/
+/dist/
+dist/
 **/*.rs.bk
 *.pdb
 
