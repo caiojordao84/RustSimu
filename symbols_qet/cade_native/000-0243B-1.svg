@@ -1,22 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="136.0" height="128.0" viewBox="-48.0 -16.0 136.0 128.0" data-generator="cade2svg">
-  <title>Disjuntor Termomagnético 2P (Ativo)</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="171.0" height="200.0" viewBox="-100.0 -16.0 171.0 200.0" data-generator="rustsimu-simbolos" data-standard="48px">
+  <title>Disjuntor-Motor Guardamotor 2P (Ativo)</title>
   <g stroke="#dc2626" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="0.0" y1="0.0" x2="0.0" y2="24.0" />
-    <line x1="48.0" y1="0.0" x2="48.0" y2="24.0" />
-    <line x1="-8.0" y1="24.0" x2="0.0" y2="72.0" />
-    <line x1="40.0" y1="24.0" x2="48.0" y2="72.0" />
-    <line x1="-8.0" y1="24.0" x2="0.0" y2="24.0" />
-    <line x1="40.0" y1="24.0" x2="48.0" y2="24.0" />
-    <line x1="0.0" y1="72.0" x2="0.0" y2="96.0" />
-    <line x1="48.0" y1="72.0" x2="48.0" y2="96.0" />
-    <line x1="4.8" y1="48.0" x2="20.8" y2="48.0" />
-    <line x1="44.8" y1="48.0" x2="60.8" y2="48.0" />
-    <polygon points="-16.0,38.4 -3.2,32.0 3.2,44.8 -9.6,51.2" fill="#fee2e2" />
-    <polygon points="32.0,38.4 44.8,32.0 51.2,44.8 38.4,51.2" fill="#fee2e2" />
+    <line x1="0.0" y1="0.0" x2="0.0" y2="56.0" />
+    <line x1="-7.0" y1="49.0" x2="7.0" y2="63.0" />
+    <line x1="7.0" y1="49.0" x2="-7.0" y2="63.0" />
+    <line x1="0.0" y1="112.0" x2="0.0" y2="168.0" />
+    <line x1="0.0" y1="112.0" x2="0.0" y2="56.0" />
+    <line x1="48.0" y1="0.0" x2="48.0" y2="56.0" />
+    <line x1="41.0" y1="49.0" x2="55.0" y2="63.0" />
+    <line x1="55.0" y1="49.0" x2="41.0" y2="63.0" />
+    <line x1="48.0" y1="112.0" x2="48.0" y2="168.0" />
+    <line x1="48.0" y1="112.0" x2="48.0" y2="56.0" />
+    <rect x="-62.0" y="76.0" width="28.0" height="24.0" />
+    <text x="-57.0" y="93.0" font-size="14" fill="#dc2626" stroke="none">I&gt;</text>
+    <line x1="-34.0" y1="88.0" x2="48.0" y2="88.0" stroke-dasharray="6 5" />
+    <polyline points="-84.0,78.0 -72.0,78.0 -72.0,98.0 -84.0,98.0" />
+    <line x1="-72.0" y1="88.0" x2="-62.0" y2="88.0" stroke-dasharray="6 5" />
     <circle class="qet-terminal" cx="0.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="1" />
-    <circle class="qet-terminal" cx="48.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="3" />
     <circle class="qet-terminal" cx="0.0" cy="168.0" r="4.0" fill="#dc2626" stroke="none" data-label="2" />
+    <circle class="qet-terminal" cx="48.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="3" />
     <circle class="qet-terminal" cx="48.0" cy="168.0" r="4.0" fill="#dc2626" stroke="none" data-label="4" />
   </g>
 </svg>

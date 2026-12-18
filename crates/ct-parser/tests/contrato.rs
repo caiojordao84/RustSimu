@@ -2,18 +2,24 @@
 
 use ct_parser::contrato::{
     pressao_e_eletricidade_sao_tipos_distintos, Acionamento, Borne, Condutor, CursoCilindro,
-    ErroContrato, Esquema, EstadoCarretel, ItemEsquema, NoAr, ParVias, PotencialEletrico, Valvula,
-    GRADE_PX, RAIO_BORNE_PX,
+    ErroContrato, Esquema, EstadoCarretel, ItemEsquema, NoFluido, ParVias, PotencialEletrico,
+    Valvula, GRADE_PX, RAIO_BORNE_PX,
 };
 
 #[test]
 fn pressao_nao_e_potencial_eletrico() {
     assert!(pressao_e_eletricidade_sao_tipos_distintos());
-    assert_eq!(NoAr::Suprimento.rotulo(), "suprimento");
+    assert_eq!(NoFluido::Suprimento.rotulo(), "suprimento");
     assert_eq!(PotencialEletrico::L1.rotulo(), "L1");
-    assert_ne!(NoAr::Suprimento.rotulo(), PotencialEletrico::L1.rotulo());
-    assert_ne!(NoAr::Escape.rotulo(), PotencialEletrico::N.rotulo());
-    assert_ne!(NoAr::SemPressao.rotulo(), PotencialEletrico::None.rotulo());
+    assert_ne!(
+        NoFluido::Suprimento.rotulo(),
+        PotencialEletrico::L1.rotulo()
+    );
+    assert_ne!(NoFluido::Escape.rotulo(), PotencialEletrico::N.rotulo());
+    assert_ne!(
+        NoFluido::SemPressao.rotulo(),
+        PotencialEletrico::None.rotulo()
+    );
 }
 
 #[test]

@@ -34,10 +34,6 @@ Referência interna complementar: `Layout RustSimu HTML/numeracao_bornes.md`.
      booleana série=AND/paralelo=OR do §3.1 é a base prevista para propagação de
      pressão — valide futuros módulos pneumáticos/hidráulicos contra ela (coleções
      de referência em `symbols_qet/pneumatic`, `symbols_qet/hydraulic`).
-3. **Ladder — automação** (roadmap)
-   - **IEC 61131-3** — linguagem LD (contatos `-| |-` NA e `-|/|-` NF, bobinas e
-     blocos). A lógica booleana do §3.1 deve mapear 1:1 em LD quando o módulo de
-     ladder for implementado; valide essa correspondência.
 
 ## Suas ações (auditar itens = revisar arquivos que os implementam)
 

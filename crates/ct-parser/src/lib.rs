@@ -13,7 +13,8 @@
 //! no formato que o RustSimu vai receber. O [`dicionario`] mapeia cada classe
 //! do `ep.kb` para um `concept_id`. O [`escala`] converte unidades do FluidSIM
 //! para a grade de 48 px e posiciona bornes a partir dos opcodes 10–15.
-//! O [`motor`] propaga pressão de ar (P3) e o acoplamento elétrico (P4).
+//! O [`motor`] propaga pressão de ar (P3) e o acoplamento elétrico (P4); o [`oleo`] calcula
+//! caudal e pressão nos circuitos hidráulicos que partilham os mesmos tubos.
 //! O [`adaptador`] traduz a página `.ct` para o [`contrato::Esquema`] (P5).
 //!
 //! // RE: 0x4c9ec0 serializador do .ct (LAB_004cb04d grava gates por objeto)
@@ -26,6 +27,7 @@ pub mod contrato;
 pub mod dicionario;
 pub mod escala;
 pub mod motor;
+pub mod oleo;
 pub mod pic;
 pub mod sym;
 

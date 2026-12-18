@@ -17,6 +17,8 @@ pub struct QetProject {
     pub active_diagram_index: usize,
     pub element_definitions: HashMap<String, QetDefinition>,
     pub terminal_coords: HashMap<(String, String), (f32, f32)>,
+    /// Lista de peças do RustSimu, numa propriedade do projeto que o QElectroTech ignora.
+    pub parts: crate::parts::PartsList,
 }
 
 /// Página individual (diagrama/folio) do QElectroTech.
@@ -51,6 +53,71 @@ pub struct QetElementInstance {
     pub prefix: String,
     pub labels: Vec<String>,
     pub raw_attributes: HashMap<String, String>,
+    /// Outros campos `elementInformation` (fabricante, referência...).
+    pub infos: Vec<(String, String)>,
+}
+
+/// Campos do QElectroTech onde vão a marca e o modelo da lista de peças.
+const INFO_BRAND: &str = "manufacturer";
+const INFO_MODEL: &str = "manufacturer_reference";
+
+/// Copia a marca e o modelo da lista de peças para os elementos com TAG.
+fn put_parts_in_elements(
+    proj: &mut QetProject,
+    pages: &[crate::model::ProjectPage],
+    parts: &crate::parts::PartsList,
+) {
+    let keys = crate::parts::keys_by_tag(pages);
+    for el in proj.diagrams.iter_mut().flat_map(|d| d.elements.iter_mut()) {
+        el.infos
+            .retain(|(name, _)| name != INFO_BRAND && name != INFO_MODEL);
+        let Some(data) = el
+            .labels
+            .first()
+            .and_then(|tag| keys.get(&crate::parts::tag_key(tag)))
+            .and_then(|k| parts.entries.get(k))
+        else {
+            continue;
+        };
+        if !data.brand.trim().is_empty() {
+            el.infos.push((INFO_BRAND.into(), data.brand.trim().into()));
+        }
+        if !data.model.trim().is_empty() {
+            el.infos.push((INFO_MODEL.into(), data.model.trim().into()));
+        }
+    }
+}
+
+/// Lista de peças a partir da marca e do modelo escritos nos elementos (projeto de outro programa).
+pub fn parts_from_elements(
+    proj: &QetProject,
+    pages: &[crate::model::ProjectPage],
+) -> crate::parts::PartsList {
+    let keys = crate::parts::keys_by_tag(pages);
+    let mut list = crate::parts::PartsList::default();
+    for el in proj.diagrams.iter().flat_map(|d| &d.elements) {
+        let Some(key) = el
+            .labels
+            .first()
+            .and_then(|t| keys.get(&crate::parts::tag_key(t)))
+        else {
+            continue;
+        };
+        for (name, value) in &el.infos {
+            let value = value.trim();
+            if value.is_empty() {
+                continue;
+            }
+            let entry = list.entry_mut(key);
+            match name.as_str() {
+                INFO_BRAND if entry.brand.is_empty() => entry.brand = value.into(),
+                INFO_MODEL if entry.model.is_empty() => entry.model = value.into(),
+                _ => {}
+            }
+        }
+    }
+    list.prune();
+    list
 }
 
 /// Condutor elétrico (cabo/conexão) ligando terminais entre elementos no QET.
@@ -275,6 +342,15 @@ pub fn load_qet_from_str(xml: &str) -> Result<QetProject, String> {
                 "diagram" => {
                     let diagram = parse_diagram_node(&child);
                     project.diagrams.push(diagram);
+                }
+                "properties" => {
+                    let parts = child
+                        .children()
+                        .filter(|p| p.attribute("name") == Some(PARTS_PROPERTY))
+                        .find_map(|p| serde_json::from_str(p.text()?).ok());
+                    if let Some(parts) = parts {
+                        project.parts = parts;
+                    }
                 }
                 _ => {}
             }
@@ -690,6 +766,7 @@ fn parse_definition_node<'a>(
         is_cade_svg: false,
         is_qet_native: true,
         normalized_scale,
+        pre_grid_terminals: Vec::new(),
     };
 
     let definition = QetDefinition {
@@ -782,6 +859,7 @@ fn parse_diagram_node<'a>(diag_node: &roxmltree::Node<'a, 'a>) -> QetDiagram {
                     let prefix = el_node.attribute("prefix").unwrap_or("").to_string();
 
                     let mut labels = Vec::new();
+                    let mut infos = Vec::new();
                     for info_block in el_node
                         .children()
                         .filter(|c| c.tag_name().name() == "elementInformations")
@@ -794,6 +872,13 @@ fn parse_diagram_node<'a>(diag_node: &roxmltree::Node<'a, 'a>) -> QetDiagram {
                                 let t = clean_html_text(info.text().unwrap_or(""));
                                 if !t.is_empty() && !labels.contains(&t) {
                                     labels.push(t);
+                                }
+                            } else if let Some(name @ (INFO_BRAND | INFO_MODEL)) =
+                                info.attribute("name")
+                            {
+                                let t = clean_html_text(info.text().unwrap_or(""));
+                                if !t.is_empty() {
+                                    infos.push((name.to_string(), t));
                                 }
                             }
                         }
@@ -811,6 +896,7 @@ fn parse_diagram_node<'a>(diag_node: &roxmltree::Node<'a, 'a>) -> QetDiagram {
                     }
 
                     elements.push(QetElementInstance {
+                        infos,
                         uuid,
                         element_type,
                         x,
@@ -938,6 +1024,24 @@ pub fn load_qet_file(path: &Path) -> Result<QetProject, String> {
 }
 
 /// Converte um `QetDiagram` em um `SchematicDocument` para exibição e simulação no CADe_SIMU RS.
+/// Ligações de uma folha com uma ponta num elemento que não existe (não são importadas).
+pub fn dangling_conductors(project: &QetProject) -> usize {
+    project
+        .diagrams
+        .iter()
+        .map(|d| {
+            let uuids: std::collections::HashSet<&str> =
+                d.elements.iter().map(|e| e.uuid.as_str()).collect();
+            d.conductors
+                .iter()
+                .filter(|c| {
+                    !uuids.contains(c.element1.as_str()) || !uuids.contains(c.element2.as_str())
+                })
+                .count()
+        })
+        .sum()
+}
+
 pub fn diagram_to_document(project: &QetProject, diagram_idx: usize) -> SchematicDocument {
     let mut doc = SchematicDocument::default();
     let Some(diag) = project.diagrams.get(diagram_idx) else {
@@ -1117,6 +1221,14 @@ pub fn diagram_to_document(project: &QetProject, diagram_idx: usize) -> Schemati
             };
             item.orientation = ori;
             item.qet_uuid = Some(el.uuid.clone());
+            if cade_tipo == 20000 {
+                item.symbol_id = el.raw_attributes.get("cade_symbol_id").cloned();
+                item.symbol_state = el
+                    .raw_attributes
+                    .get("cade_symbol_state")
+                    .and_then(|s| s.chars().next());
+                item.qet_type = el.raw_attributes.get("cade_symbol_slug").cloned();
+            }
             item.tag = el.labels.first().cloned().unwrap_or_default();
             item.show_tag = el
                 .raw_attributes
@@ -1359,6 +1471,17 @@ pub fn diagram_to_document(project: &QetProject, diagram_idx: usize) -> Schemati
         }
     }
 
+    if is_cade_scaled {
+        doc.pin_grid_version = diag
+            .raw_attributes
+            .get("cade_pin_grid")
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0);
+        crate::grid_migration::reconnect_moved_pins(&mut doc);
+    }
+
+    // As peças do QElectroTech com equivalente nosso passam a ser as nossas.
+    crate::sovereign::normalize(&mut doc);
     doc
 }
 
@@ -1425,8 +1548,9 @@ pub fn update_diagram_from_document(diagram: &mut QetDiagram, doc: &SchematicDoc
     for item in &doc.items {
         if let Some(ref uuid) = item.qet_uuid {
             if let Some(el) = diagram.elements.iter_mut().find(|e| &e.uuid == uuid) {
-                el.x = item.x1 as f32;
-                el.y = item.y1 as f32;
+                let (dx, dy) = doc.qet_anchor_offsets.get(uuid).copied().unwrap_or((0, 0));
+                el.x = (item.x1 + dx) as f32;
+                el.y = (item.y1 + dy) as f32;
                 el.orientation = item.orientation;
                 if !item.tag.is_empty() {
                     if el.labels.is_empty() {
@@ -1526,7 +1650,15 @@ pub fn serialize_qet_xml(project: &QetProject) -> String {
         escape_xml_attr(&project.version)
     ));
 
-    xml.push_str("  <properties/>\n");
+    if project.parts.is_empty() {
+        xml.push_str("  <properties/>\n");
+    } else {
+        let json = serde_json::to_string(&project.parts).unwrap_or_default();
+        xml.push_str(&format!(
+            "  <properties>\n    <property name=\"{PARTS_PROPERTY}\">{}</property>\n  </properties>\n",
+            escape_xml_attr(&json)
+        ));
+    }
     xml.push_str("  <newdiagrams/>\n");
 
     // Diagramas / Folhas
@@ -1539,6 +1671,9 @@ pub fn serialize_qet_xml(project: &QetProject) -> String {
             if !ce.is_empty() {
                 extra_diag_attrs.push_str(&format!(" cade_entity=\"{}\"", escape_xml_attr(ce)));
             }
+        }
+        if let Some(grid) = diag.raw_attributes.get("cade_pin_grid") {
+            extra_diag_attrs.push_str(&format!(" cade_pin_grid=\"{}\"", escape_xml_attr(grid)));
         }
         xml.push_str(&format!(
             "  <diagram order=\"{}\" title=\"{}\" author=\"{}\" date=\"{}\" filename=\"{}\" rows=\"{}\" cols=\"{}\" rowsize=\"{:.1}\" colsize=\"{:.1}\" height=\"{:.1}\" displayrows=\"true\" displaycols=\"true\"{extra_diag_attrs}>\n",
@@ -1601,6 +1736,13 @@ pub fn serialize_qet_xml(project: &QetProject) -> String {
                                 escape_xml_attr(val_lbl)
                             ));
                         }
+                    }
+                    for (name, value) in &el.infos {
+                        xml.push_str(&format!(
+                            "          <elementInformation name=\"{}\" show=\"1\">{}</elementInformation>\n",
+                            escape_xml_attr(name),
+                            escape_xml_attr(value)
+                        ));
                     }
                     xml.push_str("        </elementInformations>\n");
                     let dyn_uuid = make_qet_uuid(&format!("dyn_inst_{}_label", el.uuid));
@@ -1732,6 +1874,8 @@ pub fn serialize_qet_xml(project: &QetProject) -> String {
 }
 
 /// Salva um `QetProject` no caminho especificado de forma atômica utilizando o helper centralizado.
+const PARTS_PROPERTY: &str = "rustsimu_lista_pecas";
+
 pub fn save_qet_file(path: &Path, project: &QetProject) -> Result<(), String> {
     let xml = serialize_qet_xml(project);
     crate::io::atomic_write(path, xml)
@@ -1749,7 +1893,7 @@ pub fn document_to_diagram(
             i.tipo == 20000
                 && i.qet_type
                     .as_deref()
-                    .is_some_and(|t| !t.contains("cade_native/"))
+                    .is_some_and(|t| t.contains("://") && !t.contains("cade_native/"))
         });
     let scale: f32 = if is_qet_native_doc { 1.0 } else { 5.0 };
 
@@ -1777,6 +1921,10 @@ pub fn document_to_diagram(
     let mut raw_attributes = HashMap::new();
     if !is_qet_native_doc {
         raw_attributes.insert("cade_scale".to_string(), "5".to_string());
+        raw_attributes.insert(
+            "cade_pin_grid".to_string(),
+            doc.pin_grid_version.to_string(),
+        );
         if !doc.title_block.entity.is_empty() {
             raw_attributes.insert("cade_entity".to_string(), doc.title_block.entity.clone());
         }
@@ -1878,6 +2026,7 @@ pub fn document_to_diagram(
             el_attrs.insert("cade_extra1".to_string(), item.extra_int1.to_string());
             el_attrs.insert("cade_extra2".to_string(), item.extra_int2.to_string());
             diagram.elements.push(QetElementInstance {
+                infos: Vec::new(),
                 uuid,
                 element_type: el_type,
                 x: item.x1 as f32 * scale,
@@ -1954,6 +2103,22 @@ pub fn document_to_diagram(
 
         let mut el_attrs = HashMap::new();
         el_attrs.insert("cade_id".to_string(), item.id.to_string());
+        // Peça da biblioteca sem equivalente nativo: sem isto a identidade perdia-se ao gravar.
+        if cade_tipo == 20000 {
+            if let Some(id) = &item.symbol_id {
+                el_attrs.insert("cade_symbol_id".to_string(), id.clone());
+            }
+            if let Some(state) = item.symbol_state {
+                el_attrs.insert("cade_symbol_state".to_string(), state.to_string());
+            }
+            if let Some(slug) = item
+                .qet_type
+                .as_ref()
+                .filter(|t| !t.starts_with("embed://"))
+            {
+                el_attrs.insert("cade_symbol_slug".to_string(), slug.clone());
+            }
+        }
         el_attrs.insert("cade_value".to_string(), item.value.clone());
         el_attrs.insert("cade_show_tag".to_string(), item.show_tag.to_string());
         el_attrs.insert("cade_show_value".to_string(), item.show_value.to_string());
@@ -1979,6 +2144,7 @@ pub fn document_to_diagram(
         }
 
         diagram.elements.push(QetElementInstance {
+            infos: Vec::new(),
             uuid,
             element_type: el_type,
             x: item.x1 as f32 * scale,
@@ -2036,6 +2202,7 @@ pub fn document_to_diagram(
                     String::new()
                 };
                 elements.push(QetElementInstance {
+                    infos: Vec::new(),
                     uuid: u.clone(),
                     element_type: uri.to_string(),
                     x: wx as f32 * scale,
@@ -2110,13 +2277,17 @@ pub fn document_to_diagram(
     }
 
     // 4. Emite junções explícitas que estavam sobre bornes ou no meio de cabos e ainda não foram emitidas
-    for (jx, jy) in explicit_junctions {
+    // Ordem fixa: o mesmo projeto deve gravar sempre o mesmo arquivo.
+    let mut junctions: Vec<_> = explicit_junctions.into_iter().collect();
+    junctions.sort_unstable();
+    for (jx, jy) in junctions {
         if !emitted_explicit_junctions.contains(&(jx, jy)) {
             let uri = "embed://import/cade_native/junction.elmt";
             let u = make_qet_uuid(&format!("diag_{order}_expjunc_{jx}_{jy}"));
             let mut attrs = HashMap::new();
             attrs.insert("cade_junction".to_string(), "1".to_string());
             diagram.elements.push(QetElementInstance {
+                infos: Vec::new(),
                 uuid: u,
                 element_type: uri.to_string(),
                 x: jx as f32 * scale,
@@ -2700,6 +2871,7 @@ pub fn export_pages_to_qet(
     active_page_index: usize,
     path: &Path,
     existing_proj: Option<&QetProject>,
+    parts: &crate::parts::PartsList,
 ) -> Result<(), String> {
     let filename = path
         .file_name()
@@ -2725,9 +2897,12 @@ pub fn export_pages_to_qet(
     let mut new_diagrams = Vec::with_capacity(pages.len());
     for (idx, page) in pages.iter().enumerate() {
         let order = (idx + 1) as i32;
+        // Uma folha desenhada no RustSimu (`cade_scale`) é regerada por inteiro: a atualização no
+        // lugar é só para esquemas do QElectroTech, cujas coordenadas não têm escala.
         let matched_diag = page
             .origin_index
-            .and_then(|orig_i| proj.diagrams.get(orig_i));
+            .and_then(|orig_i| proj.diagrams.get(orig_i))
+            .filter(|diag| !diag.raw_attributes.contains_key("cade_scale"));
         if let Some(existing_diag) = matched_diag {
             let mut diag = existing_diag.clone();
             diag.order = order;
@@ -2742,6 +2917,8 @@ pub fn export_pages_to_qet(
         }
     }
     proj.diagrams = new_diagrams;
+    proj.parts = parts.clone();
+    put_parts_in_elements(&mut proj, pages, parts);
     proj.active_diagram_index = active_page_index.min(pages.len().saturating_sub(1));
 
     save_qet_file(path, &proj)
@@ -2750,7 +2927,7 @@ pub fn export_pages_to_qet(
 /// Exporta um documento `SchematicDocument` simples como um arquivo `.qet` válido.
 pub fn export_doc_to_qet(doc: &SchematicDocument, path: &Path) -> Result<(), String> {
     let page = crate::model::ProjectPage::new(1, doc.title_block.title.clone(), doc.clone());
-    export_pages_to_qet(&[page], 0, path, None)
+    export_pages_to_qet(&[page], 0, path, None, &Default::default())
 }
 
 fn escape_xml_attr(s: &str) -> String {

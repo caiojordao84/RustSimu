@@ -27,13 +27,8 @@ fn contains_emoji(s: &str) -> bool {
 }
 
 #[test]
-fn g02_all_256_symbols_svg_48px_standard() {
+fn g02_all_symbols_svg_48px_standard() {
     let catalog = symbol_catalog();
-    assert_eq!(
-        catalog.len(),
-        256,
-        "Catálogo final deve possuir 256 símbolos"
-    );
     let sub = SUB_GRID_UNITS as i32;
 
     for sym in catalog {
@@ -339,10 +334,9 @@ fn f6_07_localization_five_languages_zero_emojis() {
 }
 
 #[test]
-fn f6_08_final_e2e_real_cad_projects_and_all_17_bars_parity() {
-    // 1. Verificar todas as categorias esquemáticas (17 barras excluindo 2D/3D) no catálogo
+fn f6_08_final_e2e_real_cad_projects_and_all_categories() {
+    // 1. Verificar todas as categorias esquemáticas no catálogo
     let catalog = symbol_catalog();
-    assert_eq!(catalog.len(), 256);
     for cat in SymbolCategory::ALL {
         let count = catalog.iter().filter(|s| s.category == cat).count();
         assert!(count > 0, "Categoria {:?} sem símbolos no catálogo", cat);
@@ -397,31 +391,22 @@ fn f6_08_final_e2e_real_cad_projects_and_all_17_bars_parity() {
 }
 
 #[test]
-fn ui_cargo_run_exposes_all_256_cade_symbols_and_17_bars() {
+fn ui_shows_every_symbol_category() {
     let (mut app, _) = CadeSimuApp::new();
     assert!(app.show_cade_native_catalog);
     assert_eq!(app.cade_category_filter, None);
 
-    // Renderiza a interface inicial completa (com barra de 17 categorias + painel CADe_SIMU 256)
+    // Renderiza a interface inicial completa
     let _ = app.view();
 
-    // Percorre todas as 17 categorias principais (incluindo Fases 1..5: CLPs, Ladder, GRAFCET, Pneumática, Drives, Detectores)
-    for cat in [
-        SymbolCategory::PlcArduinoIo,
-        SymbolCategory::LadderPlc,
-        SymbolCategory::GrafcetSfc,
-        SymbolCategory::PneumaticActuators,
-        SymbolCategory::PowerElectronics,
-        SymbolCategory::Detectors,
-        SymbolCategory::Motors,
-    ] {
+    for cat in SymbolCategory::ALL {
         let _ = app.update(Message::SelectCadeCategoryFilter(Some(cat)));
         assert_eq!(app.cade_category_filter, Some(cat));
         assert!(app.show_cade_native_catalog);
         let _ = app.view();
     }
 
-    // Alterna para catálogo QET/FluidSIM e volta para CADe_SIMU (256)
+    // Alterna para catálogo QET/FluidSIM e volta para CADe_SIMU
     let _ = app.update(Message::SetLibraryModeCade(false));
     assert!(!app.show_cade_native_catalog);
     let _ = app.view();

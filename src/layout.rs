@@ -87,6 +87,7 @@ impl Layout {
         &'a self,
         left_collapsed: bool,
         right_collapsed: bool,
+        right_hidden: bool,
         wrap: impl Fn(Msg) -> M + Copy + 'a,
         body: impl Fn(Kind) -> Element<'a, M> + 'a,
     ) -> Element<'a, M> {
@@ -133,6 +134,13 @@ impl Layout {
         }
 
         row_children.push(center_panel.into());
+
+        if right_hidden {
+            return Row::with_children(row_children)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .into();
+        }
 
         if !right_collapsed {
             let right_splitter = mouse_area(

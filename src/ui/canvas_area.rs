@@ -9,7 +9,6 @@ use crate::theme::{self, tokens, MONO, UI};
 use crate::ui::widgets::app_tooltip;
 
 pub fn view_sheet_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
-    let title_line = view_canvas_title_line(app);
     let pages_bar = view_canvas_pages_bar(app);
 
     let is_dark = app.is_dark();
@@ -42,10 +41,18 @@ pub fn view_sheet_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         placement_orientation: app.placement_orientation,
         dragging_symbol: app.dragging_symbol,
         dragging_canonical_symbol: app.dragging_canonical_id.as_deref(),
+        wire_colors: &app.wire_colors,
+        wire_anchor: if matches!(app.tool, crate::canvas_view::EditorTool::DrawWire(_)) {
+            app.wire_anchor
+        } else {
+            None
+        },
         is_blocked: app.open_menu.is_some()
             || app.show_about_modal
+            || !app.pending_recoveries.is_empty()
             || app.show_export_modal
             || app.show_print_modal
+            || app.conversion_report.is_some()
             || app.show_page_properties_modal
             || app.show_project_properties_modal
             || app.show_settings_modal
@@ -53,22 +60,25 @@ pub fn view_sheet_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             || app.show_color_modal
             || app.show_text_editor_modal
             || app.show_confirm_delete_modal
-            || app.show_close_last_page_modal,
+            || app.show_close_last_page_modal
+            || app.context_menu.is_some(),
     }
     .view()
     .map(Message::Canvas);
 
-    column![
-        title_line,
-        pages_bar,
+    let body: Element<'a, Message> = if app.show_parts_list {
+        crate::ui::parts_list::view_parts_list(app)
+    } else {
         container(canvas_el)
             .width(Length::Fill)
             .height(Length::Fill)
-            .style(theme::workspace),
-    ]
-    .width(Length::Fill)
-    .height(Length::Fill)
-    .into()
+            .style(theme::workspace)
+            .into()
+    };
+    column![body, pages_bar]
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into()
 }
 
 pub fn view_canvas_title_line<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
@@ -190,10 +200,10 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     let t = tokens(&app.theme());
     let total_pages = app.pages.len();
 
-    let mut tabs_row = row![].spacing(4).align_y(Alignment::Center);
+    let mut tabs_row = row![].spacing(0).align_y(Alignment::Center);
 
     for (idx, page) in app.pages.iter().enumerate() {
-        let is_active = idx == app.active_page_index;
+        let is_active = idx == app.active_page_index && !app.show_parts_list;
         let is_editing_name =
             app.editing_page_target == Some(idx) && app.editing_page_name.is_some();
         let is_editing_number = app
@@ -243,10 +253,10 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             .align_y(Alignment::Center)
             .into()
         } else {
-            let tab_label = format!("{}. {}", idx + 1, page.name);
+            let tab_label = format!("{} · {}", idx + 1, page.name);
             let main_btn = button(text(tab_label).size(12).font(UI))
                 .style(theme::tab(is_active))
-                .padding(Padding::from([4.0, 10.0]))
+                .padding(Padding::from([7.0, 14.0]))
                 .on_press(Message::SelectPage(idx));
 
             mouse_area(main_btn)
@@ -255,54 +265,20 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         };
 
         let tab_box = container(tab_content)
-            .padding(Padding::from([1.0, 2.0]))
+            .padding(Padding::ZERO)
             .style(theme::page_tab_box(is_active));
 
         tabs_row = tabs_row.push(tab_box);
     }
 
-    // Atalho no canto esquerdo: criar página antes
-    let add_before_btn = app_tooltip(
-        button(
-            container(crate::icons::view_icon(
-                crate::icons::Icon::AddBefore,
-                14,
-                t.text,
-            ))
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .center_x(Length::Fill)
-            .center_y(Length::Fill),
-        )
-        .style(theme::tool)
-        .padding(0)
-        .width(Length::Fixed(24.0))
-        .height(Length::Fixed(24.0))
-        .on_press(Message::AddPageBefore(app.active_page_index)),
-        "Criar página antes da atual",
-        tooltip::Position::Bottom,
-    );
-
     // Atalho no canto direito: criar página depois
     let add_after_btn = app_tooltip(
-        button(
-            container(crate::icons::view_icon(
-                crate::icons::Icon::AddAfter,
-                14,
-                t.text,
-            ))
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .center_x(Length::Fill)
-            .center_y(Length::Fill),
-        )
-        .style(theme::tool)
-        .padding(0)
-        .width(Length::Fixed(24.0))
-        .height(Length::Fixed(24.0))
-        .on_press(Message::AddPageAfter(app.active_page_index)),
-        "Criar página depois da atual",
-        tooltip::Position::Bottom,
+        button(text("+").size(16).font(UI).color(t.text2))
+            .style(theme::tool)
+            .padding(Padding::from([0.0, 10.0]))
+            .on_press(Message::AddPageAfter(app.active_page_index)),
+        "Nova folha (Ctrl+T); botão direito num separador para mais opções",
+        tooltip::Position::Top,
     );
 
     let context_banner: Option<Element<'_, Message>> =
@@ -411,14 +387,32 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             None
         };
 
+    tabs_row = tabs_row.push(
+        container(
+            button(
+                row![
+                    crate::icons::view_icon(crate::icons::Icon::List, 13, t.text),
+                    text("Lista de peças").size(12).font(UI),
+                ]
+                .spacing(5)
+                .align_y(Alignment::Center),
+            )
+            .style(theme::tab(app.show_parts_list))
+            .padding(Padding::from([7.0, 14.0]))
+            .on_press(Message::ShowPartsList),
+        )
+        .padding(Padding::ZERO)
+        .style(theme::page_tab_box(app.show_parts_list)),
+    );
+
     let pages_scroll = scrollable(tabs_row).direction(scrollable::Direction::Horizontal(
         scrollable::Scrollbar::default(),
     ));
 
     let main_bar = row![
-        add_before_btn,
-        container(pages_scroll).width(Length::Fill),
+        pages_scroll,
         add_after_btn,
+        iced::widget::horizontal_space()
     ]
     .spacing(6)
     .width(Length::Fill)
@@ -426,11 +420,11 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
     if let Some(ctx) = context_banner {
         column![
+            ctx,
             container(main_bar)
                 .style(theme::bar)
-                .padding(Padding::from([2.0, 8.0]))
+                .padding(Padding::from([0.0, 8.0]))
                 .width(Length::Fill),
-            ctx,
         ]
         .spacing(2)
         .width(Length::Fill)
@@ -438,7 +432,7 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     } else {
         container(main_bar)
             .style(theme::bar)
-            .padding(Padding::from([2.0, 8.0]))
+            .padding(Padding::from([0.0, 8.0]))
             .width(Length::Fill)
             .into()
     }

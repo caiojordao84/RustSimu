@@ -52,19 +52,17 @@ pub enum ExportFormat {
     Svg,
     Dxf,
     Cad,
-    Ct,
     Pdf,
 }
 
 impl ExportFormat {
-    pub const ALL: [ExportFormat; 8] = [
+    pub const ALL: [ExportFormat; 7] = [
         ExportFormat::Png,
         ExportFormat::Jpg,
         ExportFormat::Bmp,
         ExportFormat::Svg,
         ExportFormat::Dxf,
         ExportFormat::Cad,
-        ExportFormat::Ct,
         ExportFormat::Pdf,
     ];
 
@@ -76,7 +74,6 @@ impl ExportFormat {
             ExportFormat::Svg => "svg",
             ExportFormat::Dxf => "dxf",
             ExportFormat::Cad => "cad",
-            ExportFormat::Ct => "ct",
             ExportFormat::Pdf => "pdf",
         }
     }
@@ -89,7 +86,6 @@ impl ExportFormat {
             ExportFormat::Svg => "Gráfico Vetorial SVG (*.svg)",
             ExportFormat::Dxf => "Desenho AutoCAD DXF (*.dxf)",
             ExportFormat::Cad => "CADe_SIMU Original (*.cad)",
-            ExportFormat::Ct => "FluidSIM Pneumático (*.ct)",
             ExportFormat::Pdf => "Documento PDF Vetorial (*.pdf)",
         }
     }
@@ -104,7 +100,6 @@ impl fmt::Display for ExportFormat {
             ExportFormat::Svg => write!(f, "Gráfico Vetorial (.svg)"),
             ExportFormat::Dxf => write!(f, "AutoCAD DXF (.dxf)"),
             ExportFormat::Cad => write!(f, "CADe_SIMU Original (.cad)"),
-            ExportFormat::Ct => write!(f, "FluidSIM Pneumático (.ct)"),
             ExportFormat::Pdf => write!(f, "Documento PDF (.pdf)"),
         }
     }
@@ -136,7 +131,7 @@ impl ExportScope {
     /// Retorna os escopos válidos para um determinado formato de exportação.
     pub fn valid_scopes(format: ExportFormat, is_multipage: bool) -> Vec<ExportScope> {
         match format {
-            ExportFormat::Cad | ExportFormat::Ct => vec![ExportScope::Page],
+            ExportFormat::Cad => vec![ExportScope::Page],
             ExportFormat::Png | ExportFormat::Jpg | ExportFormat::Bmp | ExportFormat::Svg => {
                 vec![
                     ExportScope::Page,
@@ -198,6 +193,122 @@ impl From<bool> for ExportOptions {
             monochrome: false,
         }
     }
+}
+
+/// Páginas A4 deitadas com a lista de peças: TAG, descrição, quantidade, modelo, marca, preço e
+/// subtotal, e o total na última. As linhas postas fora da lista não aparecem.
+pub fn parts_list_svgs(rows: &[crate::parts::Row], currency: &str, title: &str) -> Vec<String> {
+    use crate::parts::{format_money, total_cents};
+    const W: f32 = 1123.0;
+    const H: f32 = 794.0;
+    const TOP: f32 = 118.0;
+    const ROW_H: f32 = 22.0;
+    const PER_PAGE: usize = 27;
+    // (x, largura em caracteres, alinhado à direita)
+    const COLS: [(f32, usize, bool); 7] = [
+        (40.0, 16, false),
+        (160.0, 52, false),
+        (580.0, 5, true),
+        (600.0, 22, false),
+        (775.0, 16, false),
+        (975.0, 14, true),
+        (1083.0, 16, true),
+    ];
+    let rows: Vec<&crate::parts::Row> = rows.iter().filter(|r| !r.data.excluded).collect();
+    let chunks: Vec<&[&crate::parts::Row]> = if rows.is_empty() {
+        vec![&[]]
+    } else {
+        rows.chunks(PER_PAGE).collect()
+    };
+    let n = chunks.len();
+    let cell = |x: f32, y: f32, s: &str, right: bool, bold: bool| {
+        format!(
+            "<text x=\"{x:.1}\" y=\"{y:.1}\" font-size=\"11\" font-family=\"Inter, Arial, DejaVu Sans, sans-serif\"{}{} fill=\"#111827\">{}</text>\n",
+            if right { " text-anchor=\"end\"" } else { "" },
+            if bold { " font-weight=\"bold\"" } else { "" },
+            xml_escape(s)
+        )
+    };
+    let all: Vec<crate::parts::Row> = rows.iter().map(|r| (*r).clone()).collect();
+    chunks
+        .iter()
+        .enumerate()
+        .map(|(page, chunk)| {
+            let mut out = format!(
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {W} {H}\" width=\"297mm\" height=\"210mm\">\n<rect width=\"{W}\" height=\"{H}\" fill=\"#ffffff\"/>\n"
+            );
+            out.push_str(&format!(
+                "<text x=\"40\" y=\"60\" font-size=\"20\" font-weight=\"bold\" font-family=\"Inter, Arial, DejaVu Sans, sans-serif\" fill=\"#111827\">Lista de peças</text>\n<text x=\"40\" y=\"82\" font-size=\"12\" font-family=\"Inter, Arial, DejaVu Sans, sans-serif\" fill=\"#4b5563\">{}</text>\n",
+                xml_escape(title)
+            ));
+            out.push_str(&cell(W - 40.0, 60.0, &format!("Página {} / {n}", page + 1), true, false));
+            let unit = if currency.trim().is_empty() {
+                String::new()
+            } else {
+                format!(" ({})", currency.trim())
+            };
+            let headings = [
+                "TAG".to_string(),
+                "Descrição".to_string(),
+                "Qtd.".to_string(),
+                "Modelo".to_string(),
+                "Marca".to_string(),
+                format!("Preço unitário{unit}"),
+                format!("Subtotal{unit}"),
+            ];
+            for ((x, _, right), h) in COLS.iter().zip(&headings) {
+                out.push_str(&cell(*x, TOP - 8.0, h, *right, true));
+            }
+            out.push_str(&format!(
+                "<line x1=\"40\" y1=\"{TOP:.1}\" x2=\"{:.1}\" y2=\"{TOP:.1}\" stroke=\"#111827\" stroke-width=\"1.2\"/>\n",
+                W - 40.0
+            ));
+            for (i, r) in chunk.iter().enumerate() {
+                let y = TOP + ROW_H * (i as f32 + 1.0) - 7.0;
+                let money = |c: Option<i64>| c.map(|c| format_money(c, "")).unwrap_or_default();
+                let values = [
+                    r.tags_label(),
+                    r.description.clone(),
+                    r.quantity.to_string(),
+                    r.data.model.clone(),
+                    r.data.brand.clone(),
+                    money(r.unit_cents),
+                    money(r.subtotal_cents),
+                ];
+                for ((x, width, right), v) in COLS.iter().zip(&values) {
+                    out.push_str(&cell(*x, y, &truncate_str(v, *width), *right, false));
+                }
+                let line_y = TOP + ROW_H * (i as f32 + 1.0);
+                out.push_str(&format!(
+                    "<line x1=\"40\" y1=\"{line_y:.1}\" x2=\"{:.1}\" y2=\"{line_y:.1}\" stroke=\"#d1d5db\" stroke-width=\"0.6\"/>\n",
+                    W - 40.0
+                ));
+            }
+            if page + 1 == n {
+                let y = TOP + ROW_H * (chunk.len() as f32 + 1.0) + 10.0;
+                out.push_str(&cell(COLS[5].0, y, "Total", true, true));
+                out.push_str(&cell(
+                    COLS[6].0,
+                    y,
+                    &format_money(total_cents(&all), currency),
+                    true,
+                    true,
+                ));
+                let missing = crate::parts::missing_prices(&all);
+                if missing > 0 {
+                    out.push_str(&cell(
+                        40.0,
+                        y,
+                        &format!("{missing} linha(s) sem preço não entram no total."),
+                        false,
+                        false,
+                    ));
+                }
+            }
+            out.push_str("</svg>\n");
+            out
+        })
+        .collect()
 }
 
 /// Escapa caracteres especiais XML/SVG.
@@ -1444,7 +1555,7 @@ pub fn export_to_svg(
         }
     }
 
-    let sim_has_pneu = !doc.sim.pneumatic.dispositivos.is_empty();
+    let sim_has_pneu = !doc.sim.fluids.sem_pecas();
 
     // 1. Cabos (fios)
     for item in &doc.items {
@@ -1465,9 +1576,14 @@ pub fn export_to_svg(
         let (stroke_color, stroke_w) = if opts.monochrome {
             ("#000000".to_string(), 1.4)
         } else if sim_has_pneu && item.tipo == 4005 {
-            match doc.sim.air_by_wire.get(&item.id) {
-                Some(crate::pneu::NoAr::Suprimento) => ("#000084".to_string(), 2.4),
-                Some(crate::pneu::NoAr::Escape) | Some(crate::pneu::NoAr::SemPressao) => {
+            let oil = doc.sim.oil_wires.contains(&item.id);
+            match doc.sim.fluid_by_wire.get(&item.id) {
+                _ if doc.sim.mixed_fluid_wires.contains(&item.id) => ("#d32f2f".to_string(), 3.0),
+                Some(crate::pneu::NoFluido::Suprimento) if oil => ("#d1291f".to_string(), 2.4),
+                Some(crate::pneu::NoFluido::Escape) if oil => ("#296bc7".to_string(), 1.8),
+                Some(crate::pneu::NoFluido::SemPressao) if oil => ("#1b2230".to_string(), 1.6),
+                Some(crate::pneu::NoFluido::Suprimento) => ("#000084".to_string(), 2.4),
+                Some(crate::pneu::NoFluido::Escape) | Some(crate::pneu::NoFluido::SemPressao) => {
                     ("#00cbd4".to_string(), 1.8)
                 }
                 None => ("#1b2230".to_string(), 1.6),
@@ -1624,32 +1740,21 @@ pub fn export_to_svg(
         }
 
         // Símbolos QET ou gerados pelo cade2svg
-        if let Some(qet_type) = item.symbol_id_or_slug() {
-            let sim_has_pneu = !doc.sim.pneumatic.dispositivos.is_empty();
+        if let Some(qet_type) = item
+            .symbol_id_or_slug()
+            .filter(|slug| crate::svg_symbol::has_svg(slug))
+        {
+            let sim_has_pneu = !doc.sim.fluids.sem_pecas();
             let sim_st = doc.sim.get(item.id);
-            let effective_key_owned = if sim_has_pneu
-                && (matches!(qet_type, "PAL1" | "PAL2") || qet_type.starts_with("PVW"))
-            {
-                let pos_pm = (sim_st.timer_elapsed_ms.min(1000) / 20) * 20;
-                let key = format!("{qet_type}_p{pos_pm}");
-                if crate::svg_symbol::get_parsed_svg(&key).is_none() {
-                    if let Some((svg, _)) =
-                        crate::pneu::symbols::svg_v1_classe_pos(qet_type, pos_pm as f64 / 1000.0)
-                    {
-                        if let Ok(parsed) = crate::svg_symbol::parse_svg_content(&svg) {
-                            crate::svg_symbol::register_parsed_svg(&key, parsed);
-                        }
-                    }
-                }
-                if crate::svg_symbol::get_parsed_svg(&key).is_some() {
-                    key
-                } else {
-                    qet_type.to_string()
-                }
+            let animated = sim_has_pneu
+                .then(|| crate::pneu::symbols::chave_animada(qet_type, sim_st.timer_elapsed_ms))
+                .flatten();
+            let effective_key_owned = if let Some(key) = animated {
+                key
             } else {
                 let active_key = format!("{qet_type}_active");
                 let use_active = if sim_has_pneu {
-                    sim_st.active || qet_type == "152841"
+                    sim_st.active || crate::pneu::symbols::classe_manometro(qet_type)
                 } else {
                     item.symbol_state == Some('1')
                 };
@@ -1673,21 +1778,23 @@ pub fn export_to_svg(
                 1.0,
                 scale,
             );
-            if sim_has_pneu && qet_type == "152841" {
-                let press_mpa = sim_st.timer_elapsed_ms as f32 / 1000.0;
+            if sim_has_pneu && crate::pneu::symbols::classe_manometro(qet_type) {
+                let reading =
+                    crate::pneu::symbols::leitura_manometro(qet_type, sim_st.timer_elapsed_ms);
                 let (cx_off, cy_off) = transform_offset_f32(0.0, -6.6, item.orientation);
                 let cx = (item.x1 as f32 + cx_off) * scale;
                 let cy = (item.y1 as f32 + cy_off + 0.9) * scale;
                 let font_sz = (2.6 * scale).clamp(7.0, 14.0);
                 out.push_str(&format!(
-                    r###"  <text x="{cx:.1}" y="{cy:.1}" text-anchor="middle" font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{stroke_col}">{press_mpa:.2}</text>"###
+                    r###"  <text x="{cx:.1}" y="{cy:.1}" text-anchor="middle" font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{stroke_col}">{reading}</text>"###
                 ));
                 out.push('\n');
             }
 
             if item.show_tag == 1 && !item.tag.is_empty() {
-                let tpos_x = (item.x1 - 6) as f32 * scale;
-                let tpos_y = (item.y1 - 6) as f32 * scale;
+                let (lx, ly) = crate::pneu::symbols::posicao_rotulo(item);
+                let tpos_x = (item.x1 + lx) as f32 * scale;
+                let tpos_y = (item.y1 + ly) as f32 * scale;
                 let font_sz = (3.0 * scale).clamp(8.0, 15.0);
                 let baseline_y = tpos_y + font_sz * 0.78;
                 let tag_col = if opts.monochrome {
@@ -1697,7 +1804,7 @@ pub fn export_to_svg(
                 };
                 out.push_str(&format!(
                     r###"  <text x="{tpos_x:.1}" y="{baseline_y:.1}" font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{tag_col}">{}</text>"###,
-                    xml_escape(&item.tag)
+                    xml_escape(&crate::pneu::symbols::rotulo_com_vinculos(item))
                 ));
                 out.push('\n');
             }
@@ -1733,6 +1840,26 @@ pub fn export_to_svg(
         }
 
         let Some(sym) = find_symbol_ref(item.tipo) else {
+            if !crate::symbols_retired::is_retired_item(item) {
+                continue;
+            }
+            // Símbolo que já não existe no catálogo: caixa tracejada com a tag, como na folha.
+            out.push_str(&format!(
+                r###"  <rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" stroke="#111827" stroke-width="1.3" stroke-dasharray="3 2" fill="none"/>"###,
+                (item.x1 - 6) as f32 * scale,
+                (item.y1 - 6) as f32 * scale,
+                12.0 * scale,
+                12.0 * scale
+            ));
+            out.push('\n');
+            out.push_str(&format!(
+                r###"  <text x="{:.1}" y="{:.1}" font-size="{:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="#111827">{}</text>"###,
+                (item.x1 - 5) as f32 * scale,
+                (item.y1 - 3) as f32 * scale,
+                (2.8 * scale).clamp(7.5, 13.0),
+                xml_escape(if item.tag.is_empty() { "?" } else { &item.tag })
+            ));
+            out.push('\n');
             continue;
         };
 
@@ -2397,7 +2524,10 @@ pub fn export_to_dxf(
             _ => {
                 let ox = item.x1 as f32;
                 let oy = item.y1 as f32;
-                if let Some(qet_path) = item.symbol_id_or_slug() {
+                if let Some(qet_path) = item
+                    .symbol_id_or_slug()
+                    .filter(|slug| crate::svg_symbol::has_svg(slug))
+                {
                     let active_key = format!("{qet_path}_active");
                     let effective_key = if item.symbol_state == Some('1')
                         && crate::svg_symbol::get_parsed_svg(&active_key).is_some()
@@ -2450,6 +2580,9 @@ pub fn export_to_dxf(
                             &format!("{}s", item.value),
                         );
                     }
+                } else if crate::symbols_retired::is_retired_item(item) {
+                    dxf.rect("SYMBOLS", aci, ox - 6.0, oy - 6.0, 12.0, 12.0);
+                    dxf.text("TEXT", aci, ox - 5.0, oy - 2.0, 2.8, &item.tag);
                 }
             }
         }
@@ -2664,14 +2797,29 @@ pub fn export_project_to_pdf(
     pages: &[ProjectPage],
     options: impl Into<ExportOptions>,
 ) -> Result<Vec<u8>, String> {
+    export_project_to_pdf_with(pages, &[], options)
+}
+
+/// Como [`export_project_to_pdf`], com páginas SVG extra no fim (a lista de peças).
+pub fn export_project_to_pdf_with(
+    pages: &[ProjectPage],
+    extra_svgs: &[String],
+    options: impl Into<ExportOptions>,
+) -> Result<Vec<u8>, String> {
     if pages.is_empty() {
         return Err("Nenhuma página disponível no projeto para exportar.".to_string());
     }
     let opts = options.into();
 
-    if pages.len() == 1 {
+    if pages.len() == 1 && extra_svgs.is_empty() {
         return export_doc_to_pdf(&pages[0].doc, None, opts);
     }
+
+    let svgs: Vec<String> = pages
+        .iter()
+        .map(|p| export_to_svg(&p.doc, None, opts))
+        .chain(extra_svgs.iter().cloned())
+        .collect();
 
     let usvg_opt = create_usvg_options();
     let mut pdf = pdf_writer::Pdf::new();
@@ -2680,14 +2828,12 @@ pub fn export_project_to_pdf(
     let catalog_id = alloc.bump();
     let page_tree_id = alloc.bump();
 
-    let mut page_ids = Vec::with_capacity(pages.len());
-    let mut page_chunks = Vec::with_capacity(pages.len());
+    let mut page_ids = Vec::with_capacity(svgs.len());
+    let mut page_chunks = Vec::with_capacity(svgs.len());
 
-    for (page_idx, page) in pages.iter().enumerate() {
-        let svg = export_to_svg(&page.doc, None, opts);
-        let tree = resvg::usvg::Tree::from_str(&svg, &usvg_opt)
+    for (page_idx, svg) in svgs.iter().enumerate() {
+        let tree = resvg::usvg::Tree::from_str(svg, &usvg_opt)
             .map_err(|e| format!("Falha ao analisar folha {page_idx} para PDF: {e}"))?;
-
         let (svg_chunk, raw_svg_id) =
             svg2pdf::to_chunk(&tree, svg2pdf::ConversionOptions::default());
 
@@ -2752,7 +2898,7 @@ pub fn export_project_to_pdf(
     pdf.catalog(catalog_id).pages(page_tree_id);
     pdf.pages(page_tree_id)
         .kids(page_ids)
-        .count(pages.len() as i32);
+        .count(svgs.len() as i32);
 
     for chunk in page_chunks {
         pdf.extend(&chunk);

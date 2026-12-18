@@ -2,11 +2,13 @@
 //!
 //! Montados à mão: o TP101_17 não tem exatamente fonte+5/2+cilindro+2 FC.
 
-use ct_parser::contrato::{Acionamento, CursoCilindro, EstadoCarretel, NoAr};
-use ct_parser::motor::{valvula_3_2_nc, valvula_5_2, ComandoEletrico, Dispositivo, MotorAr, Porta};
+use ct_parser::contrato::{Acionamento, CursoCilindro, EstadoCarretel, NoFluido};
+use ct_parser::motor::{
+    valvula_3_2_nc, valvula_5_2, ComandoEletrico, Dispositivo, MotorFluidos, Porta,
+};
 
-fn circuito_pneumatico() -> MotorAr {
-    let mut m = MotorAr::novo();
+fn circuito_pneumatico() -> MotorFluidos {
+    let mut m = MotorFluidos::novo();
     for n in [10u32, 20, 30, 40, 50, 60, 61, 62, 70, 71, 72] {
         m.garante_no(n);
     }
@@ -62,7 +64,7 @@ fn circuito_pneumatico() -> MotorAr {
     m
 }
 
-fn set_manual(m: &mut MotorAr, estado: EstadoCarretel) {
+fn set_manual(m: &mut MotorFluidos, estado: EstadoCarretel) {
     for d in &mut m.dispositivos {
         if let Dispositivo::Direcional { id: 4, valvula, .. } = d {
             valvula.estado = estado;
@@ -93,7 +95,7 @@ fn prova_pneumatica_fonte_5_2_cilindro_fins_de_curso() {
 #[test]
 fn prova_eletropneumatica_solenoide_e_pressostato() {
     // Mesma 5/2 com solenóide; “botão+bobina” = set_energizado(true).
-    let mut m = MotorAr::novo();
+    let mut m = MotorFluidos::novo();
     for n in [10u32, 20, 30, 40, 50] {
         m.garante_no(n);
     }
@@ -131,7 +133,7 @@ fn prova_eletropneumatica_solenoide_e_pressostato() {
     // Botão energiza bobina → A1–A2 da válvula.
     assert!(m.set_energizado(4, true));
     m.passo();
-    assert_eq!(m.no(40), NoAr::Suprimento);
+    assert_eq!(m.no(40), NoFluido::Suprimento);
     assert_eq!(m.curso_cilindro(5), Some(CursoCilindro::Avancado));
     assert_eq!(m.contato_fechado(8), Some(true));
 

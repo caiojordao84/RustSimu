@@ -44,3 +44,6 @@ core.*
 # - Projetos/ (esquemas de exemplo .cad, .json e .toml)
 # - Layout RustSimu HTML/ (especificações e mockups visuais)
 # ====================================================================
+
+# Referências de símbolos (normas pagas e PDFs de terceiros): só locais, não se republicam
+/Docs/refs-skill/

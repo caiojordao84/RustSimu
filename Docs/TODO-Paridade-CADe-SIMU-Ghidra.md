@@ -1,5 +1,7 @@
 # TODO List Master de Paridade CADe_SIMU (Ghidra RE) vs. RustSimu
 
+> Documento histórico. Lógica digital, Ladder, GRAFCET, CLP, Arduino e `PC_SIMU` saíram do programa em 17/12/2026; ver `Docs/Plano-Reconstrucao.md`.
+
 Documento de engenharia reversa e plano de execução para levar o **RustSimu (`cade-simu-rs`)** à paridade funcional próxima a 100% com o **CADe_SIMU original** (v4.0 e V4.2).
 
 Escopo estrito desta lista: **exclusivamente funções, símbolos, diálogos, protocolos, comportamento de simulação e formatos nativos do CADe_SIMU original**, **excluindo os desenhos pictóricos 2D e 3D** (Barras 17 e 18 e alternadores visuais 2D/3D), conforme decisão do projeto. Todos os componentes (incluindo CLPs, Arduino UNO, Módulo Relé, Detectores e Atuadores) utilizam representação simbólica esquemática padronizada no grid `6.0 u` / `3.0 u`, mantendo leitura/gravação lossless do campo `subvariant` em `.cad`. Extensões exclusivas do RustSimu (Festo FluidSIM `.ct`, QElectroTech `.qet`, extras JSON/TOML) permanecem isoladas e serão revisitadas apenas após o fechamento desta paridade.

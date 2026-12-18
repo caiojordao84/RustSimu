@@ -244,9 +244,12 @@ pub fn convert_elmt_file(
     svg.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     svg.push_str(&format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{:.1}\" height=\"{:.1}\" viewBox=\"{:.1} {:.1} {:.1} {:.1}\" data-name=\"{}\" data-standard=\"48px\">\n",
-        scaled_w, scaled_h, scaled_min_x, scaled_min_y, scaled_w, scaled_h, final_name_en
+        scaled_w, scaled_h, scaled_min_x, scaled_min_y, scaled_w, scaled_h, escape_xml(&final_name_en)
     ));
-    svg.push_str(&format!("  <title>{}</title>\n", final_name_en));
+    svg.push_str(&format!(
+        "  <title>{}</title>\n",
+        escape_xml(&final_name_en)
+    ));
     svg.push_str("  <g stroke=\"black\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n");
 
     let mut terminals = Vec::new();
@@ -440,11 +443,7 @@ pub fn convert_elmt_file(
                     }
 
                     if !text_str.is_empty() && text_str != "_" {
-                        let escaped = text_str
-                            .replace('&', "&amp;")
-                            .replace('<', "&lt;")
-                            .replace('>', "&gt;")
-                            .replace('"', "&quot;");
+                        let escaped = escape_xml(&text_str);
                         let transform_attr = if rotation.abs() > 0.001 {
                             format!(" transform=\"rotate({:.1} {:.2} {:.2})\"", rotation, x, y)
                         } else {
@@ -580,6 +579,13 @@ fn humanize_stem(stem: &str) -> String {
         Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
         None => String::new(),
     }
+}
+
+fn escape_xml(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 /// Remove sufixos de estado que alguns geradores colocam no `<title>`

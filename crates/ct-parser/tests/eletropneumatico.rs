@@ -1,11 +1,11 @@
 //! P4 — solenóide A1–A2 e pressostato (contato elétrico de saída).
 
-use ct_parser::contrato::{Acionamento, CursoCilindro, EstadoCarretel, NoAr};
-use ct_parser::motor::{valvula_5_2, ComandoEletrico, Dispositivo, MotorAr, Porta};
+use ct_parser::contrato::{Acionamento, CursoCilindro, EstadoCarretel, NoFluido};
+use ct_parser::motor::{valvula_5_2, ComandoEletrico, Dispositivo, MotorFluidos, Porta};
 
 /// Mesmo circuito do P3, com 5/2 solenóide monoestável em vez de manual.
-fn circuito_5_2_solenoide() -> MotorAr {
-    let mut m = MotorAr::novo();
+fn circuito_5_2_solenoide() -> MotorFluidos {
+    let mut m = MotorFluidos::novo();
     for n in [10u32, 20, 30, 40, 50] {
         m.garante_no(n);
     }
@@ -45,13 +45,13 @@ fn solenoide_repete_cinco_dois_do_p3() {
     let mut m = circuito_5_2_solenoide();
     m.passo();
     assert_eq!(m.curso_cilindro(5), Some(CursoCilindro::Recolhido));
-    assert_eq!(m.no(40), NoAr::Escape);
+    assert_eq!(m.no(40), NoFluido::Escape);
     assert_eq!(m.contato_fechado(8), Some(false));
 
     assert!(m.set_energizado(4, true));
     m.passo();
-    assert_eq!(m.no(40), NoAr::Suprimento);
-    assert_eq!(m.no(20), NoAr::Escape);
+    assert_eq!(m.no(40), NoFluido::Suprimento);
+    assert_eq!(m.no(20), NoFluido::Escape);
     assert_eq!(m.curso_cilindro(5), Some(CursoCilindro::Avancado));
     // Pressostato fecha só com suprimento na linha de avanço.
     assert_eq!(m.contato_fechado(8), Some(true));
@@ -76,7 +76,7 @@ fn pressostato_nao_fecha_sem_suprimento_no_avanco() {
 
 #[test]
 fn impulso_alterna_e_retem() {
-    let mut m = MotorAr::novo();
+    let mut m = MotorFluidos::novo();
     for n in [10u32, 20, 30, 40, 50] {
         m.garante_no(n);
     }
@@ -124,7 +124,7 @@ fn impulso_alterna_e_retem() {
 
 #[test]
 fn set_energizado_ignora_manual() {
-    let mut m = MotorAr::novo();
+    let mut m = MotorFluidos::novo();
     m.dispositivos.push(Dispositivo::Direcional {
         id: 1,
         valvula: valvula_5_2(EstadoCarretel::Repouso, vec![Acionamento::Manual]),

@@ -170,31 +170,6 @@ pub fn decodifica_bloco_compress(bruto: &[u8]) -> Result<Vec<u8>, String> {
     decomprime(&stream)
 }
 
-/// Comprime corpo texto → bloco COMPRESS (máscara `0x9a`).
-///
-/// Codificação didática: só literais (`ctl >= 0x80`), suficiente para o leitor.
-pub fn codifica_bloco_compress(corpo: &[u8]) -> Result<Vec<u8>, String> {
-    let mut stream = Vec::with_capacity(14 + corpo.len() + corpo.len() / 64 + 16);
-    // Cabeçalho modo janela (14 bytes), shorts LE.
-    stream.extend_from_slice(&1u16.to_le_bytes()); // mágica
-    stream.extend_from_slice(&0u16.to_le_bytes()); // modo 0
-    stream.extend_from_slice(&0x000eu16.to_le_bytes()); // hdr
-    stream.extend_from_slice(&0x0800u16.to_le_bytes()); // janela 2048
-    stream.extend_from_slice(&0x0010u16.to_le_bytes()); // max_len
-    stream.extend_from_slice(&0x000bu16.to_le_bytes()); // bits
-    stream.push(0x9a); // máscara (informativa; XOR aplica-se a todo o stream)
-    stream.push(0x00);
-
-    let mut i = 0usize;
-    while i < corpo.len() {
-        let n = (corpo.len() - i).min(127);
-        stream.push(0x80u8.wrapping_add(n as u8));
-        stream.extend_from_slice(&corpo[i..i + n]);
-        i += n;
-    }
-    Ok(desmascara(&stream, 0x9a))
-}
-
 /// Stream completo XOR-mascarado (ex.: `lang_map.bin` modo hash `0x0200`).
 pub fn decomprime_mascarado(bruto: &[u8], mascara: u8) -> Result<Vec<u8>, String> {
     let stream = desmascara(bruto, mascara);

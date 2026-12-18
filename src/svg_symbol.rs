@@ -74,9 +74,28 @@ pub struct ParsedSvgSymbol {
     pub is_cade_svg: bool,
     pub is_qet_native: bool,
     pub normalized_scale: f32,
+    /// Bornes antes do ajuste à grade, em unidades de folha e pela ordem de `terminals()`.
+    /// Vazio se o símbolo já estava alinhado. Serve para religar projetos antigos.
+    pub pre_grid_terminals: Vec<(f32, f32)>,
 }
 
 impl ParsedSvgSymbol {
+    /// Posição dos bornes relativa à origem, em unidades de folha.
+    pub fn terminals(&self) -> Vec<(f32, f32)> {
+        self.shapes
+            .iter()
+            .filter_map(|shape| match shape {
+                SvgShape::Circle {
+                    cx,
+                    cy,
+                    is_terminal: true,
+                    ..
+                } => Some(self.map_point(*cx, *cy, 1.0)),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// Fator de escala isotrópico para renderização e posicionamento na grade rígida.
     ///
     /// - Se for um diagrama QET nativo completo (`is_qet_native`), mantém escala 1:1.
@@ -146,6 +165,12 @@ pub fn register_parsed_svg(key: &str, symbol: ParsedSvgSymbol) {
     }
 }
 
+/// Indica se existe desenho para o símbolo (catálogo em disco ou classes do FluidSIM).
+pub fn has_svg(path_str: &str) -> bool {
+    crate::pneu::palette::ensure_svg_registrados();
+    get_parsed_svg(path_str).is_some()
+}
+
 /// Obtém um símbolo SVG compilado do cache ou faz o parse do disco.
 pub fn get_parsed_svg(path_str: &str) -> Option<ParsedSvgSymbol> {
     let cache = PARSED_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
@@ -213,7 +238,7 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
     let doc = roxmltree::Document::parse(xml).map_err(|e| e.to_string())?;
     let root = doc.root_element();
 
-    let view_box = if let Some(vb) = root.attribute("viewBox") {
+    let mut view_box = if let Some(vb) = root.attribute("viewBox") {
         let parts: Vec<f32> = vb
             .split_whitespace()
             .filter_map(|s| s.parse::<f32>().ok())
@@ -235,8 +260,6 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
     let is_qet_native = false;
 
     let mut shapes = Vec::new();
-    let mut terminal_ys = Vec::new();
-    let mut terminal_xs = Vec::new();
     let mut terminal_points: Vec<(f32, f32)> = Vec::new();
 
     // Itera pelos nós do SVG
@@ -330,8 +353,6 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
                     .unwrap_or(false);
 
                 if is_terminal {
-                    terminal_ys.push(cy);
-                    terminal_xs.push(cx);
                     terminal_points.push((cx, cy));
                 }
                 shapes.push(SvgShape::Circle {
@@ -434,28 +455,6 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
         }
     }
 
-    let (term_top_y, term_bottom_y) = if terminal_ys.len() >= 2 {
-        terminal_ys.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-        (terminal_ys[0], *terminal_ys.last().unwrap())
-    } else {
-        (view_box.1 + 9.0, view_box.1 + view_box.3 - 9.0)
-    };
-
-    let min_term_x = if !terminal_xs.is_empty() {
-        terminal_xs.iter().cloned().fold(f32::INFINITY, f32::min)
-    } else {
-        0.0
-    };
-
-    let max_term_x = if !terminal_xs.is_empty() {
-        terminal_xs
-            .iter()
-            .cloned()
-            .fold(f32::NEG_INFINITY, f32::max)
-    } else {
-        0.0
-    };
-
     shapes.sort_by_key(|s| match s {
         SvgShape::Rect { dashed: true, .. } => 0,
         SvgShape::Circle {
@@ -495,7 +494,37 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
         _ => 3,
     });
 
-    let normalized_scale = calculate_normalized_scale(&terminal_points, is_cade_svg);
+    let legacy_scale = calculate_normalized_scale(&terminal_points, is_cade_svg);
+    let mut normalized_scale = legacy_scale;
+    let mut pre_grid_terminals = Vec::new();
+    if !is_cade_svg {
+        // Com menos de dois bornes não há passo a medir: vale o padrão declarado no ficheiro
+        // (48 px por módulo), e não o dos elementos QET originais (20 px).
+        if terminal_points.len() < 2 && root.attribute("data-standard") == Some("48px") {
+            normalized_scale = crate::model::GRID_MODULE_UNITS / 48.0;
+        }
+        let before: Vec<(f32, f32)> = terminal_coords(&shapes)
+            .into_iter()
+            .map(|(x, y)| (x * legacy_scale, y * legacy_scale))
+            .collect();
+        let fitted = crate::grid_fit::fit_to_grid(&mut shapes, &mut view_box, normalized_scale);
+        normalized_scale = fitted.unwrap_or(normalized_scale);
+        if fitted.is_some() || normalized_scale != legacy_scale {
+            pre_grid_terminals = before;
+        }
+    }
+
+    let terminals = terminal_coords(&shapes);
+    let range = |axis: fn(&(f32, f32)) -> f32| {
+        terminals.iter().map(axis).fold(None, |acc, v| match acc {
+            None => Some((v, v)),
+            Some((lo, hi)) => Some((f32::min(lo, v), f32::max(hi, v))),
+        })
+    };
+    let (min_term_x, max_term_x) = range(|p| p.0).unwrap_or((0.0, 0.0));
+    let (term_top_y, term_bottom_y) = range(|p| p.1)
+        .filter(|_| terminals.len() >= 2)
+        .unwrap_or((view_box.1 + 9.0, view_box.1 + view_box.3 - 9.0));
 
     Ok(ParsedSvgSymbol {
         view_box,
@@ -507,7 +536,24 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
         is_cade_svg,
         is_qet_native,
         normalized_scale,
+        pre_grid_terminals,
     })
+}
+
+/// Bornes em coordenadas do SVG, pela ordem das formas.
+pub(crate) fn terminal_coords(shapes: &[SvgShape]) -> Vec<(f32, f32)> {
+    shapes
+        .iter()
+        .filter_map(|s| match s {
+            SvgShape::Circle {
+                cx,
+                cy,
+                is_terminal: true,
+                ..
+            } => Some((*cx, *cy)),
+            _ => None,
+        })
+        .collect()
 }
 
 /// Calcula a escala normalizada isotrópica para que a distância entre bornes adjacentes
@@ -528,6 +574,18 @@ pub fn calculate_normalized_scale(term_points: &[(f32, f32)], is_cade_svg: bool)
                     }
                 }
             }
+        }
+        // Sem par horizontal que decida: usa a escala legada se só ela puser os bornes na sub-grade.
+        let aligned = |scale: f32| {
+            term_points.iter().all(|p| {
+                [p.0, p.1].iter().all(|v| {
+                    let steps = v * scale / crate::model::SUB_GRID_UNITS;
+                    (steps - steps.round()).abs() < 0.01
+                })
+            })
+        };
+        if !aligned(0.125) && aligned(0.20) {
+            return 0.20;
         }
         return 0.125; // Padrão padronizado 48 px (1 CADe unit = 8.0 px)
     }

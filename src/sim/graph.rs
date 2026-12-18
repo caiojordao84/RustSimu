@@ -59,6 +59,61 @@ impl NetworkGraph {
     }
 }
 
+/// Posição no mundo de um borne de símbolo SVG dado em unidades de folha relativas à origem.
+pub(crate) fn terminal_world_point(item: &SchematicItem, lx: f32, ly: f32) -> (i32, i32) {
+    let (rx, ry) = crate::model::transform_offset_f32(lx, ly, item.orientation);
+    (
+        (item.x1 as f32 + rx).round() as i32,
+        (item.y1 as f32 + ry).round() as i32,
+    )
+}
+
+/// Posições no mundo dos bornes de um elemento, ou `None` se não participa da rede.
+fn item_pins(item: &SchematicItem) -> Option<Vec<(i32, i32)>> {
+    if let Some(sym) = find_symbol_ref(item.tipo) {
+        return Some(sym.world_pins(item).into_iter().map(|p| p.2).collect());
+    }
+    let fluidsim_class = crate::sim::fluids::fluidsim_class_of(item)
+        .filter(|_| !crate::sim::fluids::drawn_from_library(item));
+    if let Some(classe) = fluidsim_class {
+        crate::pneu::palette::ensure_svg_registrados();
+        let (_, terms) = crate::pneu::svg_v1_classe(&classe, false)?;
+        if terms.is_empty() {
+            return None;
+        }
+        return Some(
+            terms
+                .iter()
+                .map(|t| {
+                    let (rx, ry) = crate::model::transform_offset(t.x, t.y, item.orientation);
+                    (item.x1 + rx, item.y1 + ry)
+                })
+                .collect(),
+        );
+    }
+
+    let qet_type = item.symbol_id_or_slug()?;
+    // Elementos de montagem visual não cabáveis (kind == "block" ou sem bornes) não participam da simulação.
+    if let Some(el) = crate::canonical::global_dictionary().and_then(|d| d.get(qet_type)) {
+        if !el.is_wireable() {
+            return None;
+        }
+    }
+    let parsed = crate::svg_symbol::get_parsed_svg(qet_type)?;
+    Some(
+        parsed
+            .terminals()
+            .into_iter()
+            .map(|(lx, ly)| terminal_world_point(item, lx, ly))
+            .collect(),
+    )
+}
+
+/// Posições no mundo dos bornes de um elemento (vazio para cabos, nós e gráficos).
+pub fn item_pin_points(item: &SchematicItem) -> Vec<(i32, i32)> {
+    item_pins(item).unwrap_or_default()
+}
+
 /// Constrói o grafo topológico elétrico a partir da lista de elementos do circuito.
 /// Mapeia todas as pontas de fios, junções (4001), pinos de símbolos nativos e pinos de símbolos QET.
 /// Em seguida, subdivide cada condutor em todos os nós colineares interceptados (`point_on_segment`).
@@ -96,56 +151,9 @@ pub fn build_network_graph(items: &[SchematicItem], topology_hash: u64) -> Netwo
     // 2. Registra os pinos de todos os símbolos
     let mut item_pin_nodes: HashMap<usize, Vec<usize>> = HashMap::new();
     for (idx, item) in items.iter().enumerate() {
-        if let Some(sym) = find_symbol_ref(item.tipo) {
-            let mut p_nodes = Vec::new();
-            for (_, _, wpos) in sym.world_pins(item) {
-                p_nodes.push(add_unique_pt(wpos));
-            }
+        if let Some(points) = item_pins(item) {
+            let p_nodes = points.into_iter().map(&mut add_unique_pt).collect();
             item_pin_nodes.insert(idx, p_nodes);
-        } else if let Some(classe) = crate::sim::pneumatic::fluidsim_class_of(item) {
-            crate::pneu::palette::ensure_svg_registrados();
-            if let Some((_, terms)) = crate::pneu::svg_v1_classe(&classe, false) {
-                let mut p_nodes = Vec::new();
-                for t in terms {
-                    let (rx, ry) = crate::model::transform_offset(t.x, t.y, item.orientation);
-                    p_nodes.push(add_unique_pt((item.x1 + rx, item.y1 + ry)));
-                }
-                if !p_nodes.is_empty() {
-                    item_pin_nodes.insert(idx, p_nodes);
-                }
-            }
-        } else if let Some(qet_type) = item.symbol_id_or_slug() {
-            // Elementos de montagem visual não cabáveis (kind == "block" ou sem bornes) não participam da simulação,
-            // exceto blocos CLP nativos do CADe_SIMU (`10200..=10220`) que sempre expõem bornes simuláveis.
-            if let Some(dict) = crate::canonical::global_dictionary() {
-                if let Some(el) = dict.get(qet_type) {
-                    if !el.is_wireable() && !crate::canonical::is_native_cade_plc(item.tipo) {
-                        continue;
-                    }
-                }
-            }
-
-            if let Some(parsed) = crate::svg_symbol::get_parsed_svg(qet_type) {
-                let mut p_nodes = Vec::new();
-                for shape in &parsed.shapes {
-                    if let crate::svg_symbol::SvgShape::Circle {
-                        cx,
-                        cy,
-                        is_terminal: true,
-                        ..
-                    } = shape
-                    {
-                        let (lx, ly) = parsed.map_point(*cx, *cy, 1.0);
-                        let (rx, ry) = crate::model::transform_offset_f32(lx, ly, item.orientation);
-                        let wpos = (
-                            (item.x1 as f32 + rx).round() as i32,
-                            (item.y1 as f32 + ry).round() as i32,
-                        );
-                        p_nodes.push(add_unique_pt(wpos));
-                    }
-                }
-                item_pin_nodes.insert(idx, p_nodes);
-            }
         }
     }
 

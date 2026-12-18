@@ -308,9 +308,6 @@ pub struct ItemSimState {
     pub valve_spool: i8,
     pub vacuum_active: bool,
     pub sensor_triggered: bool,
-    pub logic_out: u8,
-    pub plc_io_inputs: u16,
-    pub plc_io_outputs: u16,
 }
 
 impl ItemSimState {
@@ -330,32 +327,18 @@ pub struct SimState {
     pub items: HashMap<i32, ItemSimState>,
     /// Cache da rede topológica estática do circuito (evita recalculação O(N^2) a cada tick).
     pub network_cache: Option<std::sync::Arc<crate::sim::NetworkGraph>>,
-    /// Motor pneumático didático (domínio separado de [`Potential`]).
-    pub pneumatic: crate::pneu::MotorAr,
+    /// Motor de fluidos, ar e óleo (domínio separado de [`Potential`]).
+    pub fluids: crate::pneu::MotorFluidos,
     /// Pressão por id de cabo, para colorir tubos (Suprimento / Escape).
-    pub air_by_wire: HashMap<i32, crate::pneu::NoAr>,
+    pub fluid_by_wire: HashMap<i32, crate::pneu::NoFluido>,
+    /// Cabos que levam óleo, para os distinguir dos de ar.
+    pub oil_wires: std::collections::HashSet<i32>,
+    /// Cabos ligados por engano a peças de ar e de óleo.
+    pub mixed_fluid_wires: std::collections::HashSet<i32>,
     /// Relógio interno da simulação para Interruptor Horário Semanal (`9014`, minutos desde Segunda 00:00).
     pub sim_clock_minutes: u32,
-    /// Contador de ticks da simulação (`0` no 1º tick para `First Scan` `10092`).
+    /// Contador de ticks da simulação.
     pub sim_tick_count: u64,
-    /// Tabela global unificada de variáveis lógicas booleanas (scan atual: `I0.0`, `Q0.0`, `M0.0`, `X0`, tags).
-    pub logic_vars: HashMap<String, bool>,
-    /// Tabela do scan anterior para detecção de bordas (`|P|`, `|N|`, `FP`, `FN`).
-    pub prev_logic_vars: HashMap<String, bool>,
-    /// Memória persistente de Set/Reset para bobinas Ladder `-(S)-`/`-(R)-` e ações GRAFCET `S`/`R`.
-    pub set_reset_vars: HashMap<String, bool>,
-    /// Indica se as etapas iniciais GRAFCET (`10100`) já foram inicializadas no ciclo atual.
-    pub grafcet_initialized: bool,
-    /// Temporizador acumulado (ms) em cada etapa ativa GRAFCET por `item.id` (usado em `5s/X2`, `D`, `L`).
-    pub grafcet_step_ms: HashMap<i32, u64>,
-    /// Entradas booleanas externas recebidas via ponte `PC_SIMU 3.0` / CLP externo / Arduino.
-    pub pc_simu_inputs: HashMap<String, bool>,
-    /// Saídas booleanas publicadas para `PC_SIMU 3.0` / CLP externo.
-    pub pc_simu_outputs: HashMap<String, bool>,
-    /// Modo `Intercambio E/S (PLC)` (`0x801F`) habilitado pelo usuário.
-    pub io_exchange_active: bool,
-    /// Máscara de 4 bits das teclas cursoras clicáveis do Siemens LOGO! (`C1=UP`, `C2=DOWN`, `C3=ESC`, `C4=OK`).
-    pub logo_cursor_keys: u8,
 }
 
 impl SimState {
@@ -424,18 +407,12 @@ impl SimState {
     pub fn reset(&mut self) {
         self.items.clear();
         self.network_cache = None;
-        self.pneumatic = Default::default();
-        self.air_by_wire.clear();
+        self.fluids = Default::default();
+        self.fluid_by_wire.clear();
+        self.oil_wires.clear();
+        self.mixed_fluid_wires.clear();
         self.sim_clock_minutes = 0;
         self.sim_tick_count = 0;
-        self.logic_vars.clear();
-        self.prev_logic_vars.clear();
-        self.set_reset_vars.clear();
-        self.grafcet_initialized = false;
-        self.grafcet_step_ms.clear();
-        self.pc_simu_inputs.clear();
-        self.pc_simu_outputs.clear();
-        self.logo_cursor_keys = 0;
     }
 }
 
@@ -988,9 +965,23 @@ impl SchematicItem {
         self.timer_off_base_value() * self.timer_off_scale_multiplier().factor()
     }
 
+    /// TAGs dos aparelhos elétricos ligados a uma peça de fluidos, guardadas nos dois últimos
+    /// campos de `pins` (as peças de fluidos têm no máximo cinco vias).
+    ///
+    /// Válvula: solenoides `a` e `b`. Cilindro: fins de curso recuado e avançado. Bomba: motor
+    /// elétrico que a aciona, no primeiro.
+    pub fn fluid_links(&self) -> [&str; 2] {
+        [self.pins[7].trim(), self.pins[8].trim()]
+    }
+
+    pub fn set_fluid_links(&mut self, first: &str, second: &str) {
+        self.pins[7] = first.to_string();
+        self.pins[8] = second.to_string();
+    }
+
     /// Verifica se este item é uma fonte de ar comprimido pneumática (`PPE1`, `PRV`, `PVP1`, `PPE2`).
     pub fn is_pneumatic_air_source(&self) -> bool {
-        if let Some(fc) = crate::sim::pneumatic::fluidsim_class_of(self) {
+        if let Some(fc) = crate::sim::fluids::fluidsim_class_of(self) {
             matches!(fc.as_str(), "PPE1" | "PRV" | "PVP1" | "PPE2")
         } else {
             false
@@ -1466,6 +1457,9 @@ pub struct ProjectDocument {
     pub pages: Vec<ProjectPage>,
     #[serde(default)]
     pub active_page_index: usize,
+    /// Modelos, marcas e preços da lista de peças.
+    #[serde(default, skip_serializing_if = "crate::parts::PartsList::is_empty")]
+    pub parts: crate::parts::PartsList,
 }
 
 impl Default for ProjectDocument {
@@ -1474,6 +1468,7 @@ impl Default for ProjectDocument {
             version: 1,
             pages: Vec::new(),
             active_page_index: 0,
+            parts: Default::default(),
         }
     }
 }
@@ -1484,6 +1479,7 @@ impl ProjectDocument {
             version: 1,
             pages,
             active_page_index,
+            parts: Default::default(),
         }
     }
 
@@ -1492,6 +1488,7 @@ impl ProjectDocument {
             version: 1,
             pages: vec![ProjectPage::new(1, title, doc)],
             active_page_index: 0,
+            parts: Default::default(),
         }
     }
 
@@ -1504,8 +1501,12 @@ impl ProjectDocument {
 }
 
 /// Documento completo do CADe_SIMU (compatível com `.cad`, `.json` e `.toml`).
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchematicDocument {
+    /// Geometria dos bornes com que a folha foi desenhada. Ausente (`0`) em ficheiros antigos,
+    /// cujos cabos são religados ao abrir (`grid_migration`).
+    #[serde(default)]
+    pub pin_grid_version: u32,
     pub items: Vec<SchematicItem>,
     pub settings: DocumentSettings,
     pub title_block: TitleBlock,
@@ -1516,6 +1517,27 @@ pub struct SchematicDocument {
     /// Usado para rastrear remoções com segurança no salvamento.
     #[serde(skip)]
     pub imported_uuids: std::collections::HashSet<String>,
+    /// Peças de um `.qet` trocadas pelas nossas: quanto o ponto de inserção do elemento
+    /// original estava desviado do da nossa, para o gravar de volta no sítio certo.
+    #[serde(skip)]
+    pub qet_anchor_offsets: std::collections::HashMap<String, (i32, i32)>,
+}
+
+/// Versão atual da geometria dos bornes: todos os símbolos da biblioteca na grade de 3 u.
+pub const CURRENT_PIN_GRID_VERSION: u32 = 1;
+
+impl Default for SchematicDocument {
+    fn default() -> Self {
+        Self {
+            pin_grid_version: CURRENT_PIN_GRID_VERSION,
+            items: Vec::new(),
+            settings: DocumentSettings::default(),
+            title_block: TitleBlock::default(),
+            sim: SimState::default(),
+            imported_uuids: std::collections::HashSet::new(),
+            qet_anchor_offsets: std::collections::HashMap::new(),
+        }
+    }
 }
 
 impl SchematicDocument {

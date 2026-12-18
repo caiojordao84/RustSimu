@@ -1,7 +1,4 @@
 use cade_simu_rs::app::{CadeSimuApp, Message};
-use cade_simu_rs::canonical::{
-    classify_element_kind, global_dictionary, is_native_cade_plc, CanonicalKind,
-};
 use cade_simu_rs::canvas_view::CanvasMessage;
 use cade_simu_rs::dictionary::ConceptDictionary;
 use cade_simu_rs::export::export_to_svg;
@@ -325,23 +322,6 @@ fn f0_04_spdt_changeover_contacts_7003_and_7007() {
         doc.sim.get(10).active,
         "7007 deve fechar 15-18 apos tempo On-Delay"
     );
-}
-
-#[test]
-fn f0_05_native_cade_plc_wireable() {
-    assert!(is_native_cade_plc(10200));
-    assert!(is_native_cade_plc(10220));
-    assert!(!is_native_cade_plc(9000));
-    assert!(CanonicalKind::PlcModule.is_wireable());
-    assert_eq!(
-        classify_element_kind("cade_plc_logo", "cade_plc", "LOGO", 8),
-        CanonicalKind::PlcModule
-    );
-
-    if let Some(dict) = global_dictionary() {
-        let qet_plc = dict.get_by_id("007B2").expect("QET 007B2 presente");
-        assert_eq!(qet_plc.kind, CanonicalKind::Block);
-    }
 }
 
 #[test]

@@ -1,0 +1,354 @@
+//! Todos os bornes na grade, no catálogo inteiro, e projetos antigos religados ao abrir.
+
+use std::collections::BTreeSet;
+
+use cade_simu_rs::canonical::global_dictionary;
+use cade_simu_rs::grid_migration::reconnect_moved_pins;
+use cade_simu_rs::grid_norm::{GRID_STEP, SUB_GRID_STEP};
+use cade_simu_rs::model::{transform_offset_f32, SchematicDocument, SchematicItem};
+use cade_simu_rs::sim::graph::{build_network_graph, item_pin_points};
+use cade_simu_rs::svg_symbol::{get_parsed_canonical_svg, get_parsed_svg, ParsedSvgSymbol};
+use cade_simu_rs::symbols::{find_symbol, symbol_catalog};
+use cade_simu_rs::xref::compute_connected_components;
+
+/// Peças nativas com algum borne no meio módulo (3 u). A geometria vem do CADe_SIMU original e
+/// não pode mudar, senão os `.cad` deixam de abrir ligados. Uma peça nova não entra aqui sem motivo.
+const NATIVE_HALF_MODULE: &[i32] = &[
+    6000, 6003, 6004, 6008, 6009, 6010, 6011, 6012, 6013, 6014, 7002, 7003, 7006, 7007, 7010, 7011,
+    7014, 7015, 8002, 8003, 8006, 8007, 8010, 8011, 8014, 8015, 8018, 8019, 8032,
+];
+
+fn library_item(id: i32, slug: &str, x: i32, y: i32) -> SchematicItem {
+    let mut item = SchematicItem::new_symbol(id, 20000, x, y, "-X");
+    item.qet_type = Some(slug.to_string());
+    item
+}
+
+fn catalog_symbols() -> Vec<(String, ParsedSvgSymbol)> {
+    let dict = global_dictionary().expect("catálogo");
+    dict.catalog
+        .elements
+        .iter()
+        .map(|e| {
+            let symbol = get_parsed_svg(&e.slug)
+                .unwrap_or_else(|| panic!("'{}' não tem desenho legível", e.slug));
+            (e.slug.clone(), symbol)
+        })
+        .collect()
+}
+
+fn off_grid(v: f32) -> bool {
+    let step = SUB_GRID_STEP as f32;
+    (v - (v / step).round() * step).abs() > 0.02
+}
+
+#[test]
+fn every_library_terminal_is_on_the_grid() {
+    let mut failures = Vec::new();
+    for (slug, symbol) in catalog_symbols() {
+        let pins = symbol.terminals();
+        if pins.iter().any(|p| off_grid(p.0) || off_grid(p.1)) {
+            failures.push(format!("{slug}: {pins:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn fitting_never_merges_two_terminals() {
+    for (slug, symbol) in catalog_symbols() {
+        let same =
+            |a: &(f32, f32), b: &(f32, f32)| (a.0 - b.0).abs() < 0.02 && (a.1 - b.1).abs() < 0.02;
+        let (old, new) = (&symbol.pre_grid_terminals, symbol.terminals());
+        for i in 0..old.len() {
+            for j in 0..i {
+                assert!(
+                    same(&old[i], &old[j]) || !same(&new[i], &new[j]),
+                    "{slug}: bornes {j} e {i} no mesmo ponto"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn symbol_states_share_the_same_terminals() {
+    let dict = global_dictionary().expect("catálogo");
+    let rounded = |s: &ParsedSvgSymbol| -> BTreeSet<(i32, i32)> {
+        let round = |p: (f32, f32)| (p.0.round() as i32, p.1.round() as i32);
+        s.terminals().into_iter().map(round).collect()
+    };
+    for e in dict.catalog.elements.iter().filter(|e| e.states.len() > 1) {
+        let idle = get_parsed_canonical_svg(&e.slug, '0').expect("repouso");
+        let active = get_parsed_canonical_svg(&e.slug, '1').expect("ativo");
+        assert_eq!(rounded(&idle), rounded(&active), "{}", e.slug);
+    }
+}
+
+#[test]
+fn native_terminals_follow_the_module_with_declared_exceptions() {
+    let mut half = Vec::new();
+    for sym in symbol_catalog() {
+        let on = |step: i32| {
+            sym.pins
+                .iter()
+                .all(|p| p.conn_pos.0 % step == 0 && p.conn_pos.1 % step == 0)
+        };
+        assert!(on(SUB_GRID_STEP), "tipo {} fora da grade", sym.tipo);
+        if !on(GRID_STEP) {
+            half.push(sym.tipo);
+        }
+    }
+    half.sort_unstable();
+    assert_eq!(half, NATIVE_HALF_MODULE);
+}
+
+#[test]
+fn native_drawings_have_the_terminals_where_the_simulation_expects_them() {
+    let dict = global_dictionary().expect("catálogo");
+    let mut checked = 0;
+    for e in &dict.catalog.elements {
+        if e.family != "cade_native" {
+            continue;
+        }
+        let tipo = e.slug.split('_').next().and_then(|t| t.parse().ok());
+        let Some(sym) = tipo.and_then(find_symbol) else {
+            continue;
+        };
+        let native: BTreeSet<(i32, i32)> = sym.pins.iter().map(|p| p.conn_pos).collect();
+        let drawn: BTreeSet<(i32, i32)> = get_parsed_svg(&e.slug)
+            .expect("desenho")
+            .terminals()
+            .into_iter()
+            .map(|p| (p.0.round() as i32, p.1.round() as i32))
+            .collect();
+        assert_eq!(native, drawn, "{}", e.slug);
+        checked += 1;
+    }
+    assert!(checked > 50, "só {checked} comparados");
+}
+
+#[test]
+fn library_parts_are_simulated_at_the_drawn_terminals() {
+    let dict = global_dictionary().expect("catálogo");
+    for e in dict.catalog.elements.iter().filter(|e| e.is_wireable()) {
+        let item = library_item(1, &e.slug, 0, 0);
+        let drawn: Vec<(i32, i32)> = get_parsed_svg(&e.slug)
+            .expect("desenho")
+            .terminals()
+            .into_iter()
+            .map(|p| (p.0.round() as i32, p.1.round() as i32))
+            .collect();
+        assert_eq!(item_pin_points(&item), drawn, "{}", e.slug);
+    }
+}
+
+// --- Projetos antigos ---------------------------------------------------------------------------
+
+/// Bornes tal como estavam antes do ajuste, no mundo.
+fn old_pins(item: &SchematicItem) -> Vec<(i32, i32)> {
+    let symbol = get_parsed_svg(item.qet_type.as_deref().expect("slug")).expect("desenho");
+    symbol
+        .pre_grid_terminals
+        .iter()
+        .map(|&(x, y)| {
+            let (rx, ry) = transform_offset_f32(x, y, item.orientation);
+            (
+                (item.x1 as f32 + rx).round() as i32,
+                (item.y1 as f32 + ry).round() as i32,
+            )
+        })
+        .collect()
+}
+
+fn connected(doc: &SchematicDocument, a: (i32, i32), b: (i32, i32)) -> bool {
+    let graph = build_network_graph(&doc.items, 0);
+    let nets = compute_connected_components(&graph);
+    let net = |p: (i32, i32)| nets[graph.node_at(p.0, p.1).expect("ponto na rede")];
+    net(a) == net(b)
+}
+
+fn old_document(items: Vec<SchematicItem>) -> SchematicDocument {
+    let mut doc = SchematicDocument {
+        items,
+        ..Default::default()
+    };
+    doc.pin_grid_version = 0;
+    doc
+}
+
+#[test]
+fn old_projects_keep_every_terminal_wired() {
+    let mut tested = 0;
+    for (slug, symbol) in catalog_symbols() {
+        if symbol.pre_grid_terminals.is_empty() {
+            continue;
+        }
+        for orientation in [0, 1, 4] {
+            let mut part = library_item(1, &slug, 3000, 3000);
+            part.orientation = orientation;
+            let old = old_pins(&part);
+            if old.iter().collect::<BTreeSet<_>>().len() != old.len() {
+                continue; // Já estavam em curto antes.
+            }
+            // Cada borne com o seu cabo até um ponto afastado e único.
+            let far = |k: usize| (1_000_003 + 1009 * k as i32, 731_987 + 2003 * k as i32);
+            let mut items = vec![part];
+            for (k, p) in old.iter().enumerate() {
+                let (fx, fy) = far(k);
+                items.push(SchematicItem::new_wire(
+                    10 + k as i32,
+                    4000,
+                    p.0,
+                    p.1,
+                    fx,
+                    fy,
+                ));
+            }
+            let mut doc = old_document(items);
+            reconnect_moved_pins(&mut doc);
+
+            let new = item_pin_points(&doc.items[0]);
+            let graph = build_network_graph(&doc.items, 0);
+            let nets = compute_connected_components(&graph);
+            let net = |p: (i32, i32)| {
+                let node = graph.node_at(p.0, p.1);
+                nets[node.unwrap_or_else(|| panic!("{slug} {orientation}: {p:?} fora da rede"))]
+            };
+            for (k, &pin) in new.iter().enumerate() {
+                for j in 0..new.len() {
+                    assert_eq!(
+                        net(pin) == net(far(j)),
+                        k == j,
+                        "{slug} orientação {orientation}: borne {k}, cabo {j}"
+                    );
+                }
+            }
+            tested += 1;
+        }
+    }
+    assert!(tested > 1000, "só {tested} casos");
+}
+
+/// Peça cujo primeiro borne muda de sítio.
+fn moved_part(x: i32, y: i32) -> (SchematicItem, (i32, i32), (i32, i32)) {
+    catalog_symbols()
+        .into_iter()
+        .filter(|(_, s)| s.pre_grid_terminals.len() == 2)
+        .map(|(slug, _)| library_item(1, &slug, x, y))
+        .find_map(|part| {
+            let (old, new) = (old_pins(&part), item_pin_points(&part));
+            (old[0] != new[0] && old[0] != old[1]).then_some((part, old[0], new[0]))
+        })
+        .expect("existe uma peça ajustada")
+}
+
+#[test]
+fn old_wires_keep_their_branches() {
+    let (part, old, new) = moved_part(300, 300);
+    // O ramal (90) sai do meio do cabo (10) que chega ao borne.
+    let branch = (old.0, old.1 - 60);
+    let mut doc = old_document(vec![
+        part,
+        SchematicItem::new_wire(10, 4000, old.0, old.1 - 120, old.0, old.1),
+        SchematicItem::new_wire(90, 4000, branch.0, branch.1, branch.0 + 80, branch.1),
+    ]);
+    assert_eq!(reconnect_moved_pins(&mut doc), 1);
+    assert!(connected(&doc, new, (old.0, old.1 - 120)));
+    assert!(connected(&doc, new, (branch.0 + 80, branch.1)));
+}
+
+#[test]
+fn old_parts_touching_a_passing_wire_or_another_part_stay_connected() {
+    let (part, old, new) = moved_part(300, 300);
+    let mut doc = old_document(vec![
+        part.clone(),
+        SchematicItem::new_wire(10, 4000, old.0 - 90, old.1, old.0 + 90, old.1),
+    ]);
+    reconnect_moved_pins(&mut doc);
+    assert!(connected(&doc, new, (old.0 - 90, old.1)));
+    assert!(connected(&doc, new, (old.0 + 90, old.1)));
+
+    // Borne contra borne, sem cabo: um contacto nativo encostado à peça.
+    let contact = SchematicItem::new_symbol(2, 7000, old.0, old.1, "-K1");
+    let pins = item_pin_points(&contact);
+    let mut doc = old_document(vec![part, contact]);
+    reconnect_moved_pins(&mut doc);
+    assert!(connected(&doc, new, pins[0]));
+}
+
+#[test]
+fn migration_runs_once_and_survives_saving() {
+    let dir = std::env::temp_dir().join(format!("rustsimu_grelha_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("pasta");
+    let (part, old, new) = moved_part(300, 300);
+    let far = (old.0, old.1 - 120);
+    let wire = SchematicItem::new_wire(10, 4000, far.0, far.1, old.0, old.1);
+    let legacy = old_document(vec![part, wire]);
+
+    for ext in ["json", "toml", "qet"] {
+        let path = dir.join(format!("antigo.{ext}"));
+        cade_simu_rs::io::save_document(&path, &legacy).expect("gravar");
+        let mut text = std::fs::read_to_string(&path).expect("ler");
+        // Ficheiros antigos não têm a marca de versão.
+        for mark in [
+            "\"pin_grid_version\": 0,",
+            "pin_grid_version = 0",
+            "cade_pin_grid=\"0\"",
+        ] {
+            text = text.replace(mark, "");
+        }
+        assert!(!text.contains("pin_grid"), "{ext}");
+        if ext == "qet" {
+            eprintln!("TXT {text}");
+        }
+        std::fs::write(&path, text).expect("escrever");
+
+        let opened = cade_simu_rs::io::load_document(&path).expect("abrir");
+        assert!(connected(&opened, new, far), "{ext}: cabo solto");
+
+        cade_simu_rs::io::save_document(&path, &opened).expect("gravar");
+        let again = cade_simu_rs::io::load_document(&path).expect("reabrir");
+        assert!(connected(&again, new, far), "{ext}: cabo solto ao reabrir");
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn saving_an_opened_qet_project_keeps_positions() {
+    use cade_simu_rs::{model::ProjectPage, qet};
+    let dir = std::env::temp_dir().join(format!("rustsimu_qet_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("pasta");
+    let path = dir.join("p.qet");
+    let doc = cade_simu_rs::io::build_dol_starter_preset();
+    qet::export_doc_to_qet(&doc, &path).expect("gravar");
+
+    // O mesmo caminho da aplicação: abrir, mover uma peça e gravar por cima do projeto aberto.
+    let project = qet::load_qet_file(&path).expect("abrir");
+    let mut opened = qet::diagram_to_document(&project, 0);
+    let motor = opened
+        .items
+        .iter_mut()
+        .find(|i| i.tipo == 1000)
+        .expect("motor");
+    motor.y1 += 30;
+    motor.y2 += 30;
+    let place = |d: &SchematicDocument| -> BTreeSet<(i32, i32, i32)> {
+        let parts = d.items.iter().filter(|i| !i.is_wire() && !i.is_junction());
+        parts.map(|i| (i.tipo, i.x1, i.y1)).collect()
+    };
+    let wires = |d: &SchematicDocument| d.items.iter().filter(|i| i.is_wire()).count();
+    let pages = [ProjectPage::with_origin(
+        1,
+        "Folha 1",
+        opened.clone(),
+        Some(0),
+    )];
+    qet::export_pages_to_qet(&pages, 0, &path, Some(&project), &Default::default())
+        .expect("gravar por cima");
+
+    let again = cade_simu_rs::io::load_document(&path).expect("reabrir");
+    assert_eq!(place(&again), place(&opened));
+    assert_eq!(wires(&again), wires(&opened));
+    std::fs::remove_dir_all(&dir).ok();
+}

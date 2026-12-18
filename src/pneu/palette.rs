@@ -1,11 +1,17 @@
-//! Paleta v1 (23 classes) + registro de SVG no cache do canvas.
+//! Paleta v1 (23 classes), peças hidráulicas e registro de SVG no cache do canvas.
 
 use crate::dictionary::global_concept_dictionary;
+use crate::pneu::hidraulica;
 use crate::pneu::symbols::svg_v1_classe;
 use crate::svg_symbol::{parse_svg_content, register_parsed_svg};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
-static REGISTROU: AtomicBool = AtomicBool::new(false);
+/// Fica trancado durante o registro, para ninguém ver o cache a meio.
+static REGISTROU: Mutex<bool> = Mutex::new(false);
+
+fn registrou() -> MutexGuard<'static, bool> {
+    REGISTROU.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 /// Classes do conjunto v1 (`simular: true` no catálogo FluidSIM).
 pub const V1_CLASSES: &[&str] = &[
@@ -45,6 +51,8 @@ pub fn entradas_v1() -> Vec<EntradaPaleta> {
         .copied()
         .chain(P72_CLASSES.iter().copied())
         .chain(P8_ELETRICO.iter().copied())
+        .chain(crate::pneu::ar::VALVULAS_53.iter().copied())
+        .chain(hidraulica::PECAS.iter().map(|p| p.classe))
         .filter_map(|c| {
             let concept = dict.get_by_fluidsim_class(c)?;
             Some(EntradaPaleta {
@@ -57,6 +65,7 @@ pub fn entradas_v1() -> Vec<EntradaPaleta> {
                     | crate::dictionary::SimulationDomain::ElectricCommand => {
                         "electropneumatic".into()
                     }
+                    crate::dictionary::SimulationDomain::Hydraulic => "hydraulic".into(),
                     _ => "pneumatic".into(),
                 },
                 pins: concept.canonical_pins.clone(),
@@ -71,14 +80,18 @@ pub fn entradas_v1() -> Vec<EntradaPaleta> {
 /// Registra o conjunto v1/P7/P8 e ainda qualquer classe FluidSIM do dicionário
 /// que tenha PIC/`svg_v1_classe` (circuitos de potência / só-visuais).
 pub fn ensure_svg_registrados() {
-    if REGISTROU.swap(true, Ordering::SeqCst) {
+    let mut feito = registrou();
+    if *feito {
         return;
     }
     let mut classes: Vec<String> = V1_CLASSES
         .iter()
         .chain(P72_CLASSES.iter())
         .chain(P8_ELETRICO.iter())
-        .map(|s| (*s).to_string())
+        .chain(crate::pneu::ar::VALVULAS_53.iter())
+        .copied()
+        .chain(hidraulica::PECAS.iter().map(|p| p.classe))
+        .map(str::to_string)
         .collect();
     for c in ct_parser::dicionario::catalogo() {
         if !classes.iter().any(|x| x == c.classe) {
@@ -100,10 +113,11 @@ pub fn ensure_svg_registrados() {
             }
         }
     }
+    *feito = true;
 }
 
 /// Força re-registro (útil após hot-reload de símbolos em testes).
 pub fn force_reregister_svgs() {
-    REGISTROU.store(false, Ordering::SeqCst);
+    *registrou() = false;
     ensure_svg_registrados();
 }

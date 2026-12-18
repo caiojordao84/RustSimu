@@ -355,6 +355,22 @@ pub fn simplify_wire_segments(raw: Vec<((i32, i32), (i32, i32))>) -> Vec<((i32, 
     out
 }
 
+/// Objetos do `.ct` que a importação não traz, agrupados por tipo FluidSIM.
+pub fn dropped_objects(bruto: &[u8]) -> Vec<String> {
+    let Ok(dec) = decifra_ct_bytes(bruto) else {
+        return Vec::new();
+    };
+    let Ok(pagina) = Pagina::parse(&dec.corpo) else {
+        return Vec::new();
+    };
+    crate::conversion::grouped(
+        adaptar(&pagina)
+            .ignorados
+            .into_iter()
+            .map(|(_, tipo)| format!("Objeto FluidSIM \"{tipo}\"")),
+    )
+}
+
 /// Lê um arquivo `.ct` do disco.
 pub fn schematic_from_ct_path(
     path: impl AsRef<std::path::Path>,

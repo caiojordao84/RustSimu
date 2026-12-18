@@ -107,16 +107,21 @@ pub fn is_item_manual(item: &SchematicItem) -> bool {
             | 8000..=8034
             | 9044
             | 9045
-            | 10086
-            | 10090
     ) {
         return true;
     }
-    if let Some(classe) = crate::sim::pneumatic::fluidsim_class_of(item) {
+    if let Some(classe) = crate::sim::fluids::fluidsim_class_of(item) {
         if matches!(
             classe.as_str(),
-            "PVWM1" | "PVWM2" | "PVWM3" | "PVWM6" | "PVWM7" | "PVWM8"
-        ) {
+            "PVWM1"
+                | "PVWM2"
+                | "PVWM3"
+                | "PVWM6"
+                | "PVWM7"
+                | "PVWM8"
+                | crate::pneu::hidraulica::VALVULA_42_ALAVANCA
+        ) || crate::pneu::qet_hidraulico::manual(&classe)
+        {
             return true;
         }
     }
@@ -182,7 +187,7 @@ pub fn is_momentary_button(tipo: i32) -> bool {
 }
 
 pub fn is_item_momentary(item: &SchematicItem) -> bool {
-    if matches!(item.tipo, 7500..=7600 | 10086 | 10090) {
+    if matches!(item.tipo, 7500..=7600) {
         return false;
     }
     if item.tipo == 8023 && item.subvariant == 1 {
@@ -191,7 +196,7 @@ pub fn is_item_momentary(item: &SchematicItem) -> bool {
     if is_momentary_button(item.tipo) {
         return true;
     }
-    if let Some(classe) = crate::sim::pneumatic::fluidsim_class_of(item) {
+    if let Some(classe) = crate::sim::fluids::fluidsim_class_of(item) {
         if matches!(classe.as_str(), "PVWM1" | "PVWM2" | "PVWM6" | "PVWM7") {
             return true;
         }
@@ -707,25 +712,6 @@ pub fn toggle_component_on_click_state(
     let tipo = items[idx].tipo;
 
     if !is_item_manual(&items[idx]) {
-        return;
-    }
-
-    if tipo == 10090 {
-        let next_digit = (sim.get(clicked_id).counter_value + 1) % 10;
-        let s = sim.get_mut(clicked_id);
-        s.counter_value = next_digit;
-        s.logic_out = next_digit as u8;
-        s.active = next_digit > 0;
-        if !tag.is_empty() {
-            for item in items {
-                if item.tipo == 10090 && item.tag.trim().eq_ignore_ascii_case(&tag) {
-                    let s2 = sim.get_mut(item.id);
-                    s2.counter_value = next_digit;
-                    s2.logic_out = next_digit as u8;
-                    s2.active = next_digit > 0;
-                }
-            }
-        }
         return;
     }
 

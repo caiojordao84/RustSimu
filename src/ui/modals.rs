@@ -9,7 +9,7 @@ use crate::model::GridDensity;
 use crate::theme::{self, tokens, ThemeMode, MONO, UI};
 
 /// Envolve um cartão de modal em overlay escuro centralizado e clique-fora para fechar.
-pub(crate) fn wrap_modal<'a>(
+pub fn wrap_modal<'a>(
     card: impl Into<Element<'a, Message>>,
     on_close: Message,
 ) -> Element<'a, Message> {
@@ -39,6 +39,64 @@ pub(crate) fn wrap_modal<'a>(
     .width(Length::Fill)
     .height(Length::Fill)
     .into()
+}
+
+/// Oferece a recuperação de um projeto que não foi salvo numa sessão anterior.
+pub fn view_recovery_modal<'a>(
+    app: &'a CadeSimuApp,
+    copy: &'a crate::recovery::RecoveryCopy,
+) -> Element<'a, Message> {
+    let t = tokens(&app.theme());
+    let items: usize = copy.project.pages.iter().map(|p| p.doc.items.len()).sum();
+    let bold = Font {
+        weight: iced::font::Weight::Bold,
+        ..UI
+    };
+
+    let mut content = column![
+        text("Recuperar projeto não salvo?").size(16).font(bold),
+        text(copy.display_name()).size(13),
+        text(format!(
+            "{} folha(s), {items} elementos, guardado {}",
+            copy.project.pages.len(),
+            copy.age_label()
+        ))
+        .size(11.5)
+        .color(t.text2),
+        text("O RustSimu fechou com alterações por salvar. O arquivo original não é alterado.")
+            .size(11.5)
+            .color(t.text2),
+    ]
+    .spacing(8);
+    if app.is_modified {
+        content = content.push(
+            text("Salve o projeto aberto antes de recuperar.")
+                .size(11.5)
+                .color(t.amber),
+        );
+    }
+
+    let choice = |label: &'a str| button(text(label).size(12).font(UI)).padding([6.0, 14.0]);
+    content = content.push(
+        row![
+            choice("Descartar")
+                .style(theme::danger)
+                .on_press(Message::DiscardRecovery),
+            horizontal_space(),
+            choice("Decidir depois")
+                .style(theme::tool)
+                .on_press(Message::PostponeRecovery),
+            choice("Recuperar")
+                .style(theme::primary)
+                .on_press_maybe((!app.is_modified).then_some(Message::RestoreRecovery)),
+        ]
+        .spacing(8),
+    );
+
+    let card = container(content.width(460))
+        .style(theme::dropdown_menu)
+        .padding(Padding::from([16.0, 20.0]));
+    wrap_modal(card, Message::PostponeRecovery)
 }
 
 /// Renderiza o modal "Sobre o RustSimu" em camada overlay elevada.
@@ -112,7 +170,7 @@ pub fn view_export_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         .cloned()
         .or_else(|| page_options.first().cloned());
 
-    let is_cad = matches!(app.export_format, ExportFormat::Cad | ExportFormat::Ct);
+    let is_cad = app.export_format == ExportFormat::Cad;
     let is_multipage = app.pages.len() > 1;
     let valid_scopes = ExportScope::valid_scopes(app.export_format, is_multipage);
 
@@ -372,7 +430,55 @@ pub fn view_export_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         modal_content = modal_content.push(visual_options);
     }
 
-    if is_cad {
+    let cad_omitted: Vec<String> = if app.export_format == ExportFormat::Cad {
+        let doc = if app.export_page_index == app.active_page_index {
+            &app.doc
+        } else {
+            app.pages
+                .get(app.export_page_index)
+                .map_or(&app.doc, |p| &p.doc)
+        };
+        crate::conversion::for_cad_export(doc, 1, false).dropped
+    } else {
+        Vec::new()
+    };
+
+    if !cad_omitted.is_empty() {
+        const SHOWN: usize = 8;
+        let mut names: Vec<String> = cad_omitted.iter().take(SHOWN).cloned().collect();
+        if cad_omitted.len() > SHOWN {
+            names.push(format!("e mais {}", cad_omitted.len() - SHOWN));
+        }
+        let notice = container(
+            row![
+                crate::icons::view_icon(crate::icons::Icon::Warning, 16, t.amber),
+                column![
+                    text(format!(
+                        "{} peça(s) sem equivalente no CADe_SIMU ficam de fora:",
+                        cad_omitted.len()
+                    ))
+                    .size(11.5)
+                    .font(Font {
+                        weight: iced::font::Weight::Bold,
+                        ..UI
+                    })
+                    .color(t.amber),
+                    text(names.join(", ")).size(11.0).color(t.text2),
+                    text("O seu projeto não é alterado.")
+                        .size(11.0)
+                        .color(t.text2),
+                ]
+                .spacing(2),
+            ]
+            .spacing(8)
+            .align_y(Alignment::Start),
+        )
+        .style(theme::card)
+        .padding(Padding::from([8.0, 10.0]));
+        modal_content = modal_content.push(notice);
+    }
+
+    if app.export_format == ExportFormat::Cad {
         let cad_notice = container(
             row![
                 crate::icons::view_icon(crate::icons::Icon::Info, 16, t.amber),
@@ -384,7 +490,7 @@ pub fn view_export_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             ..UI
                         })
                         .color(t.amber),
-                    text("O formato legado original é estritamente monofolha. A folha selecionada será exportada em formato byte-exato (100% compatível com o CADe_SIMU.exe). Para salvar o projeto completo com todas as páginas, utilize Salvar (JSON).")
+                    text("O .cad só leva uma folha e não guarda a lista de peças. Só a folha escolhida é exportada. Para guardar o projeto completo, use Salvar (.json, .toml ou .qet).")
                         .size(11.0)
                         .color(t.text2),
                 ]
@@ -406,10 +512,18 @@ pub fn view_export_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 .padding(Padding::from([6.0, 14.0]))
                 .on_press(Message::CloseExportModal),
             horizontal_space(),
-            button(text("Exportar...").size(12).font(Font {
-                weight: iced::font::Weight::Bold,
-                ..UI
-            }))
+            button(
+                text(if cad_omitted.is_empty() {
+                    "Exportar..."
+                } else {
+                    "Exportar mesmo assim..."
+                })
+                .size(12)
+                .font(Font {
+                    weight: iced::font::Weight::Bold,
+                    ..UI
+                })
+            )
             .style(theme::primary)
             .padding(Padding::from([6.0, 18.0]))
             .on_press(Message::ConfirmExport),
@@ -539,6 +653,15 @@ pub fn view_print_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             .size(15)
             .text_size(12.0)
             .on_toggle(Message::TogglePrintCajetin),
+        )
+        .push(
+            checkbox(
+                "Incluir a lista de peças no fim (projeto completo)",
+                app.print_include_parts,
+            )
+            .size(15)
+            .text_size(12.0)
+            .on_toggle(Message::TogglePrintParts),
         )
         .push(
             checkbox(
@@ -1492,10 +1615,10 @@ pub fn view_shortcuts_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
     let shortcut_row = |keys: &'static str, desc: &'static str| {
         row![
-            container(text(keys).size(11).font(MONO).color(t.primary),)
-                .style(theme::card)
+            container(text(keys).size(11).font(MONO).color(t.text))
+                .style(theme::tag_badge)
                 .padding(Padding::from([2.0, 6.0]))
-                .width(Length::Fixed(160.0)),
+                .width(Length::Fixed(220.0)),
             text(desc).size(12).color(t.text).width(Length::Fill),
         ]
         .spacing(10)
@@ -1522,8 +1645,8 @@ pub fn view_shortcuts_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
     let modal_content = column![
         row![
-            crate::icons::view_icon(crate::icons::Icon::Info, 20, t.primary),
-            text("Atalhos de Teclado").size(16).font(Font {
+            crate::icons::view_icon(crate::icons::Icon::Keyboard, 20, t.text),
+            text("Atalhos de teclado e rato").size(16).font(Font {
                 weight: iced::font::Weight::Bold,
                 ..UI
             }),
@@ -1543,64 +1666,80 @@ pub fn view_shortcuts_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         scrollable(
             column![
                 section(
-                    "Arquivo e Exportação",
+                    "Desenhar",
                     vec![
-                        ("Ctrl + N", "Novo diagrama em branco"),
-                        ("Ctrl + O", "Abrir projeto (.cad / .qet)"),
-                        ("Ctrl + S", "Salvar projeto atual"),
-                        ("Ctrl + Shift + S", "Salvar Como..."),
+                        ("Esc", "Selecionar; cancela o que estiver em curso"),
+                        ("W", "Fio (as variantes aparecem na barra)"),
+                        ("/", "Procurar e inserir peça"),
+                        ("Enter", "Repetir a última peça"),
+                        ("T", "Texto"),
+                        ("R / Shift + R", "Rodar / rodar ao contrário"),
+                        ("H / V", "Espelhar na horizontal / na vertical"),
+                        ("Setas / Shift + setas", "Mover a seleção 1 / 5 passos"),
+                        ("Delete ou Backspace", "Apagar"),
+                        ("Ctrl + D", "Duplicar"),
+                        ("Ctrl + G / Ctrl + Shift + G", "Agrupar / desagrupar"),
                         (
-                            "Ctrl + Alt + S",
-                            "Salvar Cópia (sem alterar o arquivo ativo)"
+                            "Shift (ao desenhar formas)",
+                            "Linha reta, quadrado ou círculo"
                         ),
-                        ("Ctrl + P", "Imprimir folha / projeto em PDF"),
-                        ("Ctrl + E", "Exportar (PNG, JPG, BMP, SVG, DXF, CAD, PDF)"),
-                        ("Ctrl + W", "Fechar projeto atual"),
                     ],
                 ),
                 section(
-                    "Edição e Transformação",
+                    "Simular, ver e folhas",
                     vec![
-                        ("Ctrl + Z / Ctrl + Y", "Desfazer / Refazer"),
-                        ("Ctrl + X / Ctrl + C", "Recortar / Copiar elementos"),
-                        ("Ctrl + V / Ctrl + Shift + V", "Colar / Colar na Posição"),
-                        (
-                            "Ctrl + Alt + C",
-                            "Copiar propriedades elétricas (Tag/Valor/Bornes)"
-                        ),
-                        ("Ctrl + D / Delete", "Duplicar / Excluir selecionados"),
-                        (
-                            "Ctrl + A / Ctrl + Shift + A",
-                            "Selecionar Tudo / Desselecionar Tudo"
-                        ),
-                        ("Ctrl + G / Ctrl + Shift + G", "Agrupar / Desagrupar"),
-                        ("Alt + Clique", "Selecionar um por vez os objetos abaixo"),
-                        ("T", "Ferramenta Texto em Linha"),
-                        ("L / B / O", "Linha / Retângulo / Círculo vetorial"),
-                        (
-                            "Shift (ao desenhar)",
-                            "Restringir linha H/V, quadrado ou círculo"
-                        ),
-                        ("Duplo Clique em Texto", "Abrir Editor Completo de Texto"),
-                        ("R / Shift + R", "Girar 90 graus (Horário / Anti-horário)"),
-                        ("M / F", "Espelhar Horizontal / Vertical"),
-                        ("Ctrl + Shift + Enter", "Propriedades da Página e Cajetín"),
+                        ("F5", "Simular / parar"),
+                        ("F6", "Pausa / continuar"),
+                        ("F7", "Um passo"),
+                        ("F ou Ctrl + 9", "Ajustar à folha"),
+                        ("Ctrl + 0", "Zoom 100 %"),
+                        ("Ctrl + + / Ctrl + -", "Ampliar / reduzir"),
+                        ("Ctrl + PgDn / Ctrl + PgUp", "Folha seguinte / anterior"),
+                        ("Ctrl + T", "Nova folha"),
+                        ("F1", "Esta lista"),
                     ],
                 ),
                 section(
-                    "Projeto e Visualização",
+                    "Rato",
                     vec![
-                        ("Ctrl + T", "Adicionar Nova Folha"),
-                        ("Ctrl + PgUp / PgDn", "Folha Anterior / Próxima Folha"),
-                        ("Ctrl + Shift + Backspace", "Remover Folha Ativa"),
-                        ("Ctrl + + / - / 0", "Aumentar Zoom / Reduzir / Restaurar"),
-                        ("Esc", "Cancelar ação ou fechar menu/janela modal"),
+                        (
+                            "Botão direito",
+                            "Menu de contexto; cancela uma ação em curso"
+                        ),
+                        ("Duplo clique numa peça", "Editar TAG e valor"),
+                        ("Botão do meio ou Espaço + arrastar", "Deslocar a folha"),
+                        (
+                            "Roda / Shift + roda",
+                            "Zoom no cursor / deslocar na horizontal"
+                        ),
+                        ("Arrastar no vazio", "Seleção por caixa"),
+                        ("Ctrl + clique", "Juntar ou tirar da seleção"),
+                        ("Ctrl + arrastar uma peça", "Arrastar uma cópia"),
+                        (
+                            "Alt + clique",
+                            "Escolher a peça de baixo, quando se sobrepõem"
+                        ),
+                    ],
+                ),
+                section(
+                    "Ficheiro e área de transferência",
+                    vec![
+                        ("Ctrl + N / Ctrl + O", "Novo / abrir"),
+                        ("Ctrl + S / Ctrl + Shift + S", "Guardar / guardar como"),
+                        ("Ctrl + Alt + S", "Guardar uma cópia"),
+                        ("Ctrl + P / Ctrl + E", "Imprimir / exportar"),
+                        ("Ctrl + W", "Fechar"),
+                        ("Ctrl + Z / Ctrl + Y", "Desfazer / refazer"),
+                        ("Ctrl + X / C / V", "Cortar / copiar / colar"),
+                        ("Ctrl + Shift + V", "Colar no mesmo sítio"),
+                        ("Ctrl + A / Ctrl + Shift + A", "Selecionar tudo / nada"),
+                        ("Ctrl + Alt + C / V", "Copiar / colar a TAG e os bornes"),
                     ],
                 ),
             ]
             .spacing(8)
         )
-        .height(Length::Fixed(370.0)),
+        .height(Length::Fixed(460.0)),
         horizontal_rule(1),
         row![
             horizontal_space(),
@@ -1614,7 +1753,7 @@ pub fn view_shortcuts_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         ],
     ]
     .spacing(10)
-    .width(560);
+    .width(680);
 
     let card = container(modal_content)
         .style(theme::dropdown_menu)
@@ -2029,4 +2168,79 @@ pub fn view_drive_popup_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
     .padding(Padding::from([14.0, 16.0]));
 
     wrap_modal(card, Message::CloseDrivePopup)
+}
+
+/// O que uma importação ou exportação converteu, deixou só como desenho ou pôs de fora.
+pub fn view_conversion_report_modal<'a>(
+    app: &'a CadeSimuApp,
+    report: &'a crate::conversion::ConversionReport,
+) -> Element<'a, Message> {
+    let t = tokens(&app.theme());
+    let bold = Font {
+        weight: iced::font::Weight::Bold,
+        ..UI
+    };
+    let section = |title: String, lines: &'a [String], hint: &'static str| {
+        let mut col = column![
+            text(title).size(12.5).font(bold),
+            text(hint).size(11).color(t.text2),
+        ]
+        .spacing(3);
+        for line in lines {
+            col = col.push(text(format!("·  {line}")).size(11.5));
+        }
+        col
+    };
+
+    let mut body = column![text(format!(
+        "{} peça(s) convertida(s) e prontas a simular.",
+        report.converted
+    ))
+    .size(12)]
+    .spacing(14);
+    if !report.drawing_only.is_empty() {
+        body = body.push(section(
+            format!("Só como desenho ({})", report.drawing_only.len()),
+            &report.drawing_only,
+            "Aparecem na folha mas o simulador não as reconhece.",
+        ));
+    }
+    if !report.dropped.is_empty() {
+        body = body.push(section(
+            format!("De fora ({})", report.dropped.len()),
+            &report.dropped,
+            "Não passaram para o ficheiro de destino.",
+        ));
+    }
+    if !report.notes.is_empty() {
+        body = body.push(section(
+            "Também".to_string(),
+            &report.notes,
+            "Outras diferenças.",
+        ));
+    }
+
+    let content = column![
+        row![
+            crate::icons::view_icon(crate::icons::Icon::Info, 20, t.amber),
+            text(report.title.clone()).size(16).font(bold),
+        ]
+        .spacing(8)
+        .align_y(Alignment::Center),
+        scrollable(body).height(Length::Shrink),
+        row![
+            horizontal_space(),
+            button(text("Fechar").size(12).font(UI))
+                .padding([6.0, 14.0])
+                .style(theme::primary)
+                .on_press(Message::CloseConversionReport),
+        ],
+    ]
+    .spacing(12);
+
+    let card = container(content.width(480))
+        .max_height(520.0)
+        .style(theme::dropdown_menu)
+        .padding(Padding::from([16.0, 20.0]));
+    wrap_modal(card, Message::CloseConversionReport)
 }

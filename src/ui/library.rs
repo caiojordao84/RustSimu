@@ -1,12 +1,14 @@
 use iced::widget::{
-    button, column, container, horizontal_rule, horizontal_space, mouse_area, pick_list, row,
-    scrollable, svg, text, text_input,
+    button, column, container, mouse_area, row, scrollable, svg, text, text_input, tooltip,
 };
-use iced::{Alignment, Element, Font, Length, Padding};
+use iced::{Alignment, Element, Length, Padding};
 
-use crate::app::{CadeSimuApp, Message, ProjectPageOption};
+use crate::app::{CadeSimuApp, Message};
 use crate::canvas_view::EditorTool;
 use crate::theme::{self, tokens, MONO, UI};
+
+/// Campo de procura de peças (`/` põe aqui o cursor).
+pub const PART_SEARCH_ID: &str = "procurar-peca";
 
 pub fn get_subdivisions_for_family(
     family: Option<&str>,
@@ -25,10 +27,8 @@ pub fn get_subdivisions_for_family(
             ("Fontes", Some("source")),
             ("Bornes", Some("terminal")),
             ("Cargas", Some("load")),
-            ("Blocos / Montagem", Some("block")),
             ("Válvulas", Some("pneu_valves")),
             ("Atuadores", Some("pneu_actuators")),
-            ("Lógica", Some("logic_gates")),
         ],
         Some("electric") => &[
             ("Todas", None),
@@ -43,7 +43,6 @@ pub fn get_subdivisions_for_family(
             ("Fontes", Some("source")),
             ("Bornes", Some("terminal")),
             ("Cargas", Some("load")),
-            ("Blocos / Montagem", Some("block")),
         ],
         Some("pneumatic") => &[
             ("Todas", None),
@@ -61,24 +60,12 @@ pub fn get_subdivisions_for_family(
         ],
         Some("hydraulic") => &[
             ("Todas", None),
+            ("Com simulação", Some("fluidsim_v1")),
             ("Válvulas de Controle", Some("hyd_valves")),
             ("Bombas", Some("hyd_pumps")),
             ("Cilindros", Some("hyd_cylinders")),
             ("Tanques", Some("hyd_tanks")),
             ("Filtros", Some("hyd_filters")),
-        ],
-        Some("logic") => &[
-            ("Todas", None),
-            ("Portas Lógicas", Some("logic_gates")),
-            ("Ladder", Some("logic_ladder")),
-            ("Fluxograma e Grafcet", Some("logic_flowchart")),
-        ],
-        Some("energy") => &[
-            ("Todas", None),
-            ("Água e Calefação", Some("energy_water")),
-            ("Refrigeração", Some("energy_refrig")),
-            ("Solar Térmica", Some("energy_solar")),
-            ("Fabricantes", Some("energy_mfg")),
         ],
         Some("cade_native") => &[
             ("Todas", None),
@@ -89,14 +76,206 @@ pub fn get_subdivisions_for_family(
             ("Botoeiras / Chaves", Some("cade_switches")),
             ("Sinalização", Some("cade_signaling")),
         ],
-        Some("import") => &[
-            ("Todas", None),
-            ("Automotivo / Veicular", Some("classic_car")),
-            ("Elétrica Importada", Some("10_electric")),
-            ("Outros", Some("import")),
-        ],
         Some(_) => &[("Todas", None)],
     }
+}
+
+/// Domínios da biblioteca, pela ordem dos separadores.
+pub const DOMAINS: [&str; 3] = ["Elétrico", "Pneumática", "Hidráulica"];
+
+/// Famílias do dicionário QElectroTech de cada domínio.
+fn domain_family(domain: u8) -> &'static str {
+    match domain {
+        1 => "pneumatic",
+        2 => "hydraulic",
+        _ => "electric",
+    }
+}
+
+fn native_in_domain(cat: crate::symbols::SymbolCategory, domain: u8) -> bool {
+    use crate::symbols::SymbolCategory as C;
+    match domain {
+        0 => !matches!(cat, C::PneumaticActuators | C::Retired),
+        1 => cat == C::PneumaticActuators,
+        _ => false,
+    }
+}
+
+fn fluidsim_in_domain(entry_domain: &str, domain: u8) -> bool {
+    match domain {
+        1 => matches!(entry_domain, "pneumatic" | "electropneumatic"),
+        2 => entry_domain == "hydraulic",
+        _ => false,
+    }
+}
+
+/// Grupos da paleta de fluidos, pela ordem em que aparecem.
+const FLUID_GROUPS: &[&str] = &[
+    "Ar comprimido",
+    "Bombas e reservatório",
+    "Válvulas direcionais",
+    "Outras válvulas",
+    "Cilindros e motores",
+    "Sensores e medição",
+];
+
+/// Grupo de uma peça de fluidos, pela função (uma eletroválvula é uma válvula).
+fn fluid_group(classe: &str) -> &'static str {
+    match classe {
+        "PPE1" | "PRV" | "PVP1" | "PAV1" => "Ar comprimido",
+        "HTANQ" | "HBOMB" | "HACUM" => "Bombas e reservatório",
+        c if c.starts_with("PVW") || c.starts_with("HV4") => "Válvulas direcionais",
+        "PAL1" | "PAL2" | "PAR2" | "HCILD" | "HCILS" | "HMOTO" => "Cilindros e motores",
+        "PSG1" | "PSW1" | "PEW" | "HMANO" | "HPRES" => "Sensores e medição",
+        _ => "Outras válvulas",
+    }
+}
+
+fn section_label<'a>(label: &'a str, color: iced::Color) -> Element<'a, Message> {
+    container(text(label.to_uppercase()).size(10.5).font(UI).color(color))
+        .padding(Padding::from([10.0, 12.0]).bottom(4.0))
+        .into()
+}
+
+/// SVG guardado por chave: a paleta de fluidos descodifica o desenho, não se refaz a cada frame.
+fn cached_svg(key: String, make: impl FnOnce() -> Option<String>) -> Option<String> {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    thread_local! {
+        static CACHE: RefCell<HashMap<String, Option<String>>> = RefCell::new(HashMap::new());
+    }
+    if let Some(hit) = CACHE.with(|c| c.borrow().get(&key).cloned()) {
+        return hit;
+    }
+    let made = make();
+    CACHE.with(|c| c.borrow_mut().insert(key, made.clone()));
+    made
+}
+
+/// Desenho da peça para a biblioteca: `dark` põe os traços claros.
+pub fn part_svg(part: &LibraryPart, dark: bool) -> Option<String> {
+    match part {
+        LibraryPart::Native(tipo) => crate::symbols::find_symbol(*tipo)
+            .map(|s| crate::symbols::get_themed_symbol_svg_string(&s, dark)),
+        LibraryPart::Fluid(classe) => {
+            let raw = cached_svg(format!("fluid:{classe}"), || {
+                crate::pneu::symbols::svg_v1_classe(classe, false).map(|(s, _)| s)
+            })?;
+            Some(crate::symbols::adapt_svg_colors(&raw, dark))
+        }
+        LibraryPart::Qet(id) => {
+            let raw = cached_svg(format!("qet:{id}"), || {
+                let dict = crate::canonical::global_dictionary()?;
+                std::fs::read_to_string(dict.resolve_svg_path(id, None)?).ok()
+            })?;
+            Some(crate::symbols::adapt_svg_colors(&raw, dark))
+        }
+    }
+}
+
+/// Uma peça da biblioteca, venha de onde vier.
+pub enum LibraryPart {
+    Native(i32),
+    Fluid(String),
+    Qet(String),
+}
+
+/// Pré-visualização ao passar o rato: quadrado branco de 240 px, cantos arredondados,
+/// a peça a preto, em qualquer tema. Fica por cima de tudo e não recebe cliques.
+fn preview_card<'a>(svg_src: String) -> Element<'a, Message> {
+    container(
+        svg(svg::Handle::from_memory(svg_src.into_bytes()))
+            .width(Length::Fill)
+            .height(Length::Fill),
+    )
+    .width(Length::Fixed(240.0))
+    .height(Length::Fixed(240.0))
+    .padding(20)
+    .style(theme::preview_card)
+    .into()
+}
+
+/// Uma linha da biblioteca: ícone, nome e, à direita, uma nota curta.
+#[allow(clippy::too_many_arguments)]
+fn part_row<'a>(
+    part: LibraryPart,
+    is_dark: bool,
+    name: String,
+    note: String,
+    selected: bool,
+    on_press: Message,
+    on_release: Message,
+    note_color: iced::Color,
+) -> Element<'a, Message> {
+    let icon_el: Element<'a, Message> = match part_svg(&part, is_dark) {
+        Some(svg_src) => container(
+            svg(svg::Handle::from_memory(svg_src.into_bytes()))
+                .width(Length::Fixed(28.0))
+                .height(Length::Fixed(22.0)),
+        )
+        .width(30)
+        .into(),
+        None => iced::widget::Space::with_width(30).into(),
+    };
+    let content = container(
+        row![
+            icon_el,
+            text(name).size(12.5).font(UI).width(Length::Fill),
+            text(note).size(11).font(UI).color(note_color),
+        ]
+        .spacing(8)
+        .align_y(Alignment::Center),
+    )
+    .style(theme::catalog_item(selected))
+    .padding(Padding::from([4.0, 8.0]))
+    .width(Length::Fill);
+    let row_el: Element<'a, Message> = mouse_area(content)
+        .interaction(iced::mouse::Interaction::Pointer)
+        .on_press(on_press)
+        .on_release(on_release)
+        .into();
+    match part_svg(&part, false) {
+        Some(src) => tooltip(row_el, preview_card(src), tooltip::Position::Right)
+            .gap(12)
+            .into(),
+        None => row_el,
+    }
+}
+
+/// Peças já usadas no projeto (todas as folhas), as mais frequentes primeiro.
+fn used_in_project(app: &CadeSimuApp) -> Vec<(String, Message)> {
+    use std::collections::HashMap;
+    let mut count: HashMap<String, (usize, String, Message)> = HashMap::new();
+    let docs = std::iter::once(&app.doc).chain(
+        app.pages
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != app.active_page_index)
+            .map(|(_, p)| &p.doc),
+    );
+    for doc in docs {
+        for item in &doc.items {
+            if !crate::parts::is_part(item) {
+                continue;
+            }
+            let (key, msg) = match item.symbol_id.as_deref() {
+                Some(id) if !id.is_empty() => (
+                    format!("c:{id}"),
+                    Message::SelectTool(EditorTool::PlaceCanonicalSymbol(id.to_string())),
+                ),
+                _ if crate::symbols::find_symbol(item.tipo).is_some() => (
+                    format!("n:{}", item.tipo),
+                    Message::SelectTool(EditorTool::PlaceSymbol(item.tipo)),
+                ),
+                _ => continue,
+            };
+            let name = crate::parts::part_name(item);
+            count.entry(key).or_insert((0, name, msg)).0 += 1;
+        }
+    }
+    let mut v: Vec<_> = count.into_values().collect();
+    v.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    v.into_iter().take(6).map(|(_, n, m)| (n, m)).collect()
 }
 
 pub fn view_collections_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
@@ -120,980 +299,354 @@ pub fn view_collections_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
         .into();
     }
 
-    let header = container(
-        row![
-            text("Elementos e Projetos").size(12).font(Font {
-                weight: iced::font::Weight::Bold,
-                ..UI
-            }),
-            horizontal_space(),
-            button(crate::icons::view_icon(
-                crate::icons::Icon::ChevronLeft,
-                12,
-                t.text
-            ))
-            .style(theme::tool)
-            .padding(Padding::from([3.0, 6.0]))
-            .on_press(Message::ToggleLeftDockCollapse),
-        ]
-        .align_y(Alignment::Center),
-    )
-    .style(theme::bar)
-    .padding(Padding::from([5.0, 10.0]))
-    .width(Length::Fill);
+    if app.sim_running {
+        return crate::ui::sim_panel::view_sim_panel(app);
+    }
 
-    let dock_tabs = container(
-        row![
-            button(
-                row![
-                    crate::icons::view_icon(
-                        crate::icons::Icon::Bolt,
-                        13,
-                        if app.left_dock_tab == 0 {
-                            t.primary
-                        } else {
-                            t.text
-                        },
-                    ),
-                    text("Elementos").size(11).font(UI),
-                ]
-                .spacing(4)
-                .align_y(Alignment::Center)
-            )
-            .style(if app.left_dock_tab == 0 {
-                theme::tool_active
-            } else {
-                theme::tool
-            })
-            .padding(Padding::from([4.0, 8.0]))
-            .width(Length::Fill)
-            .on_press(Message::SelectLeftDockTab(0)),
-            button(
-                row![
-                    crate::icons::view_icon(
-                        crate::icons::Icon::Folder,
-                        13,
-                        if app.left_dock_tab == 1 {
-                            t.primary
-                        } else {
-                            t.text
-                        },
-                    ),
-                    text("Projetos").size(11).font(UI),
-                ]
-                .spacing(4)
-                .align_y(Alignment::Center)
-            )
-            .style(if app.left_dock_tab == 1 {
-                theme::tool_active
-            } else {
-                theme::tool
-            })
-            .padding(Padding::from([4.0, 8.0]))
-            .width(Length::Fill)
-            .on_press(Message::SelectLeftDockTab(1)),
-        ]
-        .spacing(4)
-        .width(Length::Fill),
-    )
-    .style(theme::bar)
-    .padding(Padding::from([4.0, 8.0]))
-    .width(Length::Fill);
-
-    let content: Element<'_, Message> = match app.left_dock_tab {
-        0 => view_unified_library_panel(app),
-        _ => {
-            // Aba Projetos
-            let mut proj_col = column![].spacing(6).padding(Padding::from([8.0, 10.0]));
-
-            proj_col = proj_col.push(
-                row![
-                    text("Navegação de Páginas:")
-                        .size(11.5)
-                        .font(Font {
-                            weight: iced::font::Weight::Bold,
-                            ..UI
-                        })
-                        .color(t.primary),
-                    horizontal_space(),
-                    text(format!(
-                        "{}/{} pág(s)",
-                        app.active_page_index + 1,
-                        app.pages.len().max(1)
-                    ))
-                    .size(10.5)
-                    .color(t.text2),
-                ]
-                .align_y(Alignment::Center),
-            );
-
-            // Nome do Projeto
-            let project_title = if !app.doc.title_block.title.trim().is_empty() {
-                app.doc.title_block.title.trim().to_string()
-            } else if let Some(ref path) = app.current_file {
-                path.file_stem()
-                    .map(|s| s.to_string_lossy().to_string())
-                    .unwrap_or_else(|| "Projeto Principal".to_string())
-            } else {
-                "Projeto Principal".to_string()
-            };
-
-            let total_pages = app.pages.len().max(1);
-            let page_options: Vec<ProjectPageOption> = app
-                .pages
-                .iter()
-                .enumerate()
-                .map(|(idx, p)| ProjectPageOption {
-                    index: idx,
-                    label: format!(
-                        "{} -> ({}/{}) {}",
-                        project_title,
-                        idx + 1,
-                        total_pages,
-                        p.name
-                    ),
-                })
-                .collect();
-
-            let selected_page_option = page_options.get(app.active_page_index).cloned();
-
-            let page_dropdown = pick_list(page_options, selected_page_option, |opt| {
-                Message::SelectPage(opt.index)
-            })
-            .padding(Padding::from([5.0, 8.0]))
-            .text_size(11.0)
-            .width(Length::Fill);
-
-            proj_col = proj_col.push(page_dropdown);
-
-            proj_col = proj_col.push(horizontal_rule(1));
-
-            proj_col = proj_col.push(
-                row![
-                    text("Projetos Recentes:")
-                        .size(11.5)
-                        .font(Font {
-                            weight: iced::font::Weight::Bold,
-                            ..UI
-                        })
-                        .color(t.primary),
-                    horizontal_space(),
-                    text(format!("{} arquivo(s)", app.recent_files.len()))
-                        .size(10.5)
-                        .color(t.text2),
-                ]
-                .align_y(Alignment::Center),
-            );
-
-            let mut files_col = column![].spacing(4);
-            if app.recent_files.is_empty() {
-                files_col = files_col.push(
-                    text("Nenhum arquivo recente na pasta Projetos.")
-                        .size(11.0)
-                        .color(t.text2),
-                );
-            } else {
-                for path_str in &app.recent_files {
-                    let p = std::path::Path::new(path_str);
-                    let file_name = p
-                        .file_name()
-                        .map(|n| n.to_string_lossy().to_string())
-                        .unwrap_or_else(|| path_str.clone());
-                    let ext = p
-                        .extension()
-                        .and_then(|s| s.to_str())
-                        .unwrap_or("cad")
-                        .to_uppercase();
-
-                    let is_selected =
-                        app.selected_recent_project.as_deref() == Some(path_str.as_str());
-
-                    let title_btn = button(
-                        row![
-                            container(text(ext).size(9.5).font(MONO))
-                                .padding(Padding::from([1.0, 4.0]))
-                                .style(theme::tag_badge),
-                            text(file_name).size(11.0).font(UI).width(Length::Fill),
-                        ]
-                        .spacing(6)
-                        .align_y(Alignment::Center),
-                    )
-                    .style(if is_selected {
-                        theme::tool_active
-                    } else {
-                        theme::tool
-                    })
-                    .padding(Padding::from([3.0, 6.0]))
-                    .width(Length::Fill)
-                    .on_press(Message::SelectRecentProject(path_str.clone()));
-
-                    let open_btn = button(text("Abrir").size(10.0).font(UI))
-                        .style(theme::tool)
-                        .padding(Padding::from([3.0, 6.0]))
-                        .on_press(Message::RecentProjectSelected(path_str.clone()));
-
-                    let del_btn = button(crate::icons::view_icon(
-                        crate::icons::Icon::Delete,
-                        11,
-                        t.danger,
-                    ))
-                    .style(theme::tool)
-                    .padding(Padding::from([3.0, 5.0]))
-                    .on_press(Message::RequestDeleteRecentProject(path_str.clone()));
-
-                    files_col = files_col.push(
-                        row![title_btn, open_btn, del_btn]
-                            .spacing(2)
-                            .align_y(Alignment::Center),
-                    );
-                }
-            }
-
-            let files_scroll = container(scrollable(files_col)).height(Length::Fill);
-            column![proj_col, files_scroll].height(Length::Fill).into()
-        }
-    };
-
-    column![header, content, dock_tabs]
-        .height(Length::Fill)
-        .into()
+    view_unified_library_panel(app)
 }
 
 pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
+    use crate::symbols::{symbol_catalog, SymbolCategory};
     let t = tokens(&app.theme());
     let is_dark = app.is_dark();
+    let domain = app.library_domain;
 
-    // 1. Atalhos de cabeamento rápido sempre visíveis
-    let wire_shortcuts = row![
-        button(text("+ Fase L").size(10.5))
-            .style(theme::tool)
-            .padding(Padding::from([2.0, 6.0]))
-            .on_press(Message::SelectTool(EditorTool::DrawWire(4000))),
-        button(text("+ Neutro N").size(10.5))
-            .style(theme::tool)
-            .padding(Padding::from([2.0, 6.0]))
-            .on_press(Message::SelectTool(EditorTool::DrawWire(4009))),
-        button(text("+ Terra").size(10.5))
-            .style(theme::tool)
-            .padding(Padding::from([2.0, 6.0]))
-            .on_press(Message::SelectTool(EditorTool::DrawWire(4010))),
-        button(text("+ 3F").size(10.5))
-            .style(theme::tool)
-            .padding(Padding::from([2.0, 6.0]))
-            .on_press(Message::SelectTool(EditorTool::DrawWire3Phase {
-                horizontal: false,
-                with_neutral: false,
-            })),
-        button(text("+ 3F+N").size(10.5))
-            .style(theme::tool)
-            .padding(Padding::from([2.0, 6.0]))
-            .on_press(Message::SelectTool(EditorTool::DrawWire3Phase {
-                horizontal: false,
-                with_neutral: true,
-            })),
-        button(text("+ Nó").size(10.5))
-            .style(theme::tool)
-            .padding(Padding::from([2.0, 6.0]))
-            .on_press(Message::SelectTool(EditorTool::PlaceJunction)),
-    ]
-    .spacing(4)
-    .align_y(Alignment::Center);
-
-    let shortcuts_box = container(wire_shortcuts)
-        .padding(Padding::from([4.0, 10.0]))
-        .width(Length::Fill);
-
-    let mode_switch = container(
+    // Procura
+    let search = container(
         row![
-            button(
-                text(format!(
-                    "CADe_SIMU ({})",
-                    crate::symbols::symbol_catalog().len()
-                ))
-                .size(10.5)
-                .font(UI),
-            )
-            .style(if app.show_cade_native_catalog {
-                theme::primary
+            crate::icons::view_icon(crate::icons::Icon::Search, 14, t.text2),
+            text_input("Procurar peça", &app.collection_search)
+                .id(text_input::Id::new(PART_SEARCH_ID))
+                .on_input(Message::CollectionSearchChanged)
+                .padding(Padding::from([5.0, 2.0]))
+                .size(12.5)
+                .style(theme::field_bare),
+            if app.collection_search.is_empty() {
+                Element::from(
+                    container(text("/").size(11).font(MONO).color(t.text2))
+                        .padding(Padding::from([0.0, 5.0]))
+                        .style(theme::tag_badge),
+                )
             } else {
-                theme::tool
-            })
-            .padding(Padding::from([4.0, 8.0]))
-            .width(Length::Fill)
-            .on_press(Message::SetLibraryModeCade(true)),
-            button(text("QET / FluidSIM").size(10.5).font(UI))
-                .style(if !app.show_cade_native_catalog {
-                    theme::primary
-                } else {
-                    theme::tool
-                })
-                .padding(Padding::from([4.0, 8.0]))
-                .width(Length::Fill)
-                .on_press(Message::SetLibraryModeCade(false)),
+                button(crate::icons::view_icon(
+                    crate::icons::Icon::Close,
+                    12,
+                    t.text2,
+                ))
+                .style(theme::tool)
+                .padding(Padding::from([3.0, 4.0]))
+                .on_press(Message::CollectionSearchChanged(String::new()))
+                .into()
+            },
         ]
-        .spacing(4)
-        .width(Length::Fill),
+        .spacing(6)
+        .align_y(Alignment::Center),
     )
-    .padding(Padding::from([2.0, 10.0]));
+    .style(theme::search_box)
+    .padding(Padding::from([0.0, 10.0]))
+    .width(Length::Fill);
 
-    if app.show_cade_native_catalog {
-        return column![
-            shortcuts_box,
-            mode_switch,
-            horizontal_rule(1),
-            view_cade_native_catalog_body(app),
-        ]
-        .height(Length::Fill)
-        .into();
-    }
-
-    // 2. Barra de busca com botão de limpar
-    let search_input = text_input(
-        "Buscar na biblioteca unificada (9.3k)...",
-        &app.canonical_search,
-    )
-    .on_input(Message::CanonicalSearchChanged)
-    .padding(Padding::from([5.0, 8.0]))
-    .size(11.5)
-    .style(theme::field);
-
-    let search_box = if app.canonical_search.is_empty() {
-        container(search_input).padding(Padding::from([4.0, 10.0]))
-    } else {
-        container(
-            row![
-                search_input,
-                button(text("x").size(10.0).font(UI))
-                    .style(theme::tool)
-                    .padding(Padding::from([4.0, 6.0]))
-                    .on_press(Message::CanonicalSearchChanged(String::new())),
+    // Separadores de domínio
+    let mut tabs = row![].spacing(2);
+    for (i, label) in DOMAINS.iter().enumerate() {
+        let active = domain as usize == i;
+        tabs = tabs.push(
+            column![
+                button(text(*label).size(12.5).font(UI))
+                    .style(theme::tab(active))
+                    .padding(Padding::from([5.0, 9.0]))
+                    .on_press(Message::SetLibraryDomain(i as u8)),
+                container(iced::widget::Space::new(Length::Fill, 2))
+                    .style(theme::tab_underline(active)),
             ]
-            .spacing(4)
-            .align_y(Alignment::Center),
+            .width(Length::Shrink),
+        );
+    }
+
+    let mut list = column![].spacing(1).padding(Padding::from([0.0, 6.0]));
+    let q = app.collection_search.trim().to_lowercase();
+    let catalog = symbol_catalog();
+    let native_row = |sym: &crate::symbols::SymbolDef| {
+        part_row(
+            LibraryPart::Native(sym.tipo),
+            is_dark,
+            sym.name.to_string(),
+            String::new(),
+            app.selected_collection_sym == Some(sym.tipo),
+            Message::StartSymbolDrag(sym.tipo),
+            Message::SelectCollectionSymbol(sym.tipo),
+            t.text2,
         )
-        .padding(Padding::from([4.0, 10.0]))
     };
-
-    // 3. Chips de Escopo: Todos / Esquema (Cabáveis) / Painel (Blocos)
-    let mut scope_chips = row![].spacing(4).align_y(Alignment::Center);
-    for (label, sc) in [
-        ("Todos", crate::canonical::CanonicalScope::All),
-        (
-            "Esquema (Cabáveis)",
-            crate::canonical::CanonicalScope::Wireable,
-        ),
-        ("Painel (Blocos)", crate::canonical::CanonicalScope::Block),
-    ] {
-        let is_active = app.canonical_scope == sc;
-        scope_chips = scope_chips.push(
-            button(text(label).size(10.0).font(UI))
-                .style(if is_active {
-                    theme::tool_active
-                } else {
-                    theme::tool
-                })
-                .padding(Padding::from([2.0, 6.0]))
-                .on_press(Message::SelectCanonicalScope(sc)),
-        );
-    }
-    let scope_scroll = container(
-        scrollable(scope_chips)
-            .direction(scrollable::Direction::Horizontal(
-                scrollable::Scrollbar::new()
-                    .width(2.0)
-                    .scroller_width(2.0)
-                    .margin(0.0),
-            ))
-            .width(Length::Fill),
-    )
-    .padding(Padding::from([2.0, 10.0]));
-
-    // 4. Chips de filtro por Família
-    let mut fam_chips = row![].spacing(4).align_y(Alignment::Center);
-    for (label, fam_opt) in [
-        ("Todas", None),
-        ("Elétrica", Some("electric")),
-        ("Energia", Some("energy")),
-        ("Pneumática", Some("pneumatic")),
-        ("Eletropneumática", Some("electropneumatic")),
-        ("Hidráulica", Some("hydraulic")),
-        ("Lógica", Some("logic")),
-        ("Importados", Some("import")),
-        ("CADe", Some("cade_native")),
-    ] {
-        let is_active = app.canonical_family_filter.as_deref() == fam_opt;
-        let fam_val = fam_opt.map(|s| s.to_string());
-        fam_chips = fam_chips.push(
-            button(text(label).size(10.0).font(UI))
-                .style(if is_active {
-                    theme::tool_active
-                } else {
-                    theme::tool
-                })
-                .padding(Padding::from([2.0, 6.0]))
-                .on_press(Message::SelectCanonicalFamily(fam_val)),
-        );
-    }
-    let fam_scroll = container(
-        scrollable(fam_chips)
-            .direction(scrollable::Direction::Horizontal(
-                scrollable::Scrollbar::new()
-                    .width(2.0)
-                    .scroller_width(2.0)
-                    .margin(0.0),
-            ))
-            .width(Length::Fill),
-    )
-    .padding(Padding::from([0.0, 10.0]));
-
-    // 4. Chips de filtro por Subdivisão temática dinâmica
-    let mut sub_chips = row![].spacing(4).align_y(Alignment::Center);
-    let subdivisions = get_subdivisions_for_family(app.canonical_family_filter.as_deref());
-    for &(label, sub_opt) in subdivisions {
-        let is_active = app.canonical_kind_filter.as_deref() == sub_opt;
-        let sub_val = sub_opt.map(|s| s.to_string());
-        sub_chips = sub_chips.push(
-            button(text(label).size(10.0).font(UI))
-                .style(if is_active {
-                    theme::tool_active
-                } else {
-                    theme::tool
-                })
-                .padding(Padding::from([2.0, 6.0]))
-                .on_press(Message::SelectCanonicalKind(sub_val)),
-        );
-    }
-    let sub_scroll = container(
-        scrollable(sub_chips)
-            .direction(scrollable::Direction::Horizontal(
-                scrollable::Scrollbar::new()
-                    .width(2.0)
-                    .scroller_width(2.0)
-                    .margin(0.0),
-            ))
-            .width(Length::Fill),
-    )
-    .padding(Padding::from([2.0, 10.0]));
-
-    // 5. Filtragem e Paginação dos Elementos (+ FluidSIM v1 na família pneumática)
-    let show_fluidsim = matches!(
-        app.canonical_family_filter.as_deref(),
-        Some("pneumatic") | Some("electropneumatic")
-    ) || app.canonical_kind_filter.as_deref() == Some("fluidsim_v1")
-        || app.canonical_search.to_ascii_uppercase().starts_with("PV")
-        || app.canonical_search.to_ascii_uppercase().starts_with("PA");
-
-    let fluidsim_rows: Vec<crate::pneu::palette::EntradaPaleta> = if show_fluidsim {
+    let fluid_entries: Vec<crate::pneu::palette::EntradaPaleta> = if domain > 0 {
         crate::pneu::palette::ensure_svg_registrados();
-        let q = app.canonical_search.trim().to_ascii_lowercase();
+        let dict = crate::dictionary::global_concept_dictionary();
         crate::pneu::palette::entradas_v1()
             .into_iter()
+            .filter(|e| fluidsim_in_domain(&e.domain, domain))
+            // Bobina, botão e seletor do FluidSIM são as nossas peças elétricas: estão no
+            // separador Elétrico, não aqui.
             .filter(|e| {
-                let fam_ok = match app.canonical_family_filter.as_deref() {
-                    Some("pneumatic") => e.domain == "pneumatic",
-                    Some("electropneumatic") => e.domain == "electropneumatic",
-                    None => true,
-                    Some(_) => false,
-                };
-                let text_ok = q.is_empty()
-                    || e.classe.to_ascii_lowercase().contains(&q)
-                    || e.name_pt.to_ascii_lowercase().contains(&q)
-                    || e.concept_id.to_ascii_lowercase().contains(&q);
-                fam_ok && text_ok
+                dict.get_by_fluidsim_class(e.classe)
+                    .and_then(|c| c.cade_tipo)
+                    .is_none()
             })
             .collect()
     } else {
         Vec::new()
     };
+    let fluid_row = |e: &crate::pneu::palette::EntradaPaleta| {
+        part_row(
+            LibraryPart::Fluid(e.classe.to_string()),
+            is_dark,
+            e.name_pt.clone(),
+            if e.domain == "electropneumatic" {
+                "elétrica".to_string()
+            } else {
+                String::new()
+            },
+            app.selected_canonical_id.as_deref() == Some(e.classe),
+            Message::SelectFluidsimClass(e.classe.to_string()),
+            Message::PlaceFluidsimClass(e.classe.to_string()),
+            t.text2,
+        )
+    };
 
-    let (page_elements, current_page, total_pages, total_count) =
-        if app.canonical_kind_filter.as_deref() == Some("fluidsim_v1") {
-            let total = fluidsim_rows.len();
-            let total_pages = if total == 0 { 1 } else { total.div_ceil(35) };
-            let cur_page = app.canonical_page.min(total_pages.saturating_sub(1));
-            (Vec::new(), cur_page, total_pages, total)
-        } else if let Some(dict) = crate::canonical::global_dictionary() {
-            let filtered = dict.filter_elements(
-                &app.canonical_search,
-                app.canonical_family_filter.as_deref(),
-                app.canonical_kind_filter.as_deref(),
-                app.canonical_scope,
+    if !q.is_empty() {
+        let mut found = 0usize;
+        for sym in catalog
+            .iter()
+            .filter(|s| native_in_domain(s.category, domain))
+            .filter(|s| {
+                s.name.to_lowercase().contains(&q)
+                    || s.short_label.to_lowercase().contains(&q)
+                    || s.category.title().to_lowercase().contains(&q)
+            })
+        {
+            list = list.push(native_row(sym));
+            found += 1;
+        }
+        for e in fluid_entries.iter().filter(|e| {
+            e.name_pt.to_lowercase().contains(&q) || e.classe.to_lowercase().contains(&q)
+        }) {
+            list = list.push(fluid_row(e));
+            found += 1;
+        }
+        if q.chars().count() >= 2 {
+            if let Some(dict) = crate::canonical::global_dictionary() {
+                // Um elemento do QElectroTech com peça nossa equivalente não aparece: a nossa
+                // já está na lista.
+                let extra: Vec<_> = dict
+                    .filter_elements(&q, Some(domain_family(domain)), None)
+                    .into_iter()
+                    .filter(|el| !crate::sovereign::qet_slug_has_native(&el.slug))
+                    .collect();
+                if !extra.is_empty() {
+                    list = list.push(section_label("QElectroTech", t.text2));
+                    for el in extra.iter().take(40) {
+                        found += 1;
+                        list = list.push(part_row(
+                            LibraryPart::Qet(el.id.clone()),
+                            is_dark,
+                            el.name_pt.clone(),
+                            if el.is_wireable() {
+                                String::new()
+                            } else {
+                                "desenho".to_string()
+                            },
+                            app.selected_canonical_id.as_deref() == Some(el.id.as_str()),
+                            Message::StartCanonicalSymbolDrag(el.id.clone()),
+                            Message::SelectCanonicalSymbol(el.id.clone()),
+                            t.text2,
+                        ));
+                    }
+                    if extra.len() > 40 {
+                        list = list.push(
+                            container(
+                                text(format!(
+                                    "e mais {}; escreva mais para afinar",
+                                    extra.len() - 40
+                                ))
+                                .size(11.5)
+                                .color(t.text2),
+                            )
+                            .padding(Padding::from([6.0, 8.0])),
+                        );
+                    }
+                }
+            }
+        }
+        if found == 0 {
+            list = list.push(
+                container(text("Nenhuma peça encontrada.").size(12).color(t.text2))
+                    .padding(Padding::from([12.0, 8.0])),
             );
-            let total = filtered.len() + fluidsim_rows.len();
-            let total_pages = if total == 0 { 1 } else { total.div_ceil(35) };
-            let cur_page = app.canonical_page.min(total_pages.saturating_sub(1));
-            let start = cur_page * 35;
-            let end = filtered.len().min(start + 35);
-            let page_slice: Vec<_> = if start < filtered.len() {
-                filtered[start..end].to_vec()
+        }
+    } else {
+        // Usadas neste projeto
+        let used = used_in_project(app);
+        let mut head = column![];
+        if !used.is_empty() {
+            head = head.push(section_label("Usadas neste projeto", t.text2));
+            let mut chips = row![].spacing(4);
+            for (name, msg) in used {
+                // Nomes compridos cortam-se: a pastilha é um atalho, não a descrição.
+                let short = if name.chars().count() > 22 {
+                    format!("{}…", name.chars().take(21).collect::<String>().trim_end())
+                } else {
+                    name
+                };
+                chips = chips.push(
+                    button(text(short).size(11.5).font(UI))
+                        .style(theme::chip)
+                        .padding(Padding::from([3.0, 8.0]))
+                        .on_press(msg),
+                );
+            }
+            let lines = chips.wrap();
+            head = head.push(container(lines).padding(Padding::from([0.0, 12.0]).bottom(6.0)));
+        }
+        list = list.push(head);
+
+        // Grupos
+        let mut groups: Vec<(String, Vec<Element<'a, Message>>)> = Vec::new();
+        for cat in SymbolCategory::ALL
+            .iter()
+            .copied()
+            .filter(|c| native_in_domain(*c, domain))
+        {
+            let key = cat.title().to_string();
+            let open = app.library_open_group.as_deref() == Some(key.as_str());
+            let syms: Vec<_> = catalog.iter().filter(|s| s.category == cat).collect();
+            let rows = if open {
+                syms.iter().map(|s| native_row(s)).collect()
             } else {
                 Vec::new()
             };
-            (page_slice, cur_page, total_pages, total)
-        } else {
-            (Vec::new(), 0, 1, fluidsim_rows.len())
-        };
-
-    // 6. Barra de controle de paginação
-    let prev_btn = button(text("◀").size(10.0).font(UI))
-        .style(theme::tool)
-        .padding(Padding::from([2.0, 6.0]));
-    let prev_btn = if current_page > 0 {
-        prev_btn.on_press(Message::PrevCanonicalPage)
-    } else {
-        prev_btn
-    };
-
-    let next_btn = button(text("▶").size(10.0).font(UI))
-        .style(theme::tool)
-        .padding(Padding::from([2.0, 6.0]));
-    let next_btn = if current_page + 1 < total_pages {
-        next_btn.on_press(Message::NextCanonicalPage)
-    } else {
-        next_btn
-    };
-
-    let pagination_bar = container(
-        row![
-            prev_btn,
-            horizontal_space(),
-            text(format!(
-                "Pág {}/{} ({} símbolos)",
-                current_page + 1,
-                total_pages,
-                total_count
-            ))
-            .size(10.5)
-            .font(UI)
-            .color(t.text2),
-            horizontal_space(),
-            next_btn,
-        ]
-        .align_y(Alignment::Center)
-        .width(Length::Fill),
-    )
-    .padding(Padding::from([4.0, 10.0]));
-
-    // 7. Lista paginada de símbolos
-    let mut list_col = column![].spacing(3).padding(Padding::from([0.0, 10.0]));
-    if page_elements.is_empty() && fluidsim_rows.is_empty() {
-        list_col = list_col.push(
-            container(
-                text("Nenhum símbolo encontrado para os filtros atuais.")
-                    .size(11.0)
-                    .color(t.text2),
-            )
-            .padding(Padding::from([12.0, 4.0])),
-        );
-    } else {
-        for e in &fluidsim_rows {
-            let is_selected = app.selected_canonical_id.as_deref() == Some(e.classe);
-            let item_row = container(
-                row![
-                    container(text(format!("[{}]", e.classe)).size(9.5).font(MONO))
-                        .style(theme::tag_badge)
-                        .padding(Padding::from([1.0, 3.0])),
-                    column![
-                        text(e.name_pt.clone())
-                            .size(11.0)
-                            .font(UI)
-                            .width(Length::Fill),
-                        text(format!("fluidsim:{}", e.domain))
-                            .size(9.0)
-                            .font(MONO)
-                            .color(t.text2),
-                    ]
-                    .spacing(1)
-                    .width(Length::Fill),
-                    text(format!("{}b", e.pins.len()))
-                        .size(10.0)
-                        .font(MONO)
-                        .color(t.text2),
-                ]
-                .spacing(5)
-                .align_y(Alignment::Center),
-            )
-            .style(theme::catalog_item(is_selected))
-            .padding(Padding::from([3.0, 5.0]))
-            .width(Length::Fill);
-
-            let item_area = mouse_area(item_row)
-                .interaction(iced::mouse::Interaction::Pointer)
-                .on_press(Message::SelectFluidsimClass(e.classe.to_string()))
-                .on_release(Message::PlaceFluidsimClass(e.classe.to_string()));
-
-            list_col = list_col.push(item_area);
+            groups.push((format!("{key}\u{1f}{}", syms.len()), rows));
         }
-        for el in page_elements {
-            let is_selected = app.selected_canonical_id.as_deref() == Some(&el.id);
-            let pin_count = el.terminals.len();
-            let is_wireable = el.is_wireable();
-
-            let badge_or_pins: Element<'_, Message> = if !is_wireable {
-                container(text("Bloco").size(9.0).font(UI))
-                    .style(theme::tag_badge)
-                    .padding(Padding::from([1.0, 4.0]))
-                    .into()
-            } else {
-                text(format!("{pin_count}b"))
-                    .size(10.0)
-                    .font(MONO)
-                    .color(t.text2)
-                    .into()
-            };
-
-            let item_row = container(
-                row![
-                    container(text(format!("[{}]", el.id)).size(9.5).font(MONO))
-                        .style(theme::tag_badge)
-                        .padding(Padding::from([1.0, 3.0])),
-                    column![
-                        text(el.name_pt.clone())
-                            .size(11.0)
-                            .font(UI)
-                            .width(Length::Fill),
-                        text(format!("{}: {}", el.family, el.kind))
-                            .size(9.0)
-                            .font(MONO)
-                            .color(t.text2),
-                    ]
-                    .spacing(1)
-                    .width(Length::Fill),
-                    badge_or_pins,
-                ]
-                .spacing(5)
-                .align_y(Alignment::Center),
-            )
-            .style(theme::catalog_item(is_selected))
-            .padding(Padding::from([3.0, 5.0]))
-            .width(Length::Fill);
-
-            let item_area = mouse_area(item_row)
-                .interaction(iced::mouse::Interaction::Pointer)
-                .on_press(Message::StartCanonicalSymbolDrag(el.id.clone()))
-                .on_release(Message::SelectCanonicalSymbol(el.id.clone()));
-
-            list_col = list_col.push(item_area);
-        }
-    }
-    let list_scroll = container(scrollable(list_col)).height(Length::Fill);
-
-    // 8. Preview box na parte inferior do painel
-    let preview_content = if let Some(ref id) = app.selected_canonical_id {
-        if let Some(dict) = crate::canonical::global_dictionary() {
-            if let Some(el) = dict.get_by_id(id) {
-                let svg_preview: Element<'_, Message> = if let Some(path) =
-                    dict.resolve_svg_path(&el.id, None)
-                {
-                    if let Ok(raw) = std::fs::read_to_string(path) {
-                        let themed = crate::symbols::adapt_svg_colors(&raw, is_dark);
-                        container(
-                            svg(svg::Handle::from_memory(themed.into_bytes()))
-                                .width(Length::Fixed(80.0))
-                                .height(Length::Fixed(60.0)),
-                        )
-                        .align_x(iced::alignment::Horizontal::Center)
-                        .align_y(iced::alignment::Vertical::Center)
-                        .into()
-                    } else {
-                        container(text("Erro ao carregar SVG").size(10.5).color(t.danger)).into()
-                    }
-                } else {
-                    container(text("SVG não encontrado").size(10.5).color(t.text2)).into()
-                };
-
-                let term_names: Vec<&str> = el.terminals.iter().map(|t| t.name.as_str()).collect();
-                let term_str = if !el.is_wireable() {
-                    "Bloco de montagem visual (não simulável)".to_string()
-                } else if term_names.is_empty() {
-                    "Sem bornes".to_string()
-                } else {
-                    format!("Bornes: {}", term_names.join(", "))
-                };
-
-                column![
-                    row![
-                        text(el.name_pt.clone())
-                            .size(11.5)
-                            .font(Font {
-                                weight: iced::font::Weight::Semibold,
-                                ..UI
-                            })
-                            .width(Length::Fill),
-                        text(format!("[{}]", el.id))
-                            .size(10.0)
-                            .font(MONO)
-                            .color(t.primary),
-                    ]
-                    .align_y(Alignment::Center),
-                    row![
-                        text(format!("{} • {}", el.family, el.kind))
-                            .size(9.5)
-                            .font(MONO)
-                            .color(t.text2)
-                            .width(Length::Fill),
-                        text(term_str).size(9.5).font(MONO).color(t.text2),
-                    ]
-                    .align_y(Alignment::Center),
-                    svg_preview,
-                    button(text("Inserir no Esquema").size(11.0).font(UI))
-                        .style(theme::primary)
-                        .padding(Padding::from([3.0, 8.0]))
-                        .width(Length::Fill)
-                        .on_press(Message::InsertSelectedCanonicalSymbol),
-                ]
-                .spacing(3)
-                .align_x(Alignment::Center)
-            } else {
-                column![text("Símbolo não encontrado").size(11.5).color(t.text2)]
+        if domain > 0 {
+            let mut by_group: Vec<(&str, Vec<&crate::pneu::palette::EntradaPaleta>)> = Vec::new();
+            for g in FLUID_GROUPS {
+                let v: Vec<_> = fluid_entries
+                    .iter()
+                    .filter(|e| fluid_group(e.classe) == *g)
+                    .collect();
+                if !v.is_empty() {
+                    by_group.push((g, v));
+                }
             }
-        } else {
-            column![text("Dicionário não carregado").size(11.5).color(t.text2)]
+            for (g, v) in by_group {
+                let open = app.library_open_group.as_deref() == Some(g);
+                let rows = if open {
+                    v.iter().map(|e| fluid_row(e)).collect()
+                } else {
+                    Vec::new()
+                };
+                groups.push((format!("{g}\u{1f}{}", v.len()), rows));
+            }
         }
-    } else {
-        column![text("Selecione um símbolo acima").size(11.5).color(t.text2)]
-            .align_x(Alignment::Center)
-    };
+        for (key_count, rows) in groups {
+            let (key, count) = key_count.split_once('\u{1f}').unwrap_or((&key_count, ""));
+            let open = app.library_open_group.as_deref() == Some(key);
+            list = list.push(
+                button(
+                    row![
+                        crate::icons::view_icon(
+                            if open {
+                                crate::icons::Icon::ChevronDown
+                            } else {
+                                crate::icons::Icon::ChevronRight
+                            },
+                            11,
+                            t.text2
+                        ),
+                        text(key.to_string())
+                            .size(12.5)
+                            .font(UI)
+                            .width(Length::Fill),
+                        text(count.to_string()).size(11.5).font(UI).color(t.text2),
+                    ]
+                    .spacing(6)
+                    .align_y(Alignment::Center),
+                )
+                .style(theme::tree_row(false))
+                .padding(Padding::from([6.0, 8.0]))
+                .width(Length::Fill)
+                .on_press(Message::ToggleLibraryGroup(key.to_string())),
+            );
+            if !rows.is_empty() {
+                let mut inner = column![].spacing(1);
+                for r in rows {
+                    inner = inner.push(r);
+                }
+                list = list.push(container(inner).padding(Padding::ZERO.left(12.0).bottom(6.0)));
+            }
+        }
+        list = list.push(
+            container(
+                text(format!(
+                    "Mais {} símbolos do QElectroTech: escreva na procura.",
+                    match domain {
+                        1 => "pneumáticos",
+                        2 => "hidráulicos",
+                        _ => "elétricos",
+                    }
+                ))
+                .size(11.5)
+                .color(t.text2),
+            )
+            .padding(Padding::from([10.0, 8.0])),
+        );
+    }
 
-    let preview_dock = container(preview_content)
-        .style(theme::preview_box)
-        .padding(Padding::from([6.0, 10.0]))
-        .width(Length::Fill)
-        .height(145);
+    let hint = container(
+        text("Clique numa peça e depois na folha. Enter repete a última.")
+            .size(11.5)
+            .color(t.text2),
+    )
+    .padding(Padding::from([8.0, 12.0]))
+    .width(Length::Fill)
+    .style(theme::top_rule);
 
     column![
-        shortcuts_box,
-        mode_switch,
-        horizontal_rule(1),
-        search_box,
-        scope_scroll,
-        fam_scroll,
-        sub_scroll,
-        horizontal_rule(1),
-        pagination_bar,
-        list_scroll,
-        preview_dock
+        container(search).padding(Padding::from([12.0, 12.0]).bottom(8.0)),
+        container(tabs).padding(Padding::from([0.0, 10.0])),
+        container(iced::widget::Space::new(Length::Fill, 1)).style(theme::divider),
+        scrollable(list).height(Length::Fill),
+        hint,
     ]
     .height(Length::Fill)
     .into()
 }
 
-fn view_cade_native_catalog_body<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
-    use crate::symbols::{
-        find_symbol, get_themed_symbol_svg_string, symbol_catalog, SymbolCategory,
-    };
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let t = tokens(&app.theme());
-    let is_dark = app.is_dark();
-    let catalog = symbol_catalog();
-
-    let search_input = text_input(
-        "Buscar nos 256 símbolos CADe_SIMU...",
-        &app.collection_search,
-    )
-    .on_input(Message::CollectionSearchChanged)
-    .padding(Padding::from([5.0, 8.0]))
-    .size(11.5)
-    .style(theme::field);
-
-    let search_box = if app.collection_search.is_empty() {
-        container(search_input).padding(Padding::from([4.0, 10.0]))
-    } else {
-        container(
-            row![
-                search_input,
-                button(text("x").size(10.0).font(UI))
-                    .style(theme::tool)
-                    .padding(Padding::from([4.0, 6.0]))
-                    .on_press(Message::CollectionSearchChanged(String::new())),
-            ]
-            .spacing(4)
-            .align_y(Alignment::Center),
-        )
-        .padding(Padding::from([4.0, 10.0]))
-    };
-
-    let mut cat_chips = row![button(text("Todas (17)").size(10.0).font(UI))
-        .style(if app.cade_category_filter.is_none() {
-            theme::tool_active
-        } else {
-            theme::tool
-        })
-        .padding(Padding::from([2.0, 6.0]))
-        .on_press(Message::SelectCadeCategoryFilter(None))]
-    .spacing(4)
-    .align_y(Alignment::Center);
-
-    for cat in SymbolCategory::ALL {
-        let is_active = app.cade_category_filter == Some(cat);
-        cat_chips = cat_chips.push(
-            button(text(cat.title()).size(10.0).font(UI))
-                .style(if is_active {
-                    theme::tool_active
-                } else {
-                    theme::tool
-                })
-                .padding(Padding::from([2.0, 6.0]))
-                .on_press(Message::SelectCadeCategoryFilter(Some(cat))),
-        );
+    #[test]
+    fn eletrovalvulas_ficam_com_as_valvulas() {
+        for c in [
+            "PVWE1", "PVWE3", "PVWE4", "PVWE5", "PVWE5E", "PVWM1", "PVWP3", "HV42E",
+        ] {
+            assert_eq!(fluid_group(c), "Válvulas direcionais", "{c}");
+        }
+        assert_eq!(fluid_group("PSW1"), "Sensores e medição");
+        assert_eq!(fluid_group("PAL2"), "Cilindros e motores");
+        assert_eq!(fluid_group("PVS1"), "Outras válvulas");
     }
 
-    let cat_scroll = container(
-        scrollable(cat_chips)
-            .direction(scrollable::Direction::Horizontal(
-                scrollable::Scrollbar::new()
-                    .width(2.0)
-                    .scroller_width(2.0)
-                    .margin(0.0),
-            ))
-            .width(Length::Fill),
-    )
-    .padding(Padding::from([2.0, 10.0]));
-
-    let q = app.collection_search.trim().to_ascii_lowercase();
-    let filtered: Vec<_> = catalog
-        .iter()
-        .filter(|sym| {
-            let cat_ok = app.cade_category_filter.is_none_or(|c| sym.category == c);
-            let q_ok = q.is_empty()
-                || sym.name.to_ascii_lowercase().contains(&q)
-                || sym.short_label.to_ascii_lowercase().contains(&q)
-                || sym.category.title().to_ascii_lowercase().contains(&q)
-                || sym.tipo.to_string().contains(&q);
-            cat_ok && q_ok
-        })
-        .collect();
-
-    let count_bar = container(
-        text(format!(
-            "Exibindo {} de {} símbolos CADe_SIMU",
-            filtered.len(),
-            catalog.len()
-        ))
-        .size(10.5)
-        .font(UI)
-        .color(t.text2),
-    )
-    .padding(Padding::from([3.0, 10.0]));
-
-    let mut list_col = column![].spacing(3).padding(Padding::from([0.0, 10.0]));
-    if filtered.is_empty() {
-        list_col = list_col.push(
-            container(
-                text("Nenhum símbolo CADe_SIMU encontrado.")
-                    .size(11.0)
-                    .color(t.text2),
-            )
-            .padding(Padding::from([12.0, 4.0])),
-        );
-    } else {
-        for sym in filtered {
-            let is_selected = app.selected_collection_sym == Some(sym.tipo);
-            let item_row = container(
-                row![
-                    container(text(format!("[{}]", sym.tipo)).size(9.5).font(MONO))
-                        .style(theme::tag_badge)
-                        .padding(Padding::from([1.0, 3.0])),
-                    column![
-                        text(sym.name).size(11.0).font(UI).width(Length::Fill),
-                        text(sym.category.title())
-                            .size(9.0)
-                            .font(MONO)
-                            .color(t.text2),
-                    ]
-                    .spacing(1)
-                    .width(Length::Fill),
-                    text(format!("{}b", sym.pins.len()))
-                        .size(10.0)
-                        .font(MONO)
-                        .color(t.text2),
-                ]
-                .spacing(5)
-                .align_y(Alignment::Center),
-            )
-            .style(theme::catalog_item(is_selected))
-            .padding(Padding::from([3.0, 5.0]))
-            .width(Length::Fill);
-
-            let item_area = mouse_area(item_row)
-                .interaction(iced::mouse::Interaction::Pointer)
-                .on_press(Message::StartSymbolDrag(sym.tipo))
-                .on_release(Message::SelectCollectionSymbol(sym.tipo));
-
-            list_col = list_col.push(item_area);
+    #[test]
+    fn pecas_eletricas_do_fluidsim_nao_se_repetem_na_paleta() {
+        let dict = crate::dictionary::global_concept_dictionary();
+        for c in ["E_Y001", "E_S011", "E_S031"] {
+            assert!(
+                dict.get_by_fluidsim_class(c)
+                    .and_then(|k| k.cade_tipo)
+                    .is_some(),
+                "{c}"
+            );
         }
     }
-
-    let list_scroll = container(scrollable(list_col)).height(Length::Fill);
-
-    let preview_content = if let Some(sym) = app.selected_collection_sym.and_then(find_symbol) {
-        let raw_svg = get_themed_symbol_svg_string(&sym, is_dark);
-        let pin_names: Vec<&str> = sym.pins.iter().map(|p| p.default_label).collect();
-        let pin_str = if pin_names.is_empty() {
-            "Sem bornes".to_string()
-        } else {
-            format!("Bornes: {}", pin_names.join(", "))
-        };
-        column![
-            row![
-                text(sym.name)
-                    .size(11.5)
-                    .font(Font {
-                        weight: iced::font::Weight::Semibold,
-                        ..UI
-                    })
-                    .width(Length::Fill),
-                text(format!("[{}]", sym.tipo))
-                    .size(10.0)
-                    .font(MONO)
-                    .color(t.primary),
-            ]
-            .align_y(Alignment::Center),
-            row![
-                text(sym.category.title())
-                    .size(9.5)
-                    .font(MONO)
-                    .color(t.text2)
-                    .width(Length::Fill),
-                text(pin_str).size(9.5).font(MONO).color(t.text2),
-            ]
-            .align_y(Alignment::Center),
-            container(
-                svg(svg::Handle::from_memory(raw_svg.into_bytes()))
-                    .width(Length::Fixed(80.0))
-                    .height(Length::Fixed(60.0)),
-            )
-            .align_x(iced::alignment::Horizontal::Center)
-            .align_y(iced::alignment::Vertical::Center),
-            button(text("Inserir no Esquema").size(11.0).font(UI))
-                .style(theme::primary)
-                .padding(Padding::from([3.0, 8.0]))
-                .width(Length::Fill)
-                .on_press(Message::InsertSelectedCollectionSymbol),
-        ]
-        .spacing(3)
-        .align_x(Alignment::Center)
-    } else {
-        column![text("Selecione um símbolo CADe_SIMU acima")
-            .size(11.5)
-            .color(t.text2)]
-        .align_x(Alignment::Center)
-    };
-
-    let preview_dock = container(preview_content)
-        .style(theme::preview_box)
-        .padding(Padding::from([6.0, 10.0]))
-        .width(Length::Fill)
-        .height(155);
-
-    column![
-        search_box,
-        cat_scroll,
-        horizontal_rule(1),
-        count_bar,
-        list_scroll,
-        preview_dock
-    ]
-    .height(Length::Fill)
-    .into()
 }

@@ -125,6 +125,12 @@ pub struct ExternalSimContext {
     pub flasher_triggered: HashSet<String>,
     pub thermal_faults: HashSet<String>,
     pub cross_sheet_potentials: HashMap<String, Potential>,
+    /// Cilindros de ar e de óleo das outras folhas, para os fins de curso.
+    pub cylinders: Vec<crate::sim::fluids::CylinderState>,
+    /// TAGs dos pressostatos fechados.
+    pub pressure_switches: HashSet<String>,
+    /// TAGs dos motores elétricos a rodar, para as bombas.
+    pub running_motors: HashSet<String>,
 }
 
 /// Resolve a cascata instantânea de relés, contatores e chaves até atingir o ponto fixo de estabilidade elétrica (máx 32 iterações).
@@ -177,7 +183,10 @@ fn resolve_cascade_inner(
             }
         })
         .collect();
-    let auto_triggers = crate::sim::actuators::collect_native_actuator_sensor_triggers(items, sim);
+    let mut auto_triggers =
+        crate::sim::actuators::collect_native_actuator_sensor_triggers(items, sim);
+    let fluid_triggers = crate::sim::fluids::collect_triggers(items, sim, ext);
+    auto_triggers.extend(fluid_triggers.iter().cloned());
 
     // Grafo dirigido de diodos (3016): p[0]=Anodo -> p[1]=Catodo
     let mut diode_map: HashMap<usize, Vec<(usize, bool)>> = HashMap::new();
@@ -192,12 +201,7 @@ fn resolve_cascade_inner(
         }
     }
 
-    let mut plc_vars: HashMap<String, bool> = HashMap::new();
     for pass in 0..32 {
-        crate::sim::ladder::sync_logic_vars_from_state(items, sim, coils, &auto_triggers);
-        for (k, &v) in &plc_vars {
-            sim.logic_vars.insert(k.clone(), v);
-        }
         let mut breakers_active: HashSet<String> = HashSet::new();
         if let Some(ext_tf) = external_thermal_faults {
             breakers_active.extend(ext_tf.iter().cloned());
@@ -263,8 +267,6 @@ fn resolve_cascade_inner(
                     s.active =
                         s.manual_latched || (!tag.is_empty() && auto_triggers.contains(&tag));
                 }
-                // Contatos Ladder exclusivos (10050 NA, 10051 NF, 10052 |P|, 10053 |N|, 10092 First Scan)
-                10050..=10053 | 10092 => {}
                 // Disjuntores, fusíveis seccionadores, interruptores, botões, emergências e seletoras
                 2003
                 | 2004
@@ -285,6 +287,7 @@ fn resolve_cascade_inner(
                     s.active = !blocked
                         && !tag.is_empty()
                         && (coils.contains(&tag)
+                            || fluid_triggers.contains(&tag)
                             || ton_trig.contains(&tag)
                             || flasher_trig.contains(&tag)
                             || breakers_active.contains(&tag));
@@ -311,10 +314,12 @@ fn resolve_cascade_inner(
                                 | CanonicalKind::LatchingSwitch
                                 | CanonicalKind::SelectorSwitch
                                 | CanonicalKind::EmergencyStop
-                                | CanonicalKind::LimitSwitch
                                 | CanonicalKind::CircuitBreaker
                                 | CanonicalKind::Disconnector => {
                                     s.active = s.manual_latched;
+                                }
+                                CanonicalKind::LimitSwitch => {
+                                    s.active = s.manual_latched || fluid_triggers.contains(&tag);
                                 }
                                 CanonicalKind::Fuse => {
                                     s.active = !s.manual_latched;
@@ -331,15 +336,7 @@ fn resolve_cascade_inner(
             }
         }
 
-        for item in items {
-            if matches!(item.tipo, 10050..=10053 | 10092) {
-                let conducts = crate::sim::ladder::ladder_contact_conducts(item, sim);
-                sim.get_mut(item.id).active = conducts;
-            }
-        }
-
         let mut adj = network.base_adj.clone();
-        crate::sim::plc::connect_plc_relay_outputs(items, sim, network, &mut adj);
         for (idx, item) in items.iter().enumerate() {
             let Some(p) = network.item_pin_nodes.get(&idx) else {
                 continue;
@@ -574,12 +571,6 @@ fn resolve_cascade_inner(
                         connect_pair(0, 1);
                     }
                 }
-                // Contatos Ladder exclusivos (10050..=10053, 10092)
-                10050..=10053 | 10092 => {
-                    if s.active {
-                        connect_pair(0, 1);
-                    }
-                }
                 _ => {
                     if let Some(qet_type) = item.symbol_id_or_slug() {
                         let kind_opt =
@@ -593,7 +584,9 @@ fn resolve_cascade_inner(
                                 | CanonicalKind::LimitSwitch
                                 | CanonicalKind::CircuitBreaker
                                 | CanonicalKind::Disconnector => {
-                                    if s.manual_latched {
+                                    if s.manual_latched
+                                        || (k == CanonicalKind::LimitSwitch && s.active)
+                                    {
                                         for i in 0..p.len() {
                                             for j in (i + 1)..p.len() {
                                                 connect_pair(i, j);
@@ -849,16 +842,6 @@ fn resolve_cascade_inner(
             }
         }
 
-        crate::sim::logic::inject_logic_sources(
-            items,
-            sim,
-            network,
-            &mut node_potentials,
-            &mut queue,
-            inject_source,
-        );
-        let mut settled_gates: HashSet<i32> = HashSet::new();
-
         for _round in 0..16 {
             while let Some(u) = queue.pop_front() {
                 let pot = node_potentials[u];
@@ -1096,33 +1079,7 @@ fn resolve_cascade_inner(
                 &auto_triggers,
                 inject_source,
             );
-            for (pin_node, pot) in crate::sim::plc::collect_plc_output_injections(
-                items,
-                sim,
-                network,
-                &node_potentials,
-            ) {
-                inject_source(&mut node_potentials, &mut queue, pin_node, pot);
-            }
-
-            if !queue.is_empty() {
-                continue;
-            }
-
-            let (gates_progressed, gate_inj) =
-                crate::sim::logic::evaluate_combinational_gates_level(
-                    items,
-                    sim,
-                    network,
-                    &adj,
-                    &node_potentials,
-                    &mut settled_gates,
-                );
-            for (pin_node, pot) in gate_inj {
-                inject_source(&mut node_potentials, &mut queue, pin_node, pot);
-            }
-
-            if !gates_progressed && queue.is_empty() {
+            if queue.is_empty() {
                 break;
             }
         }
@@ -1313,41 +1270,12 @@ fn resolve_cascade_inner(
             &node_potentials,
             &mut next_coils,
         );
-        let ladder_changed = crate::sim::ladder::evaluate_ladder_coils(
-            items,
-            sim,
-            network,
-            &node_potentials,
-            &mut next_coils,
-        );
-        let plc_changed = crate::sim::plc::sample_plc_inputs_and_sync_tables(
-            items,
-            sim,
-            network,
-            &node_potentials,
-            &mut plc_vars,
-        );
-        for (k, &v) in &sim.set_reset_vars {
-            if v {
-                next_coils.insert(k.clone());
-            }
-        }
-        for it in items {
-            if it.tipo == 10103 && sim.get(it.id).active {
-                let up = it.tag.trim().to_ascii_uppercase();
-                if !up.is_empty() {
-                    next_coils.insert(crate::sim::ladder::normalize_var_key(&up));
-                    next_coils.insert(up);
-                }
-            }
-        }
-
         if let Some(ext_c) = external_coils {
             next_coils.extend(ext_c.iter().cloned());
         }
         last_potentials = node_potentials;
         last_adj = adj;
-        if next_coils == *coils && !relays_changed && !ladder_changed && !plc_changed && pass >= 1 {
+        if next_coils == *coils && !relays_changed && pass >= 1 {
             break;
         }
         *coils = next_coils;
@@ -1422,17 +1350,6 @@ pub fn step_simulation_state_with_context(
                     s.valve_spool = 0;
                     s.vacuum_active = false;
                 }
-                // Lógica Digital, Ladder e GRAFCET sem rede wired
-                10086 => {
-                    s.active = s.manual_latched;
-                    s.logic_out = if s.active { 1 } else { 0 };
-                }
-                10090 => {
-                    let d = (s.counter_value % 10) as u8;
-                    s.logic_out = d;
-                    s.active = d > 0;
-                }
-                10000..=10112 => {}
                 // Bobinas, contatores, temporizadores, drives, SSR e relés eletrônicos
                 1053..=1076
                 | 2000..=2002
@@ -1482,33 +1399,12 @@ pub fn step_simulation_state_with_context(
                 }
             }
         }
-        crate::sim::ladder::sync_logic_vars_from_state(
-            items,
-            sim,
-            &HashSet::new(),
-            &HashSet::new(),
-        );
-        sim.prev_logic_vars = sim.logic_vars.clone();
         sim.sim_tick_count = sim.sim_tick_count.saturating_add(1);
         return;
     }
 
     // Inicializa estado de bobinas e temporizadores ativos no início do passo
     let mut energized_coils: HashSet<String> = HashSet::new();
-    for (k, &v) in &sim.set_reset_vars {
-        if v {
-            energized_coils.insert(k.clone());
-        }
-    }
-    for it in items {
-        if it.tipo == 10103 && sim.get(it.id).active {
-            let up = it.tag.trim().to_ascii_uppercase();
-            if !up.is_empty() {
-                energized_coils.insert(crate::sim::ladder::normalize_var_key(&up));
-                energized_coils.insert(up);
-            }
-        }
-    }
     let mut active_timers = collect_initial_timers(items, sim);
 
     for item in items {
@@ -1683,20 +1579,7 @@ pub fn step_simulation_state_with_context(
         &energized_coils,
         dt_ms,
     );
-    let logic_seq_changed = crate::sim::logic::step_sequential_logic(
-        items,
-        sim,
-        &network,
-        &final_node_potentials,
-        dt_ms,
-    );
-    let auto_for_grafcet =
-        crate::sim::actuators::collect_native_actuator_sensor_triggers(items, sim);
-    crate::sim::ladder::sync_logic_vars_from_state(items, sim, &energized_coils, &auto_for_grafcet);
-    let grafcet_changed =
-        crate::sim::grafcet::step_grafcet(items, sim, &network, &mut energized_coils, dt_ms);
-    if timers_changed || drives_changed || actuators_changed || logic_seq_changed || grafcet_changed
-    {
+    if timers_changed || drives_changed || actuators_changed {
         let (pots2, adj2) = resolve_cascade_inner(
             items,
             sim,
@@ -1902,50 +1785,20 @@ pub fn step_simulation_state_with_context(
         }
     }
 
-    // Snapshot de fins de curso e pressostatos antes do passo pneumático
-    let pneu_switch_ids: Vec<i32> = items
-        .iter()
-        .filter(|it| {
-            if let Some(r) = crate::dictionary::global_concept_dictionary().resolve_item(it) {
-                matches!(
-                    r.concept.kind,
-                    CanonicalKind::PressureSwitch | CanonicalKind::LimitSwitch
-                )
-            } else {
-                false
-            }
-        })
-        .map(|it| it.id)
-        .collect();
-
-    let pneu_switches_before: Vec<(bool, bool)> = pneu_switch_ids
-        .iter()
-        .map(|&id| {
-            let s = sim.get(id);
-            (s.active, s.manual_latched)
-        })
-        .collect();
-
-    // Domínio pneumático: bobinas → válvulas → ar → cilindros/pressostatos → tubos.
-    crate::sim::pneumatic::step_pneumatic(
+    // Ar e óleo: bobinas → válvulas → cilindros/pressostatos → tubos.
+    let triggers_before = crate::sim::fluids::collect_triggers(items, sim, ext);
+    crate::sim::fluids::step_fluids(
         items,
         sim,
         &network,
         &final_node_potentials,
         &energized_coils,
+        ext,
         dt_ms,
     );
+    let switches_changed = triggers_before != crate::sim::fluids::collect_triggers(items, sim, ext);
 
-    let pneu_switches_changed =
-        pneu_switch_ids
-            .iter()
-            .zip(&pneu_switches_before)
-            .any(|(&id, &(prev_act, prev_latch))| {
-                let s = sim.get(id);
-                s.active != prev_act || s.manual_latched != prev_latch
-            });
-
-    if pneu_switches_changed {
+    if switches_changed {
         let (pots_pneu, adj_pneu) = resolve_cascade_inner(
             items,
             sim,
@@ -1975,18 +1828,6 @@ pub fn step_simulation_state_with_context(
         }
     }
 
-    crate::sim::logic::update_logic_displays(items, sim, &network, &final_node_potentials);
-    let final_auto = crate::sim::actuators::collect_native_actuator_sensor_triggers(items, sim);
-    crate::sim::ladder::sync_logic_vars_from_state(items, sim, &energized_coils, &final_auto);
-    let mut final_plc_vars = HashMap::new();
-    let _ = crate::sim::plc::sample_plc_inputs_and_sync_tables(
-        items,
-        sim,
-        &network,
-        &final_node_potentials,
-        &mut final_plc_vars,
-    );
-    sim.prev_logic_vars = sim.logic_vars.clone();
     sim.sim_tick_count = sim.sim_tick_count.saturating_add(1);
 }
 
@@ -2017,6 +1858,11 @@ fn collect_page_sim_snapshot(page: &crate::model::ProjectPage) -> ExternalSimCon
             _ => {}
         }
     }
+    snap.cylinders = crate::sim::fluids::cylinder_states(&page.doc.items, &page.doc.sim);
+    snap.pressure_switches =
+        crate::sim::fluids::closed_pressure_switches(&page.doc.items, &page.doc.sim).collect();
+    snap.running_motors =
+        crate::sim::fluids::running_electric_motors(&page.doc.items, &page.doc.sim).collect();
     snap
 }
 
@@ -2053,6 +1899,11 @@ pub fn step_simulation_pages(pages: &mut [crate::model::ProjectPage], dt_ms: u64
                     .extend(snap.flasher_triggered.iter().cloned());
                 ext.thermal_faults
                     .extend(snap.thermal_faults.iter().cloned());
+                ext.cylinders.extend(snap.cylinders.iter().cloned());
+                ext.pressure_switches
+                    .extend(snap.pressure_switches.iter().cloned());
+                ext.running_motors
+                    .extend(snap.running_motors.iter().cloned());
                 if pass > 0 {
                     for (tag, &pot) in &snap.cross_sheet_potentials {
                         if pot != Potential::None {

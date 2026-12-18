@@ -199,6 +199,9 @@ pub struct Tokens {
     pub primary_solid: Color,
     pub on_primary: Color,
     pub primary_soft: Color,
+    /// Único destaque quente: simular e alterações por guardar.
+    pub accent: Color,
+    pub on_accent: Color,
     pub danger: Color,
     pub on_danger: Color,
     pub amber: Color,
@@ -245,29 +248,31 @@ fn rgba(hex: u32, a: f32) -> Color {
 impl Tokens {
     pub fn dark() -> Self {
         Self {
-            bg_canvas: rgb(0x0B0D11),
-            workspace: rgb(0x0F1217),
-            grid: rgb(0x1E232B),
-            s1: rgb(0x161A22),
-            s2: rgb(0x212733),
-            s3: rgb(0x2C3444),
-            border: rgb(0x262E3B),
-            border_strong: rgb(0x3B4657),
-            field_bg: rgb(0x0F131A),
-            field_border: rgb(0x343E52),
-            text: rgb(0xF0F3F8),
-            text2: rgb(0x9AA5B8),
-            primary: rgb(0x00E599),
-            primary_solid: rgb(0x00E599),
-            on_primary: rgb(0x0B0D11),
-            primary_soft: rgba(0x00E599, 0.14),
-            danger: rgb(0xFF3B30),
+            bg_canvas: rgb(0x121316),
+            workspace: rgb(0x121316),
+            grid: rgb(0x2A2C31),
+            s1: rgb(0x1B1C20),
+            s2: rgb(0x1E2024),
+            s3: rgb(0x2A2D33),
+            border: rgb(0x2A2C31),
+            border_strong: rgb(0x4A4E57),
+            field_bg: rgb(0x121316),
+            field_border: rgb(0x3A3D44),
+            text: rgb(0xE7E5E0),
+            text2: rgb(0xA3A09A),
+            primary: rgb(0x6E9BEA),
+            primary_solid: rgb(0x5B8FE8),
+            on_primary: rgb(0x121316),
+            primary_soft: rgba(0x5B8FE8, 0.16),
+            accent: rgb(0xE07A3F),
+            on_accent: rgb(0x16171A),
+            danger: rgb(0xE5484D),
             on_danger: rgb(0xFFFFFF),
-            amber: rgb(0xFFB300),
-            focus: rgb(0x2979FF),
-            sel_bg: rgb(0x0B3D2B),
-            sel_text: rgb(0x6DFFBA),
-            sel_border: rgb(0x00E599),
+            amber: rgb(0xE0A23F),
+            focus: rgb(0x6E9BEA),
+            sel_bg: rgb(0x1F2B40),
+            sel_text: rgb(0xC9DAF8),
+            sel_border: rgb(0x5B8FE8),
             wire_off: rgb_f(0.55, 0.58, 0.66),
             w_power: rgb_f(0.94, 0.58, 0.50),
             w_cmd: rgb_f(0.94, 0.58, 0.50),
@@ -275,9 +280,9 @@ impl Tokens {
             w_pe: rgb_f(0.35, 0.90, 0.45),
             w_neutral: rgb_f(0.45, 0.75, 1.0),
             w_dc_neg: rgb_f(0.85, 0.88, 0.95),
-            ink: rgb_f(0.88, 0.92, 0.98),
-            sheet: rgb(0x0B0D11),
-            sheet_line: rgb(0xC9D1DD),
+            ink: rgb(0xC9C6BF),
+            sheet: rgb(0x1C1D21),
+            sheet_line: rgb(0xC9C6BF),
             success: rgb(0x22C55E),
             modal_backdrop: rgba(0x000000, 0.45),
             lamp_green: rgb(0x16A34A),
@@ -298,28 +303,30 @@ impl Tokens {
     pub fn light() -> Self {
         Self {
             bg_canvas: rgb(0xFFFFFF),
-            workspace: rgb(0xCBD3DE),
-            grid: rgb(0xE2E6ED),
-            s1: rgb(0xF4F6F9),
-            s2: rgb(0xE9EDF2),
-            s3: rgb(0xDDE3EB),
-            border: rgb(0xD3DAE4),
-            border_strong: rgb(0xB4BECC),
+            workspace: rgb(0xE6E4DE),
+            grid: rgb(0xDDDBD4),
+            s1: rgb(0xF7F6F3),
+            s2: rgb(0xFFFFFF),
+            s3: rgb(0xE8E6E0),
+            border: rgb(0xDAD8D1),
+            border_strong: rgb(0xC9C7BF),
             field_bg: rgb(0xFFFFFF),
-            field_border: rgb(0xB4BECC),
-            text: rgb(0x0F141C),
-            text2: rgb(0x5C6675),
-            primary: rgb(0x009959),
-            primary_solid: rgb(0x007A47),
+            field_border: rgb(0xD2D0C8),
+            text: rgb(0x1C1C1A),
+            text2: rgb(0x5E5C55),
+            primary: rgb(0x1D5FD1),
+            primary_solid: rgb(0x1D5FD1),
             on_primary: rgb(0xFFFFFF),
-            primary_soft: rgba(0x009959, 0.12),
-            danger: rgb(0xD32F2F),
+            primary_soft: rgba(0x1D5FD1, 0.10),
+            accent: rgb(0xB4410F),
+            on_accent: rgb(0xFFFFFF),
+            danger: rgb(0xB42318),
             on_danger: rgb(0xFFFFFF),
-            amber: rgb(0xB87500),
-            focus: rgb(0x2563EB),
-            sel_bg: rgb(0xDDF3E8),
-            sel_text: rgb(0x005A34),
-            sel_border: rgb(0x009959),
+            amber: rgb(0xA15C00),
+            focus: rgb(0x1D5FD1),
+            sel_bg: rgb(0xE3ECFB),
+            sel_text: rgb(0x143F8C),
+            sel_border: rgb(0x1D5FD1),
             wire_off: rgb_f(0.45, 0.48, 0.54),
             w_power: rgb_f(0.55, 0.18, 0.12),
             w_cmd: rgb_f(0.55, 0.18, 0.12),
@@ -327,9 +334,9 @@ impl Tokens {
             w_pe: rgb_f(0.12, 0.62, 0.20),
             w_neutral: rgb_f(0.08, 0.38, 0.82),
             w_dc_neg: rgb_f(0.15, 0.15, 0.20),
-            ink: rgb_f(0.15, 0.18, 0.24),
+            ink: rgb(0x1C1C1A),
             sheet: rgb(0xFFFFFF),
-            sheet_line: rgb(0x1B2230),
+            sheet_line: rgb(0x1C1C1A),
             success: rgb(0x16A34A),
             modal_backdrop: rgba(0x000000, 0.35),
             lamp_green: rgb(0x16A34A),
@@ -435,9 +442,9 @@ pub fn tool_active(theme: &Theme, status: button::Status) -> button::Style {
     let t = tokens(theme);
     let _ = status;
     button::Style {
-        background: bg(t.primary_soft),
-        text_color: t.primary,
-        border: border(t.primary, 1.0, R),
+        background: bg(t.s2),
+        text_color: t.text,
+        border: border(t.text, 1.0, R),
         shadow: Shadow::default(),
     }
 }
@@ -454,39 +461,21 @@ pub fn menu_item(theme: &Theme, status: button::Status) -> button::Style {
     }
 }
 
-/// Play: verde; com brilho quando a simulação está a correr.
+/// Simular / parar: o único botão com a cor de destaque.
 pub fn pill_play(running: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
     move |theme, status| {
         let t = tokens(theme);
-        let pressed = matches!(status, button::Status::Pressed);
-        let base = if pressed {
-            dim(t.primary_solid, 0.85)
-        } else if running {
-            t.primary_solid
-        } else {
-            dim(t.primary_solid, 0.70)
+        let c = match status {
+            button::Status::Hovered => dim(t.accent, 0.92),
+            button::Status::Pressed => dim(t.accent, 0.85),
+            _ => t.accent,
         };
+        let _ = running;
         button::Style {
-            background: bg(base),
-            text_color: t.on_primary,
-            border: border(
-                if running {
-                    Color::WHITE
-                } else {
-                    Color::TRANSPARENT
-                },
-                if running { 1.5 } else { 0.0 },
-                PILL,
-            ),
-            shadow: if running {
-                Shadow {
-                    color: rgba(0x00E599, 0.65),
-                    offset: Vector::new(0.0, 0.0),
-                    blur_radius: 14.0,
-                }
-            } else {
-                Shadow::default()
-            },
+            background: bg(c),
+            text_color: t.on_accent,
+            border: border(Color::TRANSPARENT, 0.0, R),
+            shadow: Shadow::default(),
         }
     }
 }
@@ -510,9 +499,9 @@ pub fn pill_ghost(theme: &Theme, status: button::Status) -> button::Style {
     let t = tokens(theme);
     let on = matches!(status, button::Status::Hovered | button::Status::Pressed);
     button::Style {
-        background: bg(if on { t.border_strong } else { t.s3 }),
+        background: if on { bg(t.s3) } else { None },
         text_color: t.text,
-        border: border(t.border_strong, 1.0, PILL),
+        border: border(t.border_strong, 1.0, R),
         shadow: Shadow::default(),
     }
 }
@@ -632,7 +621,7 @@ pub fn dropdown_menu(theme: &Theme) -> container::Style {
     container::Style {
         text_color: Some(t.text),
         background: bg(t.s2),
-        border: border(t.border_strong, 1.0, R_LG),
+        border: border(t.border_strong, 1.0, R),
         shadow: Shadow {
             color: shadow_color,
             offset: Vector::new(0.0, 8.0),
@@ -716,11 +705,7 @@ pub fn tab_underline(active: bool) -> impl Fn(&Theme) -> container::Style {
     move |theme| {
         let t = tokens(theme);
         container::Style {
-            background: bg(if active {
-                t.primary
-            } else {
-                Color::TRANSPARENT
-            }),
+            background: bg(if active { t.text } else { Color::TRANSPARENT }),
             ..Default::default()
         }
     }
@@ -798,16 +783,99 @@ pub fn status_dot(color: Color) -> impl Fn(&Theme) -> container::Style {
     }
 }
 
-/// Caixa da aba de página do rodapé com borda destacada quando ativa.
+/// Separador de folha no rodapé: o ativo parece a própria folha.
 pub fn page_tab_box(active: bool) -> impl Fn(&Theme) -> container::Style {
     move |theme| {
         let t = tokens(theme);
         container::Style {
+            background: if active { bg(t.s2) } else { None },
             border: if active {
-                border(t.primary, 1.0, R)
+                border(t.border_strong, 1.0, 0.0)
             } else {
-                border(Color::TRANSPARENT, 0.0, R)
+                border(Color::TRANSPARENT, 0.0, 0.0)
             },
+            ..Default::default()
+        }
+    }
+}
+
+/// Caixa da procura de peças (campo sem moldura dentro).
+pub fn search_box(theme: &Theme) -> container::Style {
+    let t = tokens(theme);
+    boxed(t.field_bg, t.field_border, R, theme)
+}
+
+/// Filete por cima (rodapés de painel).
+pub fn top_rule(theme: &Theme) -> container::Style {
+    let t = tokens(theme);
+    container::Style {
+        border: Border {
+            color: t.border,
+            width: 0.0,
+            radius: 0.0.into(),
+        },
+        background: bg(t.s1),
+        text_color: Some(t.text),
+        shadow: Shadow::default(),
+    }
+}
+
+/// Pastilha de peça usada no projeto.
+pub fn chip(theme: &Theme, status: button::Status) -> button::Style {
+    let t = tokens(theme);
+    let on = matches!(status, button::Status::Hovered | button::Status::Pressed);
+    button::Style {
+        background: bg(if on { t.s3 } else { t.field_bg }),
+        text_color: t.text,
+        border: border(t.field_border, 1.0, R),
+        shadow: Shadow::default(),
+    }
+}
+
+/// Botão de comando no painel da simulação (laranja quando premido ou ligado).
+pub fn sim_control(on: bool) -> impl Fn(&Theme) -> container::Style {
+    move |theme| {
+        let t = tokens(theme);
+        container::Style {
+            text_color: Some(if on { t.on_accent } else { t.text }),
+            background: bg(if on { t.accent } else { t.s3 }),
+            border: border(if on { t.accent } else { t.border_strong }, 1.0, R),
+            shadow: Shadow::default(),
+        }
+    }
+}
+
+/// Barra de estado durante a simulação.
+pub fn sim_band(theme: &Theme) -> container::Style {
+    let t = tokens(theme);
+    boxed(t.accent, t.accent, 0.0, theme)
+}
+
+/// Amostra de cor de um condutor.
+/// Cartão branco da pré-visualização de peças (igual nos dois temas).
+pub fn preview_card(_theme: &Theme) -> container::Style {
+    container::Style {
+        background: bg(Color::WHITE),
+        border: border(Color::from_rgb8(0xD0, 0xD4, 0xDA), 1.0, 14.0),
+        shadow: iced::Shadow {
+            color: Color::from_rgba(0.0, 0.0, 0.0, 0.35),
+            offset: iced::Vector::new(0.0, 6.0),
+            blur_radius: 18.0,
+        },
+        ..Default::default()
+    }
+}
+
+pub fn wire_swatch(color: Color, selected: bool) -> impl Fn(&Theme) -> container::Style {
+    move |theme| {
+        let t = tokens(theme);
+        container::Style {
+            background: bg(color),
+            border: border(
+                if selected { t.text } else { t.border_strong },
+                if selected { 2.0 } else { 1.0 },
+                3.0,
+            ),
             ..Default::default()
         }
     }
@@ -858,5 +926,14 @@ pub fn warning(theme: &Theme) -> text::Style {
 pub fn success(theme: &Theme) -> text::Style {
     text::Style {
         color: Some(tokens(theme).success),
+    }
+}
+
+/// Campo sem moldura, para ir dentro de outra caixa.
+pub fn field_bare(theme: &Theme, status: text_input::Status) -> text_input::Style {
+    text_input::Style {
+        border: border(Color::TRANSPARENT, 0.0, 0.0),
+        background: Background::Color(Color::TRANSPARENT),
+        ..field(theme, status)
     }
 }

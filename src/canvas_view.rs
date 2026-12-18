@@ -39,6 +39,12 @@ pub enum EditorTool {
 pub enum CanvasMessage {
     SelectItem(Option<i32>),
     ToggleItemSelection(i32),
+    /// Clique com a ferramenta Fio (o traçado e os cantos fazem-se na aplicação).
+    WireClick {
+        tipo: i32,
+        x: i32,
+        y: i32,
+    },
     SelectItems {
         ids: Vec<i32>,
         additive: bool,
@@ -100,6 +106,15 @@ pub enum CanvasMessage {
     CursorMoved(i32, i32),
     CancelAction,
     EditTextItem(i32),
+    /// Duplo clique numa peça: editar TAG e valor.
+    EditItemTag(i32),
+    /// Botão direito: menu de contexto na posição da janela (peça debaixo do cursor, se houver).
+    ContextMenu {
+        id: Option<i32>,
+        at: Point,
+    },
+    /// `Ctrl` + arrastar uma peça: duplica a seleção no sítio e arrasta as cópias.
+    DuplicateForDrag(i32),
     ResizeGraphicHandle {
         id: i32,
         handle: u8,
@@ -135,6 +150,10 @@ pub struct CanvasInteraction {
     pub is_ctrl_pressed: bool,
     pub is_alt_pressed: bool,
     pub last_click: Option<(std::time::Instant, i32)>,
+    /// `Espaço` premido: arrastar com o botão esquerdo desloca a folha.
+    pub space_down: bool,
+    /// `Ctrl` + clique numa peça, à espera de ver se é clique (junta à seleção) ou arraste (cópia).
+    pub ctrl_press: Option<(i32, Point, i32, i32)>,
 }
 
 pub struct SchematicCanvas<'a> {
@@ -166,6 +185,20 @@ pub struct SchematicCanvas<'a> {
     pub dragging_symbol: Option<i32>,
     pub dragging_canonical_symbol: Option<&'a str>,
     pub is_blocked: bool,
+    /// Cores dos condutores escolhidas pelo utilizador.
+    pub wire_colors: &'a crate::wires::WireColors,
+    /// Ponto onde o fio em curso continua.
+    pub wire_anchor: Option<(i32, i32)>,
+}
+
+/// Como se pinta um fio: cor, largura, contorno, tracejado da terra e brilho com tensão.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WirePaint {
+    pub color: Color,
+    pub width: f32,
+    pub halo: Option<Color>,
+    pub stripe: Option<Color>,
+    pub glow: bool,
 }
 
 impl<'a> SchematicCanvas<'a> {
@@ -202,6 +235,51 @@ impl<'a> SchematicCanvas<'a> {
         } else {
             (wx.round() as i32, wy.round() as i32)
         }
+    }
+
+    /// Ponto de ligação mais próximo do cursor (borne, ponta de cabo ou nó), se estiver ao alcance.
+    fn nearest_connection(&self, wx: f32, wy: f32) -> Option<(i32, i32)> {
+        // Nos esquemas do QElectroTech uma unidade é um pixel e os bornes estão de 10 em 10.
+        let reach = if self.doc.title_block.entity == "QElectroTech Native Import" {
+            5.0
+        } else {
+            2.2
+        };
+        let (cx, cy) = (wx.round() as i32, wy.round() as i32);
+        let margin = 6;
+        let mut points = Vec::new();
+        for item in self.doc.items.iter().filter(|i| !i.is_graphic()) {
+            if item.is_wire() {
+                points.extend([(item.x1, item.y1), (item.x2, item.y2)]);
+            } else if item.is_junction() {
+                points.push((item.x1, item.y1));
+            } else {
+                let (x1, y1, x2, y2) = Self::item_bounds(item);
+                if (x1 - margin..=x2 + margin).contains(&cx)
+                    && (y1 - margin..=y2 + margin).contains(&cy)
+                {
+                    points.extend(crate::sim::graph::item_pin_points(item));
+                }
+            }
+        }
+        points
+            .into_iter()
+            .map(|p| ((p.0 as f32 - wx).hypot(p.1 as f32 - wy), p))
+            .filter(|(distance, _)| *distance <= reach)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, p)| p)
+    }
+
+    /// Posição do cursor para a ferramenta atual: os cabos e os nós agarram-se aos bornes.
+    fn snap_cursor(&self, wx: f32, wy: f32) -> (i32, i32) {
+        let connects = matches!(
+            self.tool,
+            EditorTool::DrawWire(_) | EditorTool::DrawWire3Phase { .. } | EditorTool::PlaceJunction
+        );
+        connects
+            .then(|| self.nearest_connection(wx, wy))
+            .flatten()
+            .unwrap_or_else(|| self.snap_world(wx, wy))
     }
 
     fn world_to_screen(&self, wx: f32, wy: f32) -> Point {
@@ -575,35 +653,45 @@ impl<'a> SchematicCanvas<'a> {
         // Grade de linhas suaves conforme densidade selecionada (Módulo 4 mm / Meio Módulo 2 mm)
         if self.show_grid {
             let step = self.grid_density.step();
-            let grid_stroke = Stroke::default().with_color(grid_color).with_width(1.0);
-            let sub_color = Color {
-                a: grid_color.a * 0.45,
-                ..grid_color
+            let half = crate::model::SUB_GRID_UNITS as i32;
+            // As peças encaixam de 3 em 3 unidades em qualquer densidade: com espaço no ecrã, as
+            // linhas intermédias também se veem, senão uma peça encaixada parece desalinhada.
+            let spacing = if half as f32 * self.zoom >= 7.0 {
+                half
+            } else {
+                step
             };
-            let sub_stroke = Stroke::default().with_color(sub_color).with_width(0.7);
-            let mut gx = step;
-            while (gx as f32) < sheet_w - 6.0 {
+            let faded = |alpha: f32, width: f32| {
+                Stroke::default()
+                    .with_color(Color {
+                        a: grid_color.a * alpha,
+                        ..grid_color
+                    })
+                    .with_width(width)
+            };
+            let stroke_at = |v: i32| {
+                if v % step != 0 {
+                    faded(0.3, 0.6)
+                } else if v % (crate::model::GRID_MODULE_UNITS as i32) == 0 {
+                    faded(1.0, 1.0)
+                } else {
+                    faded(0.45, 0.7)
+                }
+            };
+            let lines = |limit: f32| {
+                (spacing..)
+                    .step_by(spacing as usize)
+                    .take_while(move |v| (*v as f32) < limit)
+            };
+            for gx in lines(sheet_w - 6.0) {
                 let a = self.world_to_screen(gx as f32, 6.0);
                 let b = self.world_to_screen(gx as f32, sheet_h - 6.0);
-                let stroke = if gx % (crate::model::GRID_MODULE_UNITS as i32) == 0 {
-                    grid_stroke
-                } else {
-                    sub_stroke
-                };
-                frame.stroke(&Path::line(a, b), stroke);
-                gx += step;
+                frame.stroke(&Path::line(a, b), stroke_at(gx));
             }
-            let mut gy = step;
-            while (gy as f32) < sheet_h - 6.0 {
+            for gy in lines(sheet_h - 6.0) {
                 let a = self.world_to_screen(6.0, gy as f32);
                 let b = self.world_to_screen(sheet_w - 6.0, gy as f32);
-                let stroke = if gy % (crate::model::GRID_MODULE_UNITS as i32) == 0 {
-                    grid_stroke
-                } else {
-                    sub_stroke
-                };
-                frame.stroke(&Path::line(a, b), stroke);
-                gy += step;
+                frame.stroke(&Path::line(a, b), stroke_at(gy));
             }
         }
 
@@ -797,77 +885,144 @@ impl<'a> SchematicCanvas<'a> {
     }
 
     pub fn wire_color(&self, item: &SchematicItem) -> (Color, f32) {
-        let tok = self.tokens();
-        if self.sim_running {
-            // Tubos pneumáticos: NoAr sobrepõe potencial elétrico nulo.
-            if let Some(ar) = self.doc.sim.air_by_wire.get(&item.id) {
-                match ar {
-                    crate::pneu::NoAr::Suprimento => {
-                        return (Color::from_rgb(0.10, 0.35, 0.85), 2.6);
-                    }
-                    crate::pneu::NoAr::Escape => {
-                        return (Color::from_rgb(0.20, 0.80, 0.95), 2.2);
-                    }
-                    crate::pneu::NoAr::SemPressao => {}
-                }
-            }
-            if item.tipo == 4005 {
-                return (tok.ink, 2.0);
-            }
-            match self.doc.sim_potential(item.id) {
-                Potential::L1 => (tok.potential_l1, 2.5),
-                Potential::L2 => (tok.potential_l2, 2.5),
-                Potential::L3 => (tok.potential_l3, 2.5),
-                Potential::N => (tok.potential_n, 2.4),
-                Potential::PE => (tok.w_pe, 2.0),
-                Potential::DcPos => (tok.potential_dc_pos, 2.5),
-                Potential::DcNeg => (tok.potential_dc_neg, 2.4),
-                Potential::ShortCircuit => (tok.danger, 3.6),
-                Potential::None => {
-                    if item.color != 0 {
-                        let r = (((item.color >> 16) & 0xFF) as f32 / 255.0) * 0.70;
-                        let g = (((item.color >> 8) & 0xFF) as f32 / 255.0) * 0.70;
-                        let b = ((item.color & 0xFF) as f32 / 255.0) * 0.70;
-                        (Color::from_rgb(r, g, b), 1.6)
-                    } else {
-                        (tok.wire_off, 1.5)
-                    }
-                }
+        let p = self.wire_paint(item);
+        (p.color, p.width)
+    }
+
+    /// Largura de traço de um fio fora da simulação.
+    fn wire_base_width(&self, item: &SchematicItem) -> f32 {
+        if item.is_hose_trunk() {
+            3.2
+        } else if (1..=4).contains(&item.extra_int1) {
+            match item.extra_int1 {
+                1 => 1.0,
+                2 => 1.4,
+                3 => 1.9,
+                _ => 2.6,
             }
         } else {
-            let base_width = if item.is_hose_trunk() {
-                3.2
-            } else if (1..=4).contains(&item.extra_int1) {
-                match item.extra_int1 {
-                    1 => 1.0,
-                    2 => 1.4,
-                    3 => 1.9,
-                    _ => 2.6,
+            match self.doc.settings.line_thickness.clamp(1, 4) {
+                1 => 1.0,
+                2 => 1.3,
+                3 => 1.6,
+                _ => 1.8,
+            }
+        }
+    }
+
+    /// Cor de um condutor: a do próprio fio, se o utilizador lhe deu uma, senão a da sua linha.
+    fn conductor_paint(
+        &self,
+        item: &SchematicItem,
+        role: Option<crate::wires::Conductor>,
+    ) -> (Color, Option<Color>) {
+        use crate::wires::{rgb_color, Conductor};
+        if item.color != 0 {
+            return (rgb_color(item.color as u32), None);
+        }
+        match role {
+            Some(Conductor::PE) => (
+                rgb_color(self.wire_colors.pe),
+                Some(rgb_color(self.wire_colors.pe_stripe)),
+            ),
+            Some(c) => (rgb_color(self.wire_colors.get(c)), None),
+            None => (self.tokens().ink, None),
+        }
+    }
+
+    pub fn wire_paint(&self, item: &SchematicItem) -> WirePaint {
+        use crate::wires::Conductor;
+        let tok = self.tokens();
+        let finish = |color: Color, width: f32, stripe: Option<Color>, glow: bool| WirePaint {
+            color,
+            width,
+            halo: crate::wires::halo_for(Color { a: 1.0, ..color }, tok.sheet),
+            stripe,
+            glow,
+        };
+        if item.tipo == 4005 || item.is_hose_trunk() {
+            // Tubo pneumático e tronco de mangueira: cor da tinta (tubos na Fase 10).
+            if self.sim_running {
+                if let Some(p) = self.fluid_paint(item) {
+                    return p;
                 }
+            }
+            let w = if item.tipo == 4005 {
+                self.wire_base_width(item).max(2.0)
             } else {
-                match self.doc.settings.line_thickness.clamp(1, 4) {
-                    1 => 1.0,
-                    2 => 1.3,
-                    3 => 1.6,
-                    _ => 1.8,
-                }
+                self.wire_base_width(item)
             };
-            if item.color != 0 {
-                let r = ((item.color >> 16) & 0xFF) as f32 / 255.0;
-                let g = ((item.color >> 8) & 0xFF) as f32 / 255.0;
-                let b = (item.color & 0xFF) as f32 / 255.0;
-                return (Color::from_rgb(r, g, b), base_width);
+            return finish(tok.ink, w, None, false);
+        }
+        let roles = crate::wires::roles(&self.doc.items);
+        let role = crate::wires::role_of(item, &roles);
+        let base = self.wire_base_width(item);
+
+        if !self.sim_running {
+            let (color, stripe) = self.conductor_paint(item, role);
+            return finish(color, base, stripe, false);
+        }
+        if let Some(p) = self.fluid_paint(item) {
+            return p;
+        }
+        // Simulação: o fio mantém a sua cor; com tensão fica mais grosso e brilha,
+        // sem tensão fica esbatido. O curto-circuito usa a cor de erro.
+        let potential = self.doc.sim_potential(item.id);
+        let live_role = match potential {
+            Potential::L1 => Some(Conductor::L1),
+            Potential::L2 => Some(Conductor::L2),
+            Potential::L3 => Some(Conductor::L3),
+            Potential::N => Some(Conductor::N),
+            Potential::PE => Some(Conductor::PE),
+            Potential::DcPos => Some(Conductor::DcPos),
+            Potential::DcNeg => Some(Conductor::DcNeg),
+            Potential::ShortCircuit => return finish(tok.danger, base + 2.0, None, true),
+            Potential::None => None,
+        };
+        match live_role {
+            Some(live) => {
+                let (color, stripe) = self.conductor_paint(item, role.or(Some(live)));
+                finish(color, base + 1.2, stripe, live != Conductor::PE)
             }
-            match item.tipo {
-                4000 | 4018 => (tok.w_power, base_width),
-                4009 | 4019 => (tok.w_neutral, base_width), // Neutro / 0V
-                4002 if item.is_hose_trunk() => (tok.ink, base_width),
-                4002 | 4010 => (tok.w_pe, (base_width * 0.9).max(1.0)), // PE
-                4003 => (tok.w_dc, base_width),                         // DC+
-                4004 => (tok.w_dc_neg, base_width),                     // DC-
-                4005 => (tok.ink, base_width.max(2.0)), // Tubo Pneumático (cor dos elementos, respeita temas)
-                _ => (tok.ink, base_width.min(1.8)),    // Genérico
+            None => {
+                let (color, stripe) = self.conductor_paint(item, role);
+                let dim = |c: Color| Color { a: 0.4, ..c };
+                WirePaint {
+                    halo: None,
+                    ..finish(dim(color), base, stripe.map(dim), false)
+                }
             }
+        }
+    }
+
+    /// Cor de um tubo de ar ou de óleo durante a simulação.
+    fn fluid_paint(&self, item: &SchematicItem) -> Option<WirePaint> {
+        let tok = self.tokens();
+        let paint = |color: Color, width: f32| WirePaint {
+            color,
+            width,
+            halo: None,
+            stripe: None,
+            glow: false,
+        };
+        if self.doc.sim.mixed_fluid_wires.contains(&item.id) {
+            return Some(paint(tok.danger, 3.0));
+        }
+        let ar = self.doc.sim.fluid_by_wire.get(&item.id)?;
+        // ISO 1219: pressão de óleo a vermelho, retorno a azul.
+        let oil = self.doc.sim.oil_wires.contains(&item.id);
+        match ar {
+            crate::pneu::NoFluido::Suprimento if oil => {
+                Some(paint(Color::from_rgb(0.82, 0.16, 0.12), 2.8))
+            }
+            crate::pneu::NoFluido::Escape if oil => {
+                Some(paint(Color::from_rgb(0.16, 0.42, 0.78), 2.2))
+            }
+            crate::pneu::NoFluido::Suprimento => {
+                Some(paint(Color::from_rgb(0.10, 0.35, 0.85), 2.6))
+            }
+            crate::pneu::NoFluido::Escape => Some(paint(Color::from_rgb(0.20, 0.80, 0.95), 2.2)),
+            crate::pneu::NoFluido::SemPressao => None,
         }
     }
 
@@ -991,6 +1146,18 @@ impl<'a> SchematicCanvas<'a> {
                 }
             }
         }
+    }
+
+    /// TAG de uma peça de fluidos. Os símbolos da biblioteca não se animam: durante a simulação
+    /// mostram a leitura ao lado da TAG.
+    fn fluid_label(&self, item: &SchematicItem) -> String {
+        let label = crate::pneu::symbols::rotulo_com_vinculos(item);
+        if self.sim_running && crate::pneu::qet_hidraulico::simbolo_do_item(item).is_some() {
+            if let Some(reading) = crate::sim::fluids::live_reading(item, &self.doc.sim) {
+                return format!("{label}  {reading}");
+            }
+        }
+        label
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1271,11 +1438,14 @@ impl<'a> SchematicCanvas<'a> {
         let tok = self.tokens();
 
         if item.is_wire() {
-            let (mut color, mut width) = self.wire_color(item);
+            let mut paint = self.wire_paint(item);
             if is_selected {
-                color = tok.focus;
-                width += 1.0;
+                paint.color = tok.focus;
+                paint.width += 1.0;
+                paint.stripe = None;
+                paint.halo = None;
             }
+            let (color, width) = (paint.color, paint.width);
             let disp = if self.doc.settings.displace_lines != 0 {
                 let is_horiz = item.y1 == item.y2 && item.x1 != item.x2;
                 let is_vert = item.x1 == item.x2 && item.y1 != item.y2;
@@ -1320,8 +1490,39 @@ impl<'a> SchematicCanvas<'a> {
             };
             let a = self.world_to_screen(item.x1 as f32 + ox, item.y1 as f32 + oy);
             let b = self.world_to_screen(item.x2 as f32 + ox, item.y2 as f32 + oy);
-            let stroke = Stroke::default().with_color(color).with_width(width);
-            frame.stroke(&Path::line(a, b), stroke);
+            let line = Path::line(a, b);
+            if paint.glow {
+                frame.stroke(
+                    &line,
+                    Stroke::default()
+                        .with_color(Color { a: 0.28, ..color })
+                        .with_width(width + 5.0)
+                        .with_line_cap(iced::widget::canvas::LineCap::Round),
+                );
+            }
+            if let Some(halo) = paint.halo {
+                frame.stroke(
+                    &line,
+                    Stroke::default()
+                        .with_color(halo)
+                        .with_width(width + 2.4)
+                        .with_line_cap(iced::widget::canvas::LineCap::Round),
+                );
+            }
+            frame.stroke(&line, Stroke::default().with_color(color).with_width(width));
+            if let Some(stripe) = paint.stripe {
+                let dash = (2.0 * self.zoom).max(4.0);
+                frame.stroke(
+                    &line,
+                    Stroke {
+                        line_dash: iced::widget::canvas::LineDash {
+                            segments: &[dash, dash],
+                            offset: 0,
+                        },
+                        ..Stroke::default().with_color(stripe).with_width(width)
+                    },
+                );
+            }
             if item.is_hose_trunk() {
                 let inner_stroke = Stroke::default()
                     .with_color(tok.bg_canvas)
@@ -1605,7 +1806,10 @@ impl<'a> SchematicCanvas<'a> {
         }
 
         // Elemento nativo importado de projeto QElectroTech (.qet) ou símbolo canônico D2
-        if let Some(qet_type) = item.symbol_id_or_slug() {
+        if let Some(qet_type) = item
+            .symbol_id_or_slug()
+            .filter(|slug| crate::svg_symbol::has_svg(slug))
+        {
             let sim_st = self.doc.sim.get(item.id);
             let active_in_sim = self.sim_running && (sim_st.active || sim_st.manual_latched);
             let stroke_color = if is_selected {
@@ -1667,30 +1871,16 @@ impl<'a> SchematicCanvas<'a> {
             // FluidSIM: cilindros usam haste interpolada por pos_pm; manômetro usa `_active` na simulação.
             let svg_key = {
                 crate::pneu::palette::ensure_svg_registrados();
-                if self.sim_running
-                    && (matches!(qet_type, "PAL1" | "PAL2") || qet_type.starts_with("PVW"))
-                {
-                    let pos_pm = (sim_st.timer_elapsed_ms.min(1000) / 20) * 20;
-                    let key = format!("{qet_type}_p{pos_pm}");
-                    if crate::svg_symbol::get_parsed_svg(&key).is_none() {
-                        if let Some((svg, _)) = crate::pneu::symbols::svg_v1_classe_pos(
-                            qet_type,
-                            pos_pm as f64 / 1000.0,
-                        ) {
-                            if let Ok(parsed) = crate::svg_symbol::parse_svg_content(&svg) {
-                                crate::svg_symbol::register_parsed_svg(&key, parsed);
-                            }
-                        }
-                    }
-                    if crate::svg_symbol::get_parsed_svg(&key).is_some() {
-                        key
-                    } else {
-                        qet_type.to_string()
-                    }
+                let animated = self
+                    .sim_running
+                    .then(|| crate::pneu::symbols::chave_animada(qet_type, sim_st.timer_elapsed_ms))
+                    .flatten();
+                if let Some(key) = animated {
+                    key
                 } else {
                     let active_key = format!("{qet_type}_active");
                     let use_active = if self.sim_running {
-                        active_in_sim || qet_type == "152841"
+                        active_in_sim || crate::pneu::symbols::classe_manometro(qet_type)
                     } else {
                         item.symbol_state == Some('1')
                     };
@@ -1714,13 +1904,15 @@ impl<'a> SchematicCanvas<'a> {
                 1.0,
             );
 
-            // Manômetro (152841): exibe a pressão exata do ramo em MPa dentro do visor circular durante a simulação.
-            if self.sim_running && qet_type == "152841" {
-                let press_mpa = sim_st.timer_elapsed_ms as f32 / 1000.0;
+            // Manómetro: mostra a pressão do ramo dentro do visor durante a simulação.
+            if self.sim_running && crate::pneu::symbols::classe_manometro(qet_type) {
                 let (cx_off, cy_off) = transform_offset_f32(0.0, -6.6, item.orientation);
                 let cpos = self.world_to_screen(item.x1 as f32 + cx_off, item.y1 as f32 + cy_off);
                 frame.fill_text(Text {
-                    content: format!("{press_mpa:.2}"),
+                    content: crate::pneu::symbols::leitura_manometro(
+                        qet_type,
+                        sim_st.timer_elapsed_ms,
+                    ),
                     position: cpos,
                     color: tok.ink,
                     size: (2.6 * self.zoom).clamp(7.0, 14.0).into(),
@@ -1768,10 +1960,11 @@ impl<'a> SchematicCanvas<'a> {
                 && item.show_tag == 1
                 && !item.tag.is_empty()
             {
-                let tpos = self.world_to_screen((item.x1 - 6) as f32, (item.y1 - 6) as f32);
+                let (lx, ly) = crate::pneu::symbols::posicao_rotulo(item);
+                let tpos = self.world_to_screen((item.x1 + lx) as f32, (item.y1 + ly) as f32);
                 let tag_color = tok.w_cmd;
                 frame.fill_text(Text {
-                    content: item.tag.clone(),
+                    content: self.fluid_label(item),
                     position: tpos,
                     color: tag_color,
                     size: (3.0 * self.zoom).clamp(8.0, 15.0).into(),
@@ -1783,11 +1976,11 @@ impl<'a> SchematicCanvas<'a> {
         }
 
         let Some(sym) = find_symbol_ref(item.tipo) else {
-            // Símbolo não catalogado: desenha fallback visual explícito (retângulo tracejado com tag e tipo)
+            // Símbolo não catalogado: desenha fallback visual explícito (retângulo tracejado com a tag)
             // para garantir que NUNCA fique invisível ou em branco no canvas.
-            let tl = self.world_to_screen((item.x1 - 2) as f32, (item.y1 - 2) as f32);
-            let sz = Size::new(12.0 * self.zoom, 14.0 * self.zoom);
-            let box_color = tok.amber;
+            let tl = self.world_to_screen((item.x1 - 6) as f32, (item.y1 - 6) as f32);
+            let sz = Size::new(12.0 * self.zoom, 12.0 * self.zoom);
+            let box_color = if is_selected { tok.focus } else { tok.amber };
             let mut stroke = Stroke::default().with_color(box_color).with_width(1.3);
             stroke.line_dash = iced::widget::canvas::stroke::LineDash {
                 segments: &[3.0, 2.0],
@@ -1795,9 +1988,9 @@ impl<'a> SchematicCanvas<'a> {
             };
             frame.stroke(&Path::rectangle(tl, sz), stroke);
             let label = if !item.tag.is_empty() {
-                format!("{}:{}", item.tag, item.tipo)
+                item.tag.clone()
             } else {
-                format!("?{}", item.tipo)
+                "?".to_string()
             };
             frame.fill_text(Text {
                 content: label,
@@ -1873,8 +2066,6 @@ impl<'a> SchematicCanvas<'a> {
                             tok.primary
                         }
                     }
-                    10050..=10062 | 10086 | 10087 | 10092 | 10100..=10103 | 10111 => tok.success,
-                    10000..=10049 | 10079..=10085 | 10091..=10099 | 10200..=10220 => tok.primary,
                     _ => tok.danger,
                 }
             }
@@ -1883,6 +2074,8 @@ impl<'a> SchematicCanvas<'a> {
             let g = ((item.color >> 8) & 0xFF) as f32 / 255.0;
             let b = (item.color & 0xFF) as f32 / 255.0;
             Color::from_rgb(r, g, b)
+        } else if crate::symbols_retired::is_retired_tipo(item.tipo) {
+            tok.amber
         } else {
             tok.ink
         };
@@ -1925,14 +2118,6 @@ impl<'a> SchematicCanvas<'a> {
                     }),
                     10500..=10509 | 10550 => Some(Color {
                         a: 0.20,
-                        ..tok.primary
-                    }),
-                    10050..=10062 | 10086 | 10087 | 10092 | 10100..=10103 | 10111 => Some(Color {
-                        a: 0.25,
-                        ..tok.success
-                    }),
-                    10000..=10049 | 10079..=10085 | 10091..=10099 | 10200..=10220 => Some(Color {
-                        a: 0.18,
                         ..tok.primary
                     }),
                     _ => None,
@@ -2262,168 +2447,6 @@ impl<'a> SchematicCanvas<'a> {
                 size: (2.6 * self.zoom).clamp(7.0, 12.0).into(),
                 ..Text::default()
             });
-        } else if self.sim_running && matches!(item.tipo, 10088 | 10089) {
-            let mask = if item.tipo == 10088 {
-                crate::sim::logic::bcd_to_7seg_mask(sim_st.logic_out)
-            } else {
-                sim_st.logic_out
-            };
-            let cx1 = (item.x1 + 4) as f32;
-            let cx2 = (item.x1 + 10) as f32;
-            let yt = (item.y1 + 2) as f32;
-            let ym = (item.y1 + 9) as f32;
-            let yb = (item.y1 + 16) as f32;
-            let segs = [
-                ((cx1, yt), (cx2, yt)), // a
-                ((cx2, yt), (cx2, ym)), // b
-                ((cx2, ym), (cx2, yb)), // c
-                ((cx1, yb), (cx2, yb)), // d
-                ((cx1, ym), (cx1, yb)), // e
-                ((cx1, yt), (cx1, ym)), // f
-                ((cx1, ym), (cx2, ym)), // g
-            ];
-            for (bit, ((ax, ay), (bx, by))) in segs.iter().enumerate() {
-                let on = ((mask >> bit) & 1) == 1;
-                let col = if on {
-                    tok.danger
-                } else {
-                    Color {
-                        a: 0.20,
-                        ..tok.border
-                    }
-                };
-                frame.stroke(
-                    &Path::line(
-                        self.world_to_screen(*ax, *ay),
-                        self.world_to_screen(*bx, *by),
-                    ),
-                    Stroke::default()
-                        .with_color(col)
-                        .with_width((if on { 2.4 } else { 1.1 } * self.zoom).clamp(1.2, 5.0)),
-                );
-            }
-            if item.tipo == 10089 && ((mask >> 7) & 1) == 1 {
-                frame.fill(
-                    &Path::circle(
-                        self.world_to_screen(cx2 + 1.4, yb),
-                        (1.0 * self.zoom).clamp(1.5, 4.0),
-                    ),
-                    tok.danger,
-                );
-            }
-        } else if self.sim_running && matches!(item.tipo, 10086 | 10087 | 10090) {
-            let txt = if item.tipo == 10090 {
-                format!("{}", sim_st.counter_value % 10)
-            } else if sim_st.active {
-                "1".to_string()
-            } else {
-                "0".to_string()
-            };
-            let spos = self.world_to_screen((item.x1 + 1) as f32, (item.y1 - 1) as f32);
-            frame.fill_text(Text {
-                content: txt,
-                position: spos,
-                color: if sim_st.active {
-                    tok.success
-                } else {
-                    tok.text2
-                },
-                size: (2.9 * self.zoom).clamp(8.0, 14.0).into(),
-                ..Text::default()
-            });
-        } else if self.sim_running
-            && matches!(item.tipo, 10079 | 10091 | 10093 | 10094 | 10098 | 10099)
-        {
-            let cnt = if matches!(item.tipo, 10093 | 10094 | 10098 | 10099) {
-                sim_st.logic_out as u32
-            } else {
-                sim_st.counter_value
-            };
-            let spos = self.world_to_screen((item.x1 + 3) as f32, (item.y1 - 1) as f32);
-            frame.fill_text(Text {
-                content: format!("{cnt}"),
-                position: spos,
-                color: if sim_st.active {
-                    tok.success
-                } else {
-                    tok.primary
-                },
-                size: (2.6 * self.zoom).clamp(7.0, 12.0).into(),
-                ..Text::default()
-            });
-        } else if self.sim_running && matches!(item.tipo, 10100 | 10101 | 10111) {
-            if sim_st.active {
-                let cpos = self.world_to_screen(item.x1 as f32, (item.y1 + 6) as f32);
-                frame.fill(
-                    &Path::circle(cpos, (1.4 * self.zoom).clamp(2.5, 6.0)),
-                    tok.success,
-                );
-                if let Some(&ms) = self.doc.sim.grafcet_step_ms.get(&item.id) {
-                    if ms > 0 {
-                        let tpos = self.world_to_screen((item.x1 - 7) as f32, (item.y1 + 5) as f32);
-                        frame.fill_text(Text {
-                            content: format!("{:.1}s", ms as f32 / 1000.0),
-                            position: tpos,
-                            color: tok.success,
-                            size: (2.4 * self.zoom).clamp(7.0, 11.5).into(),
-                            ..Text::default()
-                        });
-                    }
-                }
-            }
-        } else if self.sim_running && matches!(item.tipo, 10200..=10220) {
-            let status_pos = self.world_to_screen((item.x1 + 2) as f32, (item.y1 + 10) as f32);
-            let txt = match item.tipo {
-                10202 | 10214 => format!(
-                    "I:{:02X} Q:{:01X}",
-                    sim_st.plc_io_inputs & 0xFF,
-                    sim_st.plc_io_outputs & 0xF
-                ),
-                10220 => format!(
-                    "D_IN:{:04X} OUT:{:04X}",
-                    sim_st.plc_io_inputs, sim_st.plc_io_outputs
-                ),
-                10200 => format!("PC_IN:{:02X}", sim_st.plc_io_inputs & 0xFF),
-                10201 => format!("PC_OUT:{:02X}", sim_st.plc_io_outputs & 0xFF),
-                _ => format!(
-                    "DI:{:04X} DO:{:04X}",
-                    sim_st.plc_io_inputs, sim_st.plc_io_outputs
-                ),
-            };
-            frame.fill_text(Text {
-                content: txt,
-                position: status_pos,
-                color: if sim_st.active {
-                    tok.success
-                } else {
-                    tok.primary
-                },
-                size: (2.4 * self.zoom).clamp(7.0, 11.5).into(),
-                ..Text::default()
-            });
-            // Pequenos LEDs verdes para os bits DI/DO ativos
-            for bit in 0..8u16 {
-                if ((sim_st.plc_io_inputs >> bit) & 1) == 1 {
-                    let pt = self.world_to_screen(
-                        (item.x1 + 3 + (bit as i32) * 3) as f32,
-                        (item.y1 + 3) as f32,
-                    );
-                    frame.fill(
-                        &Path::circle(pt, (0.8 * self.zoom).clamp(1.5, 3.5)),
-                        tok.success,
-                    );
-                }
-                if ((sim_st.plc_io_outputs >> bit) & 1) == 1 {
-                    let pt = self.world_to_screen(
-                        (item.x1 + 3 + (bit as i32) * 3) as f32,
-                        (item.y1 + 16) as f32,
-                    );
-                    frame.fill(
-                        &Path::circle(pt, (0.8 * self.zoom).clamp(1.5, 3.5)),
-                        tok.danger,
-                    );
-                }
-            }
         } else if self.sim_running && matches!(item.tipo, 9040..=9043) {
             if sim_st.active || sim_st.fault {
                 let spos = self.world_to_screen((item.x1 + 2) as f32, (item.y1 + 13) as f32);
@@ -2512,8 +2535,14 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
             Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)) => {
                 let ended_drag = state.dragging_item.take();
                 let ended_handle = state.dragging_graphic_handle.take();
-                if matches!(self.tool, EditorTool::Pan) {
+                if matches!(self.tool, EditorTool::Pan) || state.space_down {
                     state.panning_from = None;
+                }
+                if let Some((id, ..)) = state.ctrl_press.take() {
+                    return (
+                        canvas::event::Status::Captured,
+                        Some(CanvasMessage::ToggleItemSelection(id)),
+                    );
                 }
                 if ended_handle.is_some() {
                     return (
@@ -2633,7 +2662,7 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
         };
 
         let (wx_f, wy_f) = self.screen_to_world(cursor_pos);
-        let (snapped_x, snapped_y) = self.snap_world(wx_f, wy_f);
+        let (snapped_x, snapped_y) = self.snap_cursor(wx_f, wy_f);
 
         match event {
             Event::Keyboard(iced::keyboard::Event::ModifiersChanged(m)) => {
@@ -2642,13 +2671,20 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                 state.is_alt_pressed = m.alt();
                 (canvas::event::Status::Ignored, None)
             }
-            Event::Keyboard(iced::keyboard::Event::KeyPressed { modifiers, .. }) => {
+            Event::Keyboard(iced::keyboard::Event::KeyPressed { modifiers, key, .. }) => {
+                if key == iced::keyboard::Key::Named(iced::keyboard::key::Named::Space) {
+                    state.space_down = true;
+                }
                 state.is_shift_pressed = modifiers.shift();
                 state.is_ctrl_pressed = modifiers.control() || modifiers.command();
                 state.is_alt_pressed = modifiers.alt();
                 (canvas::event::Status::Ignored, None)
             }
-            Event::Keyboard(iced::keyboard::Event::KeyReleased { modifiers, .. }) => {
+            Event::Keyboard(iced::keyboard::Event::KeyReleased { modifiers, key, .. }) => {
+                if key == iced::keyboard::Key::Named(iced::keyboard::key::Named::Space) {
+                    state.space_down = false;
+                    state.panning_from = None;
+                }
                 state.is_shift_pressed = modifiers.shift();
                 state.is_ctrl_pressed = modifiers.control() || modifiers.command();
                 state.is_alt_pressed = modifiers.alt();
@@ -2660,6 +2696,18 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
 
                 if state.marquee_start.is_some() {
                     state.marquee_current = Some(cursor_pos);
+                    return (canvas::event::Status::Captured, None);
+                }
+
+                if let Some((id, start, off_x, off_y)) = state.ctrl_press {
+                    if (cursor_pos.x - start.x).hypot(cursor_pos.y - start.y) >= 4.0 {
+                        state.ctrl_press = None;
+                        state.dragging_item = Some((id, off_x, off_y));
+                        return (
+                            canvas::event::Status::Captured,
+                            Some(CanvasMessage::DuplicateForDrag(id)),
+                        );
+                    }
                     return (canvas::event::Status::Captured, None);
                 }
 
@@ -2683,14 +2731,27 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                                 } else {
                                     (it.x1, it.y1)
                                 };
-                                Self::apply_graphic_shift_constraint(
-                                    it.tipo == 1,
-                                    ax,
-                                    ay,
-                                    snapped_x,
-                                    snapped_y,
-                                    shift,
-                                )
+                                if it.is_wire() {
+                                    // Esticar ou encolher: a ponta anda só ao longo do fio.
+                                    let p = if it.y1 == it.y2 {
+                                        (snapped_x, ay)
+                                    } else {
+                                        (ax, snapped_y)
+                                    };
+                                    if p == (ax, ay) {
+                                        return (canvas::event::Status::Captured, None);
+                                    }
+                                    p
+                                } else {
+                                    Self::apply_graphic_shift_constraint(
+                                        it.tipo == 1,
+                                        ax,
+                                        ay,
+                                        snapped_x,
+                                        snapped_y,
+                                        shift,
+                                    )
+                                }
                             } else {
                                 (snapped_x, snapped_y)
                             };
@@ -2705,12 +2766,43 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                         );
                     }
                     if let Some((drag_id, off_x, off_y)) = state.dragging_item {
+                        // Alt ao arrastar larga o encaixe na grelha.
+                        let free = self.is_alt_pressed || state.is_alt_pressed;
+                        let (cx, cy) = if free {
+                            (wx_f.round() as i32, wy_f.round() as i32)
+                        } else {
+                            (snapped_x, snapped_y)
+                        };
+                        let (mut x1, mut y1) = (cx - off_x, cy - off_y);
+                        // Um fio sozinho só se desloca na perpendicular: os vizinhos acompanham.
+                        let lone = self.selected_ids.len() <= 1;
+                        if let Some(w) = self
+                            .doc
+                            .items
+                            .iter()
+                            .find(|i| i.id == drag_id && i.is_wire() && lone)
+                        {
+                            if w.y1 == w.y2 {
+                                x1 = w.x1;
+                            } else if w.x1 == w.x2 {
+                                y1 = w.y1;
+                            }
+                        }
+                        // Realinha peças fora da grade, mas não por um simples clique sem deslocamento.
+                        let unmoved = self
+                            .doc
+                            .items
+                            .iter()
+                            .any(|i| i.id == drag_id && (i.x1, i.y1) == (x1, y1));
+                        if !unmoved && !free {
+                            (x1, y1) = self.snap_world(x1 as f32, y1 as f32);
+                        }
                         return (
                             canvas::event::Status::Captured,
                             Some(CanvasMessage::MoveItem {
                                 id: drag_id,
-                                x1: snapped_x - off_x,
-                                y1: snapped_y - off_y,
+                                x1,
+                                y1,
                             }),
                         );
                     }
@@ -2735,7 +2827,7 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)) => {
                 state.marquee_start = None;
                 state.marquee_current = None;
-                if state.wire_start.is_some() {
+                if state.wire_start.is_some() || self.wire_anchor.is_some() {
                     state.wire_start = None;
                     return (
                         canvas::event::Status::Captured,
@@ -2750,16 +2842,36 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                         Some(CanvasMessage::CancelAction),
                     );
                 }
-                state.panning_from = Some(cursor_pos);
-                (canvas::event::Status::Captured, None)
+                if self.sim_running {
+                    return (canvas::event::Status::Captured, None);
+                }
+                let id = self.hit_test(wx_f.round() as i32, wy_f.round() as i32);
+                (
+                    canvas::event::Status::Captured,
+                    Some(CanvasMessage::ContextMenu {
+                        id,
+                        at: cursor.position().unwrap_or(cursor_pos),
+                    }),
+                )
             }
 
             Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Right)) => {
-                state.panning_from = None;
                 (canvas::event::Status::Captured, None)
             }
 
             Event::Mouse(mouse::Event::WheelScrolled { delta }) => {
+                let shift = self.is_shift_pressed || state.is_shift_pressed;
+                if shift {
+                    let (x, y) = match delta {
+                        mouse::ScrollDelta::Lines { x, y } => (x * 40.0, y * 40.0),
+                        mouse::ScrollDelta::Pixels { x, y } => (x, y),
+                    };
+                    let dx = if x.abs() > y.abs() { x } else { y };
+                    return (
+                        canvas::event::Status::Captured,
+                        Some(CanvasMessage::PanBy(dx, 0.0)),
+                    );
+                }
                 let y = match delta {
                     mouse::ScrollDelta::Lines { y, .. } => y,
                     mouse::ScrollDelta::Pixels { y, .. } => y / 40.0,
@@ -2778,6 +2890,10 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
             }
 
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
+                if state.space_down {
+                    state.panning_from = Some(cursor_pos);
+                    return (canvas::event::Status::Captured, None);
+                }
                 let hit = self.hit_test(wx_f.round() as i32, wy_f.round() as i32);
 
                 if self.sim_running {
@@ -2807,12 +2923,9 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                         if !is_additive && !is_alt {
                             let handle_tol = (5.0 / self.zoom.max(0.4)).max(2.5);
                             for sel_id in self.selected_ids {
-                                if let Some(item) = self
-                                    .doc
-                                    .items
-                                    .iter()
-                                    .find(|i| i.id == *sel_id && i.is_graphic_object())
-                                {
+                                if let Some(item) = self.doc.items.iter().find(|i| {
+                                    i.id == *sel_id && (i.is_graphic_object() || i.is_wire())
+                                }) {
                                     let d1 = (wx_f - item.x1 as f32).hypot(wy_f - item.y1 as f32);
                                     if d1 <= handle_tol {
                                         state.dragging_graphic_handle = Some((item.id, 0));
@@ -2834,6 +2947,20 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                         };
 
                         if let Some(id) = select_hit {
+                            let ctrl = self.is_ctrl_pressed || state.is_ctrl_pressed;
+                            if ctrl && !is_alt {
+                                // Clique junta ou tira da seleção; arrastar faz uma cópia.
+                                state.last_click = None;
+                                let (ox, oy) = self
+                                    .doc
+                                    .items
+                                    .iter()
+                                    .find(|i| i.id == id)
+                                    .map(|i| (snapped_x - i.x1, snapped_y - i.y1))
+                                    .unwrap_or((0, 0));
+                                state.ctrl_press = Some((id, cursor_pos, ox, oy));
+                                return (canvas::event::Status::Captured, None);
+                            }
                             if is_additive {
                                 state.last_click = None;
                                 return (
@@ -2848,14 +2975,18 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                                         && now.duration_since(prev_t)
                                             <= std::time::Duration::from_millis(400)
                                 });
-                            if is_double_click
-                                && self.doc.items.iter().any(|i| i.id == id && i.tipo == 8)
-                            {
+                            if is_double_click {
                                 state.last_click = None;
                                 state.dragging_item = None;
+                                let is_text =
+                                    self.doc.items.iter().any(|i| i.id == id && i.tipo == 8);
                                 return (
                                     canvas::event::Status::Captured,
-                                    Some(CanvasMessage::EditTextItem(id)),
+                                    Some(if is_text {
+                                        CanvasMessage::EditTextItem(id)
+                                    } else {
+                                        CanvasMessage::EditItemTag(id)
+                                    }),
                                 );
                             }
                             state.last_click = Some((now, id));
@@ -2905,34 +3036,27 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                             y: snapped_y,
                         }),
                     ),
-                    EditorTool::DrawWire(wire_tipo) => {
-                        if let Some((sx, sy)) = state.wire_start {
-                            if (sx, sy) != (snapped_x, snapped_y) {
-                                // Segmento ortogonal (mantém X ou Y se próximo, ou traça direto)
-                                state.wire_start = Some((snapped_x, snapped_y));
-                                return (
-                                    canvas::event::Status::Captured,
-                                    Some(CanvasMessage::AddWire {
-                                        tipo: wire_tipo,
-                                        x1: sx,
-                                        y1: sy,
-                                        x2: snapped_x,
-                                        y2: snapped_y,
-                                    }),
-                                );
-                            }
-                        } else {
-                            state.wire_start = Some((snapped_x, snapped_y));
-                        }
-                        (canvas::event::Status::Captured, None)
-                    }
+                    EditorTool::DrawWire(wire_tipo) => (
+                        canvas::event::Status::Captured,
+                        Some(CanvasMessage::WireClick {
+                            tipo: wire_tipo,
+                            x: snapped_x,
+                            y: snapped_y,
+                        }),
+                    ),
                     EditorTool::DrawWire3Phase {
                         horizontal,
                         with_neutral,
                     } => {
                         if let Some((sx, sy)) = state.wire_start {
-                            if (sx, sy) != (snapped_x, snapped_y) {
-                                state.wire_start = Some((snapped_x, snapped_y));
+                            // O feixe corre a direito, na direção em que os condutores estão lado a lado.
+                            let (ex, ey) = if horizontal {
+                                (snapped_x, sy)
+                            } else {
+                                (sx, snapped_y)
+                            };
+                            if (sx, sy) != (ex, ey) {
+                                state.wire_start = Some((ex, ey));
                                 return (
                                     canvas::event::Status::Captured,
                                     Some(CanvasMessage::AddWire3Phase {
@@ -2940,8 +3064,8 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                                         with_neutral,
                                         x1: sx,
                                         y1: sy,
-                                        x2: snapped_x,
-                                        y2: snapped_y,
+                                        x2: ex,
+                                        y2: ey,
                                     }),
                                 );
                             }
@@ -3201,17 +3325,20 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                         &Path::circle(hpt, 3.5 * self.zoom),
                         Stroke::default().with_color(tok.focus).with_width(1.5),
                     );
-                    if let Some((sx, sy)) = state.wire_start {
-                        let spt = self.world_to_screen(sx as f32, sy as f32);
-                        frame.stroke(
-                            &Path::line(spt, hpt),
-                            Stroke::default()
-                                .with_color(Color {
-                                    a: 0.80,
-                                    ..tok.focus
-                                })
-                                .with_width(2.0),
-                        );
+                    if let Some(anchor) = self.wire_anchor {
+                        for (a, b) in crate::wires::orthogonal_route(anchor, (hx, hy)) {
+                            let pa = self.world_to_screen(a.0 as f32, a.1 as f32);
+                            let pb = self.world_to_screen(b.0 as f32, b.1 as f32);
+                            frame.stroke(
+                                &Path::line(pa, pb),
+                                Stroke::default()
+                                    .with_color(Color {
+                                        a: 0.80,
+                                        ..tok.focus
+                                    })
+                                    .with_width(2.0),
+                            );
+                        }
                     }
                 }
                 EditorTool::DrawWire3Phase {
@@ -3226,7 +3353,12 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                         } else {
                             (idx * step, 0)
                         };
-                        let hpt = self.world_to_screen((hx + dx) as f32, (hy + dy) as f32);
+                        let (ex, ey) = match state.wire_start {
+                            Some((_, sy)) if horizontal => (hx, sy),
+                            Some((sx, _)) => (sx, hy),
+                            None => (hx, hy),
+                        };
+                        let hpt = self.world_to_screen((ex + dx) as f32, (ey + dy) as f32);
                         frame.stroke(
                             &Path::circle(hpt, 3.0 * self.zoom),
                             Stroke::default().with_color(tok.focus).with_width(1.3),

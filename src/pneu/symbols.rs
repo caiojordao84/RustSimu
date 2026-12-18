@@ -71,12 +71,16 @@ pub fn svg_por_registro(rec: &Registro) -> String {
 /// Como [`svg_v1_classe`], com posição contínua do êmbolo (`pos ∈ [0, 1]`).
 pub fn svg_v1_classe_pos(classe: &str, pos: f64) -> Option<(String, Vec<TerminalSimbolo>)> {
     let pos = pos.clamp(0.0, 1.0);
+    if let Some(svg) = crate::pneu::hidraulica::svg_hidraulico(classe, pos) {
+        return Some(svg);
+    }
+    if let Some(svg) = crate::pneu::ar::svg_ar(classe, pos) {
+        return Some(svg);
+    }
     if classe == "PAL1" {
         return Some(svg_pal1(pos));
     }
-    if classe.starts_with("PVW")
-        && (classe.contains('4') || classe.contains('8') || classe.contains('5'))
-    {
+    if matches!(classe, "PVWE4" | "PVWM8") {
         return Some(svg_valve_5_2_solenoid(pos));
     }
     if classe == "PVWM1" || classe == "02390" || classe == "3_2m_nc__man_-_spring" {
@@ -95,6 +99,92 @@ pub fn svg_v1_classe_pos(classe: &str, pos: f64) -> Option<(String, Vec<Terminal
     };
     let svg = svg_pic_cade_com_terminais(rec, haste, &terms);
     Some((svg, terms))
+}
+
+/// Classe desenhada com uma posição contínua (cilindros e válvulas) durante a simulação.
+fn classe_animada(classe: &str) -> bool {
+    use crate::pneu::hidraulica as h;
+    matches!(
+        classe,
+        "PAL1" | "PAL2" | h::CILINDRO_DUPLO | h::CILINDRO_SIMPLES | h::ACUMULADOR
+    ) || classe.starts_with("PVW")
+        || classe.starts_with("HV4")
+}
+
+/// Manómetros: durante a simulação mostram a leitura no lugar do ponteiro.
+pub fn classe_manometro(classe: &str) -> bool {
+    matches!(classe, "152841" | crate::pneu::hidraulica::MANOMETRO)
+}
+
+/// Leitura de um manómetro: ar em MPa, óleo em bar.
+pub fn leitura_manometro(classe: &str, kpa: u64) -> String {
+    if classe == crate::pneu::hidraulica::MANOMETRO {
+        format!("{:.0}", kpa as f64 / 100.0)
+    } else {
+        format!("{:.2}", kpa as f32 / 1000.0)
+    }
+}
+
+/// Chave no cache de SVG do desenho de uma peça na posição `pos_permille`, gerado se faltar.
+/// `None` se a classe não tiver posição contínua.
+pub fn chave_animada(classe: &str, pos_permille: u64) -> Option<String> {
+    if !classe_animada(classe) {
+        return None;
+    }
+    let pos = (pos_permille.min(1000) / 20) * 20;
+    let chave = format!("{classe}_p{pos}");
+    if crate::svg_symbol::get_parsed_svg(&chave).is_none() {
+        let (svg, _) = svg_v1_classe_pos(classe, pos as f64 / 1000.0)?;
+        let parsed = crate::svg_symbol::parse_svg_content(&svg).ok()?;
+        crate::svg_symbol::register_parsed_svg(&chave, parsed);
+    }
+    Some(chave)
+}
+
+/// Canto da TAG em relação à âncora, em unidades de folha, ao lado do símbolo e fora dos tubos.
+pub fn posicao_rotulo(item: &crate::model::SchematicItem) -> (i32, i32) {
+    use crate::pneu::hidraulica as h;
+    let (x, y) = match item.symbol_id_or_slug().unwrap_or_default() {
+        h::VALVULA_42_SOLENOIDE
+        | h::VALVULA_42_ALAVANCA
+        | h::VALVULA_43_FECHADO
+        | h::VALVULA_43_CIRCULACAO
+        | "PVWE4"
+        | "PVWM8" => (9, 19),
+        "PVWE1" | "PVWE3" => (11, 20),
+        "PVWE5" | "PVWE5E" | "PVWE5P" => (12, 21),
+        "PVS4" => (12, -8),
+        h::CILINDRO_DUPLO | h::CILINDRO_SIMPLES | "PAL1" => (-2, -15),
+        "PAL2" => (12, -20),
+        h::BOMBA | h::LIMITADORA | h::MOTOR => (7, 16),
+        h::REGULADORA_RETENCAO => (10, 8),
+        h::REGULADORA | h::RETENCAO => (5, 5),
+        h::RESERVATORIO => (5, 2),
+        h::MANOMETRO | "152841" => (6, -8),
+        h::PRESSOSTATO => (6, -8),
+        h::ACUMULADOR => (5, -10),
+        _ => return (-6, -6),
+    };
+    crate::model::transform_offset(x, y, item.orientation)
+}
+
+/// TAG a desenhar junto da peça, com os solenoides ou o motor a que está ligada.
+pub fn rotulo_com_vinculos(item: &crate::model::SchematicItem) -> String {
+    let tem_vinculo = crate::sim::fluids::fluidsim_class_of(item)
+        .is_some_and(|c| crate::pneu::vinculos_da_classe(&c).is_some());
+    let vinculos: Vec<&str> = if tem_vinculo {
+        item.fluid_links()
+            .into_iter()
+            .filter(|v| !v.is_empty())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    if vinculos.is_empty() {
+        item.tag.clone()
+    } else {
+        format!("{} ({})", item.tag, vinculos.join(", "))
+    }
 }
 
 /// Símbolos procedurais para instrumentos elétricos P8 / pólos (sem PIC).
@@ -150,6 +240,18 @@ fn svg_eletrico_p8(classe: &str) -> Option<(String, Vec<TerminalSimbolo>)> {
     Some((svg, terms))
 }
 
+/// Número ISO 5599 de um borne `gateN` do FluidSIM, que numera pela posição no desenho: primeiro
+/// as saídas, depois a alimentação e por fim os comandos. Os escapes não têm borne.
+fn borne_iso(classe: &str, gate: u32) -> Option<&'static str> {
+    let nomes: &[&str] = match classe {
+        "PVWP3" | "PVWP4" | "PVWE3" => &["4", "2", "1", "14", "12"],
+        "PVG2" | "PVG3" | "PSG1" => &["2", "1", "12"],
+        c if c.starts_with("PVW") => &["2", "1", "12"],
+        _ => return None,
+    };
+    nomes.get((gate as usize).checked_sub(1)?).copied()
+}
+
 fn terminais_para_conceito(classe: &str, rec: &Registro) -> Vec<TerminalSimbolo> {
     let pins = crate::dictionary::global_concept_dictionary()
         .get_by_fluidsim_class(classe)
@@ -175,11 +277,12 @@ fn terminais_para_conceito(classe: &str, rec: &Registro) -> Vec<TerminalSimbolo>
     }
     let mut out = Vec::new();
     for t in &terms {
-        let nome = pins
-            .get((t.numero as usize).saturating_sub(1))
-            .cloned()
+        let nome = borne_iso(classe, t.numero)
+            .map(str::to_string)
+            .or_else(|| pins.get((t.numero as usize).saturating_sub(1)).cloned())
             .unwrap_or_else(|| t.numero.to_string());
-        if (nome == "A1" || nome == "A2") && classe.starts_with("PVW") {
+        // O solenoide liga-se pela TAG: o ponto de comando do desenho não é uma via de ar.
+        if classe.starts_with("PVWE") && matches!(nome.as_str(), "12" | "14") {
             continue;
         }
         out.push(TerminalSimbolo {
@@ -347,8 +450,13 @@ pub fn svg_pic_cade_com_terminais(
         }
     }
 
-    // Bornes na grade 48 px.
-    let mut terms: Vec<(f64, f64)> = terminais(rec)
+    // Bornes na grade 48 px: os da classe, ou todos os do desenho se não houver classe.
+    let do_desenho = if extra_terms.is_empty() {
+        terminais(rec)
+    } else {
+        Vec::new()
+    };
+    let mut terms: Vec<(f64, f64)> = do_desenho
         .iter()
         .map(|t| {
             (
@@ -684,11 +792,11 @@ pub fn svg_valve_5_2_solenoid(pos: f64) -> (String, Vec<TerminalSimbolo>) {
     <!-- Vias internas móveis (carretel ISO 1219) -->
     <!-- Seta vertical direita -->
     <line x1="{a1_x:.2}" y1="53.051" x2="{a1_x:.2}" y2="138.949" stroke="#111827" stroke-width="2.2"/>
-    <polygon points="{a1_x:.2},138.949 {a1_p1:.2},128.994 {a1_p2:.2},128.994" fill="#111827" stroke="#111827" stroke-width="2.2"/>
+    <polygon points="{a1_x:.2},138.949 {a1_p1:.2},128.994 {a1_p2:.2},128.994" fill="#000" stroke="#111827" stroke-width="2.2"/>
 
     <!-- Seta vertical esquerda -->
     <line x1="{a2_x:.2}" y1="53.051" x2="{a2_x:.2}" y2="138.949" stroke="#111827" stroke-width="2.2"/>
-    <polygon points="{a2_x:.2},138.949 {a2_p1:.2},128.994 {a2_p2:.2},128.994" fill="#111827" stroke="#111827" stroke-width="2.2"/>
+    <polygon points="{a2_x:.2},138.949 {a2_p1:.2},128.994 {a2_p2:.2},128.994" fill="#000" stroke="#111827" stroke-width="2.2"/>
 
     <!-- T-Stop direita -->
     <line x1="{s1_x:.2}" y1="144" x2="{s1_x:.2}" y2="132" stroke="#111827" stroke-width="2.2"/>
@@ -700,11 +808,11 @@ pub fn svg_valve_5_2_solenoid(pos: f64) -> (String, Vec<TerminalSimbolo>) {
 
     <!-- Seta diagonal direita -->
     <line x1="{d1_x1:.2}" y1="138.949" x2="{d1_x2:.2}" y2="53.051" stroke="#111827" stroke-width="2.2"/>
-    <polygon points="{d1_p1:.2},53.051 {d1_p2:.2},60.212 {d1_p3:.2},63.784" fill="#111827" stroke="#111827" stroke-width="2.2"/>
+    <polygon points="{d1_p1:.2},53.051 {d1_p2:.2},60.212 {d1_p3:.2},63.784" fill="#000" stroke="#111827" stroke-width="2.2"/>
 
     <!-- Seta diagonal esquerda -->
     <line x1="{d2_x1:.2}" y1="138.949" x2="{d2_x2:.2}" y2="53.051" stroke="#111827" stroke-width="2.2"/>
-    <polygon points="{d2_p1:.2},53.051 {d2_p2:.2},60.212 {d2_p3:.2},63.784" fill="#111827" stroke="#111827" stroke-width="2.2"/>
+    <polygon points="{d2_p1:.2},53.051 {d2_p2:.2},60.212 {d2_p3:.2},63.784" fill="#000" stroke="#111827" stroke-width="2.2"/>
 
     <!-- Tubos e conexões fixas externas (portas 4, 2 no topo; 5, 1, 3 na base) -->
     <line x1="-48" y1="0" x2="-48" y2="48" stroke="#111827" stroke-width="2.2"/>
@@ -836,7 +944,7 @@ pub fn svg_valve_3_2_man_spring(pos: f64) -> (String, Vec<TerminalSimbolo>) {
     <!-- Vias internas móveis (carretel ISO 1219) -->
     <!-- Seta vertical esquerda (1 -> 2 quando acionado) -->
     <line x1="{va_x:.2}" y1="137.95" x2="{va_x:.2}" y2="52.051" stroke="#111827" stroke-width="2.2"/>
-    <polygon points="{va_x:.2},52.051 {va_p1:.2},62.007 {va_p2:.2},62.007" fill="#111827" stroke="#111827" stroke-width="2.2"/>
+    <polygon points="{va_x:.2},52.051 {va_p1:.2},62.007 {va_p2:.2},62.007" fill="#000" stroke="#111827" stroke-width="2.2"/>
 
     <!-- T-Stop esquerda (bloqueia 3 quando acionado) -->
     <line x1="{ts1_x:.2}" y1="144" x2="{ts1_x:.2}" y2="132" stroke="#111827" stroke-width="2.2"/>
@@ -848,7 +956,7 @@ pub fn svg_valve_3_2_man_spring(pos: f64) -> (String, Vec<TerminalSimbolo>) {
 
     <!-- Seta diagonal direita (2 -> 3 em repouso) -->
     <line x1="{da_x1:.2}" y1="52.051" x2="{da_x2:.2}" y2="137.95" stroke="#111827" stroke-width="2.2"/>
-    <polygon points="{da_p1:.2},137.95 {da_p2:.2},130.788 {da_p3:.2},127.216" fill="#111827" stroke="#111827" stroke-width="2.2"/>
+    <polygon points="{da_p1:.2},137.95 {da_p2:.2},130.788 {da_p3:.2},127.216" fill="#000" stroke="#111827" stroke-width="2.2"/>
 
     <!-- Tubos e conexões fixas externas (porta 2 no topo; 1 e 3 na base) -->
     <line x1="0" y1="0" x2="0" y2="48" stroke="#111827" stroke-width="2.2"/>

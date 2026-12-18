@@ -3,13 +3,11 @@
 //! Port de `analise/scripts/decifra_ct.py` + `decomprime_lz.py`.
 //! A tabela DEC (2 KiB) é embutida (gerada a partir de `ad_kb.dll`).
 
-mod export;
 mod import;
 mod lang_map;
 pub(crate) mod lz77;
 
-pub use export::{corpo_ct_from_doc, export_doc_to_ct};
-pub use import::{schematic_from_ct_bytes, schematic_from_ct_path};
+pub use import::{dropped_objects, schematic_from_ct_bytes, schematic_from_ct_path};
 pub use lang_map::{decifra_lang_map, LANG_MAP_BIN};
 
 /// Tabela DEC 8×256 (`DLLDecryptStr2`).

@@ -123,7 +123,7 @@ pub fn svg_estados(classe: &str, catalogo: &[Registro], pen: f64) -> Option<(Str
 }
 
 /// Cilindro com haste à direita da âncora; `pos ∈ [0, 1]` interpola o comprimento.
-fn svg_com_haste(rec: &Registro, pen: f64, pos: f64) -> String {
+pub fn svg_com_haste(rec: &Registro, pen: f64, pos: f64) -> String {
     let mut svg = svg_rustsimu(rec, pen);
     let frac = pos.clamp(0.0, 1.0);
     if frac <= 0.02 {

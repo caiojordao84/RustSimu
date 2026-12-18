@@ -18,6 +18,9 @@ pub fn serialize_cad_str(doc: &SchematicDocument) -> String {
         if item.tipo < 1 && item.tipo != -1 {
             continue;
         }
+        if !crate::conversion::cad_representable(item) {
+            continue;
+        }
         let export_tipo = dict.resolve_for_cade_export(item).unwrap_or(item.tipo);
         let extended = SchematicItem::is_extended_cad_type(export_tipo);
         let fallback_sym = if item.tipo == 20000 && export_tipo != 20000 {
@@ -356,7 +359,7 @@ pub fn atomic_write(path: &Path, content: impl AsRef<[u8]>) -> Result<(), String
     })
 }
 
-/// Salva um documento em `.cad`, `.ct`, `.json`, `.toml` ou `.qet` com base na extensão.
+/// Salva um documento em `.cad`, `.json`, `.toml` ou `.qet` com base na extensão (`.ct` só se lê).
 pub fn save_document(path: &Path, doc: &SchematicDocument) -> Result<(), String> {
     let ext = path
         .extension()
@@ -368,8 +371,10 @@ pub fn save_document(path: &Path, doc: &SchematicDocument) -> Result<(), String>
         return crate::qet::export_doc_to_qet(doc, path);
     }
     if ext == "ct" {
-        let bytes = crate::ct::export_doc_to_ct(doc)?;
-        return atomic_write(path, bytes);
+        return Err(
+            "O RustSimu lê ficheiros .ct do FluidSIM mas não os grava: escolha .json, .toml, .qet ou .cad."
+                .to_string(),
+        );
     }
 
     let content: Vec<u8> = match ext.as_str() {
@@ -391,6 +396,16 @@ pub fn save_project(
     pages: &[ProjectPage],
     active_page_index: usize,
 ) -> Result<(), String> {
+    save_project_with_parts(path, pages, active_page_index, &Default::default())
+}
+
+/// Grava o projeto com a lista de peças (`.json`, `.toml` e `.qet`; o `.cad` só leva uma folha).
+pub fn save_project_with_parts(
+    path: &Path,
+    pages: &[ProjectPage],
+    active_page_index: usize,
+    parts: &crate::parts::PartsList,
+) -> Result<(), String> {
     let ext = path
         .extension()
         .and_then(|e| e.to_str())
@@ -398,7 +413,7 @@ pub fn save_project(
         .to_ascii_lowercase();
 
     if ext == "qet" {
-        return crate::qet::export_pages_to_qet(pages, active_page_index, path, None);
+        return crate::qet::export_pages_to_qet(pages, active_page_index, path, None, parts);
     }
 
     if ext == "cad" || ext == "ct" {
@@ -410,7 +425,8 @@ pub fn save_project(
         return save_document(path, active_doc);
     }
 
-    let project = ProjectDocument::new(pages.to_vec(), active_page_index);
+    let mut project = ProjectDocument::new(pages.to_vec(), active_page_index);
+    project.parts = parts.clone();
     let content = match ext.as_str() {
         "toml" => toml::to_string_pretty(&project).map_err(|e| format!("Erro TOML: {e}"))?,
         _ => serde_json::to_string_pretty(&project).map_err(|e| format!("Erro JSON: {e}"))?,
@@ -430,7 +446,8 @@ pub fn load_project(path: &Path) -> Result<ProjectDocument, String> {
         .to_ascii_lowercase();
 
     if ext == "ct" {
-        let doc = crate::ct::schematic_from_ct_bytes(&bytes)?;
+        let mut doc = crate::ct::schematic_from_ct_bytes(&bytes)?;
+        crate::sovereign::normalize(&mut doc);
         let title = if doc.title_block.title.trim().is_empty() {
             path.file_stem()
                 .and_then(|s| s.to_str())
@@ -461,7 +478,9 @@ pub fn load_project(path: &Path) -> Result<ProjectDocument, String> {
             .iter()
             .position(|p| !p.doc.items.is_empty())
             .unwrap_or(0);
-        ProjectDocument::new(pages, active_idx)
+        let mut doc = ProjectDocument::new(pages, active_idx);
+        doc.parts = proj.parts.clone();
+        doc
     } else if ext == "cad" || text.trim_start().starts_with("CADe_SIMU") {
         let doc = parse_cad_str(&text)?;
         let title = if doc.title_block.title.trim().is_empty() {
@@ -547,6 +566,11 @@ pub fn load_project(path: &Path) -> Result<ProjectDocument, String> {
         ));
     }
 
+    let mut proj = proj;
+    // Peças nossas e fios sempre a 90°.
+    for page in &mut proj.pages {
+        crate::sovereign::normalize(&mut page.doc);
+    }
     Ok(proj)
 }
 
@@ -578,6 +602,7 @@ pub fn migrate_legacy_rustsimu_items(items: &mut [SchematicItem]) {
 fn migrate_legacy_rustsimu_project(proj: &mut ProjectDocument) {
     for page in &mut proj.pages {
         migrate_legacy_rustsimu_items(&mut page.doc.items);
+        crate::grid_migration::reconnect_moved_pins(&mut page.doc);
     }
 }
 

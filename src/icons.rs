@@ -52,6 +52,7 @@ pub enum Icon {
     Reset,
     ChevronLeft,
     ChevronRight,
+    ChevronDown,
     AddBefore,
     AddAfter,
     Search,
@@ -75,6 +76,8 @@ pub enum Icon {
     ZoomPrevious,
     FillBucket,
     Library,
+    /// Lista de peças.
+    List,
 }
 
 impl Icon {
@@ -375,6 +378,12 @@ impl Icon {
                 r#"</svg>"#
             ).as_bytes(),
 
+            Icon::ChevronDown => concat!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">"#,
+                r#"<path d="m6 9 6 6 6-6"/>"#,
+                r#"</svg>"#
+            ).as_bytes(),
+
             Icon::AddBefore => concat!(
                 r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">"#,
                 r#"<path d="m11 6-6 6 6 6M17 9v6M14 12h6"/>"#,
@@ -539,6 +548,12 @@ impl Icon {
                 r#"</svg>"#
             ).as_bytes(),
 
+            Icon::List => concat!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">"#,
+                r#"<path d="M9 6h11M9 12h11M9 18h11"/>"#,
+                r#"<path d="M4 6h.01M4 12h.01M4 18h.01"/>"#,
+                r#"</svg>"#
+            ).as_bytes(),
             Icon::Library => concat!(
                 r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">"#,
                 r#"<path d="M4 19.5V4.5A1.5 1.5 0 0 1 5.5 3H9v18H5.5A1.5 1.5 0 0 1 4 19.5z"/>"#,

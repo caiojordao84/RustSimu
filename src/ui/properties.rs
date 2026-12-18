@@ -13,6 +13,61 @@ use crate::symbols::{
 };
 use crate::theme::{self, tokens, MONO, UI};
 
+/// Campo da TAG (o duplo clique numa peça põe aqui o cursor).
+pub const TAG_INPUT_ID: &str = "tag-da-peca";
+
+/// Cor do fio: a do condutor (muda todos os fios dessa linha) e a deste fio só.
+fn wire_color_rows<'a>(
+    app: &'a CadeSimuApp,
+    item: &crate::model::SchematicItem,
+) -> Element<'a, Message> {
+    use crate::ui::wire_colors::{swatch, SWATCHES};
+    let t = tokens(&app.theme());
+    let role = crate::wires::role_of(item, &crate::wires::roles(&app.doc.items));
+    let custom = (item.color != 0).then_some(item.color as u32);
+    let mut col = column![].spacing(6);
+
+    if let Some(c) = role {
+        let current = app.wire_colors.get(c);
+        let mut picks = row![].spacing(3);
+        for (rgb, _) in SWATCHES {
+            picks = picks.push(
+                button(swatch(rgb, 14.0, custom.is_none() && rgb == current))
+                    .style(theme::tool)
+                    .padding(2)
+                    .on_press(Message::PickWireColor(c, rgb)),
+            );
+        }
+        col = col.push(
+            text(format!("Todos os fios {}:", c.short()))
+                .size(11)
+                .color(t.text2),
+        );
+        col = col.push(picks.wrap());
+    }
+
+    let mut picks = row![].spacing(3);
+    for (rgb, _) in SWATCHES {
+        picks = picks.push(
+            button(swatch(rgb, 14.0, custom == Some(rgb)))
+                .style(theme::tool)
+                .padding(2)
+                .on_press(Message::SetWireCustomColor(rgb)),
+        );
+    }
+    col = col.push(text("Só este fio:").size(11).color(t.text2));
+    col = col.push(picks.wrap());
+    if custom.is_some() {
+        col = col.push(
+            button(text("Voltar à cor do condutor").size(11))
+                .style(theme::tool)
+                .padding(Padding::from([3.0, 8.0]))
+                .on_press(Message::SetWireCustomColor(0)),
+        );
+    }
+    col.into()
+}
+
 pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     let t = tokens(&app.theme());
 
@@ -34,12 +89,32 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         .into();
     }
 
+    let selected_name = app
+        .selected_id
+        .and_then(|id| app.doc.items.iter().find(|i| i.id == id))
+        .map(|item| {
+            if item.is_wire() {
+                match crate::wires::role_of(item, &crate::wires::roles(&app.doc.items)) {
+                    Some(c) => format!("Fio {}", c.short()),
+                    None => "Fio".to_string(),
+                }
+            } else if item.is_junction() {
+                "Nó de ligação".to_string()
+            } else {
+                crate::parts::part_name(item)
+            }
+        })
+        .unwrap_or_else(|| "Propriedades".to_string());
     let header = container(
         row![
-            text("Propriedades do Elemento").size(12).font(Font {
-                weight: iced::font::Weight::Bold,
-                ..UI
-            }),
+            column![
+                text("SELECIONADO").size(10.5).font(UI).color(t.text2),
+                text(selected_name).size(14).font(Font {
+                    weight: iced::font::Weight::Semibold,
+                    ..UI
+                }),
+            ]
+            .spacing(2),
             horizontal_space(),
             button(crate::icons::view_icon(
                 crate::icons::Icon::ChevronRight,
@@ -53,7 +128,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         .align_y(Alignment::Center),
     )
     .style(theme::bar)
-    .padding(Padding::from([5.0, 10.0]))
+    .padding(Padding::from([10.0, 12.0]))
     .width(Length::Fill);
 
     // Barra de 3 Abas (Informações | Ref. Cruzada | Geral)
@@ -73,9 +148,12 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     };
 
     let tabs_bar = container(
-        row![tab_btn(0, "Propriedades"), tab_btn(1, "Referência Cruzada"),]
-            .spacing(4)
-            .width(Length::Fill),
+        row![
+            tab_btn(0, "Propriedades"),
+            tab_btn(1, "Contactos e ligações"),
+        ]
+        .spacing(4)
+        .width(Length::Fill),
     )
     .style(theme::bar)
     .width(Length::Fill);
@@ -121,6 +199,11 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         "Cabo Condutor".to_string()
                     } else {
                         "Elemento".to_string()
+                    };
+                    let title = if crate::symbols_retired::is_retired_item(item) {
+                        format!("{title} (não suportado, só desenho)")
+                    } else {
+                        title
                     };
 
                     let grid_ref = crate::xref::format_grid_ref_doc(
@@ -699,6 +782,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             column![
                                 text("Numeração / Anilha:").size(11).color(t.text2),
                                 text_input("Ex: 1, L1, N", &item.tag)
+                                    .id(iced::widget::text_input::Id::new(TAG_INPUT_ID))
                                     .on_input(Message::EditTag)
                                     .padding(Padding::from([5.0, 8.0]))
                                     .size(12)
@@ -710,12 +794,14 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             ]
                             .spacing(5),
                         );
+                        body_col = body_col.push(wire_color_rows(app, item));
                     } else if !item.is_wire() && !item.is_junction() {
                         // 1. Nome do Elemento (Tag)
                         body_col = body_col.push(
                             column![
                                 text("Nome:").size(11).color(t.text2),
                                 text_input("Nome / Tag (ex: -KM1, -Q1)", &item.tag)
+                                    .id(iced::widget::text_input::Id::new(TAG_INPUT_ID))
                                     .on_input(Message::EditTag)
                                     .padding(Padding::from([5.0, 8.0]))
                                     .size(12)
@@ -906,14 +992,14 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         }
 
                         // 2. Função do Elemento
-                        let func_str =
-                            item.function
-                                .as_deref()
-                                .unwrap_or(if item.value.is_empty() {
-                                    ""
-                                } else {
-                                    &item.value
-                                });
+                        // Nas peças de fluidos o valor é um dado técnico, com campo próprio abaixo.
+                        let value_is_technical = crate::sim::fluids::fluidsim_class_of(item)
+                            .is_some_and(|c| crate::pneu::descricao_valor(&c, "").is_some());
+                        let func_str = item.function.as_deref().unwrap_or(if value_is_technical {
+                            ""
+                        } else {
+                            &item.value
+                        });
                         body_col = body_col.push(
                             column![
                                 text("Função:").size(11).color(t.text2),
@@ -1610,317 +1696,6 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     .padding(Padding::from([6.0, 8.0]))
                                     .width(Length::Fill),
                             );
-                        } else if matches!(
-                            item.tipo,
-                            10000 | 10010 | 10020 | 10030 | 10056 | 10057 | 10079
-                                ..=10099 | 10102 | 10103
-                        ) {
-                            let mut auto_box = column![].spacing(4);
-                            if matches!(item.tipo, 10000 | 10010 | 10020 | 10030 | 10056 | 10057) {
-                                auto_box = auto_box.push(
-                                    text("Porta Lógica Digital (Barramento):").size(11.5).font(
-                                        Font {
-                                            weight: iced::font::Weight::Bold,
-                                            ..UI
-                                        },
-                                    ),
-                                );
-                                let inv0 = (item.subvariant & 1) != 0;
-                                let inv1 = (item.subvariant & 2) != 0;
-                                let mut inv_row = row![button(
-                                    text(if inv0 { "I1: Negada" } else { "I1: Direta" })
-                                        .size(10.0)
-                                        .font(UI)
-                                )
-                                .style(if inv0 { theme::primary } else { theme::tool })
-                                .padding(Padding::from([3.0, 6.0]))
-                                .on_press(Message::ToggleLogicInputInvert(0)),]
-                                .spacing(4);
-                                if item.tipo != 10056 {
-                                    inv_row = inv_row.push(
-                                        button(
-                                            text(if inv1 { "I2: Negada" } else { "I2: Direta" })
-                                                .size(10.0)
-                                                .font(UI),
-                                        )
-                                        .style(if inv1 { theme::primary } else { theme::tool })
-                                        .padding(Padding::from([3.0, 6.0]))
-                                        .on_press(Message::ToggleLogicInputInvert(1)),
-                                    );
-                                }
-                                auto_box = auto_box.push(inv_row);
-                            } else if item.tipo == 10090 {
-                                let digit = (app.doc.sim.get(item.id).counter_value % 10) as u8;
-                                auto_box = auto_box
-                                    .push(text("Preselector BCD (0..9):").size(11.5).font(Font {
-                                        weight: iced::font::Weight::Bold,
-                                        ..UI
-                                    }))
-                                    .push(
-                                        row![
-                                            button(text("-").size(11.0).font(UI))
-                                                .style(theme::tool)
-                                                .padding(Padding::from([3.0, 8.0]))
-                                                .on_press(Message::AdjustBcdPreselector(-1)),
-                                            text(format!("Dígito: {digit} (0b{digit:04b})"))
-                                                .size(11.0)
-                                                .font(MONO),
-                                            button(text("+").size(11.0).font(UI))
-                                                .style(theme::tool)
-                                                .padding(Padding::from([3.0, 8.0]))
-                                                .on_press(Message::AdjustBcdPreselector(1)),
-                                        ]
-                                        .spacing(6)
-                                        .align_y(Alignment::Center),
-                                    );
-                            } else if item.tipo == 10102 {
-                                auto_box = auto_box
-                                    .push(
-                                        text("GRAFCET Transição (DLG 240):")
-                                            .size(11.5)
-                                            .font(Font {
-                                                weight: iced::font::Weight::Bold,
-                                                ..UI
-                                            }),
-                                    )
-                                    .push(
-                                        text("Use 'Função/Valor': * (E), + (OU), _ (NAO), FP/FN, 5s/X2")
-                                            .size(10.0)
-                                            .color(t.text2),
-                                    );
-                            } else if item.tipo == 10103 {
-                                let cur_q = if !item.value.trim().is_empty() {
-                                    item.value.trim().to_ascii_uppercase()
-                                } else {
-                                    "N".to_string()
-                                };
-                                let mut q_row = row![].spacing(3);
-                                for q in ["N", "S", "R", "C", "D", "L", "P"] {
-                                    let is_cur = cur_q.starts_with(q);
-                                    q_row = q_row.push(
-                                        button(text(q).size(10.0).font(UI))
-                                            .style(if is_cur {
-                                                theme::primary
-                                            } else {
-                                                theme::tool
-                                            })
-                                            .padding(Padding::from([3.0, 5.0]))
-                                            .on_press(Message::SetGrafcetActionQualifier(
-                                                q.to_string(),
-                                            )),
-                                    );
-                                }
-                                let mut s_row =
-                                    row![text("Escala Tempo:").size(10.0).color(t.text2)]
-                                        .spacing(3);
-                                for sc in ["x1", "x10", "x60"] {
-                                    let is_sc = item.pins[4].trim().eq_ignore_ascii_case(sc);
-                                    s_row = s_row.push(
-                                        button(text(sc).size(9.5).font(UI))
-                                            .style(if is_sc { theme::primary } else { theme::tool })
-                                            .padding(Padding::from([2.0, 5.0]))
-                                            .on_press(Message::SetGrafcetTimeScale(sc.to_string())),
-                                    );
-                                }
-                                auto_box = auto_box
-                                    .push(text("GRAFCET Ação (DLG 234):").size(11.5).font(Font {
-                                        weight: iced::font::Weight::Bold,
-                                        ..UI
-                                    }))
-                                    .push(q_row)
-                                    .push(s_row);
-                            } else if app.sim_running {
-                                let st = app.doc.sim.get(item.id);
-                                auto_box = auto_box.push(
-                                    text(format!(
-                                        "Estado Lógico: Q={} | Cont={}",
-                                        if st.active { 1 } else { 0 },
-                                        st.counter_value
-                                    ))
-                                    .size(10.5)
-                                    .font(MONO)
-                                    .color(t.primary),
-                                );
-                            }
-
-                            body_col = body_col.push(
-                                container(auto_box)
-                                    .style(theme::card)
-                                    .padding(Padding::from([6.0, 8.0]))
-                                    .width(Length::Fill),
-                            );
-                        } else if matches!(item.tipo, 10200..=10220) {
-                            let mut plc_box = column![].spacing(5);
-                            if matches!(item.tipo, 10200 | 10201) {
-                                let vars = crate::sim::io_bridge::pc_simu_table_vars(item);
-                                plc_box = plc_box.push(
-                                    text(if item.tipo == 10200 {
-                                        "Tabela de Entradas PC_SIMU (I):"
-                                    } else {
-                                        "Tabela de Saídas PC_SIMU (Q):"
-                                    })
-                                    .size(11.5)
-                                    .font(Font {
-                                        weight: iced::font::Weight::Bold,
-                                        ..UI
-                                    }),
-                                );
-                                for chunk in [(0usize, 4usize), (4usize, 8usize)] {
-                                    let mut r = row![].spacing(4);
-                                    for (i, var_val) in
-                                        vars.iter().enumerate().take(chunk.1).skip(chunk.0)
-                                    {
-                                        r = r.push(
-                                            text_input("", var_val)
-                                                .on_input(move |v| Message::SetPcSimuVar(i, v))
-                                                .padding(Padding::from([2.0, 4.0]))
-                                                .size(10.5)
-                                                .style(theme::field),
-                                        );
-                                    }
-                                    plc_box = plc_box.push(r);
-                                }
-                                plc_box = plc_box.push(
-                                    checkbox(
-                                        "Intercambio E/S (PLC) ativo",
-                                        app.doc.sim.io_exchange_active,
-                                    )
-                                    .on_toggle(|_| Message::TogglePlcIoExchange)
-                                    .text_size(11.0),
-                                );
-                            } else if item.tipo == 10220 {
-                                let dir_mask = crate::sim::plc::arduino_dir_mask(item);
-                                let baud = if item.subvariant == 1 { 19200 } else { 9600 };
-                                let conn_on_sim = item.extra_int2 == 1;
-                                plc_box = plc_box
-                                    .push(text("Arduino UNO (DLG 278):").size(11.5).font(Font {
-                                        weight: iced::font::Weight::Bold,
-                                        ..UI
-                                    }))
-                                    .push(
-                                        row![
-                                            text("Porta: ").size(10.5).color(t.text2),
-                                            text(if item.value.trim().is_empty() {
-                                                "/dev/ttyUSB0"
-                                            } else {
-                                                item.value.trim()
-                                            })
-                                            .size(10.5)
-                                            .font(MONO),
-                                        ]
-                                        .align_y(Alignment::Center),
-                                    )
-                                    .push(
-                                        row![
-                                            button(text("9600 8E1").size(10.0).font(UI))
-                                                .style(if baud == 9600 {
-                                                    theme::primary
-                                                } else {
-                                                    theme::tool
-                                                })
-                                                .padding(Padding::from([2.0, 6.0]))
-                                                .on_press(Message::SetArduinoBaud(9600)),
-                                            button(text("19200 8E1").size(10.0).font(UI))
-                                                .style(if baud == 19200 {
-                                                    theme::primary
-                                                } else {
-                                                    theme::tool
-                                                })
-                                                .padding(Padding::from([2.0, 6.0]))
-                                                .on_press(Message::SetArduinoBaud(19200)),
-                                        ]
-                                        .spacing(4),
-                                    )
-                                    .push(
-                                        checkbox("Conectar Serial ao Simular", conn_on_sim)
-                                            .on_toggle(|_| Message::ToggleArduinoConnectOnSim)
-                                            .text_size(11.0),
-                                    )
-                                    .push(
-                                        text("Direção Pinos (clique IN <-> OUT):")
-                                            .size(10.0)
-                                            .color(t.text2),
-                                    );
-
-                                for base in [0usize, 7usize] {
-                                    let mut r = row![].spacing(2);
-                                    for d in base..(base + 7) {
-                                        let is_out = ((dir_mask >> d) & 1) == 1;
-                                        r = r.push(
-                                            button(
-                                                text(format!(
-                                                    "D{d}:{}",
-                                                    if is_out { "O" } else { "I" }
-                                                ))
-                                                .size(9.0)
-                                                .font(MONO),
-                                            )
-                                            .style(if is_out {
-                                                theme::primary
-                                            } else {
-                                                theme::tool
-                                            })
-                                            .padding(Padding::from([2.0, 4.0]))
-                                            .on_press(Message::ToggleArduinoPinDir(d)),
-                                        );
-                                    }
-                                    plc_box = plc_box.push(r);
-                                }
-                            } else {
-                                let read_in = crate::sim::plc::plc_read_inputs_enabled(item);
-                                plc_box = plc_box
-                                    .push(text("Módulo CLP / S7 ISO-on-TCP:").size(11.5).font(
-                                        Font {
-                                            weight: iced::font::Weight::Bold,
-                                            ..UI
-                                        },
-                                    ))
-                                    .push(
-                                        checkbox("Ler entradas (PE / porta 102)", read_in)
-                                            .on_toggle(|_| Message::TogglePlcReadInputs)
-                                            .text_size(11.0),
-                                    );
-                                if item.tipo == 10202 {
-                                    let mut k_row =
-                                        row![text("Cursor:").size(10.0).color(t.text2)].spacing(3);
-                                    for (bit, lbl) in
-                                        [(0u8, "UP"), (1, "DN"), (2, "ESC"), (3, "OK")]
-                                    {
-                                        let pressed =
-                                            ((app.doc.sim.logo_cursor_keys >> bit) & 1) == 1;
-                                        k_row = k_row.push(
-                                            button(text(lbl).size(9.5).font(UI))
-                                                .style(if pressed {
-                                                    theme::primary
-                                                } else {
-                                                    theme::tool
-                                                })
-                                                .padding(Padding::from([2.0, 5.0]))
-                                                .on_press(Message::PressLogoCursorKey(bit)),
-                                        );
-                                    }
-                                    plc_box = plc_box.push(k_row);
-                                }
-                                if app.sim_running {
-                                    let st = app.doc.sim.get(item.id);
-                                    plc_box = plc_box.push(
-                                        text(format!(
-                                            "DI: 0x{:04X} | DO: 0x{:04X}",
-                                            st.plc_io_inputs, st.plc_io_outputs
-                                        ))
-                                        .size(10.5)
-                                        .font(MONO)
-                                        .color(t.primary),
-                                    );
-                                }
-                            }
-
-                            body_col = body_col.push(
-                                container(plc_box)
-                                    .style(theme::card)
-                                    .padding(Padding::from([6.0, 8.0]))
-                                    .width(Length::Fill),
-                            );
                         } else if item.is_pneumatic_air_source() {
                             let p_unit = item.pneu_pressure_unit();
                             let p_val_str = if item.pins[2].trim().is_empty() {
@@ -2044,6 +1819,8 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     .padding(Padding::from([6.0, 8.0]))
                                     .width(Length::Fill),
                             );
+                        } else if let Some(card) = fluid_part_fields(app, item) {
+                            body_col = body_col.push(card);
                         } else if !item.is_lamp_or_signaling() && !is_terminal_item(item) {
                             // Valor / Referência técnica para outros aparelhos (motores, disjuntores, etc.)
                             body_col = body_col.push(
@@ -2072,33 +1849,24 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     }),]
                                 .spacing(4);
 
-                            let color_btn = |code: i32, label: &'static str| {
+                            let color_btn = |code: i32| {
                                 let is_sel = item.color == code;
                                 button(
-                                    row![
-                                        container(Space::with_width(8).height(8))
-                                            .style(theme::lamp_swatch(t.lamp_color(code))),
-                                        text(label).size(10.0).font(UI),
-                                    ]
-                                    .spacing(3)
-                                    .align_y(Alignment::Center),
+                                    container(Space::new(16, 16))
+                                        .style(theme::wire_swatch(t.lamp_color(code), is_sel)),
                                 )
-                                .style(if is_sel {
-                                    theme::tool_active
-                                } else {
-                                    theme::tool
-                                })
-                                .padding(Padding::from([2.0, 4.0]))
+                                .style(theme::tool)
+                                .padding(2)
                                 .on_press(Message::SetLampColor(code))
                             };
 
                             let colors_row = row![
-                                color_btn(1, "Verde"),
-                                color_btn(2, "Vermelho"),
-                                color_btn(3, "Amarelo"),
-                                color_btn(4, "Azul"),
-                                color_btn(0, "Branco"),
-                                color_btn(5, "Laranja"),
+                                color_btn(1),
+                                color_btn(2),
+                                color_btn(3),
+                                color_btn(4),
+                                color_btn(0),
+                                color_btn(5),
                             ]
                             .spacing(3);
 
@@ -2494,6 +2262,58 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 .width(Length::Fill),
                             );
                         }
+                    }
+
+                    // Marca, modelo e preço: os mesmos campos da lista de peças.
+                    let others = app
+                        .pages
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, _)| *i != app.active_page_index)
+                        .flat_map(|(_, p)| p.doc.items.iter());
+                    if let Some(key) =
+                        crate::parts::device_key(item, app.doc.items.iter().chain(others))
+                    {
+                        let data = app.parts.entries.get(&key).cloned().unwrap_or_default();
+                        let field =
+                            |label: &'static str,
+                             value: String,
+                             f: crate::parts::Field,
+                             placeholder: &'static str| {
+                                let key = key.clone();
+                                column![
+                                    text(label).size(11).font(UI).color(t.text2),
+                                    text_input(placeholder, &value)
+                                        .on_input(move |v| Message::PartsEdit(key.clone(), f, v))
+                                        .padding(Padding::from([5.0, 8.0]))
+                                        .size(12.5)
+                                        .style(theme::field),
+                                ]
+                                .spacing(3)
+                            };
+                        body_col = body_col.push(horizontal_rule(1));
+                        body_col =
+                            body_col.push(text("Lista de peças").size(11).font(UI).color(t.text2));
+                        body_col = body_col.push(
+                            row![
+                                field("Marca", data.brand, crate::parts::Field::Brand, "")
+                                    .width(Length::Fill),
+                                field("Preço", data.price, crate::parts::Field::Price, "0,00")
+                                    .width(Length::Fixed(90.0)),
+                            ]
+                            .spacing(8),
+                        );
+                        body_col = body_col.push(field(
+                            "Modelo",
+                            data.model,
+                            crate::parts::Field::Model,
+                            "",
+                        ));
+                        body_col = body_col.push(
+                            text("Vale para todas as peças iguais na lista.")
+                                .size(11)
+                                .color(t.text2),
+                        );
                     }
                 }
             } else {
@@ -3436,31 +3256,88 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         }
     };
 
-    // Rodapé do dock com indicador LED do simulador
-    let sim_status_text = if app.sim_running {
-        "Simulador ativo (80ms)"
-    } else {
-        "Simulador parado"
-    };
-    let led_color = if app.sim_running {
-        t.primary
-    } else {
-        t.border_strong
-    };
-    let dock_dot = container(Space::new(7, 7)).style(theme::status_dot(led_color));
-    let dock_foot = container(
-        row![
-            dock_dot,
-            text(sim_status_text).size(11).font(MONO).color(t.text2),
-        ]
-        .spacing(6)
-        .align_y(Alignment::Center),
-    )
-    .style(theme::bar)
-    .padding(Padding::from([6.0, 12.0]))
-    .width(Length::Fill);
-
-    column![header, tabs_bar, panel_body, dock_foot]
+    column![header, tabs_bar, panel_body]
         .height(Length::Fill)
         .into()
+}
+
+/// Dados técnicos e vínculos elétricos de uma peça de ar ou de óleo.
+fn fluid_part_fields<'a>(
+    app: &'a CadeSimuApp,
+    item: &crate::model::SchematicItem,
+) -> Option<Element<'a, Message>> {
+    let t = tokens(&app.theme());
+    let drawing_only =
+        crate::pneu::qet_hidraulico::simbolo_do_item(item).is_some_and(|symbol| symbol.is_err());
+    if drawing_only {
+        return Some(
+            text("Só desenho: este símbolo não entra na simulação.")
+                .size(10.5)
+                .color(t.text2)
+                .into(),
+        );
+    }
+    let classe = crate::sim::fluids::fluidsim_class_of(item)?;
+    let value = crate::pneu::descricao_valor(&classe, &item.value);
+    let links = crate::pneu::vinculos_da_classe(&classe);
+    if value.is_none() && links.is_none() {
+        return None;
+    }
+    let mut fields = column![].spacing(6);
+
+    if let Some((label, reading)) = value {
+        let example = crate::pneu::valor_inicial(&classe);
+        fields = fields.push(
+            column![
+                text(label).size(11).color(t.text2),
+                text_input(example, &item.value)
+                    .on_input(Message::EditValue)
+                    .padding(Padding::from([5.0, 8.0]))
+                    .size(12)
+                    .style(theme::field),
+                text(format!("Simula com: {reading}"))
+                    .size(10.0)
+                    .color(t.text2),
+            ]
+            .spacing(4),
+        );
+    }
+
+    if let Some((first, second)) = links {
+        let mut row = row![].spacing(6).align_y(Alignment::Center);
+        for (slot, label) in [(7, Some(first)), (8, second)] {
+            let Some(label) = label else { continue };
+            row = row.push(
+                column![
+                    text(label).size(10.5).color(t.text2),
+                    text_input("TAG", &item.pins[slot])
+                        .on_input(move |v| Message::EditPin(slot, v))
+                        .padding(Padding::from([4.0, 6.0]))
+                        .size(11.0)
+                        .style(theme::field),
+                ]
+                .spacing(2)
+                .width(Length::Fill),
+            );
+        }
+        fields = fields.push(row).push(
+            text("Escreva a TAG do aparelho elétrico; pode estar noutra folha.")
+                .size(9.5)
+                .color(t.text2),
+        );
+    }
+
+    if app.sim_running {
+        if let Some(reading) = crate::sim::fluids::live_reading(item, &app.doc.sim) {
+            fields = fields.push(text(reading).size(10.5).font(MONO).color(t.primary));
+        }
+    }
+
+    Some(
+        container(fields)
+            .style(theme::card)
+            .padding(Padding::from([6.0, 8.0]))
+            .width(Length::Fill)
+            .into(),
+    )
 }

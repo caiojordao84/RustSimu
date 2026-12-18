@@ -435,10 +435,10 @@ pub fn fluidsim_concepts() -> Vec<CanonicalConcept> {
             5,
             "-V",
             &["1", "2", "3", "4", "5"],
-            "Válvula 5/3 solenóide",
+            "Válvula 5/3 solenoide, centro fechado",
             "WV 5/3 Magnet",
             "PVWE5",
-            false,
+            true,
         ),
         fs(
             "pneu.valve.check",
@@ -447,7 +447,7 @@ pub fn fluidsim_concepts() -> Vec<CanonicalConcept> {
             2,
             "-V",
             &["1", "2"],
-            "Válvula de retenção",
+            "Estrangulamento com retenção",
             "DRSV pneu",
             "PVS4",
             true,
@@ -967,7 +967,7 @@ mod tests {
     fn catalogo_72_com_v1() {
         let c = fluidsim_concepts();
         assert_eq!(c.len(), 76); // 72 ep.kb + 4 instrumentos P8
-        assert_eq!(c.iter().filter(|x| x.simular).count(), 34); // 28 + pol1/pol2 + 4 P8
+        assert_eq!(c.iter().filter(|x| x.simular).count(), 35); // 28 + 5/3 + pol1/pol2 + 4 P8
         assert!(c
             .iter()
             .any(|x| x.fluidsim_class.as_deref() == Some("PPE1")));

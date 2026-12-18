@@ -15,15 +15,14 @@ pub enum SymbolCategory {
     Detectors,
     CoilsTimersLamps,
     PneumaticActuators,
-    DigitalLogic,
-    LadderPlc,
-    GrafcetSfc,
-    PlcArduinoIo,
     WiresConnections,
+    /// Peças retiradas do programa, só presentes em projetos antigos (fora da paleta).
+    Retired,
 }
 
 impl SymbolCategory {
-    pub const ALL: [SymbolCategory; 17] = [
+    /// Categorias mostradas na paleta.
+    pub const ALL: [SymbolCategory; 13] = [
         SymbolCategory::PowerSupply,
         SymbolCategory::Fuses,
         SymbolCategory::BreakersRelays,
@@ -36,10 +35,6 @@ impl SymbolCategory {
         SymbolCategory::Detectors,
         SymbolCategory::CoilsTimersLamps,
         SymbolCategory::PneumaticActuators,
-        SymbolCategory::DigitalLogic,
-        SymbolCategory::LadderPlc,
-        SymbolCategory::GrafcetSfc,
-        SymbolCategory::PlcArduinoIo,
         SymbolCategory::WiresConnections,
     ];
 
@@ -57,11 +52,8 @@ impl SymbolCategory {
             SymbolCategory::Detectors => "Detectores / Sensores",
             SymbolCategory::CoilsTimersLamps => "Bobinas/Sinalização",
             SymbolCategory::PneumaticActuators => "Atuadores Pneumáticos / Linear",
-            SymbolCategory::DigitalLogic => "Lógica Digital / Displays",
-            SymbolCategory::LadderPlc => "Ladder PLC",
-            SymbolCategory::GrafcetSfc => "GRAFCET / SFC",
-            SymbolCategory::PlcArduinoIo => "CLPs / Arduino / I/O",
             SymbolCategory::WiresConnections => "Cabos/Conexões",
+            SymbolCategory::Retired => "Peças retiradas",
         }
     }
 }
@@ -230,7 +222,7 @@ impl SymbolDef {
             subvariant: 0,
             show_tag: if self.default_tag.is_empty() { 0 } else { 1 },
             show_value: if self.default_value.is_empty() { 0 } else { 1 },
-            extra_int1: if self.tipo == 10220 { 0x3F00 } else { 0 },
+            extra_int1: 0,
             extra_int2: 0,
             trailing_str: String::new(),
             qet_type: None,
@@ -263,14 +255,15 @@ impl SymbolDef {
     /// Caminhos para os arquivos SVG vetoriais (estado de repouso e estado animado/acionado).
     pub fn svg_paths(&self) -> Option<(&'static str, &'static str)> {
         match self.tipo {
-            // Botões Pulsadores QElectroTech integrados
+            // 8000/8001: botões pulsadores com desenho próprio no padrão (bornes em 0 e 96 px).
+            // Os do QElectroTech estavam noutra escala e apareciam esticados.
             8000 => Some((
-                "symbols_qet/electric/037-001FA-0.svg",
-                "symbols_qet/electric/037-001FA-1.svg",
+                "symbols_qet/cade_native/000-00021-0.svg",
+                "symbols_qet/cade_native/000-00021-1.svg",
             )),
             8001 => Some((
-                "symbols_qet/electric/037-001FB-0.svg",
-                "symbols_qet/electric/037-001FB-1.svg",
+                "symbols_qet/cade_native/000-00022-0.svg",
+                "symbols_qet/cade_native/000-00022-1.svg",
             )),
             // Catálogo completo de componentes convertidos em SVG animado
             1000 => Some((
@@ -353,30 +346,32 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-00014-0.svg",
                 "symbols_qet/cade_native/000-00014-1.svg",
             )),
-            // 6003: Disjuntor Termomagnético 3P (QElectroTech IEC - magneto-thermal_circuit_breaker_gv_4)
+            // 6003: Disjuntor Termomagnético 3P. Desenho próprio (IEC 60617: cruz no contacto e
+            // comando tracejado); antes usava o mesmo ficheiro do guardamotor 6009.
             6003 => Some((
-                "symbols_qet/electric/014-0010F-0.svg",
-                "symbols_qet/electric/014-0010F-1.svg",
+                "symbols_qet/cade_native/000-02452-0.svg",
+                "symbols_qet/cade_native/000-02452-1.svg",
             )),
-            // 6004: Disjuntor Termomagnético 4P / Tetrapolar (QElectroTech IEC - magneto-thermal_circuit_breaker)
+            // 6004: Disjuntor Termomagnético 4P. Desenho próprio, como o 6003.
             6004 => Some((
-                "symbols_qet/electric/014-00109-0.svg",
-                "symbols_qet/electric/014-00109-1.svg",
+                "symbols_qet/cade_native/000-02453-0.svg",
+                "symbols_qet/cade_native/000-02453-1.svg",
             )),
-            // 6007: Relé Térmico de Sobrecarga 3P (Símbolo Oficial QElectroTech IEC - thermal_relay_4 com linha pontilhada)
+            // 6007: Relé Térmico 3P. Desenho próprio: caixa com o elemento térmico em cada polo.
             6007 => Some((
-                "symbols_qet/electric/016-0011F-0.svg",
-                "symbols_qet/electric/016-0011F-1.svg",
+                "symbols_qet/cade_native/000-00016-0.svg",
+                "symbols_qet/cade_native/000-00016-1.svg",
             )),
-            // 6008: Disjuntor-Motor / Guardamotor 2P (QElectroTech IEC - magneto-thermal_circuit_breaker_gv_2p)
+            // 6008: Guardamotor 2P. Desenho próprio: disjuntor com disparo magnético (I>) e
+            // térmico ligados às lâminas, para não se confundir com o 6003.
             6008 => Some((
-                "symbols_qet/electric/014-0010D-0.svg",
-                "symbols_qet/electric/014-0010D-1.svg",
+                "symbols_qet/cade_native/000-0243B-0.svg",
+                "symbols_qet/cade_native/000-0243B-1.svg",
             )),
-            // 6009: Disjuntor-Motor / Guardamotor 3P (QElectroTech GV4)
+            // 6009: Guardamotor 3P, como o 6008 com três polos.
             6009 => Some((
-                "symbols_qet/electric/014-0010F-0.svg",
-                "symbols_qet/electric/014-0010F-1.svg",
+                "symbols_qet/cade_native/000-00018-0.svg",
+                "symbols_qet/cade_native/000-00018-1.svg",
             )),
             7000 => Some((
                 "symbols_qet/cade_native/000-00019-0.svg",
@@ -423,36 +418,37 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-02440-0.svg",
                 "symbols_qet/cade_native/000-02440-1.svg",
             )),
-            // 8012 e 8013: Sensor Fim de Curso NA e NF (QElectroTech IEC)
+            // 8012 e 8013: fins de curso com desenho próprio (triângulo na lâmina, IEC 60617).
             8012 => Some((
-                "symbols_qet/electric/050-00269-0.svg",
-                "symbols_qet/electric/050-0026A-0.svg",
+                "symbols_qet/cade_native/000-02444-0.svg",
+                "symbols_qet/cade_native/000-02444-1.svg",
             )),
             8013 => Some((
-                "symbols_qet/electric/050-00266-0.svg",
-                "symbols_qet/electric/050-00267-0.svg",
+                "symbols_qet/cade_native/000-02445-0.svg",
+                "symbols_qet/cade_native/000-02445-1.svg",
             )),
-            // 8030, 8033, 8034: Botões de Parada de Emergência Retentivos com Trava Mecânica / Giro / Chave
+            // 8030, 8033, 8034: emergências com desenho próprio (cogumelo, trinco, abertura
+            // positiva; o 8033 com a seta de girar e o 8034 com a chave). O acionado fica premido.
             8030 => Some((
-                "symbols_qet/electric/037-001EA-0.svg",
-                "symbols_qet/electric/037-001EB-0.svg",
+                "symbols_qet/cade_native/000-0244D-0.svg",
+                "symbols_qet/cade_native/000-0244D-1.svg",
             )),
             8033 => Some((
-                "symbols_qet/electric/037-001F1-0.svg",
-                "symbols_qet/electric/037-001F1-0.svg",
+                "symbols_qet/cade_native/000-02450-0.svg",
+                "symbols_qet/cade_native/000-02450-1.svg",
             )),
             8034 => Some((
-                "symbols_qet/electric/037-001EF-0.svg",
-                "symbols_qet/electric/037-001EF-0.svg",
+                "symbols_qet/cade_native/000-02451-0.svg",
+                "symbols_qet/cade_native/000-02451-1.svg",
             )),
-            // 8016 e 8017: Contatos Auxiliares do Relé Térmico (Símbolos Oficiais QElectroTech IEC)
+            // 8016 e 8017: contactos do relé térmico com desenho próprio (comando térmico ligado à lâmina).
             8016 => Some((
-                "symbols_qet/electric/023-00174-0.svg",
-                "symbols_qet/electric/023-00174-1.svg",
+                "symbols_qet/cade_native/000-00026-0.svg",
+                "symbols_qet/cade_native/000-00026-1.svg",
             )),
             8017 => Some((
-                "symbols_qet/electric/023-00173-0.svg",
-                "symbols_qet/electric/023-00173-1.svg",
+                "symbols_qet/cade_native/000-00027-0.svg",
+                "symbols_qet/cade_native/000-00027-1.svg",
             )),
             8023 => Some((
                 "symbols_qet/cade_native/000-00028-0.svg",
@@ -479,9 +475,11 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-0002D-1.svg",
             )),
             // 9003: Bobina de Eletroválvula / Solenoide (RE: 0x004a4be0 -> 0x232B = 9003)
+            // Desenho próprio no padrão (bornes A1/A2 a 96 px, como a bobina 9000); o elemento do
+            // QElectroTech tinha os bornes a 48 px e ficava esticado.
             9003 => Some((
-                "symbols_qet/electric/055-002B1-0.svg",
-                "symbols_qet/electric/055-002B1-0.svg",
+                "symbols_qet/cade_native/000-02454-0.svg",
+                "symbols_qet/cade_native/000-02454-1.svg",
             )),
             _ => None,
         }
@@ -526,6 +524,13 @@ pub fn parse_vector_cmd(cmd: &str) -> Option<VectorPrimitive> {
                 (parse_i32(parts[7])?, parse_i32(parts[8])?),
             ],
         }),
+        "RECT" if parts.len() >= 5 => {
+            let (x1, y1) = (parse_i32(parts[1])?, parse_i32(parts[2])?);
+            let (x2, y2) = (parse_i32(parts[3])?, parse_i32(parts[4])?);
+            Some(VectorPrimitive::Polygon {
+                pts: [(x1, y1), (x2, y1), (x2, y2), (x1, y2)],
+            })
+        }
         "TEXT" if parts.len() >= 4 => {
             let x = parse_i32(parts[1])?;
             let y = parse_i32(parts[2])?;
@@ -572,6 +577,8 @@ pub(crate) fn supply_pin(
 use std::sync::LazyLock;
 
 static CATALOG: LazyLock<Vec<SymbolDef>> = LazyLock::new(build_symbol_catalog);
+static RETIRED: LazyLock<Vec<SymbolDef>> =
+    LazyLock::new(crate::symbols_retired::retired_symbol_defs);
 static CATALOG_INDEX: LazyLock<std::collections::HashMap<i32, usize>> = LazyLock::new(|| {
     CATALOG
         .iter()
@@ -3162,15 +3169,16 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
     defs.extend(crate::symbols_phase1::phase1_symbol_defs());
     defs.extend(crate::symbols_phase2::phase2_symbol_defs());
     defs.extend(crate::symbols_phase3::phase3_symbol_defs());
-    defs.extend(crate::symbols_phase4::phase4_symbol_defs());
-    defs.extend(crate::symbols_phase5::phase5_symbol_defs());
     defs
 }
 
 /// Busca a referência estática a um símbolo pelo seu código `tipo` sem clonar (O(1)).
+/// Inclui as peças retiradas, que não fazem parte de [`symbol_catalog`].
 pub fn find_symbol_ref(tipo: i32) -> Option<&'static SymbolDef> {
-    let &idx = CATALOG_INDEX.get(&tipo)?;
-    CATALOG.get(idx)
+    if let Some(&idx) = CATALOG_INDEX.get(&tipo) {
+        return CATALOG.get(idx);
+    }
+    RETIRED.iter().find(|s| s.tipo == tipo)
 }
 
 /// Busca um símbolo pelo seu código `tipo`.
@@ -3263,8 +3271,7 @@ pub fn detect_contact_kind(tipo: i32, default_pins: &[SymbolPin]) -> Option<Cont
         | 4011 | 4012 | 4015 | 4016 | 4017 // Bornes de régua -X
         | 7500..=7600 // Detectores industriais (Barra 9): pinos +, -, Q ou 1, 2
         | 10500..=10550 // Atuadores pneumáticos nativos (Barra 16) e linear elétrico 10550
-        | 10000..=10112 // Lógica Digital, Ladder PLC e GRAFCET (Barras 12, 13, 14)
-        | 10200..=10220 // CLPs cabáveis, Arduino UNO e tabelas PC_SIMU (Barra 15)
+        | 10000..=10112 | 10200..=10220 // Peças retiradas (symbols_retired.rs)
         => None,
         _ => {
             // Detecção heurística estrita para símbolos customizados/SVG/QET:
@@ -4020,23 +4027,8 @@ pub fn get_themed_symbol_svg_string(sym: &SymbolDef, is_dark: bool) -> String {
         }
     }
 
-    // 2. Tenta encontrar arquivo gerado correspondente no catálogo canônico D2
-    let clean_name = sym
-        .name
-        .replace('/', "-")
-        .replace(' ', "_")
-        .replace(['(', ')'], "")
-        .replace('+', "_")
-        .to_lowercase();
-    let base_filename = format!("{:04}_{}", sym.tipo, clean_name);
-    if let Some(dict) = crate::canonical::global_dictionary() {
-        if let Some(full_native) = dict.resolve_svg_path(&base_filename, None) {
-            if let Ok(content) = std::fs::read_to_string(&full_native) {
-                return adapt_svg_colors(&content, is_dark);
-            }
-        }
-    }
-
+    // 2. Sem SVG próprio, o mesmo desenho que vai para a folha: os comandos vetoriais.
+    //    (Um ficheiro gerado à parte podia ficar diferente do que se coloca.)
     // 3. Fallback dinâmico: gera o SVG diretamente a partir dos comandos vetoriais e pinos do símbolo
     let stroke_color = if is_dark { "#E2E8F0" } else { "#111827" };
     generate_svg_from_cmds(

@@ -126,7 +126,7 @@ pub fn normalize_imported_cad_to_grid(doc: &mut SchematicDocument) -> GridNormRe
             report.max_delta = report.max_delta.max(dx.abs()).max(dy.abs());
         }
 
-        // G-01 / G-03: Para detectores (7500..=7600), CLPs/Arduino (10200..=10220) e atuadores nativos
+        // G-01 / G-03: Para detectores (7500..=7600), peças retiradas (10200..=10220) e atuadores nativos
         // (10500..=10509, 10550) com envelope explícito (x2 != x1 ou y2 != y1), alinhar dimensões a 6u.
         if matches!(item.tipo, 7500..=7600 | 10200..=10220 | 10500..=10509 | 10550)
             && (item.x2 != item.x1 || item.y2 != item.y1)

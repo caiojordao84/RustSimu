@@ -1,7 +1,7 @@
 //! Contrato local dos tipos que o merge no RustSimu vai receber.
 //!
 //! Espelha os pontos de `cade-simu-rs` que a integração precisa e não depende
-//! daquele crate. A pressão de ar é [`NoAr`]; o potencial elétrico fica em
+//! daquele crate. A pressão de ar é [`NoFluido`]; o potencial elétrico fica em
 //! [`PotencialEletrico`], espelho de `Potential` em `src/model.rs`.
 //!
 //! Grade: `GRADE_PX` = `GRID_MODULE_PX_300DPI` (48). Orientação de item: `0..=7`,
@@ -49,13 +49,13 @@ impl PotencialEletrico {
 
 /// Estado de um nó de tubo. Não converte de [`PotencialEletrico`] e não o implementa.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NoAr {
+pub enum NoFluido {
     Suprimento,
     Escape,
     SemPressao,
 }
 
-impl NoAr {
+impl NoFluido {
     pub const fn rotulo(self) -> &'static str {
         match self {
             Self::Suprimento => "suprimento",
@@ -83,6 +83,8 @@ pub const CURSO_LIMIAR_PM: u16 = 50;
 pub struct EstadoPistao {
     pub pos_pm: u16,
     pub vel_pm_s: i32,
+    /// Parte da posição abaixo de um milésimo, para não se perderem os movimentos lentos.
+    pub resto_ppm: i32,
 }
 
 impl EstadoPistao {
@@ -90,6 +92,7 @@ impl EstadoPistao {
         Self {
             pos_pm: 0,
             vel_pm_s: 0,
+            resto_ppm: 0,
         }
     }
 
@@ -97,6 +100,7 @@ impl EstadoPistao {
         Self {
             pos_pm: 1000,
             vel_pm_s: 0,
+            resto_ppm: 0,
         }
     }
 
@@ -150,6 +154,8 @@ pub enum EstadoCarretel {
     #[default]
     Repouso,
     Acionado,
+    /// Posição central das válvulas de três posições.
+    Centro,
 }
 
 /// Par de vias ligadas entre si. A ordem dos nomes não importa.
@@ -203,6 +209,13 @@ impl Valvula {
             .find(|(estado, _)| *estado == self.estado)
             .map(|(_, pares)| pares.as_slice())
             .unwrap_or(&[])
+    }
+
+    /// Válvula de três posições.
+    pub fn tem_centro(&self) -> bool {
+        self.tabela
+            .iter()
+            .any(|(estado, _)| *estado == EstadoCarretel::Centro)
     }
 
     pub fn via_liga(&self, a: &str, b: &str) -> bool {
@@ -309,7 +322,7 @@ impl std::error::Error for ErroContrato {}
 
 /// Os dois domínios são tipos diferentes. Não existe conversão entre eles.
 pub fn pressao_e_eletricidade_sao_tipos_distintos() -> bool {
-    TypeId::of::<NoAr>() != TypeId::of::<PotencialEletrico>()
+    TypeId::of::<NoFluido>() != TypeId::of::<PotencialEletrico>()
 }
 
 /// Garante orientação no intervalo `0..=7` (campo `SchematicItem.orientation`).

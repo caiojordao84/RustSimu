@@ -80,7 +80,6 @@ pub enum CanonicalKind {
     MomentaryButton,
     Motor,
     Passive,
-    PlcModule,
     PneumaticCylinder,
     PneumaticExhaust,
     PneumaticSource,
@@ -111,7 +110,6 @@ impl CanonicalKind {
             Self::MomentaryButton => "momentary_button",
             Self::Motor => "motor",
             Self::Passive => "passive",
-            Self::PlcModule => "plc_module",
             Self::PneumaticCylinder => "pneumatic_cylinder",
             Self::PneumaticExhaust => "pneumatic_exhaust",
             Self::PneumaticSource => "pneumatic_source",
@@ -161,7 +159,6 @@ impl CanonicalKind {
             Self::Terminal | Self::Connector => "-X",
             Self::Load => "-R",
             Self::Passive => "-E",
-            Self::PlcModule => "-A",
             Self::DirectionalValve | Self::PressureLogicValve | Self::PneumaticExhaust => "-V",
             Self::PneumaticCylinder => "-A",
             Self::PneumaticSource => "-Z",
@@ -203,18 +200,6 @@ impl CanonicalElement {
     pub fn is_wireable(&self) -> bool {
         self.kind.is_wireable() && !self.terminals.is_empty()
     }
-}
-
-/// Escopo de filtragem de elementos na biblioteca unificada.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-pub enum CanonicalScope {
-    /// Todos os elementos (cabáveis de esquema e blocos de painel/montagem).
-    #[default]
-    All,
-    /// Apenas elementos cabáveis com bornes/terminais para diagramas de comando e potência.
-    Wireable,
-    /// Apenas blocos de montagem visual (gabaritos 2D, trilhos DIN, módulos CLP e acessórios de painel).
-    Block,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -317,12 +302,6 @@ pub fn is_plc_element(slug: &str, category: &str, name_en: &str) -> bool {
         || name.contains("automate")
 }
 
-/// Retorna `true` se o `tipo` pertence à família nativa de blocos CLP/Logo! do CADe_SIMU (`10200..=10220`).
-#[inline]
-pub const fn is_native_cade_plc(tipo: i32) -> bool {
-    tipo >= 10200 && tipo <= 10220
-}
-
 /// Classifica o elemento em um dos tipos canônicos da biblioteca.
 pub fn classify_element_kind(
     slug: &str,
@@ -330,11 +309,6 @@ pub fn classify_element_kind(
     name_en: &str,
     terminals_count: usize,
 ) -> CanonicalKind {
-    if terminals_count > 0
-        && (slug.starts_with("cade_plc_") || category.eq_ignore_ascii_case("cade_plc"))
-    {
-        return CanonicalKind::PlcModule;
-    }
     if terminals_count == 0 || is_plc_element(slug, category, name_en) {
         return CanonicalKind::Block;
     }
@@ -476,11 +450,9 @@ pub fn humanize_category_name(path: &str) -> (String, String) {
         "tank" => "Reservatório",
         "treatment" => "Tratamento",
         "control" => "Controle",
-        "logic_gates" => "Portas lógicas",
         "tanks" => "Tanques",
         "control_valves" => "Válvulas de controle",
         "water" => "Água",
-        "classic_car" => "Veículos clássicos",
         other => {
             let lower = other.to_lowercase();
             if lower.contains("motor") || lower.contains("engine") {
@@ -1404,7 +1376,7 @@ impl CanonicalDictionary {
 
     /// Busca textual rápida por query sobre id, slug, tags e nomes pt/en.
     pub fn search(&self, query: &str) -> Vec<&CanonicalElement> {
-        self.filter_elements(query, None, None, CanonicalScope::All)
+        self.filter_elements(query, None, None)
     }
 
     /// Verifica se um elemento corresponde a uma subdivisão temática (kind, família ou subcategoria).
@@ -1537,25 +1509,6 @@ impl CanonicalDictionary {
                 cat_path_lower.contains("filter") || cat_path_lower.contains("exchanger")
             }
 
-            // Lógica
-            "logic_gates" => cat_path_lower.contains("logic_gates") || el.slug.contains("gate"),
-            "logic_ladder" => cat_path_lower.contains("ladder") || el.slug.contains("ladder"),
-            "logic_flowchart" => {
-                cat_path_lower.contains("flow_chart") || cat_path_lower.contains("grafcet")
-            }
-
-            // Energia
-            "energy_water" => {
-                cat_path_lower.contains("water")
-                    || cat_path_lower.contains("calefaccion")
-                    || cat_path_lower.contains("agua")
-            }
-            "energy_refrig" => {
-                cat_path_lower.contains("refrigeration") || cat_path_lower.contains("refrig")
-            }
-            "energy_solar" => cat_path_lower.contains("solar"),
-            "energy_mfg" => cat_path_lower.contains("manufacturers"),
-
             // CADe nativos
             "cade_power" => el.kind == CanonicalKind::Source,
             "cade_protection" => {
@@ -1591,26 +1544,12 @@ impl CanonicalDictionary {
         query: &str,
         family: Option<&str>,
         subdivision: Option<&str>,
-        scope: CanonicalScope,
     ) -> Vec<&CanonicalElement> {
         let q = query.trim().to_lowercase();
         self.catalog
             .elements
             .iter()
             .filter(|el| {
-                match scope {
-                    CanonicalScope::All => {}
-                    CanonicalScope::Wireable => {
-                        if !el.is_wireable() {
-                            return false;
-                        }
-                    }
-                    CanonicalScope::Block => {
-                        if el.is_wireable() {
-                            return false;
-                        }
-                    }
-                }
                 if let Some(f) = family {
                     if !el.family.eq_ignore_ascii_case(f) {
                         return false;
