@@ -62,8 +62,8 @@ impl CadeSimuApp {
                         item.qet_type = Some(codigo.clone());
                         item.symbol_id = Some(codigo);
                         // Os nomes dos bornes; as casas 7 e 8 guardam os vínculos elétricos.
-                        for k in 0..7 {
-                            item.pins[k].clear();
+                        for pin in item.pins.iter_mut().take(7) {
+                            pin.clear();
                         }
                         for (k, nome) in cfg.bornes().into_iter().take(7).enumerate() {
                             item.pins[k] = nome;
