@@ -335,6 +335,10 @@ pub struct SimState {
     pub oil_wires: std::collections::HashSet<i32>,
     /// Cabos ligados por engano a peças de ar e de óleo.
     pub mixed_fluid_wires: std::collections::HashSet<i32>,
+    /// Pressão (kPa) do troço de cada tubo, para a escala de cor e a leitura em bar.
+    pub fluid_kpa_by_wire: HashMap<i32, u32>,
+    /// Tubos em vácuo.
+    pub vacuum_wires: std::collections::HashSet<i32>,
     /// Relógio interno da simulação para Interruptor Horário Semanal (`9014`, minutos desde Segunda 00:00).
     pub sim_clock_minutes: u32,
     /// Contador de ticks da simulação.
@@ -342,6 +346,18 @@ pub struct SimState {
 }
 
 impl SimState {
+    /// O que a simulação sabe do tubo (ou fio) `id`; `None` se não leva ar nem óleo.
+    pub fn tube_reading(&self, id: i32) -> Option<crate::pneu::pressao::LeituraTubo> {
+        let estado = *self.fluid_by_wire.get(&id)?;
+        Some(crate::pneu::pressao::LeituraTubo {
+            oleo: self.oil_wires.contains(&id),
+            estado,
+            kpa: self.fluid_kpa_by_wire.get(&id).copied().unwrap_or(0),
+            vacuo: self.vacuum_wires.contains(&id),
+            misturado: self.mixed_fluid_wires.contains(&id),
+        })
+    }
+
     pub fn new() -> Self {
         Self::default()
     }
@@ -411,6 +427,8 @@ impl SimState {
         self.fluid_by_wire.clear();
         self.oil_wires.clear();
         self.mixed_fluid_wires.clear();
+        self.fluid_kpa_by_wire.clear();
+        self.vacuum_wires.clear();
         self.sim_clock_minutes = 0;
         self.sim_tick_count = 0;
     }
@@ -847,6 +865,12 @@ impl DocumentSettings {
     }
 }
 
+/// `tipo` dos tubos de ar e de óleo. O meio fica em `subvariant` (`0` ar, `1` óleo).
+pub const TUBO: i32 = 4005;
+/// Código da ferramenta Tubo de óleo em `EditorTool::DrawWire`; o troço fica um [`TUBO`] com
+/// `subvariant == 1`.
+pub const FERRAMENTA_TUBO_OLEO: i32 = 4025;
+
 /// Item do diagrama esquemático, compatível 1:1 com os arrays paralelos de `CCADe_SIMUView`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchematicItem {
@@ -1069,6 +1093,18 @@ impl SchematicItem {
             self.tipo,
             4000 | 4002 | 4003 | 4004 | 4005 | 4006 | 4007 | 4008 | 4009 | 4010 | 4018 | 4019
         )
+    }
+
+    /// Tubo de ar ou de óleo (ferramenta Tubo).
+    #[inline]
+    pub fn is_tube(&self) -> bool {
+        self.tipo == TUBO
+    }
+
+    /// Tubo de óleo: tubo com `subvariant == 1`. Os outros tubos são de ar.
+    #[inline]
+    pub fn is_oil_tube(&self) -> bool {
+        self.is_tube() && self.subvariant == 1
     }
 
     /// Indica linha tronco visual de mangueira multipolar (`4002` com `subvariant == 1`).
@@ -1523,8 +1559,9 @@ pub struct SchematicDocument {
     pub qet_anchor_offsets: std::collections::HashMap<String, (i32, i32)>,
 }
 
-/// Versão atual da geometria dos bornes: todos os símbolos da biblioteca na grade de 3 u.
-pub const CURRENT_PIN_GRID_VERSION: u32 = 1;
+/// Versão atual da geometria dos bornes: 1 = símbolos da biblioteca na grade de 3 u;
+/// 2 = disjuntores 6000/6003/6004 à altura dos contactos (ver `grid_migration`).
+pub const CURRENT_PIN_GRID_VERSION: u32 = 2;
 
 impl Default for SchematicDocument {
     fn default() -> Self {

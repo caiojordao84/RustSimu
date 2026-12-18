@@ -53,7 +53,11 @@ pub fn entradas_v1() -> Vec<EntradaPaleta> {
         .chain(P8_ELETRICO.iter().copied())
         .chain(crate::pneu::ar::VALVULAS_53.iter().copied())
         .chain(hidraulica::PECAS.iter().map(|p| p.classe))
+        .chain(codigos_configuraveis().iter().map(|(c, _)| *c))
         .filter_map(|c| {
+            if let Some(e) = entrada_configuravel(c) {
+                return Some(e);
+            }
             let concept = dict.get_by_fluidsim_class(c)?;
             Some(EntradaPaleta {
                 classe: c,
@@ -73,6 +77,35 @@ pub fn entradas_v1() -> Vec<EntradaPaleta> {
             })
         })
         .collect()
+}
+
+/// Códigos das válvulas configuráveis da biblioteca, com o nome; feitos uma vez e guardados.
+fn codigos_configuraveis() -> &'static [(&'static str, &'static str)] {
+    static CODIGOS: std::sync::OnceLock<Vec<(&'static str, &'static str)>> =
+        std::sync::OnceLock::new();
+    CODIGOS.get_or_init(|| {
+        crate::pneu::valvula::ConfigValvula::predefinicoes()
+            .into_iter()
+            .map(|(nome, c)| (&*Box::leak(c.codigo().into_boxed_str()), nome))
+            .collect()
+    })
+}
+
+fn entrada_configuravel(classe: &'static str) -> Option<EntradaPaleta> {
+    let (_, nome) = codigos_configuraveis().iter().find(|(c, _)| *c == classe)?;
+    let cfg = crate::pneu::valvula::ConfigValvula::de_codigo(classe)?;
+    Some(EntradaPaleta {
+        classe,
+        concept_id: "fl.valv.cfg".into(),
+        name_pt: (*nome).to_string(),
+        domain: match cfg.meio {
+            crate::pneu::valvula::Meio::Ar if cfg.solenoides().is_empty() => "pneumatic".into(),
+            crate::pneu::valvula::Meio::Ar => "electropneumatic".into(),
+            crate::pneu::valvula::Meio::Oleo => "hydraulic".into(),
+        },
+        pins: cfg.bornes(),
+        tag_prefix: "1V".into(),
+    })
 }
 
 /// Garante SVG idle/ativo no cache (`get_parsed_svg("PVWM8")` etc.).

@@ -18,3 +18,16 @@ Observações importantes:
 - Caso o aplicativo esteja em uma pasta somente leitura (ou pasta protegida),
   os seus novos projetos e exportações serão direcionados automaticamente
   para a sua pasta "Documentos".
+
+Se o Windows não deixar abrir:
+- "O Windows protegeu o computador" (SmartScreen): clique em
+  "Mais informações" e depois em "Executar mesmo assim". Antes de extrair,
+  você também pode abrir as Propriedades do .zip e marcar "Desbloquear".
+- "O Controle Inteligente de Aplicativos bloqueou..." (Smart App Control, no
+  Windows 11): este bloqueio não tem botão para continuar enquanto o
+  programa não for assinado digitalmente.
+- "Este aplicativo foi bloqueado pelo administrador do sistema" (computadores
+  de escola com AppLocker ou regras por pasta): essas regras só permitem executar
+  programas instalados em "Arquivos de Programas". Peça ao administrador
+  para executar o instalador RustSimu-windows-x86_64-setup.exe e escolher
+  "Instalar para todos os usuários"; depois, todos os alunos podem abri-lo.

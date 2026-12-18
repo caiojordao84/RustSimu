@@ -172,10 +172,15 @@ pub struct MotorFluidos {
     pub oleo: Vec<PecaOleo>,
     /// Nós de troços só com óleo.
     pub nos_oleo: BTreeSet<u32>,
+    /// Nós de troços só com peças de ar.
+    pub nos_ar: BTreeSet<u32>,
     /// Nós de troços ligados por engano a peças de ar e de óleo.
     pub nos_misturados: BTreeSet<u32>,
     /// Última pressão (kPa) de cada nó. Um troço que fica fechado conserva-a.
     pub retida: BTreeMap<u32, u32>,
+    /// Nós em vácuo: ligados a uma bomba de vácuo sem passagem para a atmosfera nem para uma
+    /// fonte.
+    pub nos_vacuo: BTreeSet<u32>,
 }
 
 /// Abertura do caminho de cada câmara até uma fonte e até à atmosfera (`0` fechado, `1` livre).
@@ -391,10 +396,8 @@ impl MotorFluidos {
     /// Descobre que troços têm só óleo e quais misturam os dois meios.
     fn separa_meios(&mut self) {
         self.nos_oleo.clear();
+        self.nos_ar.clear();
         self.nos_misturados.clear();
-        if self.oleo.is_empty() {
-            return;
-        }
         // Vias da mesma peça contam como ligadas, qualquer que seja a posição da válvula.
         let de_ar: Vec<Vec<u32>> = self.dispositivos.iter().map(Dispositivo::nos).collect();
         let de_oleo: Vec<Vec<u32>> = self.oleo.iter().map(PecaOleo::nos).collect();
@@ -426,6 +429,7 @@ impl MotorFluidos {
         let (ar, oleo) = (alcanca(&de_ar), alcanca(&de_oleo));
         self.nos_misturados = ar.intersection(&oleo).copied().collect();
         self.nos_oleo = oleo.difference(&ar).copied().collect();
+        self.nos_ar = ar.difference(&oleo).copied().collect();
     }
 
     fn passo_oleo(&mut self, dt: f32) {
@@ -474,9 +478,9 @@ impl MotorFluidos {
                     } => {
                         if *energizado && !*anterior {
                             valvula.estado = match valvula.estado {
-                                EstadoCarretel::Repouso | EstadoCarretel::Centro => {
-                                    EstadoCarretel::Acionado
-                                }
+                                EstadoCarretel::Repouso
+                                | EstadoCarretel::Centro
+                                | EstadoCarretel::Quarta => EstadoCarretel::Acionado,
                                 EstadoCarretel::Acionado => EstadoCarretel::Repouso,
                             };
                         }
@@ -579,17 +583,24 @@ impl MotorFluidos {
         let mut fontes = Vec::new();
         let mut fontes_kpa = Vec::new();
         let mut escapes = Vec::new();
+        let mut vacuo = Vec::new();
+        let mut atmosfera = BTreeSet::new();
         for d in &self.dispositivos {
             match d {
+                Dispositivo::BombaVacuo { no, .. } => {
+                    escapes.push(*no);
+                    vacuo.push(*no);
+                }
+                Dispositivo::Escape { no, .. } => {
+                    escapes.push(*no);
+                    atmosfera.insert(*no);
+                }
                 Dispositivo::Fonte { id, no } => {
                     let (p_kpa, _) = self.fonte_config(*id);
                     if p_kpa > 0 {
                         fontes.push(*no);
                         fontes_kpa.push((*no, p_kpa));
                     }
-                }
-                Dispositivo::Escape { no, .. } | Dispositivo::BombaVacuo { no, .. } => {
-                    escapes.push(*no)
                 }
                 _ => {}
             }
@@ -675,6 +686,7 @@ impl MotorFluidos {
         self.propaga_pressao_kpa(&fontes_kpa, &adj);
         // Escape não sobrescreve suprimento.
         self.propaga_rotulo_fraco(NoFluido::Escape, &escapes, &adj);
+        self.marca_vacuo(&vacuo, &atmosfera, &adj);
 
         self.propaga_logica(&adj);
         if self.retem_pressao(&adj) {
@@ -693,6 +705,34 @@ impl MotorFluidos {
             .collect();
         self.retida.retain(|n, _| self.nos_oleo.contains(n));
         self.retida.extend(do_ar);
+    }
+
+    /// Troços em vácuo: o que a bomba de vácuo alcança sem passar por uma fonte, desde que
+    /// esse troço não tenha também uma saída para a atmosfera.
+    fn marca_vacuo(
+        &mut self,
+        bombas: &[u32],
+        atmosfera: &BTreeSet<u32>,
+        adj: &BTreeMap<u32, BTreeSet<u32>>,
+    ) {
+        self.nos_vacuo.clear();
+        for &bomba in bombas {
+            if self.no(bomba) == NoFluido::Suprimento {
+                continue;
+            }
+            let mut fila = VecDeque::from([bomba]);
+            let mut troco = BTreeSet::from([bomba]);
+            while let Some(n) = fila.pop_front() {
+                for &v in adj.get(&n).into_iter().flatten() {
+                    if self.no(v) != NoFluido::Suprimento && troco.insert(v) {
+                        fila.push_back(v);
+                    }
+                }
+            }
+            if troco.is_disjoint(atmosfera) {
+                self.nos_vacuo.extend(troco);
+            }
+        }
     }
 
     /// Retenções e lógica `PVS1`/`PVS3`: itera até estabilizar (cadeias curtas).

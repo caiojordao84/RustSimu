@@ -314,6 +314,12 @@ Pedidos 4, 6, 7 e 8.
      - disjuntor termomagnético 3P e 4P (6003, 6004), que se desenhavam como guardamotor: agora têm a cruz no contacto e o comando tracejado;
      - bobina de solenoide (9003), que aparecia esticada: refeita com o padrão da bobina do contactor.
      - os 12 desenhos que apareciam esticados: guardamotores 2P e 3P (6008, 6009, agora com "I>" e elemento térmico), relé térmico 3P (6007), botões NA e NF (8000, 8001), fins de curso (8012, 8013), contactos do relé térmico (8016, 8017) e emergências (8030, 8033, 8034; as duas últimas não tinham estado acionado).
+     - disjuntores como no CADe_SIMU (comparação com `Projetos/CADe_S1_disjuntores-teste.cad`): o "disjuntor termomagnético" do CADe_SIMU (guardamotores 6008–6012) com punho, térmico e magnético por polo; o "disjuntor" (6000–6004) com o quadrado cheio na lâmina; diferenciais (6005, 6006) com toroide; limitadores de sobretensão (6013, 6014). A etiqueta das peças com punho passa para a esquerda do punho.
+     - corrigido no leitor: os SVG feitos com a skill eram tratados como símbolos externos e normalizados; um disjuntor 1P encolhia.
+     - disjuntores 6000, 6003 e 6004 encurtados para a altura padrão de 96 px (a dos contactos, botões e contactores, e a do CADe_SIMU). Os projetos guardados religam os cabos ao abrir (grelha versão 2); o arranque direto de exemplo foi ajustado.
+     - skill refeita à volta da grelha: medidas padrão (unidade, módulo, alturas, zonas dos números e da etiqueta), tabela de famílias CADe_SIMU ↔ catálogo, kit `scripts/desenho.py` com os modelos aprovados e passos para mudar pinos com migração.
+     - relé térmico e contactos auxiliares (6007, 8016–8019) como no CADe_SIMU: degrau térmico em cada polo e bloco à esquerda; contactos com o "Π" do rearme, tracejado e degrau térmico. O duplo e o comutador passaram a ter desenho próprio.
+     - etiqueta das peças com comando à esquerda (botões, emergências, relé térmico, guardamotores, diferenciais) alinhada pela direita, a acabar antes do comando, em todas as saídas (folha, SVG/PNG, DXF).
 
 Limites conhecidos:
 
@@ -322,7 +328,7 @@ Limites conhecidos:
 - Na folha de prova há desenhos que merecem um olhar teu: a bomba de vácuo (PAV1) e o estrangulamento com retenção (PVS4) têm arcos soltos; alguns textos de valores sobrepõem-se ao desenho (10550, inversores).
 - Se rodares uma peça convertida e gravares de volta no mesmo `.qet`, o elemento original pode ficar um pouco deslocado (o desvio guardado é o da orientação inicial).
 
-### Fase 10: Tubos e válvulas (proposta)
+### Fase 10: Tubos e válvulas (feita em 18/12/2026; por testar pelo utilizador)
 Pedidos 3 e 5.
 
 1. **Ferramenta Tubo**, separada do Fio, com ar e óleo. O tubo segue as mesmas regras do fio: só a 90°, cantos e junções.
@@ -351,6 +357,51 @@ Pedidos 3 e 5.
    - **Descrição**, gerada a partir do resto e editável (por exemplo "Válvula 5/2 solenoide").
 
    O desenho e a simulação saem desta descrição. O motor passa a ter uma válvula genérica, guiada pela tabela de ligações de cada posição, em vez de uma classe por modelo. As válvulas atuais tornam-se predefinições; cada uma fica com um teste que confirma que a versão genérica se comporta como a antiga. A hidráulica usa o mesmo modelo, com os centros próprios das válvulas 4/3.
+
+**O que foi feito**
+
+- **Ferramenta Tubo.** Botão "Tubo" (tecla P), separado do Fio. Tem a escolha Ar, Óleo ou Nó e segue as regras de 90° do fio.
+  - O tubo de óleo desenha-se castanho na edição.
+  - Os tubos não entram na numeração automática dos fios.
+- **Cor pela pressão.** A escala é contínua do claro ao escuro, até 10 bar no ar e 250 bar no óleo, e o escape tem cor própria.
+  - O vácuo pinta-se a violeta. O motor marca os nós ligados a uma bomba de vácuo e sem saída para a atmosfera.
+  - Ao passar o rato por um tubo, em simulação, aparece a leitura: "6,0 bar", "Vácuo", "Escape, 0 bar".
+  - Um tubo de óleo ligado a peças de ar, ou o contrário, sai na cor de erro.
+  - A exportação SVG/PNG usa as mesmas cores.
+- **Válvula configurável** (`src/pneu/valvula.rs`). A configuração inteira guarda-se como um código de texto na peça (`VALV:…`). Por isso grava e lê em `.json`, `.toml` e `.qet` sem mudar o formato dos projetos.
+  - O desenho gera-se a partir do código, com os bornes na grelha e fixos em todas as posições do carretel.
+  - Os pilotos têm os nomes da ISO 5599 (14, 12, 10). As alimentações externas são 84/82 e as molas pneumáticas 81/83.
+  - Na simulação, o motor usa uma válvula genérica guiada pela tabela de ligações de cada posição. Há um quarto estado do carretel para as válvulas de 4 posições. A hidráulica usa o mesmo modelo.
+  - **Acionamentos que mexem o carretel:**
+    - solenoide, pelos vínculos ou pela TAG, como as outras eletroválvulas;
+    - piloto, pela pressão na via de piloto;
+    - servopilotada, que só comuta com ar na alimentação;
+    - manual, com clique em simulação: momentâneo se o outro lado tem mola, e a alavanca com retenção fica;
+    - mecânico, pelo came do cilindro com a mesma TAG.
+  - Dominante e molas decidem a posição. Com os dois lados ativos e sem dominante, a válvula fica onde está.
+  - A biblioteca tem as predefinições 3/2, 5/2, 5/3, 4/2 e 4/3 em "Válvulas direcionais".
+  - O painel de propriedades configura o resto:
+    - meio, vias, posições, a casa de cada posição e a inicial;
+    - reversível;
+    - os acionamentos de cada lado;
+    - o sinal dominante e o caudal;
+    - espelhar;
+    - a descrição gerada, que se pode editar.
+  - Cada mudança no painel pode ser desfeita.
+  - Um teste confirma que cada predefinição liga as mesmas vias que a válvula antiga em cada posição, incluindo os centros fechado, em escape, sob pressão e em circulação.
+- **Skill.** A `simbolos-rustsimu` ganhou `references/fluidos.md`, com:
+  - o formato do código;
+  - a grelha da válvula;
+  - os nomes dos pilotos;
+  - o mapa posição → estado do motor;
+  - as regras dos tubos.
+
+Limites conhecidos:
+
+- O caudal nominal e a marca "reversível" guardam-se e desenham-se, mas ainda não mudam a simulação.
+- A alimentação externa da mola pneumática só se desenha. A da servopilotada (84/82) conta.
+- As válvulas antigas, uma classe por modelo, continuam na biblioteca, porque são elas que a importação de `.ct` e os projetos antigos usam. Falta decidir se saem da biblioteca, ficando só as configuráveis.
+- O painel foi visto a funcionar na aplicação, mas os cliques nos controlos só foram testados por código (a mensagem que cada um envia).
 
 ## Decisões em aberto
 

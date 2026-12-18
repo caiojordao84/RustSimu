@@ -124,7 +124,12 @@ fn fluid_group(classe: &str) -> &'static str {
     match classe {
         "PPE1" | "PRV" | "PVP1" | "PAV1" => "Ar comprimido",
         "HTANQ" | "HBOMB" | "HACUM" => "Bombas e reservatório",
-        c if c.starts_with("PVW") || c.starts_with("HV4") => "Válvulas direcionais",
+        c if c.starts_with("PVW")
+            || c.starts_with("HV4")
+            || crate::pneu::valvula::e_configuravel(c) =>
+        {
+            "Válvulas direcionais"
+        }
         "PAL1" | "PAL2" | "PAR2" | "HCILD" | "HCILS" | "HMOTO" => "Cilindros e motores",
         "PSG1" | "PSW1" | "PEW" | "HMANO" | "HPRES" => "Sensores e medição",
         _ => "Outras válvulas",

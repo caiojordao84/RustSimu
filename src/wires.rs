@@ -14,6 +14,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::model::SchematicItem;
 
+/// Cor de um tubo de óleo fora da simulação.
+pub const OIL_TUBE_INK: Color = Color::from_rgb(0.48, 0.29, 0.07);
+
 /// Linha a que um fio pertence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Conductor {

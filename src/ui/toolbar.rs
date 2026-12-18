@@ -18,10 +18,22 @@ fn separator<'a>() -> Element<'a, Message> {
 }
 
 fn is_wire_tool(tool: &EditorTool) -> bool {
+    match tool {
+        EditorTool::DrawWire(t) => !is_tube_code(*t),
+        EditorTool::DrawWire3Phase { .. } | EditorTool::PlaceJunction => true,
+        _ => false,
+    }
+}
+
+fn is_tube_code(tipo: i32) -> bool {
     matches!(
-        tool,
-        EditorTool::DrawWire(_) | EditorTool::DrawWire3Phase { .. } | EditorTool::PlaceJunction
+        tipo,
+        crate::model::TUBO | crate::model::FERRAMENTA_TUBO_OLEO
     )
+}
+
+fn is_tube_tool(tool: &EditorTool) -> bool {
+    matches!(tool, EditorTool::DrawWire(t) if is_tube_code(*t))
 }
 
 pub fn view_toolbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
@@ -120,6 +132,13 @@ pub fn view_toolbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 Message::SelectTool(EditorTool::DrawWire(4000))
             ),
             labeled(
+                Icon::WireL,
+                "Tubo",
+                "P",
+                is_tube_tool(tool),
+                Message::SelectTool(EditorTool::DrawWire(crate::model::TUBO))
+            ),
+            labeled(
                 Icon::Text,
                 "Texto",
                 "T",
@@ -142,6 +161,8 @@ pub fn view_toolbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
         if is_wire_tool(tool) {
             r = r.push(Space::with_width(6)).push(wire_kinds(app));
+        } else if is_tube_tool(tool) {
+            r = r.push(Space::with_width(6)).push(tube_kinds(app));
         } else {
             let has_selection = app.selected_id.is_some() || !app.selected_ids.is_empty();
             let on_sel = |m: Message| has_selection.then_some(m);
@@ -223,10 +244,24 @@ fn simulate_button<'a>(app: &'a CadeSimuApp, running: bool) -> Element<'a, Messa
     .into()
 }
 
+/// Meios do tubo, à vista só com a ferramenta Tubo escolhida.
+fn tube_kinds<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
+    kind_buttons(
+        app,
+        vec![
+            ("Ar", EditorTool::DrawWire(crate::model::TUBO)),
+            (
+                "Óleo",
+                EditorTool::DrawWire(crate::model::FERRAMENTA_TUBO_OLEO),
+            ),
+            ("Nó", EditorTool::PlaceJunction),
+        ],
+    )
+}
+
 /// Variantes do fio, à vista só com a ferramenta Fio escolhida.
 fn wire_kinds<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
-    let t = tokens(&app.theme());
-    let kinds: [(&'static str, EditorTool); 8] = [
+    let kinds: Vec<(&'static str, EditorTool)> = vec![
         ("Fase", EditorTool::DrawWire(4000)),
         ("Neutro", EditorTool::DrawWire(4009)),
         ("Terra", EditorTool::DrawWire(4010)),
@@ -248,6 +283,14 @@ fn wire_kinds<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         ),
         ("Nó", EditorTool::PlaceJunction),
     ];
+    kind_buttons(app, kinds)
+}
+
+fn kind_buttons<'a>(
+    app: &'a CadeSimuApp,
+    kinds: Vec<(&'static str, EditorTool)>,
+) -> Element<'a, Message> {
+    let t = tokens(&app.theme());
     let mut r = row![].spacing(2).align_y(Alignment::Center);
     for (label, tool) in kinds {
         let active = app.tool == tool;

@@ -41,7 +41,9 @@ Não informe um número fixo de testes: a suíte cresceu além dos 78/86 citados
 
 ## CI
 
-Rodada em push/PR para `main` (Linux e Windows). Linux valida fmt, clippy, testes **e** scripts/metadados de empacotamento (`packaging/linux/*.sh`, `.desktop`, manifest, XML). Windows roda `cargo check --all-targets` + `cargo test --all-targets`.
+Rodada em push/PR para `main` (Linux, Windows e macOS). Linux valida fmt, clippy, testes **e** scripts/metadados de empacotamento (`packaging/linux/*.sh`, `packaging/macos/build-dmg.sh`, `.desktop`, manifest, XML, `Info.plist`). Windows e macOS rodam `cargo check --all-targets` + `cargo test --all-targets`.
+
+A release (`release.yml`, em tags `v*` ou manual) gera os pacotes Windows (zip portátil + instalador Inno Setup), Linux (tar.gz, AppImage, deb, rpm) e macOS (`.dmg` universal). A assinatura Windows só acontece se existirem os segredos `WINDOWS_CERT_PFX_BASE64` e `WINDOWS_CERT_PASSWORD` (`packaging/windows/sign.ps1`); sem eles os pacotes saem por assinar. O ícone vem de `logos/icon.svg` → `packaging/icons/` (svg, png, png 1024, ico).
 
 ## Subagentes OpenCode
 

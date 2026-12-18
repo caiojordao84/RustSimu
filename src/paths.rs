@@ -3,7 +3,8 @@
 //! Garante que o aplicativo encontre `symbols_qet/` e `Projetos/` tanto em modo de
 //! desenvolvimento (`cargo run`), quanto em pacotes portáteis (`.zip` / `.tar.gz`),
 //! instaladores por usuário no Windows (`%LOCALAPPDATA%\Programs\RustSimu`) e
-//! pacotes Linux instalados em diretórios de sistema (`/usr/share/rustsimu` ou AppImage).
+//! pacotes Linux instalados em diretórios de sistema (`/usr/share/rustsimu` ou AppImage)
+//! e o pacote `.app` do macOS (`RustSimu.app/Contents/Resources`).
 
 use std::fs::OpenOptions;
 use std::path::{Path, PathBuf};
@@ -27,6 +28,9 @@ pub fn data_dir_candidates() -> Vec<PathBuf> {
         if let Some(exe_dir) = exe.parent() {
             candidates.push(exe_dir.to_path_buf());
             candidates.push(exe_dir.join("../share/rustsimu"));
+            // Pacote .app do macOS: o executável está em Contents/MacOS e os dados em
+            // Contents/Resources.
+            candidates.push(exe_dir.join("../Resources"));
         }
     }
 

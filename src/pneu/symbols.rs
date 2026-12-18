@@ -71,6 +71,9 @@ pub fn svg_por_registro(rec: &Registro) -> String {
 /// Como [`svg_v1_classe`], com posição contínua do êmbolo (`pos ∈ [0, 1]`).
 pub fn svg_v1_classe_pos(classe: &str, pos: f64) -> Option<(String, Vec<TerminalSimbolo>)> {
     let pos = pos.clamp(0.0, 1.0);
+    if crate::pneu::valvula::e_configuravel(classe) {
+        return crate::pneu::valvula::svg(classe, pos >= 0.5);
+    }
     if let Some(svg) = crate::pneu::hidraulica::svg_hidraulico(classe, pos) {
         return Some(svg);
     }
@@ -109,6 +112,7 @@ fn classe_animada(classe: &str) -> bool {
         "PAL1" | "PAL2" | h::CILINDRO_DUPLO | h::CILINDRO_SIMPLES | h::ACUMULADOR
     ) || classe.starts_with("PVW")
         || classe.starts_with("HV4")
+        || crate::pneu::valvula::e_configuravel(classe)
 }
 
 /// Manómetros: durante a simulação mostram a leitura no lugar do ponteiro.
@@ -132,6 +136,11 @@ pub fn chave_animada(classe: &str, pos_permille: u64) -> Option<String> {
         return None;
     }
     let pos = (pos_permille.min(1000) / 20) * 20;
+    if crate::pneu::valvula::e_configuravel(classe) {
+        let chave = format!("{classe}_q{pos}");
+        crate::svg_symbol::get_parsed_svg(&chave)?;
+        return Some(chave);
+    }
     let chave = format!("{classe}_p{pos}");
     if crate::svg_symbol::get_parsed_svg(&chave).is_none() {
         let (svg, _) = svg_v1_classe_pos(classe, pos as f64 / 1000.0)?;
@@ -144,7 +153,13 @@ pub fn chave_animada(classe: &str, pos_permille: u64) -> Option<String> {
 /// Canto da TAG em relação à âncora, em unidades de folha, ao lado do símbolo e fora dos tubos.
 pub fn posicao_rotulo(item: &crate::model::SchematicItem) -> (i32, i32) {
     use crate::pneu::hidraulica as h;
-    let (x, y) = match item.symbol_id_or_slug().unwrap_or_default() {
+    let slug = item.symbol_id_or_slug().unwrap_or_default();
+    if let Some(c) = crate::pneu::valvula::ConfigValvula::de_codigo(slug) {
+        // Por baixo da válvula, à esquerda dos bornes de baixo: fora dos tubos.
+        let _ = c;
+        return crate::model::transform_offset(-9, 27, item.orientation);
+    }
+    let (x, y) = match slug {
         h::VALVULA_42_SOLENOIDE
         | h::VALVULA_42_ALAVANCA
         | h::VALVULA_43_FECHADO

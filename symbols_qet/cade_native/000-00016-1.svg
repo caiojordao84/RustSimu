@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="168.0" height="128.0" viewBox="-40.0 -16.0 168.0 128.0" data-generator="rustsimu-simbolos" data-standard="48px">
+<svg xmlns="http://www.w3.org/2000/svg" width="176.0" height="128.0" viewBox="-64.0 -16.0 176.0 128.0" data-generator="rustsimu-simbolos" data-standard="48px">
   <title>Relé Térmico de Sobrecarga 3P (Ativo)</title>
   <g stroke="#dc2626" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="-24.0" y="28.0" width="136.0" height="40.0" fill="#fee2e2" />
-    <line x1="0.0" y1="0.0" x2="0.0" y2="28.0" />
-    <polyline points="0.0,28.0 0.0,36.0 -10.0,36.0 -10.0,60.0 0.0,60.0 0.0,68.0" />
-    <line x1="0.0" y1="68.0" x2="0.0" y2="96.0" />
-    <line x1="48.0" y1="0.0" x2="48.0" y2="28.0" />
-    <polyline points="48.0,28.0 48.0,36.0 38.0,36.0 38.0,60.0 48.0,60.0 48.0,68.0" />
-    <line x1="48.0" y1="68.0" x2="48.0" y2="96.0" />
-    <line x1="96.0" y1="0.0" x2="96.0" y2="28.0" />
-    <polyline points="96.0,28.0 96.0,36.0 86.0,36.0 86.0,60.0 96.0,60.0 96.0,68.0" />
-    <line x1="96.0" y1="68.0" x2="96.0" y2="96.0" />
+    <rect x="-48.0" y="24.0" width="24.0" height="48.0" fill="#fee2e2" />
+    <polyline points="0.0,0.0 0.0,32.0 -16.0,32.0 -16.0,56.0 0.0,56.0 0.0,96.0" />
+    <polyline points="48.0,0.0 48.0,32.0 32.0,32.0 32.0,56.0 48.0,56.0 48.0,96.0" />
+    <polyline points="96.0,0.0 96.0,32.0 80.0,32.0 80.0,56.0 96.0,56.0 96.0,96.0" />
     <circle class="qet-terminal" cx="0.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="1" />
     <circle class="qet-terminal" cx="0.0" cy="96.0" r="4.0" fill="#dc2626" stroke="none" data-label="2" />
     <circle class="qet-terminal" cx="48.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="3" />

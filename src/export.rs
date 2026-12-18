@@ -1182,16 +1182,13 @@ pub fn export_to_svg(
 
                 // Inclui tag do componente no bounding box para evitar corte
                 if doc.settings.show_tags_flag() && item.show_tag == 1 && !item.tag.is_empty() {
-                    let (tx, ty) = match item.tipo {
-                        3000..=3009 => (item.x1 - 5, item.y1 - 5),
-                        1000..=1012 => (item.x1 - 8, item.y1 + 9),
-                        _ => (item.x1 - 8, item.y1 + 3),
-                    };
-                    let tag_width = (item.tag.len() as f32) * 2.4;
-                    min_x = min_x.min(tx as f32 - 1.0);
-                    max_x = max_x.max(tx as f32 + tag_width + 1.0);
-                    min_y = min_y.min(ty as f32 - 1.0);
-                    max_y = max_y.max(ty as f32 + 4.0);
+                    let (tx, ty) = crate::symbols::tag_position(item);
+                    let tag_width =
+                        item.tag.chars().count() as f32 * crate::symbols::TAG_CHAR_WIDTH;
+                    min_x = min_x.min(tx - 1.0);
+                    max_x = max_x.max(tx + tag_width + 1.0);
+                    min_y = min_y.min(ty - 1.0);
+                    max_y = max_y.max(ty + 4.0);
                 }
             }
 
@@ -1575,18 +1572,17 @@ pub fn export_to_svg(
 
         let (stroke_color, stroke_w) = if opts.monochrome {
             ("#000000".to_string(), 1.4)
-        } else if sim_has_pneu && item.tipo == 4005 {
-            let oil = doc.sim.oil_wires.contains(&item.id);
-            match doc.sim.fluid_by_wire.get(&item.id) {
-                _ if doc.sim.mixed_fluid_wires.contains(&item.id) => ("#d32f2f".to_string(), 3.0),
-                Some(crate::pneu::NoFluido::Suprimento) if oil => ("#d1291f".to_string(), 2.4),
-                Some(crate::pneu::NoFluido::Escape) if oil => ("#296bc7".to_string(), 1.8),
-                Some(crate::pneu::NoFluido::SemPressao) if oil => ("#1b2230".to_string(), 1.6),
-                Some(crate::pneu::NoFluido::Suprimento) => ("#000084".to_string(), 2.4),
-                Some(crate::pneu::NoFluido::Escape) | Some(crate::pneu::NoFluido::SemPressao) => {
-                    ("#00cbd4".to_string(), 1.8)
-                }
-                None => ("#1b2230".to_string(), 1.6),
+        } else if let Some(reading) = sim_has_pneu
+            .then(|| doc.sim.tube_reading(item.id))
+            .flatten()
+            .filter(|_| item.is_tube())
+        {
+            use crate::pneu::pressao::{hex, pintura, Pintura};
+            match pintura(reading) {
+                Pintura::Erro => ("#d32f2f".to_string(), 3.0),
+                Pintura::Cor(c, w) => (hex(c), w),
+                Pintura::Normal if item.is_oil_tube() => ("#7a4a12".to_string(), 1.6),
+                Pintura::Normal => ("#1b2230".to_string(), 1.6),
             }
         } else if sim_has_pneu && item.tipo == 4003 {
             match doc.sim_potential(item.id) {
@@ -1613,7 +1609,7 @@ pub fn export_to_svg(
                 80..=89 => "#0284c7",
                 4003 => "#b91c1c",
                 4004 => "#2563eb",
-                4005 => "#1b2230",
+                4005 if item.is_oil_tube() => "#7a4a12",
                 _ => "#1b2230",
             };
             (col.to_string(), 1.6)
@@ -1948,13 +1944,9 @@ pub fn export_to_svg(
 
         // Tag do componente (-KM1, -Q1, -S1, -M1)
         if doc.settings.show_tags_flag() && item.show_tag == 1 && !item.tag.is_empty() {
-            let (tx, ty) = match item.tipo {
-                3000..=3009 => (item.x1 - 5, item.y1 - 5),
-                1000..=1012 => (item.x1 - 8, item.y1 + 9),
-                _ => (item.x1 - 8, item.y1 + 3),
-            };
-            let tpos_x = tx as f32 * scale;
-            let tpos_y = ty as f32 * scale;
+            let (tx, ty) = crate::symbols::tag_position(item);
+            let tpos_x = tx * scale;
+            let tpos_y = ty * scale;
             let font_sz = (3.0 * scale).clamp(7.5, 14.0);
             let baseline_y = tpos_y + font_sz * 0.78;
             let tag_col = if opts.monochrome {
@@ -2562,13 +2554,9 @@ pub fn export_to_dxf(
                         }
                     }
                     if doc.settings.show_tags_flag() && item.show_tag == 1 && !item.tag.is_empty() {
-                        let (tx, ty) = match item.tipo {
-                            3000..=3009 => (item.x1 - 5, item.y1 - 5),
-                            1000..=1012 => (item.x1 - 8, item.y1 + 9),
-                            _ => (item.x1 - 8, item.y1 + 3),
-                        };
+                        let (tx, ty) = crate::symbols::tag_position(item);
                         let tag_aci = if opts.monochrome { 7 } else { 1 };
-                        dxf.text("TEXT", tag_aci, tx as f32, ty as f32 + 3.0, 2.8, &item.tag);
+                        dxf.text("TEXT", tag_aci, tx, ty + 3.0, 2.8, &item.tag);
                     }
                     if item.show_value == 1 && !item.value.is_empty() {
                         dxf.text(

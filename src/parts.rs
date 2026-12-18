@@ -370,6 +370,9 @@ fn identity(item: &SchematicItem) -> (String, String) {
     let Some(symbol) = item.symbol_id_or_slug() else {
         return (format!("t{}", item.tipo), "Peça".into());
     };
+    if let Some(c) = crate::pneu::valvula::ConfigValvula::de_codigo(symbol) {
+        return (format!("v{}", c.codigo()), c.descricao());
+    }
     let class = symbol.trim().to_ascii_uppercase();
     // As peças da paleta de fluidos guardam a classe nos dois campos.
     if item.qet_type.as_deref() == item.symbol_id.as_deref() {

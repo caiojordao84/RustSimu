@@ -5,9 +5,11 @@
 pub mod ar;
 pub mod hidraulica;
 pub mod palette;
+pub mod pressao;
 pub mod qet_hidraulico;
 pub mod qet_map;
 pub mod symbols;
+pub mod valvula;
 
 pub use ct_parser::{contrato, escala, motor, oleo, pic, ErroParse};
 
@@ -38,6 +40,14 @@ pub fn descricao_valor(classe: &str, valor: &str) -> Option<(&'static str, Strin
 pub fn vinculos_da_classe(classe: &str) -> Option<(&'static str, Option<&'static str>)> {
     use hidraulica as h;
     use qet_hidraulico as q;
+    if let Some(c) = valvula::ConfigValvula::de_codigo(classe) {
+        return match c.solenoides().as_slice() {
+            [] => None,
+            [valvula::LadoId::Esquerdo] => Some(("Solenoide (esquerdo):", None)),
+            [_] => Some(("Solenoide (direito):", None)),
+            _ => Some(("Solenoide esquerdo:", Some("Solenoide direito:"))),
+        };
+    }
     match classe {
         "PVWE1" | "PVWE2" | "PVWE4" | h::VALVULA_42_SOLENOIDE => Some(("Solenoide:", None)),
         q::V22_FECHADA

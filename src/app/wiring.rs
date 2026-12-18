@@ -8,16 +8,22 @@ use crate::model::SchematicItem;
 impl CadeSimuApp {
     /// Clique na folha com a ferramenta Fio.
     pub(super) fn wire_click(&mut self, tipo: i32, x: i32, y: i32) {
+        let what = if matches!(
+            tipo,
+            crate::model::TUBO | crate::model::FERRAMENTA_TUBO_OLEO
+        ) {
+            "Tubo"
+        } else {
+            "Fio"
+        };
         let on_connection = crate::wires::is_connection_point(&self.doc.items, x, y);
         let Some(anchor) = self.wire_anchor else {
             self.wire_anchor = Some((x, y));
             self.wire_run.clear();
             self.status_msg = if on_connection {
-                "Fio começado. Clique no vazio para fazer um canto, ou noutro borne para terminar."
-                    .to_string()
+                format!("{what} começado. Clique no vazio para fazer um canto, ou noutro borne para terminar.")
             } else {
-                "Fio começado fora de um borne. Clique para fazer cantos; termine num borne ou fio."
-                    .to_string()
+                format!("{what} começado fora de um borne. Clique para fazer cantos; termine num borne ou fio.")
             };
             return;
         };
@@ -49,9 +55,9 @@ impl CadeSimuApp {
         if on_connection {
             self.wire_anchor = None;
             self.wire_run.clear();
-            self.status_msg =
-                "Fio ligado. Clique noutro borne para começar outro; Esc volta a Selecionar."
-                    .to_string();
+            self.status_msg = format!(
+                "{what} ligado. Clique noutro borne para começar outro; Esc volta a Selecionar."
+            );
         } else {
             self.wire_anchor = Some((x, y));
             self.status_msg =
@@ -62,8 +68,13 @@ impl CadeSimuApp {
 
     fn add_wire_segment(&mut self, tipo: i32, a: (i32, i32), b: (i32, i32)) {
         let id = self.doc.next_id();
+        let oil = tipo == crate::model::FERRAMENTA_TUBO_OLEO;
+        let tipo = if oil { crate::model::TUBO } else { tipo };
         let mut wire = SchematicItem::new_wire(id, tipo, a.0, a.1, b.0, b.1);
-        if self.doc.settings.auto_number != 0 {
+        if oil {
+            wire.subvariant = 1;
+        }
+        if self.doc.settings.auto_number != 0 && !wire.is_tube() {
             let used: std::collections::HashSet<u32> = self
                 .doc
                 .items

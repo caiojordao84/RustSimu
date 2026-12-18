@@ -634,9 +634,9 @@ pub fn build_dol_starter_preset() -> SchematicDocument {
         doc.items.push(item);
     }
 
-    // 2. Disjuntor Termomagnético 3P (tipo 6003) em (24, 24): Top=(24..36, 24), Bot=(24..36, 45)
+    // 2. Disjuntor Termomagnético 3P (tipo 6003) em (24, 33): Top=(24..36, 33), Bot=(24..36, 45)
     if let Some(sym) = find_symbol(6003) {
-        let mut item = sym.instantiate(next_id(), 24, 24, 0);
+        let mut item = sym.instantiate(next_id(), 24, 33, 0);
         item.tag = "-Q1".to_string();
         doc.items.push(item);
     }
@@ -666,7 +666,7 @@ pub fn build_dol_starter_preset() -> SchematicDocument {
     for dx in [0, 6, 12] {
         let x = 24 + dx;
         doc.items
-            .push(SchematicItem::new_wire(next_id(), 4000, x, 18, x, 24));
+            .push(SchematicItem::new_wire(next_id(), 4000, x, 18, x, 33));
         doc.items
             .push(SchematicItem::new_wire(next_id(), 4000, x, 45, x, 51));
         doc.items

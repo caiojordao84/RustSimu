@@ -1,6 +1,7 @@
 //! Painel da biblioteca e escolha de símbolos.
 
 use super::*;
+use crate::model::SchematicItem;
 
 impl CadeSimuApp {
     pub(super) fn update_library(&mut self, message: Message) -> iced::Task<Message> {
@@ -169,5 +170,39 @@ impl CadeSimuApp {
             _ => {}
         }
         iced::Task::none()
+    }
+
+    /// Coloca uma válvula configurável: a configuração vai no `qet_type` (ver
+    /// [`crate::pneu::valvula`]).
+    pub(super) fn place_configurable_valve(&mut self, codigo: &str, x: i32, y: i32) {
+        let Some(cfg) = crate::pneu::valvula::ConfigValvula::de_codigo(codigo) else {
+            return;
+        };
+        self.push_undo();
+        let new_id = self.doc.next_id();
+        let count = self
+            .doc
+            .items
+            .iter()
+            .filter(|i| i.tag.starts_with("1V"))
+            .count()
+            + 1;
+        let mut item = SchematicItem::new_symbol(new_id, 20000, x, y, format!("1V{count}"));
+        item.orientation = self.placement_orientation;
+        item.qet_type = Some(codigo.to_string());
+        item.symbol_id = Some(codigo.to_string());
+        item.symbol_state = Some('0');
+        item.show_tag = 1;
+        // As casas 7 e 8 dos pinos guardam os vínculos elétricos.
+        for (k, nome) in cfg.bornes().into_iter().take(7).enumerate() {
+            item.pins[k] = nome;
+        }
+        self.doc.items.push(item);
+        self.selected_id = Some(new_id);
+        self.is_modified = true;
+        self.status_msg = format!(
+            "'{}' inserida em ({x}, {y}). Configure-a no painel de propriedades.",
+            cfg.descricao()
+        );
     }
 }

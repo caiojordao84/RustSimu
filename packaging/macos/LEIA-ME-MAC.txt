@@ -1,0 +1,19 @@
+RustSimu para macOS
+===================
+
+Instalação:
+1. Arraste "RustSimu.app" para a pasta "Aplicativos" (Applications).
+   Não precisa de senha de administrador: também pode arrastá-lo para a
+   pasta "Aplicativos" dentro da sua pasta pessoal, ou para a Mesa.
+
+Primeira abertura:
+O RustSimu ainda não é assinado com um certificado de desenvolvedor da
+Apple, por isso o macOS avisa na primeira vez.
+- macOS 14 (Sonoma) ou anterior: clique no RustSimu com o botão direito
+  (ou Control + clique), escolha "Abrir" e confirme "Abrir".
+- macOS 15 (Sequoia) ou mais recente: tente abrir uma vez, depois vá em
+  Ajustes do Sistema > Privacidade e Segurança, desça até "RustSimu foi
+  bloqueado" e clique em "Abrir Mesmo Assim".
+Depois disso, abre normalmente com duplo clique.
+
+Funciona em Macs com Apple Silicon (M1, M2, M3...) e com processador Intel.

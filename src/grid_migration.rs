@@ -1,5 +1,8 @@
-//! Religa os cabos de projetos gravados antes de os símbolos da biblioteca passarem a ter os
-//! bornes na grade.
+//! Religa os cabos de projetos gravados antes de uma mudança de posição dos bornes.
+//!
+//! - Versão 1: os símbolos da biblioteca (QElectroTech) passaram a ter os bornes na grade.
+//! - Versão 2: os disjuntores 6000, 6003 e 6004 voltaram à altura dos contactos do CADe_SIMU
+//!   (bornes de baixo a 12 unidades, como o 6002, os botões e os contactores).
 //!
 //! Só corre uma vez por folha: `SchematicDocument::pin_grid_version` fica gravado no ficheiro.
 
@@ -10,9 +13,31 @@ use crate::sim::graph::{item_pin_points, point_on_segment, terminal_world_point}
 
 type Point = (i32, i32);
 
-/// `(posição antiga, posição nova)` de cada borne que mudou de sítio.
-fn moved_pins(item: &SchematicItem) -> Vec<(Point, Point)> {
-    if item.tipo != 20000 {
+/// Bornes das peças nativas que mudaram de sítio na versão 2: `(tipo, [(índice, posição antiga)])`.
+const NATIVE_MOVES_V2: &[(i32, &[(usize, Point)])] = &[
+    (6000, &[(1, (0, 15))]),
+    (6003, &[(3, (0, 21)), (4, (6, 21)), (5, (12, 21))]),
+    (
+        6004,
+        &[(4, (0, 21)), (5, (6, 21)), (6, (12, 21)), (7, (18, 21))],
+    ),
+];
+
+/// `(posição antiga, posição nova)` de cada borne que mudou de sítio desde a versão `from`.
+fn moved_pins(item: &SchematicItem, from: u32) -> Vec<(Point, Point)> {
+    if from < 2 {
+        if let Some((_, pins)) = NATIVE_MOVES_V2.iter().find(|(t, _)| *t == item.tipo) {
+            let new = item_pin_points(item);
+            return pins
+                .iter()
+                .filter_map(|&(idx, (x, y))| {
+                    let old = terminal_world_point(item, x as f32, y as f32);
+                    new.get(idx).map(|&n| (old, n))
+                })
+                .collect();
+        }
+    }
+    if from >= 1 || item.tipo != 20000 {
         return Vec::new();
     }
     let new = item_pin_points(item);
@@ -38,12 +63,13 @@ pub fn reconnect_moved_pins(doc: &mut SchematicDocument) -> usize {
     if doc.pin_grid_version >= CURRENT_PIN_GRID_VERSION {
         return 0;
     }
+    let from = doc.pin_grid_version;
     doc.pin_grid_version = CURRENT_PIN_GRID_VERSION;
 
     let moves: Vec<(i32, Vec<(Point, Point)>)> = doc
         .items
         .iter()
-        .map(|i| (i.id, moved_pins(i)))
+        .map(|i| (i.id, moved_pins(i, from)))
         .filter(|(_, pins)| pins.iter().any(|(old, new)| old != new))
         .collect();
     if moves.is_empty() {

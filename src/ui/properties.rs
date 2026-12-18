@@ -93,7 +93,11 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         .selected_id
         .and_then(|id| app.doc.items.iter().find(|i| i.id == id))
         .map(|item| {
-            if item.is_wire() {
+            if item.is_oil_tube() {
+                "Tubo de óleo".to_string()
+            } else if item.is_tube() {
+                "Tubo de ar".to_string()
+            } else if item.is_wire() {
                 match crate::wires::role_of(item, &crate::wires::roles(&app.doc.items)) {
                     Some(c) => format!("Fio {}", c.short()),
                     None => "Fio".to_string(),
@@ -172,6 +176,11 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         crate::dictionary::global_concept_dictionary().resolve_item(item)
                     {
                         res.concept.name_pt.clone()
+                    } else if item
+                        .symbol_id_or_slug()
+                        .is_some_and(crate::pneu::valvula::e_configuravel)
+                    {
+                        "Válvula configurável".to_string()
                     } else if let Some(qet_id) = item.symbol_id_or_slug() {
                         if let Some(dict) = crate::canonical::global_dictionary() {
                             if let Some(el) = dict.get(qet_id) {
@@ -3280,10 +3289,14 @@ fn fluid_part_fields<'a>(
     let classe = crate::sim::fluids::fluidsim_class_of(item)?;
     let value = crate::pneu::descricao_valor(&classe, &item.value);
     let links = crate::pneu::vinculos_da_classe(&classe);
-    if value.is_none() && links.is_none() {
+    let valve = crate::ui::valve_panel::editor(app, item);
+    if value.is_none() && links.is_none() && valve.is_none() {
         return None;
     }
     let mut fields = column![].spacing(6);
+    if let Some(valve) = valve {
+        fields = fields.push(valve);
+    }
 
     if let Some((label, reading)) = value {
         let example = crate::pneu::valor_inicial(&classe);

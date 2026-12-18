@@ -14,8 +14,8 @@ use cade_simu_rs::xref::compute_connected_components;
 /// Peças nativas com algum borne no meio módulo (3 u). A geometria vem do CADe_SIMU original e
 /// não pode mudar, senão os `.cad` deixam de abrir ligados. Uma peça nova não entra aqui sem motivo.
 const NATIVE_HALF_MODULE: &[i32] = &[
-    6000, 6003, 6004, 6008, 6009, 6010, 6011, 6012, 6013, 6014, 7002, 7003, 7006, 7007, 7010, 7011,
-    7014, 7015, 8002, 8003, 8006, 8007, 8010, 8011, 8014, 8015, 8018, 8019, 8032,
+    6008, 6009, 6010, 6011, 6012, 6013, 6014, 7002, 7003, 7006, 7007, 7010, 7011, 7014, 7015, 8002,
+    8003, 8006, 8007, 8010, 8011, 8014, 8015, 8018, 8019, 8032,
 ];
 
 fn library_item(id: i32, slug: &str, x: i32, y: i32) -> SchematicItem {
@@ -351,4 +351,49 @@ fn saving_an_opened_qet_project_keeps_positions() {
     assert_eq!(place(&again), place(&opened));
     assert_eq!(wires(&again), wires(&opened));
     std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn disjuntores_encurtados_mantem_os_cabos_de_projetos_antigos() {
+    // Até à versão 2, os bornes de baixo do 6003 estavam a 21 u; agora a 12 u, como no CADe_SIMU.
+    for orientation in [0, 1] {
+        let mut part = SchematicItem::new_symbol(1, 6003, 300, 300, "-Q1");
+        part.orientation = orientation;
+        let new = item_pin_points(&part);
+        let old: Vec<(i32, i32)> = [(0, 21), (6, 21), (12, 21)]
+            .iter()
+            .map(|&(x, y)| {
+                let (rx, ry) = transform_offset_f32(x as f32, y as f32, orientation);
+                (300 + rx.round() as i32, 300 + ry.round() as i32)
+            })
+            .collect();
+        let far = |p: (i32, i32)| (p.0 + 60, p.1 + 60);
+        let mut items = vec![part];
+        for (k, &o) in old.iter().enumerate() {
+            let f = far(o);
+            items.push(SchematicItem::new_wire(
+                10 + k as i32,
+                4000,
+                o.0,
+                o.1,
+                f.0,
+                f.1,
+            ));
+        }
+        let mut doc = SchematicDocument {
+            items,
+            ..Default::default()
+        };
+        doc.pin_grid_version = 1;
+        assert_eq!(reconnect_moved_pins(&mut doc), 1);
+        for (k, &o) in old.iter().enumerate() {
+            assert!(
+                connected(&doc, new[3 + k], far(o)),
+                "borne {} rodado {orientation}",
+                3 + k
+            );
+        }
+        // Um projeto já na versão atual não é tocado.
+        assert_eq!(reconnect_moved_pins(&mut doc), 0);
+    }
 }

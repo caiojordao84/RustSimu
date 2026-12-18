@@ -1,4 +1,5 @@
 pub mod app;
+pub mod app_icon;
 pub mod canonical;
 pub mod canvas_view;
 pub mod conversion;

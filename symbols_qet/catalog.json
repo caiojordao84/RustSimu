@@ -3959,11 +3959,11 @@
       },
       "svg_base": "000-00014-0.svg",
       "bbox": {
-        "w": 91.2,
+        "w": 58.1,
         "h": 128.0
       },
       "hotspot": {
-        "x": 51.2,
+        "x": 42.1,
         "y": 16.0
       },
       "states": [
@@ -3978,8 +3978,6 @@
         }
       ],
       "overlays": [
-        "fault",
-        "short_circuit",
         "selected"
       ],
       "terminals": [
@@ -3992,18 +3990,17 @@
         {
           "name": "2",
           "x": 0.0,
-          "y": 120.0,
+          "y": 96.0,
           "orientation": "n"
         }
       ],
       "tags": [
-        "1p",
         "6000",
         "cade",
-        "circuit_breaker",
-        "disjuntor",
         "native",
-        "termomagnético"
+        "disjuntor",
+        "termomagnético",
+        "1p"
       ]
     },
     {
@@ -4103,11 +4100,11 @@
       },
       "svg_base": "000-00016-0.svg",
       "bbox": {
-        "w": 168.0,
+        "w": 176.0,
         "h": 128.0
       },
       "hotspot": {
-        "x": 40.0,
+        "x": 64.0,
         "y": 16.0
       },
       "states": [
@@ -4258,11 +4255,11 @@
       },
       "svg_base": "000-00018-0.svg",
       "bbox": {
-        "w": 219.0,
+        "w": 222.0,
         "h": 200.0
       },
       "hotspot": {
-        "x": 100.0,
+        "x": 86.0,
         "y": 16.0
       },
       "states": [
@@ -5156,11 +5153,11 @@
       },
       "svg_base": "000-00026-0.svg",
       "bbox": {
-        "w": 84.0,
+        "w": 120.0,
         "h": 128.0
       },
       "hotspot": {
-        "x": 68.0,
+        "x": 64.0,
         "y": 16.0
       },
       "states": [
@@ -5216,11 +5213,11 @@
       },
       "svg_base": "000-00027-0.svg",
       "bbox": {
-        "w": 112.8,
+        "w": 120.0,
         "h": 128.0
       },
       "hotspot": {
-        "x": 68.0,
+        "x": 64.0,
         "y": 16.0
       },
       "states": [
@@ -231148,11 +231145,11 @@
       },
       "svg_base": "000-0243B-0.svg",
       "bbox": {
-        "w": 171.0,
+        "w": 174.0,
         "h": 200.0
       },
       "hotspot": {
-        "x": 100.0,
+        "x": 86.0,
         "y": 16.0
       },
       "states": [
@@ -232001,7 +231998,7 @@
       "slug": "8018_contato_auxiliar_relé_térmico_duplo_na_nf_95-96_-_97-98",
       "category": "000",
       "family": "cade_native",
-      "kind": "thermal_contact",
+      "kind": "contactor_contact",
       "name_pt": "Contato Auxiliar Relé Térmico Duplo NA+NF (95-96 / 97-98)",
       "name_en": "Contato Auxiliar Relé Térmico Duplo NA+NF (95-96 / 97-98)",
       "source": {
@@ -232009,11 +232006,11 @@
       },
       "svg_base": "000-02448-0.svg",
       "bbox": {
-        "w": 176.0,
+        "w": 152.0,
         "h": 128.0
       },
       "hotspot": {
-        "x": 67.2,
+        "x": 64.0,
         "y": 16.0
       },
       "states": [
@@ -232038,15 +232035,15 @@
           "orientation": "n"
         },
         {
-          "name": "97",
-          "x": 72.0,
-          "y": 0.0,
-          "orientation": "n"
-        },
-        {
           "name": "96",
           "x": 0.0,
           "y": 96.0,
+          "orientation": "n"
+        },
+        {
+          "name": "97",
+          "x": 72.0,
+          "y": 0.0,
           "orientation": "n"
         },
         {
@@ -232068,7 +232065,6 @@
         "na",
         "nf",
         "95-96",
-        "-",
         "97-98"
       ]
     },
@@ -232077,7 +232073,7 @@
       "slug": "8019_contato_auxiliar_relé_térmico_comutador_95-96-98",
       "category": "000",
       "family": "cade_native",
-      "kind": "thermal_contact",
+      "kind": "contactor_contact",
       "name_pt": "Contato Auxiliar Relé Térmico Comutador (95-96-98)",
       "name_en": "Contato Auxiliar Relé Térmico Comutador (95-96-98)",
       "source": {
@@ -232089,7 +232085,7 @@
         "h": 128.0
       },
       "hotspot": {
-        "x": 67.2,
+        "x": 64.0,
         "y": 16.0
       },
       "states": [
@@ -232707,11 +232703,11 @@
       },
       "svg_base": "000-02452-0.svg",
       "bbox": {
-        "w": 192.0,
-        "h": 200.0
+        "w": 154.1,
+        "h": 128.0
       },
       "hotspot": {
-        "x": 48.0,
+        "x": 42.1,
         "y": 16.0
       },
       "states": [
@@ -232738,7 +232734,7 @@
         {
           "name": "2",
           "x": 0.0,
-          "y": 168.0,
+          "y": 96.0,
           "orientation": "n"
         },
         {
@@ -232750,7 +232746,7 @@
         {
           "name": "4",
           "x": 48.0,
-          "y": 168.0,
+          "y": 96.0,
           "orientation": "n"
         },
         {
@@ -232762,7 +232758,7 @@
         {
           "name": "6",
           "x": 96.0,
-          "y": 168.0,
+          "y": 96.0,
           "orientation": "n"
         }
       ],
@@ -232788,11 +232784,11 @@
       },
       "svg_base": "000-02453-0.svg",
       "bbox": {
-        "w": 240.0,
-        "h": 200.0
+        "w": 202.1,
+        "h": 128.0
       },
       "hotspot": {
-        "x": 48.0,
+        "x": 42.1,
         "y": 16.0
       },
       "states": [
@@ -232819,7 +232815,7 @@
         {
           "name": "N_2",
           "x": 0.0,
-          "y": 168.0,
+          "y": 96.0,
           "orientation": "n"
         },
         {
@@ -232831,7 +232827,7 @@
         {
           "name": "2",
           "x": 48.0,
-          "y": 168.0,
+          "y": 96.0,
           "orientation": "n"
         },
         {
@@ -232843,7 +232839,7 @@
         {
           "name": "4",
           "x": 96.0,
-          "y": 168.0,
+          "y": 96.0,
           "orientation": "n"
         },
         {
@@ -232855,7 +232851,7 @@
         {
           "name": "6",
           "x": 144.0,
-          "y": 168.0,
+          "y": 96.0,
           "orientation": "n"
         }
       ],
@@ -232924,6 +232920,683 @@
         "de",
         "solenoide",
         "eletroválvula"
+      ]
+    },
+    {
+      "id": "02455",
+      "slug": "6010_disjuntor-motor_guardamotor_i_1p",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "circuit_breaker",
+      "name_pt": "Disjuntor-Motor Guardamotor I (1P)",
+      "name_en": "Disjuntor-Motor Guardamotor I (1P)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-02455-0.svg",
+      "bbox": {
+        "w": 126.0,
+        "h": 200.0
+      },
+      "hotspot": {
+        "x": 86.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-02455-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "1",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "2",
+          "x": 0.0,
+          "y": 168.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "6010",
+        "cade",
+        "native",
+        "disjuntor-motor",
+        "guardamotor",
+        "i",
+        "1p"
+      ]
+    },
+    {
+      "id": "02456",
+      "slug": "6011_disjuntor-motor_guardamotor_in_1p_n",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "circuit_breaker",
+      "name_pt": "Disjuntor-Motor Guardamotor IN (1P+N)",
+      "name_en": "Disjuntor-Motor Guardamotor IN (1P+N)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-02456-0.svg",
+      "bbox": {
+        "w": 150.0,
+        "h": 200.0
+      },
+      "hotspot": {
+        "x": 86.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-02456-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "1",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "2",
+          "x": 0.0,
+          "y": 168.0,
+          "orientation": "n"
+        },
+        {
+          "name": "N",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "N_2",
+          "x": 48.0,
+          "y": 168.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "6011",
+        "cade",
+        "native",
+        "disjuntor-motor",
+        "guardamotor",
+        "in",
+        "1p",
+        "n"
+      ]
+    },
+    {
+      "id": "02457",
+      "slug": "6012_disjuntor-motor_guardamotor_iiin_3p_n",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "circuit_breaker",
+      "name_pt": "Disjuntor-Motor Guardamotor IIIN (3P+N)",
+      "name_en": "Disjuntor-Motor Guardamotor IIIN (3P+N)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-02457-0.svg",
+      "bbox": {
+        "w": 246.0,
+        "h": 200.0
+      },
+      "hotspot": {
+        "x": 86.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-02457-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "1",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "2",
+          "x": 0.0,
+          "y": 168.0,
+          "orientation": "n"
+        },
+        {
+          "name": "3",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "4",
+          "x": 48.0,
+          "y": 168.0,
+          "orientation": "n"
+        },
+        {
+          "name": "5",
+          "x": 96.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "6",
+          "x": 96.0,
+          "y": 168.0,
+          "orientation": "n"
+        },
+        {
+          "name": "N",
+          "x": 144.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "N_2",
+          "x": 144.0,
+          "y": 168.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "6012",
+        "cade",
+        "native",
+        "disjuntor-motor",
+        "guardamotor",
+        "iiin",
+        "3p",
+        "n"
+      ]
+    },
+    {
+      "id": "02458",
+      "slug": "6001_disjuntor_termomagnético_i_n",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "circuit_breaker",
+      "name_pt": "Disjuntor Termomagnético I+N",
+      "name_en": "Disjuntor Termomagnético I+N",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-02458-0.svg",
+      "bbox": {
+        "w": 106.1,
+        "h": 128.0
+      },
+      "hotspot": {
+        "x": 42.1,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-02458-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "1",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "2",
+          "x": 0.0,
+          "y": 96.0,
+          "orientation": "n"
+        },
+        {
+          "name": "N",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "N_2",
+          "x": 48.0,
+          "y": 96.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "6001",
+        "cade",
+        "native",
+        "disjuntor",
+        "termomagnético",
+        "i",
+        "n"
+      ]
+    },
+    {
+      "id": "02459",
+      "slug": "6002_disjuntor_termomagnético_2p",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "circuit_breaker",
+      "name_pt": "Disjuntor Termomagnético 2P",
+      "name_en": "Disjuntor Termomagnético 2P",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-02459-0.svg",
+      "bbox": {
+        "w": 106.1,
+        "h": 128.0
+      },
+      "hotspot": {
+        "x": 42.1,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-02459-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "1",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "2",
+          "x": 0.0,
+          "y": 96.0,
+          "orientation": "n"
+        },
+        {
+          "name": "3",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "4",
+          "x": 48.0,
+          "y": 96.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "6002",
+        "cade",
+        "native",
+        "disjuntor",
+        "termomagnético",
+        "2p"
+      ]
+    },
+    {
+      "id": "0245A",
+      "slug": "6005_disjuntor_diferencial_residual_dr_i_n_2p",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "circuit_breaker",
+      "name_pt": "Disjuntor Diferencial Residual DR I+N (2P)",
+      "name_en": "Disjuntor Diferencial Residual DR I+N (2P)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-0245A-0.svg",
+      "bbox": {
+        "w": 166.0,
+        "h": 128.0
+      },
+      "hotspot": {
+        "x": 81.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-0245A-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "1",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "2",
+          "x": 0.0,
+          "y": 96.0,
+          "orientation": "n"
+        },
+        {
+          "name": "N",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "N_2",
+          "x": 48.0,
+          "y": 96.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "6005",
+        "cade",
+        "native",
+        "disjuntor",
+        "diferencial",
+        "residual",
+        "dr",
+        "i",
+        "n",
+        "2p"
+      ]
+    },
+    {
+      "id": "0245B",
+      "slug": "6006_disjuntor_diferencial_residual_dr_iii_n_4p",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "circuit_breaker",
+      "name_pt": "Disjuntor Diferencial Residual DR III+N (4P)",
+      "name_en": "Disjuntor Diferencial Residual DR III+N (4P)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-0245B-0.svg",
+      "bbox": {
+        "w": 262.0,
+        "h": 128.0
+      },
+      "hotspot": {
+        "x": 81.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-0245B-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "1",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "2",
+          "x": 0.0,
+          "y": 96.0,
+          "orientation": "n"
+        },
+        {
+          "name": "3",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "4",
+          "x": 48.0,
+          "y": 96.0,
+          "orientation": "n"
+        },
+        {
+          "name": "5",
+          "x": 96.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "6",
+          "x": 96.0,
+          "y": 96.0,
+          "orientation": "n"
+        },
+        {
+          "name": "N",
+          "x": 144.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "N_2",
+          "x": 144.0,
+          "y": 96.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "6006",
+        "cade",
+        "native",
+        "disjuntor",
+        "diferencial",
+        "residual",
+        "dr",
+        "iii",
+        "n",
+        "4p"
+      ]
+    },
+    {
+      "id": "0245C",
+      "slug": "6013_limitador_de_sobretensão_dps_i_n",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "passive",
+      "name_pt": "Limitador de Sobretensão (DPS I+N)",
+      "name_en": "Limitador de Sobretensão (DPS I+N)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-0245C-0.svg",
+      "bbox": {
+        "w": 116.0,
+        "h": 128.0
+      },
+      "hotspot": {
+        "x": 34.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-0245C-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "L",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "N",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "PE",
+          "x": 24.0,
+          "y": 96.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "6013",
+        "cade",
+        "native",
+        "limitador",
+        "de",
+        "sobretensão",
+        "dps",
+        "i",
+        "n"
+      ]
+    },
+    {
+      "id": "0245D",
+      "slug": "6014_limitador_de_sobretensão_dps_iii_n",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "passive",
+      "name_pt": "Limitador de Sobretensão (DPS III+N)",
+      "name_en": "Limitador de Sobretensão (DPS III+N)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-0245D-0.svg",
+      "bbox": {
+        "w": 212.0,
+        "h": 128.0
+      },
+      "hotspot": {
+        "x": 34.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-0245D-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "L1",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "L2",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "L3",
+          "x": 96.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "N",
+          "x": 144.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "PE",
+          "x": 72.0,
+          "y": 96.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "6014",
+        "cade",
+        "native",
+        "limitador",
+        "de",
+        "sobretensão",
+        "dps",
+        "iii",
+        "n"
       ]
     }
   ]

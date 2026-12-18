@@ -74,6 +74,9 @@ pub(super) fn map_keyboard_shortcut(
             }
             match lower.as_str() {
                 "w" => Some(Message::SelectTool(EditorTool::DrawWire(4000))),
+                "p" => Some(Message::SelectTool(EditorTool::DrawWire(
+                    crate::model::TUBO,
+                ))),
                 "t" => Some(Message::SelectTool(EditorTool::PlaceText)),
                 "/" => Some(Message::FocusPartSearch),
                 "r" if shift => Some(Message::RotateCounterClockwise),

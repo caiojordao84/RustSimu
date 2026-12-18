@@ -16,11 +16,16 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-DefaultDirName={localappdata}\Programs\{#MyAppName}
+; Por omissão instala só para o utilizador (%LOCALAPPDATA%\Programs), sem UAC.
+; Um administrador pode escolher "todos os utilizadores" e instalar em Program Files:
+; é a única pasta onde as políticas de escola (AppLocker, regras por caminho)
+; deixam correr programas a quem não é administrador.
+DefaultDirName={autopf}\{#MyAppName}
 DisableProgramGroupPage=yes
 AllowNoIcons=yes
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=commandline
+PrivilegesRequiredOverridesAllowed=dialog commandline
+UsePreviousPrivileges=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2/normal

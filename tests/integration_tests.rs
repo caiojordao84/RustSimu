@@ -1087,7 +1087,7 @@ fn test_svg_push_button_rendering_and_animation() {
         "Terminal 4 do disjuntor 2P deve estar em y=21"
     );
 
-    // 2. Disjuntor 3P (com 3 pontos) - mesma altura do 2P (target_span=21.0)
+    // 2. Disjuntor 3P (com 3 pontos) - à altura dos contactos, como no CADe_SIMU (12 u)
     let sym_brk_3p = find_symbol(6003).expect("Disjuntor 3P deve existir");
     let (b3_idle_path, b3_act_path) = sym_brk_3p.svg_paths().expect("6003 deve ter SVGs");
     assert!(b3_idle_path.contains("000-02452-0.svg"));
@@ -1112,11 +1112,11 @@ fn test_svg_push_button_rendering_and_animation() {
         "Pólo 3 do disjuntor 3P deve estar em x=12"
     );
     assert!(
-        (b3_p3_y - 21.0).abs() < 1e-4,
-        "Bornes inferiores do disjuntor 3P devem estar em y=21 (altura igual ao 2P)"
+        (b3_p3_y - 12.0).abs() < 1e-4,
+        "Bornes inferiores do disjuntor 3P devem estar em y=12 (altura dos contactos)"
     );
 
-    // 3. Disjuntor 4P (com 4 pontos) - mesma altura do 2P (target_span=21.0)
+    // 3. Disjuntor 4P (com 4 pontos) - à altura dos contactos, como no CADe_SIMU (12 u)
     let sym_brk_4p = find_symbol(6004).expect("Disjuntor 4P deve existir");
     let (b4_idle_path, b4_act_path) = sym_brk_4p.svg_paths().expect("6004 deve ter SVGs");
     assert!(b4_idle_path.contains("000-02453-0.svg"));
@@ -1146,8 +1146,8 @@ fn test_svg_push_button_rendering_and_animation() {
         "Pólo 3 do disjuntor 4P deve estar em x=18"
     );
     assert!(
-        (b4_p3_y - 21.0).abs() < 1e-4,
-        "Bornes inferiores do disjuntor 4P devem estar em y=21 (altura igual ao 2P)"
+        (b4_p3_y - 12.0).abs() < 1e-4,
+        "Bornes inferiores do disjuntor 4P devem estar em y=12 (altura dos contactos)"
     );
 }
 
@@ -2080,7 +2080,7 @@ fn test_strict_and_series_conduction_command_and_power() {
     doc_pwr.items.push(sym_3f.instantiate(next_id(), 24, 18, 0));
 
     let sym_q1 = find_symbol(6003).unwrap();
-    let mut it_q1 = sym_q1.instantiate(next_id(), 24, 24, 0);
+    let mut it_q1 = sym_q1.instantiate(next_id(), 24, 33, 0);
     it_q1.tag = "-Q1".to_string();
     doc_pwr.items.push(it_q1);
 
@@ -2133,7 +2133,7 @@ fn test_strict_and_series_conduction_command_and_power() {
         let x = 24 + dx;
         doc_pwr
             .items
-            .push(SchematicItem::new_wire(next_id(), 4000, x, 18, x, 24));
+            .push(SchematicItem::new_wire(next_id(), 4000, x, 18, x, 33));
         let w_m = next_id();
         doc_pwr
             .items

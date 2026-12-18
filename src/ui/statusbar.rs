@@ -22,6 +22,9 @@ pub fn tool_hint(app: &CadeSimuApp) -> &'static str {
         EditorTool::Select => {
             "Selecionar: clique numa peça · arraste para mover · Espaço + arrastar desloca a folha"
         }
+        EditorTool::DrawWire(crate::model::TUBO | crate::model::FERRAMENTA_TUBO_OLEO) => {
+            "Tubo: clique num borne para começar e em cada canto · Esc larga o tubo"
+        }
         EditorTool::DrawWire(_) | EditorTool::DrawWire3Phase { .. } => {
             "Fio: clique num borne para começar e em cada canto · Esc larga o fio"
         }

@@ -151,13 +151,16 @@ fn todas_as_pecas_da_biblioteca_se_desenham() {
     cade_simu_rs::pneu::palette::ensure_svg_registrados();
     let dict = cade_simu_rs::dictionary::global_concept_dictionary();
     for e in cade_simu_rs::pneu::palette::entradas_v1() {
-        let c = dict.get_by_fluidsim_class(e.classe).unwrap();
+        // As válvulas configuráveis não têm conceito: os bornes vêm da entrada.
+        let c = dict.get_by_fluidsim_class(e.classe);
+        let cade_tipo = c.and_then(|c| c.cade_tipo);
         let id = doc.next_id();
-        let mut it = SchematicItem::new_wire(id, c.cade_tipo.unwrap_or(20000), 300, 300, 300, 300);
-        for (i, p) in c.canonical_pins.iter().take(9).enumerate() {
+        let mut it = SchematicItem::new_wire(id, cade_tipo.unwrap_or(20000), 300, 300, 300, 300);
+        let pins = c.map_or(&e.pins, |c| &c.canonical_pins);
+        for (i, p) in pins.iter().take(7).enumerate() {
             it.pins[i] = p.clone();
         }
-        if c.cade_tipo.is_none() {
+        if cade_tipo.is_none() {
             it.symbol_id = Some(e.classe.to_string());
             it.qet_type = Some(e.classe.to_string());
         }
@@ -208,13 +211,16 @@ fn folha_de_prova() {
     cade_simu_rs::pneu::palette::ensure_svg_registrados();
     let dict = cade_simu_rs::dictionary::global_concept_dictionary();
     for e in cade_simu_rs::pneu::palette::entradas_v1() {
-        let c = dict.get_by_fluidsim_class(e.classe).unwrap();
+        // As válvulas configuráveis não têm conceito: os bornes vêm da entrada.
+        let c = dict.get_by_fluidsim_class(e.classe);
+        let cade_tipo = c.and_then(|c| c.cade_tipo);
         let id = doc.next_id();
-        let mut it = SchematicItem::new_wire(id, c.cade_tipo.unwrap_or(20000), 300, 300, 300, 300);
-        for (i, p) in c.canonical_pins.iter().take(9).enumerate() {
+        let mut it = SchematicItem::new_wire(id, cade_tipo.unwrap_or(20000), 300, 300, 300, 300);
+        let pins = c.map_or(&e.pins, |c| &c.canonical_pins);
+        for (i, p) in pins.iter().take(7).enumerate() {
             it.pins[i] = p.clone();
         }
-        if c.cade_tipo.is_none() {
+        if cade_tipo.is_none() {
             it.symbol_id = Some(e.classe.to_string());
             it.qet_type = Some(e.classe.to_string());
         }

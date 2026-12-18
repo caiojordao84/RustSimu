@@ -183,6 +183,13 @@ pub fn get_parsed_svg(path_str: &str) -> Option<ParsedSvgSymbol> {
         }
     }
 
+    // Válvulas configuráveis: o desenho sai do código, gerado a pedido.
+    if crate::pneu::valvula::e_configuravel(path_str) {
+        let parsed = parse_svg_content(&crate::pneu::valvula::svg_da_chave(path_str)?).ok()?;
+        register_parsed_svg(path_str, parsed.clone());
+        return Some(parsed);
+    }
+
     let path = resolve_svg_path(path_str);
     let key = path.to_string_lossy().to_string();
 
@@ -252,9 +259,11 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
         (0.0, 0.0, 100.0, 100.0)
     };
 
+    // Desenhos nossos (convertidos do CADe_SIMU ou feitos com a skill simbolos-rustsimu):
+    // a origem é a âncora e 1 unidade = 8 px, sem normalizar como os símbolos externos.
     let is_cade_svg = root
         .attribute("data-generator")
-        .map(|g| g == "cade2svg")
+        .map(|g| g == "cade2svg" || g == "rustsimu-simbolos")
         .unwrap_or(false);
 
     let is_qet_native = false;

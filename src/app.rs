@@ -279,6 +279,8 @@ pub enum Message {
     EditFunction(String),
     EditValue(String),
     EditPin(usize, String),
+    /// Nova configuração (código `VALV:`) da válvula configurável selecionada.
+    SetValveConfig(String),
     ToggleShowTag(bool),
     ToggleShowValue(bool),
     EditTitleBlockTitle(String),
@@ -1268,6 +1270,7 @@ impl CadeSimuApp {
             | Message::EditFunction(_)
             | Message::EditValue(_)
             | Message::EditPin(..)
+            | Message::SetValveConfig(_)
             | Message::ToggleShowTag(_)
             | Message::ToggleShowValue(_)
             | Message::EditTitleBlockTitle(_)

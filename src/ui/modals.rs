@@ -1670,6 +1670,7 @@ pub fn view_shortcuts_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                     vec![
                         ("Esc", "Selecionar; cancela o que estiver em curso"),
                         ("W", "Fio (as variantes aparecem na barra)"),
+                        ("P", "Tubo de ar ou de óleo"),
                         ("/", "Procurar e inserir peça"),
                         ("Enter", "Repetir a última peça"),
                         ("T", "Texto"),

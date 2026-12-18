@@ -111,6 +111,9 @@ pub fn is_item_manual(item: &SchematicItem) -> bool {
         return true;
     }
     if let Some(classe) = crate::sim::fluids::fluidsim_class_of(item) {
+        if let Some(c) = crate::pneu::valvula::ConfigValvula::de_codigo(&classe) {
+            return c.esquerdo.manual.is_some() || c.direito.manual.is_some();
+        }
         if matches!(
             classe.as_str(),
             "PVWM1"
@@ -199,6 +202,20 @@ pub fn is_item_momentary(item: &SchematicItem) -> bool {
     if let Some(classe) = crate::sim::fluids::fluidsim_class_of(item) {
         if matches!(classe.as_str(), "PVWM1" | "PVWM2" | "PVWM6" | "PVWM7") {
             return true;
+        }
+        if let Some(c) = crate::pneu::valvula::ConfigValvula::de_codigo(&classe) {
+            // Botão, cogumelo, pedal ou manual com mola do outro lado: volta ao largar.
+            use crate::pneu::valvula::Manual;
+            let (lado, outro) = if c.esquerdo.manual.is_some() {
+                (&c.esquerdo, &c.direito)
+            } else {
+                (&c.direito, &c.esquerdo)
+            };
+            return outro.retorno()
+                && !matches!(
+                    lado.manual,
+                    Some(Manual::Alavanca | Manual::AlavancaRetencao) | None
+                );
         }
     }
     if let Some(res) = crate::dictionary::global_concept_dictionary().resolve_item(item) {

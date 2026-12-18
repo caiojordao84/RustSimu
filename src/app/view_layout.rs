@@ -327,7 +327,9 @@ impl CadeSimuApp {
                     self.dragging_canonical_id = None;
                     self.tool = EditorTool::Select;
                     // FluidSIM v1: symbol_id é a classe (PVWM8, PAL1, …).
-                    if let Some(concept) = crate::dictionary::global_concept_dictionary()
+                    if crate::pneu::valvula::e_configuravel(&symbol_id) {
+                        self.place_configurable_valve(&symbol_id, x, y);
+                    } else if let Some(concept) = crate::dictionary::global_concept_dictionary()
                         .get_by_fluidsim_class(&symbol_id)
                     {
                         crate::pneu::palette::ensure_svg_registrados();

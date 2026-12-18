@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="116.0" height="128.0" viewBox="-34.0 -16.0 116.0 128.0" data-generator="rustsimu-simbolos" data-standard="48px">
+  <title>Limitador de Sobretensão (DPS I+N)</title>
+  <g stroke="#111827" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-18.0" y="14.0" width="84.0" height="64.0" stroke-dasharray="6 5" />
+    <line x1="0.0" y1="0.0" x2="0.0" y2="26.0" />
+    <polygon points="-6.0,26.0 6.0,26.0 0.0,38.0" fill="#000" />
+    <polygon points="0.0,42.0 6.0,54.0 -6.0,54.0" fill="#000" />
+    <line x1="0.0" y1="54.0" x2="0.0" y2="66.0" />
+    <line x1="48.0" y1="0.0" x2="48.0" y2="26.0" />
+    <polygon points="42.0,26.0 54.0,26.0 48.0,38.0" fill="#000" />
+    <polygon points="48.0,42.0 54.0,54.0 42.0,54.0" fill="#000" />
+    <line x1="48.0" y1="54.0" x2="48.0" y2="66.0" />
+    <line x1="0.0" y1="66.0" x2="48.0" y2="66.0" />
+    <line x1="24.0" y1="66.0" x2="24.0" y2="96.0" />
+    <circle class="qet-terminal" cx="0.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="L" />
+    <circle class="qet-terminal" cx="48.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="N" />
+    <circle class="qet-terminal" cx="24.0" cy="96.0" r="4.0" fill="#dc2626" stroke="none" data-label="PE" />
+  </g>
+</svg>

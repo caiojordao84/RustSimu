@@ -292,7 +292,8 @@ pub fn dados_motor(valor: &str) -> (u32, u32) {
 pub(super) struct Desenho {
     corpo: String,
     limites: Option<(f64, f64, f64, f64)>,
-    bornes: Vec<(&'static str, i32, i32)>,
+    /// Nome e posição em px de cada borne.
+    bornes: Vec<(String, f64, f64)>,
 }
 
 impl Desenho {
@@ -375,9 +376,18 @@ impl Desenho {
     }
 
     /// Borne em módulos da grelha.
-    pub(super) fn borne(&mut self, nome: &'static str, mx: i32, my: i32) -> &mut Self {
-        self.bornes.push((nome, mx, my));
-        self.inclui(f64::from(mx) * 48.0, f64::from(my) * 48.0);
+    pub(super) fn borne(&mut self, nome: &str, mx: i32, my: i32) -> &mut Self {
+        self.borne_px(nome, f64::from(mx) * 48.0, f64::from(my) * 48.0)
+    }
+
+    /// Borne em px; tem de cair na grelha de 24 px.
+    pub(super) fn borne_px(&mut self, nome: &str, x: f64, y: f64) -> &mut Self {
+        debug_assert!(
+            x % 24.0 == 0.0 && y % 24.0 == 0.0,
+            "borne {nome} fora da grelha"
+        );
+        self.bornes.push((nome.to_string(), x, y));
+        self.inclui(x, y);
         self
     }
 
@@ -411,11 +421,9 @@ impl Desenho {
         let bornes: String = self
             .bornes
             .iter()
-            .map(|(nome, mx, my)| {
+            .map(|(nome, x, y)| {
                 format!(
-                    "    <circle class=\"qet-terminal\" cx=\"{}\" cy=\"{}\" r=\"{raio}\" fill=\"#000\" stroke=\"none\" data-name=\"{nome}\"/>\n",
-                    mx * 48,
-                    my * 48
+                    "    <circle class=\"qet-terminal\" cx=\"{x}\" cy=\"{y}\" r=\"{raio}\" fill=\"#000\" stroke=\"none\" data-name=\"{nome}\"/>\n"
                 )
             })
             .collect();
@@ -423,14 +431,15 @@ impl Desenho {
             "<svg xmlns=\"http://www.w3.org/2000/svg\" data-generator=\"cade2svg\" data-standard=\"48px\" viewBox=\"{vx:.2} {vy:.2} {vw:.2} {vh:.2}\" width=\"{vw:.2}\" height=\"{vh:.2}\">\n  <g fill=\"none\" stroke=\"#111827\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n{}{bornes}  </g>\n</svg>\n",
             self.corpo
         );
-        let g = GRID_MODULE_UNITS as i32;
+        // 48 px = um módulo = GRID_MODULE_UNITS unidades da folha.
+        let por_px = f64::from(GRID_MODULE_UNITS as i32) / 48.0;
         let terminais = self
             .bornes
             .iter()
-            .map(|&(nome, mx, my)| TerminalSimbolo {
-                nome: nome.into(),
-                x: mx * g,
-                y: my * g,
+            .map(|(nome, x, y)| TerminalSimbolo {
+                nome: nome.clone(),
+                x: (x * por_px).round() as i32,
+                y: (y * por_px).round() as i32,
             })
             .collect();
         (svg, terminais)

@@ -21,6 +21,7 @@ use crate::pneu::motor::{
 };
 use crate::pneu::oleo::{enchimento, valvula_4_2, valvula_4_3, PecaOleo, PistaoOleo};
 use crate::pneu::qet_hidraulico;
+use crate::pneu::valvula::{self, ConfigValvula, LadoId};
 use crate::sim::graph::NetworkGraph;
 use crate::sim::solver::{has_voltage_diff, ExternalSimContext};
 use std::collections::{HashMap, HashSet};
@@ -38,6 +39,12 @@ pub(crate) fn drawn_from_library(item: &SchematicItem) -> bool {
 /// Um símbolo da biblioteca só se comporta como a classe se tiver o mesmo número de bornes; de
 /// outro modo os bornes desenhados não corresponderiam aos simulados.
 pub fn fluidsim_class_of(item: &SchematicItem) -> Option<String> {
+    if let Some(codigo) = item
+        .symbol_id_or_slug()
+        .filter(|s| valvula::e_configuravel(s))
+    {
+        return Some(codigo.to_string());
+    }
     if let Some(symbol) = qet_hidraulico::simbolo_do_item(item) {
         return symbol.ok().map(|s| s.classe.to_string());
     }
@@ -137,6 +144,14 @@ fn valve_ports(
         m.dispositivos.push(Dispositivo::Escape { id, no });
     }
     portas
+}
+
+/// Posição do carretel de uma direcional de ar no passo anterior.
+fn previous_spool(previous: &MotorFluidos, id: u32) -> Option<EstadoCarretel> {
+    previous.dispositivos.iter().find_map(|d| match d {
+        Dispositivo::Direcional { id: i, valvula, .. } if *i == id => Some(valvula.estado),
+        _ => None,
+    })
 }
 
 /// Nó que não existe na folha, próprio de uma peça e de uma via.
@@ -414,6 +429,26 @@ fn oil_part(
             .copied()
             .unwrap_or_else(|| internal_node(id, nome))
     };
+    if let Some(cfg) = ConfigValvula::de_codigo(classe).filter(|c| c.meio == valvula::Meio::Oleo) {
+        let estado = match previous.peca_oleo(id) {
+            Some(PecaOleo::Direcional { valvula, .. }) => valvula.estado,
+            _ => cfg.estado_da_posicao(cfg.inicial),
+        };
+        let portas = cfg
+            .disposicao()
+            .1
+            .into_iter()
+            .map(|(num, _, _)| {
+                let nome = cfg.nome_via(num);
+                Porta::nova(nome.clone(), no(&nome))
+            })
+            .collect();
+        return Some(PecaOleo::Direcional {
+            id,
+            valvula: Valvula::nova(estado, cfg.tabela(), Vec::new()),
+            portas,
+        });
+    }
     if let Some(valvula) = qet_hidraulico::valvula(classe) {
         let portas = ["P", "T", "A", "B"]
             .iter()
@@ -617,7 +652,7 @@ pub fn rebuild_motor(
             // Sem bornes no grafo: ainda assim registra se houver posição (âncora).
         }
         let mapa = pin_nodes_named(item, &pin_nodes);
-        let own_class = qet_hidraulico::classe_propria(&classe);
+        let own_class = qet_hidraulico::classe_propria(&classe) || valvula::e_configuravel(&classe);
         let simulated = global_concept_dictionary()
             .get_by_fluidsim_class(&classe)
             .is_some_and(|c| c.simular || classe == "152841");
@@ -638,6 +673,30 @@ pub fn rebuild_motor(
             continue;
         }
         match classe.as_str() {
+            c if valvula::e_configuravel(c) => {
+                if let Some(cfg) = ConfigValvula::de_codigo(c) {
+                    let estado = previous_spool(previous, id)
+                        .unwrap_or_else(|| cfg.estado_da_posicao(cfg.inicial));
+                    let mut portas = Vec::new();
+                    for (num, _, _) in cfg.disposicao().1 {
+                        let nome = cfg.nome_via(num);
+                        let no = match mapa.get(&nome) {
+                            Some(&no) => no,
+                            None => internal_node(id, &nome),
+                        };
+                        if cfg.escape(num) {
+                            m.dispositivos.push(Dispositivo::Escape { id, no });
+                        }
+                        portas.push(Porta::nova(nome, no));
+                    }
+                    m.dispositivos.push(Dispositivo::Direcional {
+                        id,
+                        valvula: Valvula::nova(estado, cfg.tabela(), Vec::new()),
+                        portas,
+                        comando: ComandoEletrico::Nenhum,
+                    });
+                }
+            }
             "PPE1" | "PRV" | "PVP1" | "PPE2" => {
                 // A unidade de conservação entrega na saída a pressão que regula.
                 let outlet = (classe == "PRV").then(|| mapa.get("2")).flatten();
@@ -1103,6 +1162,100 @@ pub fn step_fluids(
         }
     }
 
+    // Válvulas configuráveis: cada lado atua por solenoide, piloto, mão ou came, e a posição
+    // segue as regras de [`ConfigValvula::alvo`].
+    let triggers = if items
+        .iter()
+        .any(|i| fluidsim_class_of(i).is_some_and(|c| valvula::e_configuravel(&c)))
+    {
+        collect_triggers(items, sim, ext)
+    } else {
+        HashSet::new()
+    };
+    for (idx, item) in items.iter().enumerate() {
+        let Some(cfg) = fluidsim_class_of(item).and_then(|c| ConfigValvula::de_codigo(&c)) else {
+            continue;
+        };
+        let pin_nodes = network
+            .item_pin_nodes
+            .get(&idx)
+            .cloned()
+            .unwrap_or_default();
+        let mapa = pin_nodes_named(item, &pin_nodes);
+        let pressure = |nome: &str| {
+            mapa.get(nome)
+                .is_some_and(|&n| motor.no(n) == NoFluido::Suprimento)
+        };
+        let latched = sim.is_latched(item.id);
+        let tag = tag_upper(item);
+        let links = item.fluid_links();
+        let solenoids = cfg.solenoides();
+        let side_on = |l: LadoId| {
+            let lado = match l {
+                LadoId::Esquerdo => &cfg.esquerdo,
+                LadoId::Direito => &cfg.direito,
+            };
+            let mut on = false;
+            if lado.solenoide() {
+                let k = solenoids.iter().position(|&s| s == l).unwrap_or(0);
+                let link = links.get(k).copied().unwrap_or("");
+                on |= if !link.is_empty() {
+                    has_tag(coils.iter(), link)
+                } else if solenoids.len() == 1 {
+                    coil_tag_matches(coils, &tag)
+                } else {
+                    let side = if l == LadoId::Esquerdo { "A" } else { "B" };
+                    tag.contains('V')
+                        && has_tag(
+                            coils.iter(),
+                            &format!("{}{side}", tag.replacen('V', "Y", 1)),
+                        )
+                };
+            }
+            if lado.piloto() {
+                on |= pressure(&cfg.via_piloto(l));
+            }
+            if lado.manual.is_some() {
+                // O comando manual da folha atua o lado esquerdo, se lá houver um.
+                let this_side = l == LadoId::Esquerdo || cfg.esquerdo.manual.is_none();
+                on |= latched && this_side;
+            }
+            if lado.mecanico.is_some() {
+                on |= triggers.contains(&tag);
+            }
+            // Servopilotada: sem pressão de alimentação o comando não chega ao carretel.
+            if on && lado.pilotada {
+                let supply = if lado.pilotada_externa {
+                    cfg.via_alimentacao(l).to_string()
+                } else {
+                    cfg.nome_via(1)
+                };
+                on = pressure(&supply);
+            }
+            on
+        };
+        let (left, right) = (side_on(LadoId::Esquerdo), side_on(LadoId::Direito));
+        let id = item.id as u32;
+        let set = |valvula: &mut Valvula| {
+            let now = cfg.posicao_do_estado(valvula.estado);
+            valvula.estado = cfg.estado_da_posicao(cfg.alvo(now, left, right));
+        };
+        for d in &mut motor.dispositivos {
+            if let Dispositivo::Direcional { id: i, valvula, .. } = d {
+                if *i == id {
+                    set(valvula);
+                }
+            }
+        }
+        for p in &mut motor.oleo {
+            if let PecaOleo::Direcional { id: i, valvula, .. } = p {
+                if *i == id {
+                    set(valvula);
+                }
+            }
+        }
+    }
+
     for item in items {
         let id = item.id as u32;
         let Some(part) = motor.oleo.iter_mut().find(|p| p.id() == id) else {
@@ -1110,7 +1263,9 @@ pub fn step_fluids(
         };
         match part {
             PecaOleo::Direcional { valvula, .. } => {
-                if let Some(classe) = fluidsim_class_of(item) {
+                if let Some(classe) =
+                    fluidsim_class_of(item).filter(|c| !valvula::e_configuravel(c))
+                {
                     valvula.estado = oil_spool(item, &classe, sim.is_latched(item.id), coils);
                 }
             }
@@ -1135,6 +1290,26 @@ pub fn step_fluids(
         let id = item.id as u32;
         let s = sim.get_mut(item.id);
         match classe.as_str() {
+            c if valvula::e_configuravel(c) => {
+                if let Some(cfg) = ConfigValvula::de_codigo(c) {
+                    let estado = motor
+                        .dispositivos
+                        .iter()
+                        .find_map(|d| match d {
+                            Dispositivo::Direcional { id: i, valvula, .. } if *i == id => {
+                                Some(valvula.estado)
+                            }
+                            _ => None,
+                        })
+                        .or_else(|| match motor.peca_oleo(id) {
+                            Some(PecaOleo::Direcional { valvula, .. }) => Some(valvula.estado),
+                            _ => None,
+                        });
+                    if let Some(estado) = estado {
+                        mirror_configurable(s, &cfg, cfg.posicao_do_estado(estado), dt_ms);
+                    }
+                }
+            }
             c if is_cylinder_class(c) => {
                 let pos = motor.pistao(id).map(|p| p.pos()).unwrap_or(0.0);
                 s.active = pos >= 0.5;
@@ -1196,22 +1371,38 @@ pub fn step_fluids(
     sim.fluid_by_wire.clear();
     sim.oil_wires.clear();
     sim.mixed_fluid_wires.clear();
+    sim.fluid_kpa_by_wire.clear();
+    sim.vacuum_wires.clear();
     for (widx, n1, n2) in &network.wire_nodes {
         let item = &items[*widx];
-        let a = motor.no(*n1 as u32);
-        let b = motor.no(*n2 as u32);
+        let (n1, n2) = (*n1 as u32, *n2 as u32);
+        let a = motor.no(n1);
+        let b = motor.no(n2);
         let ar = match (a, b) {
             (NoFluido::Suprimento, _) | (_, NoFluido::Suprimento) => NoFluido::Suprimento,
             (NoFluido::Escape, _) | (_, NoFluido::Escape) => NoFluido::Escape,
             _ => NoFluido::SemPressao,
         };
         sim.fluid_by_wire.insert(item.id, ar);
-        if item.tipo == 4005 {
-            let n = *n1 as u32;
-            if motor.nos_oleo.contains(&n) {
-                sim.oil_wires.insert(item.id);
-            } else if motor.nos_misturados.contains(&n) {
+        let kpa = motor.pressao_kpa(n1).max(motor.pressao_kpa(n2));
+        if kpa > 0 {
+            sim.fluid_kpa_by_wire.insert(item.id, kpa);
+        }
+        if ar != NoFluido::Suprimento
+            && (motor.nos_vacuo.contains(&n1) || motor.nos_vacuo.contains(&n2))
+        {
+            sim.vacuum_wires.insert(item.id);
+        }
+        if item.is_tube() {
+            let oil_parts = motor.nos_oleo.contains(&n1);
+            let mixed = motor.nos_misturados.contains(&n1);
+            // Um tubo de óleo ligado a peças de ar, ou um de ar ligado a peças de óleo, também
+            // é engano.
+            let air_parts = motor.nos_ar.contains(&n1);
+            if mixed || (item.is_oil_tube() && air_parts) || (!item.is_oil_tube() && oil_parts) {
                 sim.mixed_fluid_wires.insert(item.id);
+            } else if oil_parts || item.is_oil_tube() {
+                sim.oil_wires.insert(item.id);
             }
         }
     }
@@ -1263,6 +1454,30 @@ pub fn live_reading(item: &SchematicItem, sim: &SimState) -> Option<String> {
         )),
         _ => None,
     }
+}
+
+/// Posição desenhada de uma válvula configurável: desliza até à casa `pos`.
+///
+/// `timer_elapsed_ms` guarda a permilagem desenhada (ver `valvula::svg_da_chave`) e
+/// `valve_spool` a posição mais um; a zero, a válvula ainda não foi desenhada e salta logo para lá.
+fn mirror_configurable(
+    s: &mut crate::model::ItemSimState,
+    cfg: &ConfigValvula,
+    pos: usize,
+    dt_ms: u64,
+) {
+    let target = valvula::permil_da_posicao(cfg, pos) as i64;
+    let now = s.timer_elapsed_ms.min(1000) as i64;
+    let step = (dt_ms * 1000 / SPOOL_TRAVEL_MS) as i64 / (cfg.casas.len() as i64 - 1).max(1);
+    s.timer_elapsed_ms = if s.valve_spool == 0 {
+        target as u64
+    } else if now < target {
+        (now + step).min(target) as u64
+    } else {
+        (now - step).max(target) as u64
+    };
+    s.valve_spool = pos as i8 + 1;
+    s.active = pos != cfg.inicial;
 }
 
 /// Tempo que o carretel desenhado leva de um extremo ao outro.

@@ -35,9 +35,9 @@ jobs:
 
       - name: Validate packaging scripts and metadata
         run: |
-          bash -n packaging/linux/build-deb.sh packaging/linux/build-rpm.sh packaging/linux/build-appimage.sh
+          bash -n packaging/linux/build-deb.sh packaging/linux/build-rpm.sh packaging/linux/build-appimage.sh packaging/macos/build-dmg.sh
           desktop-file-validate packaging/linux/rustsimu.desktop
-          python3 -c "import xml.etree.ElementTree as ET; [ET.parse(p) for p in ('packaging/windows/rustsimu.manifest', 'packaging/icons/rustsimu.svg', 'packaging/linux/io.github.caiojordao84.RustSimu.metainfo.xml')]"
+          python3 -c "import xml.etree.ElementTree as ET; [ET.parse(p) for p in ('packaging/windows/rustsimu.manifest', 'packaging/icons/rustsimu.svg', 'packaging/linux/io.github.caiojordao84.RustSimu.metainfo.xml')]; import plistlib; plistlib.load(open('packaging/macos/Info.plist', 'rb'))"
 
       - name: Check code formatting (cargo fmt)
         run: cargo fmt --all -- --check
@@ -67,6 +67,24 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Build and Test on Windows
+        run: |
+          cargo check --all-targets
+          cargo test --all-targets
+
+  ci-macos:
+    name: Build & Test (macOS)
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build and Test on macOS
         run: |
           cargo check --all-targets
           cargo test --all-targets

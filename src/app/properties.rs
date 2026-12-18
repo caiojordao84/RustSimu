@@ -43,6 +43,37 @@ impl CadeSimuApp {
                     }
                 }
             }
+            Message::SetValveConfig(codigo) => {
+                let Some(cfg) = crate::pneu::valvula::ConfigValvula::de_codigo(&codigo) else {
+                    return iced::Task::none();
+                };
+                let Some(id) = self.selected_id else {
+                    return iced::Task::none();
+                };
+                let unchanged = self
+                    .doc
+                    .items
+                    .iter()
+                    .find(|i| i.id == id)
+                    .is_none_or(|i| i.qet_type.as_deref() == Some(codigo.as_str()));
+                if !unchanged {
+                    self.push_undo();
+                    if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
+                        item.qet_type = Some(codigo.clone());
+                        item.symbol_id = Some(codigo);
+                        // Os nomes dos bornes; as casas 7 e 8 guardam os vínculos elétricos.
+                        for k in 0..7 {
+                            item.pins[k].clear();
+                        }
+                        for (k, nome) in cfg.bornes().into_iter().take(7).enumerate() {
+                            item.pins[k] = nome;
+                        }
+                    }
+                    self.doc.sim.invalidate_cache();
+                    self.is_modified = true;
+                    self.status_msg = format!("Válvula: {}.", cfg.descricao());
+                }
+            }
             Message::ToggleShowTag(v) => {
                 if let Some(id) = self.selected_id {
                     if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {

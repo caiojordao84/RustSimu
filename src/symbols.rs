@@ -346,24 +346,23 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-00014-0.svg",
                 "symbols_qet/cade_native/000-00014-1.svg",
             )),
-            // 6003: Disjuntor Termomagnético 3P. Desenho próprio (IEC 60617: cruz no contacto e
-            // comando tracejado); antes usava o mesmo ficheiro do guardamotor 6009.
+            // 6003: disjuntor 3P como no CADe_SIMU (quadrado cheio na lâmina, polos ligados);
+            // antes usava o mesmo ficheiro do guardamotor 6009.
             6003 => Some((
                 "symbols_qet/cade_native/000-02452-0.svg",
                 "symbols_qet/cade_native/000-02452-1.svg",
             )),
-            // 6004: Disjuntor Termomagnético 4P. Desenho próprio, como o 6003.
+            // 6004: disjuntor 4P como no CADe_SIMU: três polos com o quadrado e o quarto sem ele.
             6004 => Some((
                 "symbols_qet/cade_native/000-02453-0.svg",
                 "symbols_qet/cade_native/000-02453-1.svg",
             )),
-            // 6007: Relé Térmico 3P. Desenho próprio: caixa com o elemento térmico em cada polo.
+            // 6007: relé térmico 3P como no CADe_SIMU: degrau térmico em cada polo e bloco à esquerda.
             6007 => Some((
                 "symbols_qet/cade_native/000-00016-0.svg",
                 "symbols_qet/cade_native/000-00016-1.svg",
             )),
-            // 6008: Guardamotor 2P. Desenho próprio: disjuntor com disparo magnético (I>) e
-            // térmico ligados às lâminas, para não se confundir com o 6003.
+            // 6008: guardamotor 2P, como o 6010 com dois polos protegidos.
             6008 => Some((
                 "symbols_qet/cade_native/000-0243B-0.svg",
                 "symbols_qet/cade_native/000-0243B-1.svg",
@@ -372,6 +371,48 @@ impl SymbolDef {
             6009 => Some((
                 "symbols_qet/cade_native/000-00018-0.svg",
                 "symbols_qet/cade_native/000-00018-1.svg",
+            )),
+            // 6010-6012: guardamotor (no CADe_SIMU "disjuntor termomagnético") como no CADe_SIMU:
+            // punho em cruz, tracejado e caixa por polo com o térmico e o magnético (|>).
+            // O polo N (6011, 6012) passa sem proteção.
+            6010 => Some((
+                "symbols_qet/cade_native/000-02455-0.svg",
+                "symbols_qet/cade_native/000-02455-1.svg",
+            )),
+            6011 => Some((
+                "symbols_qet/cade_native/000-02456-0.svg",
+                "symbols_qet/cade_native/000-02456-1.svg",
+            )),
+            6012 => Some((
+                "symbols_qet/cade_native/000-02457-0.svg",
+                "symbols_qet/cade_native/000-02457-1.svg",
+            )),
+            // 6001/6002: disjuntor como no CADe_SIMU, quadrado cheio na lâmina (o N do 6001 sem ele).
+            6001 => Some((
+                "symbols_qet/cade_native/000-02458-0.svg",
+                "symbols_qet/cade_native/000-02458-1.svg",
+            )),
+            6002 => Some((
+                "symbols_qet/cade_native/000-02459-0.svg",
+                "symbols_qet/cade_native/000-02459-1.svg",
+            )),
+            // 6005/6006: diferencial como no CADe_SIMU: punho, tracejado e toroide (oval) à volta dos polos.
+            6005 => Some((
+                "symbols_qet/cade_native/000-0245A-0.svg",
+                "symbols_qet/cade_native/000-0245A-1.svg",
+            )),
+            6006 => Some((
+                "symbols_qet/cade_native/000-0245B-0.svg",
+                "symbols_qet/cade_native/000-0245B-1.svg",
+            )),
+            // 6013/6014: limitador de sobretensão como no CADe_SIMU: ▼▲ por linha, barramento até PE.
+            6013 => Some((
+                "symbols_qet/cade_native/000-0245C-0.svg",
+                "symbols_qet/cade_native/000-0245C-1.svg",
+            )),
+            6014 => Some((
+                "symbols_qet/cade_native/000-0245D-0.svg",
+                "symbols_qet/cade_native/000-0245D-1.svg",
             )),
             7000 => Some((
                 "symbols_qet/cade_native/000-00019-0.svg",
@@ -441,7 +482,8 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-02451-0.svg",
                 "symbols_qet/cade_native/000-02451-1.svg",
             )),
-            // 8016 e 8017: contactos do relé térmico com desenho próprio (comando térmico ligado à lâmina).
+            // 8016-8019: contactos do relé térmico como no CADe_SIMU: "Π" do rearme à esquerda,
+            // tracejado até à lâmina e degrau térmico à direita.
             8016 => Some((
                 "symbols_qet/cade_native/000-00026-0.svg",
                 "symbols_qet/cade_native/000-00026-1.svg",
@@ -449,6 +491,14 @@ impl SymbolDef {
             8017 => Some((
                 "symbols_qet/cade_native/000-00027-0.svg",
                 "symbols_qet/cade_native/000-00027-1.svg",
+            )),
+            8018 => Some((
+                "symbols_qet/cade_native/000-02448-0.svg",
+                "symbols_qet/cade_native/000-02448-1.svg",
+            )),
+            8019 => Some((
+                "symbols_qet/cade_native/000-02449-0.svg",
+                "symbols_qet/cade_native/000-02449-1.svg",
             )),
             8023 => Some((
                 "symbols_qet/cade_native/000-00028-0.svg",
@@ -548,6 +598,37 @@ pub fn parse_vector_cmd(cmd: &str) -> Option<VectorPrimitive> {
 /// Constrói um `SymbolPin` usando a fórmula exata de `NUME,+nx,+ny` em `0x0084c0e9` de `CADe_SIMU.exe`
 /// convertida pela constante `ds:0xb4d278 = 5.0` para a escala `.cad`:
 /// `conn_x = (nx - 5) / 5`, `conn_y = if ny <= 0 { ny / 5 } else { (ny + 15) / 5 }`.
+/// Largura estimada de um carácter da etiqueta, em unidades da folha (letra de 3 u).
+pub const TAG_CHAR_WIDTH: f32 = 2.2;
+
+/// Peças com o comando desenhado à esquerda da âncora (botão "E", cogumelo, punho, rearme do
+/// relé térmico): a etiqueta acaba nesta coordenada x (unidades), alinhada pela direita, para
+/// nunca ficar por cima do comando, seja "-F" ou "-KM10".
+fn tag_right_edge(tipo: i32) -> Option<i32> {
+    match tipo {
+        6008..=6012 => Some(-10),
+        6005 | 6006 | 8030 | 8033 | 8034 => Some(-9),
+        6007 | 8000..=8003 | 8016..=8019 => Some(-7),
+        8012 | 8013 => Some(-4),
+        _ => None,
+    }
+}
+
+/// Canto superior esquerdo da etiqueta (-Q1, -KM1) de uma peça, em unidades da folha.
+/// Por omissão, 8 u à esquerda da âncora e 3 u abaixo, como no CADe_SIMU.
+pub fn tag_position(item: &SchematicItem) -> (f32, f32) {
+    let (x, y) = (item.x1 as f32, item.y1 as f32);
+    if let Some(right) = tag_right_edge(item.tipo) {
+        let w = item.tag.chars().count() as f32 * TAG_CHAR_WIDTH;
+        return (x + right as f32 - w, y + 3.0);
+    }
+    match item.tipo {
+        3000..=3009 => (x - 5.0, y - 5.0),
+        1000..=1012 => (x - 8.0, y + 9.0),
+        _ => (x - 8.0, y + 3.0),
+    }
+}
+
 pub(crate) fn nume_pin(index: usize, default_label: &'static str, nx: i32, ny: i32) -> SymbolPin {
     let conn_x = (nx - 5) / 5;
     let conn_y = if ny <= 0 { ny / 5 } else { (ny + 15) / 5 };
@@ -882,7 +963,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
             short_label: "Disjuntor 1P",
             default_tag: "-Q",
             default_value: "",
-            pins: vec![nume_pin(0, "1", 5, 0), nume_pin(1, "2", 5, 60)],
+            pins: vec![nume_pin(0, "1", 5, 0), nume_pin(1, "2", 5, 45)],
             idle_cmds: &[
                 "LINE,+000,+000,+000,+015",
                 "LINE,-015,+015,+000,+045",
@@ -996,9 +1077,9 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 nume_pin(0, "1", 5, 0),
                 nume_pin(1, "3", 35, 0),
                 nume_pin(2, "5", 65, 0),
-                nume_pin(3, "2", 5, 90),
-                nume_pin(4, "4", 35, 90),
-                nume_pin(5, "6", 65, 90),
+                nume_pin(3, "2", 5, 45),
+                nume_pin(4, "4", 35, 45),
+                nume_pin(5, "6", 65, 45),
             ],
             idle_cmds: &[
                 "LINE,+000,+000,+000,+015",
@@ -1037,7 +1118,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "POLI,+020,+024,+028,+020,+032,+028,+024,+032",
                 "POLI,+050,+024,+058,+020,+062,+028,+054,+032",
             ],
-            bounds: (-22, 0, 75, 105),
+            bounds: (-22, 0, 75, 60),
         },
         // 6004: Disjuntor Termomagnético 4P / Tetrapolar (com 4 pontos - QElectroTech)
         SymbolDef {
@@ -1052,10 +1133,10 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 nume_pin(1, "1", 35, 0),
                 nume_pin(2, "3", 65, 0),
                 nume_pin(3, "5", 95, 0),
-                nume_pin(4, "N", 5, 90),
-                nume_pin(5, "2", 35, 90),
-                nume_pin(6, "4", 65, 90),
-                nume_pin(7, "6", 95, 90),
+                nume_pin(4, "N", 5, 45),
+                nume_pin(5, "2", 35, 45),
+                nume_pin(6, "4", 65, 45),
+                nume_pin(7, "6", 95, 45),
             ],
             idle_cmds: &[
                 "LINE,+000,+000,+000,+015",
@@ -1093,7 +1174,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,+052,+030,+062,+030",
                 "LINE,+078,+030,+088,+030",
             ],
-            bounds: (-22, 0, 105, 105),
+            bounds: (-22, 0, 105, 60),
         },
         // 6007: Relé Térmico de Sobrecarga 3P (thermal_relay_4)
         SymbolDef {

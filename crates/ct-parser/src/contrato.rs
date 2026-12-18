@@ -156,6 +156,8 @@ pub enum EstadoCarretel {
     Acionado,
     /// Posição central das válvulas de três posições.
     Centro,
+    /// Quarta posição das válvulas configuráveis de quatro posições.
+    Quarta,
 }
 
 /// Par de vias ligadas entre si. A ordem dos nomes não importa.

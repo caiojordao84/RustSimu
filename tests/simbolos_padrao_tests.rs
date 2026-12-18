@@ -3,6 +3,7 @@
 //! No padrão, a origem do SVG é a âncora da peça e cada borne está em `conn_pos × 8` px.
 //! Um desenho fora disto é esticado pelo programa até aos bornes, e fica deformado.
 
+use cade_simu_rs::svg_symbol::get_parsed_svg;
 use cade_simu_rs::symbols::symbol_catalog;
 
 fn terminals(svg: &str) -> Vec<(f32, f32)> {
@@ -34,11 +35,16 @@ fn bornes_do_desenho_onde_a_peca_os_tem() {
             .iter()
             .map(|p| (p.conn_pos.0 as f32 * 8.0, p.conn_pos.1 as f32 * 8.0))
             .collect();
+        // No ficheiro e também depois de lido pelo programa (que é o que a folha desenha).
         let ok = [idle, active].iter().all(|f| {
             let t = terminals(&std::fs::read_to_string(f).unwrap_or_default());
+            let lido = get_parsed_svg(f).map(|s| s.terminals()).unwrap_or_default();
             pins.iter().all(|p| {
                 t.iter()
                     .any(|q| (q.0 - p.0).abs() < 0.6 && (q.1 - p.1).abs() < 0.6)
+                    && lido
+                        .iter()
+                        .any(|q| (q.0 * 8.0 - p.0).abs() < 0.6 && (q.1 * 8.0 - p.1).abs() < 0.6)
             })
         });
         if !ok {

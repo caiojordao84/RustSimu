@@ -453,6 +453,12 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                     Message::SelectTool(EditorTool::DrawWire(4000))
                 ),
                 menu_item_btn(
+                    Some(Icon::WireL),
+                    "Tubo de ar ou de óleo",
+                    "P",
+                    Message::SelectTool(EditorTool::DrawWire(crate::model::TUBO))
+                ),
+                menu_item_btn(
                     Some(Icon::Junction),
                     "Nó de ligação",
                     "",

@@ -9,6 +9,7 @@ pub mod sim_panel;
 pub mod statusbar;
 pub mod symbol_editor;
 pub mod toolbar;
+pub mod valve_panel;
 pub mod widgets;
 pub mod wire_colors;
 

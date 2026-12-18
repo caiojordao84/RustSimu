@@ -952,7 +952,14 @@ impl<'a> SchematicCanvas<'a> {
             } else {
                 self.wire_base_width(item)
             };
-            return finish(tok.ink, w, None, false);
+            // O tubo de óleo distingue-se do de ar por um castanho escuro (o tracejado é das
+            // linhas de pilotagem, pela ISO 1219).
+            let ink = if item.is_oil_tube() {
+                crate::wires::OIL_TUBE_INK
+            } else {
+                tok.ink
+            };
+            return finish(ink, w, None, false);
         }
         let roles = crate::wires::roles(&self.doc.items);
         let role = crate::wires::role_of(item, &roles);
@@ -995,9 +1002,10 @@ impl<'a> SchematicCanvas<'a> {
         }
     }
 
-    /// Cor de um tubo de ar ou de óleo durante a simulação.
+    /// Cor de um tubo de ar ou de óleo durante a simulação: escala contínua pela pressão
+    /// (ver [`crate::pneu::pressao`]).
     fn fluid_paint(&self, item: &SchematicItem) -> Option<WirePaint> {
-        let tok = self.tokens();
+        use crate::pneu::pressao::{pintura, Pintura};
         let paint = |color: Color, width: f32| WirePaint {
             color,
             width,
@@ -1005,25 +1013,45 @@ impl<'a> SchematicCanvas<'a> {
             stripe: None,
             glow: false,
         };
-        if self.doc.sim.mixed_fluid_wires.contains(&item.id) {
-            return Some(paint(tok.danger, 3.0));
+        match pintura(self.doc.sim.tube_reading(item.id)?) {
+            Pintura::Erro => Some(paint(self.tokens().danger, 3.0)),
+            Pintura::Cor([r, g, b], w) => Some(paint(Color::from_rgb(r, g, b), w)),
+            Pintura::Normal => None,
         }
-        let ar = self.doc.sim.fluid_by_wire.get(&item.id)?;
-        // ISO 1219: pressão de óleo a vermelho, retorno a azul.
-        let oil = self.doc.sim.oil_wires.contains(&item.id);
-        match ar {
-            crate::pneu::NoFluido::Suprimento if oil => {
-                Some(paint(Color::from_rgb(0.82, 0.16, 0.12), 2.8))
-            }
-            crate::pneu::NoFluido::Escape if oil => {
-                Some(paint(Color::from_rgb(0.16, 0.42, 0.78), 2.2))
-            }
-            crate::pneu::NoFluido::Suprimento => {
-                Some(paint(Color::from_rgb(0.10, 0.35, 0.85), 2.6))
-            }
-            crate::pneu::NoFluido::Escape => Some(paint(Color::from_rgb(0.20, 0.80, 0.95), 2.2)),
-            crate::pneu::NoFluido::SemPressao => None,
-        }
+    }
+
+    /// Leitura do tubo sob o cursor durante a simulação, junto ao cursor.
+    fn draw_tube_reading(&self, frame: &mut Frame, hover: (i32, i32)) {
+        let (hx, hy) = hover;
+        let Some(reading) = self.doc.items.iter().filter(|i| i.is_wire()).find_map(|i| {
+            crate::sim::graph::point_on_segment(hx, hy, i.x1, i.y1, i.x2, i.y2)
+                .then(|| self.doc.sim.tube_reading(i.id))
+                .flatten()
+                .filter(|l| l.estado != crate::pneu::NoFluido::SemPressao || l.vacuo || l.misturado)
+        }) else {
+            return;
+        };
+        let tok = self.tokens();
+        let content = crate::pneu::pressao::texto(reading);
+        let p = self.world_to_screen(hx as f32, hy as f32);
+        let size = 12.0;
+        let w = content.chars().count() as f32 * size * 0.58 + 12.0;
+        let origin = Point::new(p.x + 12.0, p.y - 26.0);
+        frame.fill(
+            &Path::rounded_rectangle(origin, Size::new(w, 20.0), 4.0.into()),
+            tok.s1,
+        );
+        frame.stroke(
+            &Path::rounded_rectangle(origin, Size::new(w, 20.0), 4.0.into()),
+            Stroke::default().with_color(tok.border).with_width(1.0),
+        );
+        frame.fill_text(Text {
+            content,
+            position: Point::new(origin.x + 6.0, origin.y + 3.5),
+            color: tok.text,
+            size: size.into(),
+            ..Text::default()
+        });
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -2204,12 +2232,8 @@ impl<'a> SchematicCanvas<'a> {
             && item.show_tag == 1
             && !item.tag.is_empty()
         {
-            let (tx, ty) = match item.tipo {
-                3000..=3009 => (item.x1 - 5, item.y1 - 5),
-                1000..=1012 => (item.x1 - 8, item.y1 + 9),
-                _ => (item.x1 - 8, item.y1 + 3),
-            };
-            let tpos = self.world_to_screen(tx as f32, ty as f32);
+            let (tx, ty) = crate::symbols::tag_position(item);
+            let tpos = self.world_to_screen(tx, ty);
             let tag_color = tok.w_cmd;
             frame.fill_text(Text {
                 content: item.tag.clone(),
@@ -3236,6 +3260,10 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
             if !item.is_wire() && !Self::is_background_vector(item) {
                 self.draw_item(&mut frame, item);
             }
+        }
+
+        if self.sim_running {
+            self.draw_tube_reading(&mut frame, state.hover_world);
         }
 
         // Preview fantasma ao posicionar símbolo ou traçar cabo

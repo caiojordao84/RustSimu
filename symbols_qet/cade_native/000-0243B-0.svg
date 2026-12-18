@@ -1,22 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="171.0" height="200.0" viewBox="-100.0 -16.0 171.0 200.0" data-generator="rustsimu-simbolos" data-standard="48px">
+<svg xmlns="http://www.w3.org/2000/svg" width="174.0" height="200.0" viewBox="-86.0 -16.0 174.0 200.0" data-generator="rustsimu-simbolos" data-standard="48px">
   <title>Disjuntor-Motor Guardamotor 2P</title>
   <g stroke="#111827" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="0.0" y1="0.0" x2="0.0" y2="56.0" />
-    <line x1="-7.0" y1="49.0" x2="7.0" y2="63.0" />
-    <line x1="7.0" y1="49.0" x2="-7.0" y2="63.0" />
-    <line x1="0.0" y1="112.0" x2="0.0" y2="168.0" />
-    <line x1="0.0" y1="112.0" x2="-26.0" y2="64.0" />
-    <line x1="48.0" y1="0.0" x2="48.0" y2="56.0" />
-    <line x1="41.0" y1="49.0" x2="55.0" y2="63.0" />
-    <line x1="55.0" y1="49.0" x2="41.0" y2="63.0" />
-    <line x1="48.0" y1="112.0" x2="48.0" y2="168.0" />
-    <line x1="48.0" y1="112.0" x2="22.0" y2="64.0" />
-    <rect x="-62.0" y="76.0" width="28.0" height="24.0" />
-    <text x="-57.0" y="93.0" font-size="14" fill="#111827" stroke="none">I&gt;</text>
-    <line x1="-34.0" y1="88.0" x2="35.0" y2="88.0" stroke-dasharray="6 5" />
-    <polyline points="-84.0,78.0 -72.0,78.0 -72.0,98.0 -84.0,98.0" />
-    <line x1="-72.0" y1="88.0" x2="-62.0" y2="88.0" stroke-dasharray="6 5" />
+    <line x1="0.0" y1="0.0" x2="0.0" y2="28.0" />
+    <line x1="0.0" y1="64.0" x2="-18.0" y2="28.0" />
+    <line x1="0.0" y1="64.0" x2="0.0" y2="84.0" />
+    <rect x="-24.0" y="84.0" width="48.0" height="22.0" />
+    <rect x="-24.0" y="106.0" width="48.0" height="22.0" />
+    <polyline points="0.0,84.0 0.0,89.0 10.0,89.0 10.0,101.0 0.0,101.0 0.0,106.0" />
+    <line x1="0.0" y1="106.0" x2="0.0" y2="128.0" />
+    <polyline points="6.0,111.0 16.0,117.0 6.0,123.0" />
+    <line x1="0.0" y1="128.0" x2="0.0" y2="168.0" />
+    <line x1="48.0" y1="0.0" x2="48.0" y2="28.0" />
+    <line x1="48.0" y1="64.0" x2="30.0" y2="28.0" />
+    <line x1="48.0" y1="64.0" x2="48.0" y2="84.0" />
+    <rect x="24.0" y="84.0" width="48.0" height="22.0" />
+    <rect x="24.0" y="106.0" width="48.0" height="22.0" />
+    <polyline points="48.0,84.0 48.0,89.0 58.0,89.0 58.0,101.0 48.0,101.0 48.0,106.0" />
+    <line x1="48.0" y1="106.0" x2="48.0" y2="128.0" />
+    <polyline points="54.0,111.0 64.0,117.0 54.0,123.0" />
+    <line x1="48.0" y1="128.0" x2="48.0" y2="168.0" />
+    <rect x="-54.0" y="26.0" width="24.0" height="24.0" />
+    <line x1="-42.0" y1="26.0" x2="-42.0" y2="50.0" />
+    <line x1="-54.0" y1="38.0" x2="-30.0" y2="38.0" />
+    <line x1="-70.0" y1="28.0" x2="-70.0" y2="48.0" />
+    <line x1="-70.0" y1="38.0" x2="-54.0" y2="38.0" />
+    <line x1="-30.0" y1="38.0" x2="35.0" y2="38.0" stroke-dasharray="6 5" />
+    <line x1="-42.0" y1="50.0" x2="-42.0" y2="117.0" stroke-dasharray="6 5" />
+    <line x1="-42.0" y1="95.0" x2="-24.0" y2="95.0" stroke-dasharray="6 5" />
+    <line x1="-42.0" y1="117.0" x2="-24.0" y2="117.0" stroke-dasharray="6 5" />
     <circle class="qet-terminal" cx="0.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="1" />
     <circle class="qet-terminal" cx="0.0" cy="168.0" r="4.0" fill="#dc2626" stroke="none" data-label="2" />
     <circle class="qet-terminal" cx="48.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="3" />
