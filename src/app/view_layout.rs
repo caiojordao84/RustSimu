@@ -747,85 +747,10 @@ impl CadeSimuApp {
                     }
                 }
                 CanvasMessage::SimPressComponent(id) => {
-                    if let Some(clicked) = self.doc.items.iter().find(|i| i.id == id) {
-                        if matches!(clicked.tipo, 1054..=1061 | 1063) {
-                            let target_id = if matches!(clicked.tipo, 1056 | 1061 | 1063) {
-                                let t = clicked.tag.trim();
-                                self.doc
-                                    .items
-                                    .iter()
-                                    .find(|o| {
-                                        matches!(o.tipo, 1054 | 1055 | 1057..=1060)
-                                            && !t.is_empty()
-                                            && o.tag.trim().eq_ignore_ascii_case(t)
-                                    })
-                                    .map(|o| o.id)
-                                    .unwrap_or(id)
-                            } else {
-                                id
-                            };
-                            self.active_drive_popup_id = Some(target_id);
-                        }
-                    }
-                    press_component_on_sim(&mut self.doc, id);
-                    self.run_sim_step(0);
-                    if let Some(item) = self.doc.items.iter().find(|i| i.id == id) {
-                        let label = find_symbol(item.tipo)
-                            .map(|s| self.language.tr(s.name))
-                            .or_else(|| {
-                                item.qet_type
-                                    .as_deref()
-                                    .map(|s| s.split('/').next_back().unwrap_or(s))
-                            })
-                            .unwrap_or(self.language.tr("Item"));
-                        if crate::sim::is_item_momentary(item) {
-                            self.status_msg = self.language.format(
-                                "Simulação: '{}' ({}) -> PRESSIONADO (solte o mouse para retornar)",
-                                &[&item.tag, &label],
-                            );
-                        } else {
-                            self.status_msg = self.language.format(
-                                "Simulação: '{}' ({}) -> {}",
-                                &[
-                                    &item.tag,
-                                    &label,
-                                    &(if self.doc.sim_fault(item.id) {
-                                        self.language.tr("DESARMADO POR CURTO-CIRCUITO (TRIP)")
-                                    } else if self.doc.sim_latched(item.id) {
-                                        self.language.tr("ACIONADO / FECHADO")
-                                    } else {
-                                        self.language.tr("REARME / REPOUSO")
-                                    }),
-                                ],
-                            );
-                        }
-                    }
+                    self.sim_press(self.active_page_index, id);
                 }
                 CanvasMessage::SimReleaseComponent(id) => {
-                    let maybe_info = self.doc.items.iter().find(|i| i.id == id).and_then(|item| {
-                        if crate::sim::is_item_momentary(item) {
-                            let tag = item.tag.clone();
-                            let label = find_symbol(item.tipo)
-                                .map(|s| self.language.tr(s.name).to_string())
-                                .or_else(|| {
-                                    item.qet_type
-                                        .as_deref()
-                                        .map(|s| s.split('/').next_back().unwrap_or(s).to_string())
-                                })
-                                .unwrap_or_else(|| self.language.tr("Botão").to_string());
-                            Some((tag, label))
-                        } else {
-                            None
-                        }
-                    });
-                    if let Some((tag, label)) = maybe_info {
-                        release_component_on_sim(&mut self.doc, id);
-                        self.run_sim_step(0);
-                        self.status_msg = self.language.format(
-                            "Simulação: '{}' ({}) -> SOLTO (retornou ao estado original)",
-                            &[&tag, &label],
-                        );
-                    }
+                    self.sim_release(self.active_page_index, id);
                 }
                 CanvasMessage::RotatePlacement => {
                     self.placement_orientation = (self.placement_orientation + 1) % 4;

@@ -5,8 +5,7 @@ use iced::widget::{column, container, mouse_area, row, scrollable, text};
 use iced::{Alignment, Element, Length, Padding};
 
 use crate::app::{CadeSimuApp, Message};
-use crate::canvas_view::CanvasMessage;
-use crate::model::SchematicItem;
+use crate::model::{SchematicDocument, SchematicItem};
 use crate::symbols::{find_symbol, SymbolCategory};
 use crate::theme::{self, tokens, UI};
 
@@ -73,18 +72,57 @@ fn reading(
     }
 }
 
+/// Comandos e proteções de uma folha, com o documento de onde se lê o estado.
+pub struct SheetCommands<'a> {
+    pub page: usize,
+    pub doc: &'a SchematicDocument,
+    pub controls: Vec<&'a SchematicItem>,
+    pub protections: Vec<&'a SchematicItem>,
+}
+
+pub fn sheet_commands(app: &CadeSimuApp, page: usize) -> Option<SheetCommands<'_>> {
+    let doc = app.page_doc(page)?;
+    let (protections, controls) = one_per_tag(doc.items.iter().filter(|i| {
+        crate::sim::rules::is_item_momentary(i) || crate::sim::rules::is_item_manual(i)
+    }))
+    .into_iter()
+    .partition(|i| is_protection(i));
+    Some(SheetCommands {
+        page,
+        doc,
+        controls,
+        protections,
+    })
+}
+
 pub fn view_sim_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     let lang = app.language;
     let t = tokens(&app.theme());
-    let items = &app.doc.items;
+    let pages = app.sim_command_pages();
+    let multi = pages.len() > 1;
+    let sheets: Vec<SheetCommands> = pages
+        .into_iter()
+        .filter_map(|page| sheet_commands(app, page))
+        .collect();
 
-    let manual = one_per_tag(items.iter().filter(|i| {
-        crate::sim::rules::is_item_momentary(i) || crate::sim::rules::is_item_manual(i)
-    }));
-    let (protections, controls): (Vec<_>, Vec<_>) =
-        manual.into_iter().partition(|i| is_protection(i));
+    // Nome da folha por cima dos seus comandos; a folha aberta fica realçada.
+    let sheet_name = |page: usize| -> Option<Element<'a, Message>> {
+        let name = &app.pages.get(page).filter(|_| multi)?.name;
+        let color = if page == app.active_page_index {
+            t.accent
+        } else {
+            t.text2
+        };
+        Some(
+            text(format!("{} · {}", page + 1, name))
+                .size(11.5)
+                .font(UI)
+                .color(color)
+                .into(),
+        )
+    };
 
-    let row_for = |item: &'a SchematicItem, label: &'static str, on: bool| {
+    let row_for = |page: usize, item: &'a SchematicItem, label: &'static str, on: bool| {
         let action = mouse_area(
             container(text(label).size(12).font(UI))
                 .style(theme::sim_control(on))
@@ -93,8 +131,8 @@ pub fn view_sim_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 .align_x(iced::alignment::Horizontal::Center),
         )
         .interaction(iced::mouse::Interaction::Pointer)
-        .on_press(Message::Canvas(CanvasMessage::SimPressComponent(item.id)))
-        .on_release(Message::Canvas(CanvasMessage::SimReleaseComponent(item.id)));
+        .on_press(Message::SimPressOnPage { page, id: item.id })
+        .on_release(Message::SimReleaseOnPage { page, id: item.id });
         container(
             row![
                 column![
@@ -112,46 +150,49 @@ pub fn view_sim_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     };
 
     let mut col = column![heading(lang.tr("Comandos"), t.text2)].spacing(6);
-    if controls.is_empty() {
+    if sheets.iter().all(|s| s.controls.is_empty()) {
         col = col.push(
-            text(lang.tr("Esta folha não tem botões nem interruptores."))
-                .size(12)
-                .color(t.text2),
+            text(if multi {
+                lang.tr("O projeto não tem botões nem interruptores.")
+            } else {
+                lang.tr("Esta folha não tem botões nem interruptores.")
+            })
+            .size(12)
+            .color(t.text2),
         );
     }
-    for item in controls {
-        let latched = app.doc.sim.get(item.id).manual_latched;
-        let (label, on) = if crate::sim::rules::is_item_momentary(item) {
-            (
-                if latched {
-                    lang.tr("Pressionado")
-                } else {
-                    lang.tr("Pressionar")
-                },
-                latched,
-            )
-        } else if latched {
-            (lang.tr("Ligado"), true)
-        } else {
-            (lang.tr("Desligado"), false)
-        };
-        col = col.push(row_for(item, label, on));
+    for sheet in sheets.iter().filter(|s| !s.controls.is_empty()) {
+        col = col.push_maybe(sheet_name(sheet.page));
+        for &item in &sheet.controls {
+            let latched = sheet.doc.sim.get(item.id).manual_latched;
+            let label = match (crate::sim::rules::is_item_momentary(item), latched) {
+                (true, true) => lang.tr("Pressionado"),
+                (true, false) => lang.tr("Pressionar"),
+                (false, true) => lang.tr("Ligado"),
+                (false, false) => lang.tr("Desligado"),
+            };
+            col = col.push(row_for(sheet.page, item, label, latched));
+        }
     }
-    if !protections.is_empty() {
+    if sheets.iter().any(|s| !s.protections.is_empty()) {
         col = col.push(heading(lang.tr("Proteções"), t.text2));
-        for item in protections {
-            let latched = app.doc.sim.get(item.id).manual_latched;
+    }
+    for sheet in sheets.iter().filter(|s| !s.protections.is_empty()) {
+        col = col.push_maybe(sheet_name(sheet.page));
+        for &item in &sheet.protections {
+            let latched = sheet.doc.sim.get(item.id).manual_latched;
             let label = match (matches!(item.tipo, 5000..=5004), latched) {
                 (true, true) => lang.tr("Queimado"),
                 (true, false) => lang.tr("Bom"),
                 (false, true) => lang.tr("Disparado"),
                 (false, false) => lang.tr("Armado"),
             };
-            col = col.push(row_for(item, label, latched));
+            col = col.push(row_for(sheet.page, item, label, latched));
         }
     }
 
-    let readings: Vec<(String, String)> = one_per_tag(items.iter())
+    // O estado é o dos aparelhos da folha que se está a ver.
+    let readings: Vec<(String, String)> = one_per_tag(app.doc.items.iter())
         .into_iter()
         .filter_map(|i| {
             reading(lang, i, &app.doc.sim.get(i.id)).map(|r| (i.tag.trim().to_string(), r))
@@ -159,7 +200,9 @@ pub fn view_sim_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         .take(30)
         .collect();
     if !readings.is_empty() {
-        col = col.push(heading(lang.tr("Estado"), t.text2));
+        col = col
+            .push(heading(lang.tr("Estado"), t.text2))
+            .push_maybe(sheet_name(app.active_page_index));
         for (tag, value) in readings {
             col = col.push(
                 row![

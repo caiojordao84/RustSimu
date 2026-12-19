@@ -20,6 +20,123 @@ impl CadeSimuApp {
         }
     }
 
+    /// Folhas cujos comandos se podem acionar: todas, ou só a aberta quando a
+    /// simulação está restrita a ela.
+    pub fn sim_command_pages(&self) -> Vec<usize> {
+        if self.sim_all_pages && self.pages.len() > 1 {
+            (0..self.pages.len()).collect()
+        } else {
+            vec![self.active_page_index]
+        }
+    }
+
+    /// Documento de uma folha. O da folha aberta é `self.doc`; a cópia em
+    /// `pages` pode estar atrasada.
+    pub fn page_doc(&self, page: usize) -> Option<&SchematicDocument> {
+        if page == self.active_page_index {
+            Some(&self.doc)
+        } else {
+            self.pages.get(page).map(|p| &p.doc)
+        }
+    }
+
+    fn page_doc_mut(&mut self, page: usize) -> Option<&mut SchematicDocument> {
+        if page == self.active_page_index {
+            Some(&mut self.doc)
+        } else {
+            self.pages.get_mut(page).map(|p| &mut p.doc)
+        }
+    }
+
+    fn sim_item_label(&self, item: &SchematicItem, fallback: &'static str) -> String {
+        find_symbol(item.tipo)
+            .map(|s| self.language.tr(s.name))
+            .or_else(|| {
+                item.qet_type
+                    .as_deref()
+                    .map(|s| s.split('/').next_back().unwrap_or(s))
+            })
+            .unwrap_or(self.language.tr(fallback))
+            .to_string()
+    }
+
+    /// Aciona uma peça da folha `page` e recalcula o circuito.
+    pub(super) fn sim_press(&mut self, page: usize, id: i32) {
+        // A janela do variador só existe para as peças da folha aberta.
+        if page == self.active_page_index {
+            if let Some(clicked) = self.doc.items.iter().find(|i| i.id == id) {
+                if matches!(clicked.tipo, 1054..=1061 | 1063) {
+                    let target_id = if matches!(clicked.tipo, 1056 | 1061 | 1063) {
+                        let t = clicked.tag.trim();
+                        self.doc
+                            .items
+                            .iter()
+                            .find(|o| {
+                                matches!(o.tipo, 1054 | 1055 | 1057..=1060)
+                                    && !t.is_empty()
+                                    && o.tag.trim().eq_ignore_ascii_case(t)
+                            })
+                            .map(|o| o.id)
+                            .unwrap_or(id)
+                    } else {
+                        id
+                    };
+                    self.active_drive_popup_id = Some(target_id);
+                }
+            }
+        }
+        let Some(doc) = self.page_doc_mut(page) else {
+            return;
+        };
+        press_component_on_sim(doc, id);
+        self.run_sim_step(0);
+        let Some((doc, item)) = self
+            .page_doc(page)
+            .and_then(|d| d.items.iter().find(|i| i.id == id).map(|i| (d, i)))
+        else {
+            return;
+        };
+        let label = self.sim_item_label(item, "Item");
+        self.status_msg = if crate::sim::is_item_momentary(item) {
+            self.language.format(
+                "Simulação: '{}' ({}) -> PRESSIONADO (solte o mouse para retornar)",
+                &[&item.tag, &label],
+            )
+        } else {
+            let state = if doc.sim_fault(item.id) {
+                "DESARMADO POR CURTO-CIRCUITO (TRIP)"
+            } else if doc.sim_latched(item.id) {
+                "ACIONADO / FECHADO"
+            } else {
+                "REARME / REPOUSO"
+            };
+            self.language.format(
+                "Simulação: '{}' ({}) -> {}",
+                &[&item.tag, &label, &self.language.tr(state)],
+            )
+        };
+    }
+
+    /// Solta um botão da folha `page`; as outras peças ficam como estão.
+    pub(super) fn sim_release(&mut self, page: usize, id: i32) {
+        let Some((tag, label)) = self
+            .page_doc(page)
+            .and_then(|d| d.items.iter().find(|i| i.id == id))
+            .filter(|i| crate::sim::is_item_momentary(i))
+            .map(|i| (i.tag.clone(), self.sim_item_label(i, "Botão")))
+        else {
+            return;
+        };
+        if let Some(doc) = self.page_doc_mut(page) {
+            release_component_on_sim(doc, id);
+        }
+        self.run_sim_step(0);
+        self.status_msg = self.language.format(
+            "Simulação: '{}' ({}) -> SOLTO (retornou ao estado original)",
+            &[&tag, &label],
+        );
+    }
+
     pub(super) fn update_simulation(&mut self, message: Message) -> iced::Task<Message> {
         match message {
             Message::SimStartStop => {
@@ -29,6 +146,10 @@ impl CadeSimuApp {
                     Message::ToggleSimulation
                 };
                 return self.update_simulation(next);
+            }
+            Message::SimPressOnPage { page, id } if self.sim_running => self.sim_press(page, id),
+            Message::SimReleaseOnPage { page, id } if self.sim_running => {
+                self.sim_release(page, id)
             }
             Message::ToggleSimulation => {
                 self.sim_running = !self.sim_running;

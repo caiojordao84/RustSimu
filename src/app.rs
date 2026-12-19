@@ -410,6 +410,15 @@ pub enum Message {
     CloseContextMenu,
     /// `F5`: arranca a simulação ou para-a.
     SimStartStop,
+    /// Painel de comandos: aciona uma peça da folha `page`, aberta ou não.
+    SimPressOnPage {
+        page: usize,
+        id: i32,
+    },
+    SimReleaseOnPage {
+        page: usize,
+        id: i32,
+    },
     /// Setas: desloca a seleção pela grelha (passos de grelha).
     NudgeSelection(i32, i32),
     /// `/`: abre a biblioteca e põe o cursor na procura.
@@ -1350,6 +1359,8 @@ impl CadeSimuApp {
 
             Message::ToggleSimulation
             | Message::SimStartStop
+            | Message::SimPressOnPage { .. }
+            | Message::SimReleaseOnPage { .. }
             | Message::PauseSimulation
             | Message::StepSimulation
             | Message::StopSimulation

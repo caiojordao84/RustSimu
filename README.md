@@ -39,6 +39,7 @@ Os pacotes ficam na [página de versões](https://github.com/caiojordao84/RustSi
 - **Pneumática e hidráulica:** ar e óleo em circuitos separados, com cilindros, bombas, válvulas e pressostatos. A cor do tubo mostra a pressão, e a leitura aparece ao passar o mouse.
 - **Circuitos mistos:** a TAG liga solenoides, fins de curso e pressostatos ao comando elétrico, mesmo em folhas diferentes.
 - **Controle:** iniciar, pausar e avançar um passo de cada vez.
+- **Painel de comandos:** os botões, interruptores e proteções de todas as folhas ficam sempre à mão, qualquer que seja a folha aberta.
 
 ### Desenho
 
