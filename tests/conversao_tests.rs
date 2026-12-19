@@ -153,7 +153,9 @@ fn cad_perde_so_o_que_o_relatorio_anuncia() {
 #[test]
 fn ct_le_se_mas_nao_se_grava() {
     let pages = projects().remove(0).1;
-    let err = io::save_project(&temp("x.ct"), &pages, 0).unwrap_err();
+    let err = io::save_project(&temp("x.ct"), &pages, 0)
+        .unwrap_err()
+        .to_string();
     assert!(err.contains("não os grava"), "{err}");
     assert!(!cade_simu_rs::export::ExportFormat::ALL
         .iter()

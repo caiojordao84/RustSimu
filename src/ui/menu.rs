@@ -12,26 +12,28 @@ use crate::theme::{self, tokens, ThemeMode, MENU_H, MONO, UI};
 pub use crate::app::ActiveMenu;
 
 /// Menus da barra, pela ordem em que aparecem.
-pub const MENUS: [(ActiveMenu, &str); 7] = [
-    (ActiveMenu::Ficheiro, "Ficheiro"),
-    (ActiveMenu::Editar, "Editar"),
-    (ActiveMenu::Inserir, "Inserir"),
-    (ActiveMenu::Folha, "Folha"),
-    (ActiveMenu::Simular, "Simular"),
-    (ActiveMenu::Ver, "Ver"),
-    (ActiveMenu::Ajuda, "Ajuda"),
-];
+pub fn menus(lang: crate::i18n::AppLanguage) -> [(ActiveMenu, &'static str); 7] {
+    [
+        (ActiveMenu::Ficheiro, lang.tr("Arquivo")),
+        (ActiveMenu::Editar, lang.tr("Editar")),
+        (ActiveMenu::Inserir, lang.tr("Inserir")),
+        (ActiveMenu::Folha, lang.tr("Folha")),
+        (ActiveMenu::Simular, lang.tr("Simular")),
+        (ActiveMenu::Ver, lang.tr("Exibir")),
+        (ActiveMenu::Ajuda, lang.tr("Ajuda")),
+    ]
+}
 
 const BRAND_W: f32 = 76.0;
 
 fn label_width(label: &str) -> f32 {
-    label.chars().count() as f32 * 7.0 + 16.0
+    label.chars().count() as f32 * 8.0 + 16.0
 }
 
 /// Distância do canto esquerdo da janela até ao botão do menu.
-fn menu_offset(menu: ActiveMenu) -> f32 {
+fn menu_offset(menu: ActiveMenu, lang: crate::i18n::AppLanguage) -> f32 {
     let mut x = 12.0 + BRAND_W + 10.0;
-    for (m, label) in MENUS {
+    for (m, label) in menus(lang) {
         if m == menu {
             break;
         }
@@ -41,6 +43,7 @@ fn menu_offset(menu: ActiveMenu) -> f32 {
 }
 
 pub fn view_menubar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
+    let lang = app.language;
     let t = tokens(&app.theme());
 
     let brand = container(text("RustSimu").size(13).font(Font {
@@ -49,10 +52,10 @@ pub fn view_menubar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     }))
     .width(Length::Fixed(BRAND_W));
 
-    let mut menus = row![].spacing(2).align_y(Alignment::Center);
-    for (menu, label) in MENUS {
+    let mut buttons = row![].spacing(2).align_y(Alignment::Center);
+    for (menu, label) in menus(lang) {
         let is_open = app.open_menu == Some(menu);
-        menus = menus.push(
+        buttons = buttons.push(
             button(text(label).size(12.5).font(UI))
                 .style(if is_open {
                     theme::tool_active
@@ -70,7 +73,7 @@ pub fn view_menubar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         .as_ref()
         .and_then(|p| p.file_name())
         .and_then(|n| n.to_str())
-        .unwrap_or("Sem nome");
+        .unwrap_or(lang.tr("Sem nome"));
 
     let mut right = row![text(file_name).size(12).font(UI).color(t.text2)]
         .spacing(6)
@@ -80,7 +83,7 @@ pub fn view_menubar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     }
 
     container(
-        row![brand, menus, horizontal_space(), right]
+        row![brand, buttons, horizontal_space(), right]
             .spacing(10)
             .align_y(Alignment::Center),
     )
@@ -93,6 +96,7 @@ pub fn view_menubar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 }
 
 pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element<'a, Message> {
+    let lang = app.language;
     let t = tokens(&app.theme());
 
     let menu_item_btn = |icon_opt: Option<crate::icons::Icon>,
@@ -208,29 +212,38 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
             .width(Length::Fill)
     };
     let sim_label = if app.sim_running {
-        "Parar a simulação"
+        lang.tr("Parar a simulação")
     } else {
-        "Simular"
+        lang.tr("Simular")
     };
 
     let items: Element<'_, Message> = match menu {
         ActiveMenu::Ficheiro => {
             let mut col = column![
-                menu_item_btn(Some(Icon::New), "Novo", "Ctrl+N", Message::NewDocument),
+                menu_item_btn(
+                    Some(Icon::New),
+                    lang.tr("Novo"),
+                    "Ctrl+N",
+                    Message::NewDocument
+                ),
                 menu_item_btn(
                     Some(Icon::Open),
-                    "Abrir...",
+                    lang.tr("Abrir..."),
                     "Ctrl+O",
                     Message::OpenFileDialog
                 ),
-                submenu_trigger_btn(Some(Icon::Folder), "Recentes", "ficheiro_recentes"),
+                submenu_trigger_btn(Some(Icon::Folder), lang.tr("Recentes"), "ficheiro_recentes"),
             ];
             if app.open_submenu == Some("ficheiro_recentes") {
                 let mut sub = column![].spacing(2);
                 if app.recent_files.is_empty() {
                     sub = sub.push(
-                        container(text("Nenhum ficheiro recente").size(11.5).color(t.text2))
-                            .padding(Padding::from([4.0, 10.0])),
+                        container(
+                            text(lang.tr("Nenhum arquivo recente"))
+                                .size(11.5)
+                                .color(t.text2),
+                        )
+                        .padding(Padding::from([4.0, 10.0])),
                     );
                 } else {
                     for path_str in app.recent_files.iter().take(10) {
@@ -249,7 +262,7 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                     sub = sub.push(rule());
                     sub = sub.push(menu_item_btn(
                         None,
-                        "Limpar a lista",
+                        lang.tr("Limpar a lista"),
                         "",
                         Message::ClearRecentFiles,
                     ));
@@ -259,70 +272,75 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
             col.push(rule())
                 .push(menu_item_btn(
                     Some(Icon::Save),
-                    "Guardar",
+                    lang.tr("Salvar"),
                     "Ctrl+S",
                     Message::SaveDocument,
                 ))
                 .push(menu_item_btn(
                     Some(Icon::SaveAs),
-                    "Guardar como...",
+                    lang.tr("Salvar como..."),
                     "Ctrl+Shift+S",
                     Message::SaveFileDialog,
                 ))
                 .push(menu_item_btn(
                     None,
-                    "Guardar uma cópia...",
+                    lang.tr("Salvar uma cópia..."),
                     "Ctrl+Alt+S",
                     Message::SaveCopyDialog,
                 ))
-                .push(menu_item_btn(None, "Guardar tudo", "", Message::SaveAll))
+                .push(menu_item_btn(
+                    None,
+                    lang.tr("Salvar tudo"),
+                    "",
+                    Message::SaveAll,
+                ))
                 .push(rule())
                 .push(menu_item_btn(
                     Some(Icon::ExportPdf),
-                    "Exportar...",
+                    lang.tr("Exportar..."),
                     "Ctrl+E",
                     Message::OpenExportModal,
                 ))
                 .push(menu_item_btn(
                     None,
-                    "Exportar a zona desenhada (PNG)...",
+                    lang.tr("Exportar área desenhada (PNG)..."),
                     "",
                     Message::ExportDrawnRegionImage(crate::app::ExportFormat::Png),
                 ))
                 .push(menu_item_btn(
                     None,
-                    "Exportar a zona desenhada (BMP)...",
+                    lang.tr("Exportar área desenhada (BMP)..."),
                     "",
                     Message::ExportDrawnRegionImage(crate::app::ExportFormat::Bmp),
                 ))
                 .push(menu_item_btn(
                     None,
-                    "Pré-visualizar a impressão",
+                    lang.tr("Visualizar impressão"),
                     "",
                     Message::OpenPrintPreview,
                 ))
                 .push(menu_item_btn(
                     Some(Icon::Print),
-                    "Imprimir...",
+                    lang.tr("Imprimir..."),
                     "Ctrl+P",
                     Message::OpenPrintModal,
                 ))
                 .push(rule())
                 .push(menu_item_btn(
                     None,
-                    "Propriedades do projeto...",
+                    lang.tr("Propriedades do projeto..."),
                     "",
                     Message::OpenProjectPropertiesModal,
                 ))
                 .push(menu_item_btn(
                     Some(Icon::Close),
-                    "Fechar",
+                    lang.tr("Fechar"),
                     "Ctrl+W",
                     Message::CloseDocument,
                 ))
                 .push(menu_item_btn(
                     None,
-                    "Sair",
+                    lang.tr("Sair"),
                     "Alt+F4",
                     Message::ExitApplication,
                 ))
@@ -331,99 +349,139 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                 .into()
         }
         ActiveMenu::Editar => column![
-            menu_item_btn(Some(Icon::Undo), "Desfazer", "Ctrl+Z", Message::Undo),
-            menu_item_btn(Some(Icon::Redo), "Refazer", "Ctrl+Y", Message::Redo),
+            menu_item_btn(
+                Some(Icon::Undo),
+                lang.tr("Desfazer"),
+                "Ctrl+Z",
+                Message::Undo
+            ),
+            menu_item_btn(
+                Some(Icon::Redo),
+                lang.tr("Refazer"),
+                "Ctrl+Y",
+                Message::Redo
+            ),
             rule(),
-            menu_item_btn(Some(Icon::Cut), "Cortar", "Ctrl+X", Message::Cut),
-            menu_item_btn(Some(Icon::Copy), "Copiar", "Ctrl+C", Message::Copy),
-            menu_item_btn(Some(Icon::Paste), "Colar", "Ctrl+V", Message::Paste),
+            menu_item_btn(Some(Icon::Cut), lang.tr("Recortar"), "Ctrl+X", Message::Cut),
+            menu_item_btn(Some(Icon::Copy), lang.tr("Copiar"), "Ctrl+C", Message::Copy),
+            menu_item_btn(
+                Some(Icon::Paste),
+                lang.tr("Colar"),
+                "Ctrl+V",
+                Message::Paste
+            ),
             menu_item_btn(
                 None,
-                "Colar no mesmo sítio",
+                lang.tr("Colar na mesma posição"),
                 "Ctrl+Shift+V",
                 Message::PasteAtOriginalPos
             ),
             menu_item_btn(
                 Some(Icon::Duplicate),
-                "Duplicar",
+                lang.tr("Duplicar"),
                 "Ctrl+D",
                 Message::Duplicate
             ),
             menu_item_btn(
                 Some(Icon::Delete),
-                "Apagar",
+                lang.tr("Excluir"),
                 "Delete",
                 Message::DeleteSelected
             ),
             rule(),
-            menu_item_btn(None, "Selecionar tudo", "Ctrl+A", Message::SelectAll),
             menu_item_btn(
                 None,
-                "Anular a seleção",
+                lang.tr("Selecionar tudo"),
+                "Ctrl+A",
+                Message::SelectAll
+            ),
+            menu_item_btn(
+                None,
+                lang.tr("Desmarcar tudo"),
                 "Ctrl+Shift+A",
                 Message::DeselectAll
             ),
-            menu_item_btn(None, "Inverter a seleção", "", Message::InvertSelection),
+            menu_item_btn(
+                None,
+                lang.tr("Inverter a seleção"),
+                "",
+                Message::InvertSelection
+            ),
             rule(),
-            menu_item_btn(Some(Icon::RotateCw), "Rodar", "R", Message::RotateClockwise),
+            menu_item_btn(
+                Some(Icon::RotateCw),
+                lang.tr("Girar"),
+                "R",
+                Message::RotateClockwise
+            ),
             menu_item_btn(
                 Some(Icon::RotateCcw),
-                "Rodar ao contrário",
+                lang.tr("Girar no sentido anti-horário"),
                 "Shift+R",
                 Message::RotateCounterClockwise
             ),
             menu_item_btn(
                 Some(Icon::MirrorH),
-                "Espelhar na horizontal",
+                lang.tr("Espelhar na horizontal"),
                 "H",
                 Message::MirrorHorizontal
             ),
             menu_item_btn(
                 Some(Icon::MirrorV),
-                "Espelhar na vertical",
+                lang.tr("Espelhar na vertical"),
                 "V",
                 Message::MirrorVertical
             ),
-            menu_item_btn(None, "Alinhar à grelha", "", Message::AlignToGrid),
-            menu_item_btn(None, "Mover pela grelha", "setas", Message::CloseMenu),
+            menu_item_btn(None, lang.tr("Alinhar à grade"), "", Message::AlignToGrid),
+            menu_item_btn(
+                None,
+                lang.tr("Mover pela grade"),
+                lang.tr("setas"),
+                Message::CloseMenu
+            ),
             rule(),
             menu_item_btn(
                 Some(Icon::Group),
-                "Agrupar",
+                lang.tr("Agrupar"),
                 "Ctrl+G",
                 Message::GroupSelected
             ),
             menu_item_btn(
                 Some(Icon::Ungroup),
-                "Desagrupar",
+                lang.tr("Desagrupar"),
                 "Ctrl+Shift+G",
                 Message::UngroupSelected
             ),
-            menu_item_btn(Some(Icon::Palette), "Cor...", "", Message::ColorElement),
+            menu_item_btn(
+                Some(Icon::Palette),
+                lang.tr("Cor..."),
+                "",
+                Message::ColorElement
+            ),
             rule(),
             menu_item_btn(
                 None,
-                "Copiar a TAG e os bornes",
+                lang.tr("Copiar a TAG e os bornes"),
                 "Ctrl+Alt+C",
                 Message::CopyElementInfo
             ),
             menu_item_btn(
                 None,
-                "Colar a TAG e os bornes",
+                lang.tr("Colar a TAG e os bornes"),
                 "Ctrl+Alt+V",
                 Message::PasteElementInfo
             ),
             toggle_item_btn(
                 app.auto_connect,
                 None,
-                "Ligar fios aos bornes ao colocar",
+                lang.tr("Conectar fios ao inserir"),
                 "",
                 Message::ToggleAutoConnect
             ),
             toggle_item_btn(
                 app.auto_disconnect,
                 None,
-                "Desligar fios ao mover",
+                lang.tr("Desconectar fios ao mover"),
                 "",
                 Message::ToggleAutoDisconnect
             ),
@@ -435,86 +493,86 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
             let mut col = column![
                 menu_item_btn(
                     Some(Icon::Search),
-                    "Procurar peça...",
+                    lang.tr("Buscar peça..."),
                     "/",
                     Message::FocusPartSearch
                 ),
                 menu_item_btn(
                     None,
-                    "Repetir a última peça",
+                    lang.tr("Repetir a última peça"),
                     "Enter",
                     Message::InsertLastElement
                 ),
                 rule(),
                 menu_item_btn(
                     Some(Icon::WireL),
-                    "Fio",
+                    lang.tr("Fio"),
                     "W",
                     Message::SelectTool(EditorTool::DrawWire(4000))
                 ),
                 menu_item_btn(
                     Some(Icon::WireL),
-                    "Tubo de ar ou de óleo",
+                    lang.tr("Tubo de ar ou de óleo"),
                     "P",
                     Message::SelectTool(EditorTool::DrawWire(crate::model::TUBO))
                 ),
                 menu_item_btn(
                     Some(Icon::Junction),
-                    "Nó de ligação",
+                    lang.tr("Nó de conexão"),
                     "",
                     Message::SelectTool(EditorTool::PlaceJunction)
                 ),
                 rule(),
                 menu_item_btn(
                     Some(Icon::Text),
-                    "Texto",
+                    lang.tr("Texto"),
                     "T",
                     Message::SelectTool(EditorTool::PlaceText)
                 ),
                 menu_item_btn(
                     Some(Icon::TextBox),
-                    "Campo de texto",
+                    lang.tr("Campo de texto"),
                     "",
                     Message::SelectTool(EditorTool::PlaceTextField)
                 ),
                 menu_item_btn(
                     Some(Icon::Image),
-                    "Imagem...",
+                    lang.tr("Imagem..."),
                     "",
                     Message::InsertImageDialog
                 ),
-                submenu_trigger_btn(Some(Icon::DrawRect), "Formas", "inserir_formas"),
+                submenu_trigger_btn(Some(Icon::DrawRect), lang.tr("Formas"), "inserir_formas"),
             ];
             if app.open_submenu == Some("inserir_formas") {
                 col = col.push(sub_box(
                     column![
                         menu_item_btn(
                             Some(Icon::DrawLine),
-                            "Linha",
+                            lang.tr("Linha"),
                             "",
                             Message::SelectTool(EditorTool::DrawGraphicLine)
                         ),
                         menu_item_btn(
                             Some(Icon::DrawRect),
-                            "Retângulo",
+                            lang.tr("Retângulo"),
                             "",
                             Message::SelectTool(EditorTool::DrawGraphicRect)
                         ),
                         menu_item_btn(
                             Some(Icon::DrawCircle),
-                            "Círculo",
+                            lang.tr("Círculo"),
                             "",
                             Message::SelectTool(EditorTool::DrawGraphicCircle)
                         ),
                         menu_item_btn(
                             Some(Icon::DrawArc),
-                            "Arco",
+                            lang.tr("Arco"),
                             "",
                             Message::SelectTool(EditorTool::DrawGraphicArc)
                         ),
                         menu_item_btn(
                             Some(Icon::FillBucket),
-                            "Preencher",
+                            lang.tr("Preencher"),
                             "",
                             Message::SelectTool(EditorTool::FillBucket)
                         ),
@@ -525,13 +583,13 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
             col.push(rule())
                 .push(menu_item_btn(
                     Some(Icon::Library),
-                    "Bibliotecas .lib...",
+                    lang.tr("Bibliotecas .lib..."),
                     "",
                     Message::OpenLibraryManager,
                 ))
                 .push(menu_item_btn(
                     None,
-                    "Editor de símbolos...",
+                    lang.tr("Editor de símbolos..."),
                     "",
                     Message::OpenSymbolEditor,
                 ))
@@ -543,58 +601,58 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
             let mut col = column![
                 menu_item_btn(
                     Some(Icon::AddAfter),
-                    "Nova folha",
+                    lang.tr("Nova folha"),
                     "Ctrl+T",
                     Message::AddPageAfter(app.active_page_index)
                 ),
                 menu_item_btn(
                     Some(Icon::Pencil),
-                    "Mudar o nome",
+                    lang.tr("Renomear"),
                     "",
                     Message::StartEditingPageName(app.active_page_index)
                 ),
                 menu_item_btn(
                     Some(Icon::Delete),
-                    "Apagar esta folha",
+                    lang.tr("Excluir esta folha"),
                     "",
                     Message::DeletePage(app.active_page_index)
                 ),
                 rule(),
                 menu_item_btn(
                     Some(Icon::ChevronLeft),
-                    "Folha anterior",
+                    lang.tr("Folha anterior"),
                     "Ctrl+PgUp",
                     Message::PrevFolio
                 ),
                 menu_item_btn(
                     Some(Icon::ChevronRight),
-                    "Folha seguinte",
+                    lang.tr("Próxima folha"),
                     "Ctrl+PgDn",
                     Message::NextFolio
                 ),
                 menu_item_btn(
                     Some(Icon::List),
-                    "Lista de peças",
+                    lang.tr("Lista de peças"),
                     "",
                     Message::ShowPartsList
                 ),
                 rule(),
-                submenu_trigger_btn(None, "Linhas e colunas", "folha_grade"),
+                submenu_trigger_btn(None, lang.tr("Linhas e colunas"), "folha_grade"),
             ];
             if app.open_submenu == Some("folha_grade") {
                 col = col.push(sub_box(
                     column![
-                        menu_item_btn(None, "Acrescentar coluna", "", Message::AddGridCol),
-                        menu_item_btn(None, "Tirar coluna", "", Message::RemoveGridCol),
-                        menu_item_btn(None, "Acrescentar linha", "", Message::AddGridRow),
-                        menu_item_btn(None, "Tirar linha", "", Message::RemoveGridRow),
+                        menu_item_btn(None, lang.tr("Adicionar coluna"), "", Message::AddGridCol),
+                        menu_item_btn(None, lang.tr("Remover coluna"), "", Message::RemoveGridCol),
+                        menu_item_btn(None, lang.tr("Adicionar linha"), "", Message::AddGridRow),
+                        menu_item_btn(None, lang.tr("Remover linha"), "", Message::RemoveGridRow),
                     ]
                     .spacing(1),
                 ));
             }
             col = col.push(menu_item_btn(
                 Some(Icon::Settings),
-                "Propriedades da folha...",
+                lang.tr("Propriedades da folha..."),
                 "",
                 Message::OpenPagePropertiesModal,
             ));
@@ -624,19 +682,24 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
             menu_item_btn(
                 Some(Icon::Pause),
                 if app.sim_running && app.sim_paused {
-                    "Continuar"
+                    lang.tr("Continuar")
                 } else {
-                    "Pausa"
+                    lang.tr("Pausa")
                 },
                 "F6",
                 Message::PauseSimulation
             ),
-            menu_item_btn(Some(Icon::Step), "Um passo", "F7", Message::StepSimulation),
+            menu_item_btn(
+                Some(Icon::Step),
+                lang.tr("Um passo"),
+                "F7",
+                Message::StepSimulation
+            ),
             rule(),
             toggle_item_btn(
                 app.sim_all_pages,
                 None,
-                "Calcular todas as folhas",
+                lang.tr("Simular todas as folhas"),
                 "",
                 Message::SetSimAllPages(!app.sim_all_pages)
             ),
@@ -648,7 +711,7 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
             let mut col = column![
                 menu_item_btn(
                     Some(Icon::FitToPage),
-                    "Ajustar à folha",
+                    lang.tr("Ajustar à folha"),
                     "F",
                     Message::FitToPage
                 ),
@@ -658,18 +721,33 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                     "Ctrl+0",
                     Message::ZoomReset
                 ),
-                menu_item_btn(Some(Icon::ZoomIn), "Ampliar", "Ctrl++", Message::ZoomIn),
-                menu_item_btn(Some(Icon::ZoomOut), "Reduzir", "Ctrl+-", Message::ZoomOut),
-                menu_item_btn(None, "Zoom ao desenho", "Ctrl+8", Message::ZoomContent),
+                menu_item_btn(
+                    Some(Icon::ZoomIn),
+                    lang.tr("Ampliar"),
+                    "Ctrl++",
+                    Message::ZoomIn
+                ),
+                menu_item_btn(
+                    Some(Icon::ZoomOut),
+                    lang.tr("Reduzir"),
+                    "Ctrl+-",
+                    Message::ZoomOut
+                ),
+                menu_item_btn(
+                    None,
+                    lang.tr("Ajustar ao desenho"),
+                    "Ctrl+8",
+                    Message::ZoomContent
+                ),
                 menu_item_btn(
                     Some(Icon::ZoomWindow),
-                    "Zoom a uma zona",
+                    lang.tr("Zoom em uma área"),
                     "",
                     Message::SelectTool(EditorTool::ZoomWindow)
                 ),
                 menu_item_btn(
                     Some(Icon::ZoomPrevious),
-                    "Zoom anterior",
+                    lang.tr("Zoom anterior"),
                     "",
                     Message::ZoomPrevious
                 ),
@@ -677,18 +755,18 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                 toggle_item_btn(
                     app.show_grid,
                     None,
-                    "Mostrar a grelha",
+                    lang.tr("Mostrar grade"),
                     "",
                     Message::ToggleGrid(!app.show_grid)
                 ),
                 toggle_item_btn(
                     app.snap_to_grid,
                     None,
-                    "Encaixar na grelha",
+                    lang.tr("Ajustar à grade"),
                     "",
                     Message::ToggleSnap
                 ),
-                submenu_trigger_btn(None, "Passo da grelha", "ver_passo"),
+                submenu_trigger_btn(None, lang.tr("Espaçamento da grade"), "ver_passo"),
             ];
             if app.open_submenu == Some("ver_passo") {
                 col = col.push(sub_box(
@@ -696,21 +774,21 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                         toggle_item_btn(
                             app.grid_density == GridDensity::Fine,
                             None,
-                            "Fino (2 mm)",
+                            lang.tr("Fino (2 mm)"),
                             "",
                             Message::SetGridDensity(GridDensity::Fine)
                         ),
                         toggle_item_btn(
                             app.grid_density == GridDensity::Medium,
                             None,
-                            "Médio (4 mm)",
+                            lang.tr("Médio (4 mm)"),
                             "",
                             Message::SetGridDensity(GridDensity::Medium)
                         ),
                         toggle_item_btn(
                             app.grid_density == GridDensity::Coarse,
                             None,
-                            "Largo (8 mm)",
+                            lang.tr("Largo (8 mm)"),
                             "",
                             Message::SetGridDensity(GridDensity::Coarse)
                         ),
@@ -723,60 +801,64 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                 .push(toggle_item_btn(
                     app.show_texts,
                     None,
-                    "TAGs e textos",
+                    lang.tr("TAGs e textos"),
                     "",
                     Message::ToggleShowTexts,
                 ))
                 .push(toggle_item_btn(
                     app.show_terminals,
                     None,
-                    "Números dos bornes",
+                    lang.tr("Números dos bornes"),
                     "",
                     Message::ToggleShowTerminals,
                 ))
                 .push(toggle_item_btn(
                     app.show_cajetin,
                     None,
-                    "Legenda da folha",
+                    lang.tr("Carimbo da folha"),
                     "",
                     Message::ToggleShowCajetin,
                 ))
-                .push(submenu_trigger_btn(None, "Guias e ajudas", "ver_guias"));
+                .push(submenu_trigger_btn(
+                    None,
+                    lang.tr("Guias e ajudas"),
+                    "ver_guias",
+                ));
             if app.open_submenu == Some("ver_guias") {
                 col = col.push(sub_box(
                     column![
                         toggle_item_btn(
                             app.show_full_crosshair,
                             None,
-                            "Mira em toda a folha",
+                            lang.tr("Mira em toda a folha"),
                             "",
                             Message::ToggleFullCrosshair
                         ),
                         toggle_item_btn(
                             app.show_alignment_guides,
                             None,
-                            "Guias de alinhamento",
+                            lang.tr("Guias de alinhamento"),
                             "",
                             Message::ToggleAlignmentGuides
                         ),
                         toggle_item_btn(
                             app.show_text_grid,
                             None,
-                            "Grelha de texto",
+                            lang.tr("Grade de texto"),
                             "",
                             Message::ToggleTextGrid
                         ),
                         toggle_item_btn(
                             app.keep_headers_visible,
                             None,
-                            "Cabeçalhos sempre visíveis",
+                            lang.tr("Cabeçalhos sempre visíveis"),
                             "",
                             Message::ToggleKeepHeadersVisible
                         ),
                         toggle_item_btn(
                             app.show_cell_bounds,
                             None,
-                            "Limites das células",
+                            lang.tr("Limites das células"),
                             "",
                             Message::ToggleCellBounds
                         ),
@@ -784,7 +866,11 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                     .spacing(1),
                 ));
             }
-            col = col.push(submenu_trigger_btn(None, "Fundo da folha", "ver_fundo"));
+            col = col.push(submenu_trigger_btn(
+                None,
+                lang.tr("Fundo da folha"),
+                "ver_fundo",
+            ));
             if app.open_submenu == Some("ver_fundo") {
                 let bg = app.doc.settings.sheet_bg_color;
                 col = col.push(sub_box(
@@ -792,28 +878,28 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                         toggle_item_btn(
                             bg.is_none(),
                             None,
-                            "Do tema",
+                            lang.tr("Do tema"),
                             "",
                             Message::SetSheetBgPreset(None)
                         ),
                         toggle_item_btn(
                             bg == Some(0xFFFFFF),
                             None,
-                            "Branco",
+                            lang.tr("Branco"),
                             "",
                             Message::SetSheetBgPreset(Some(0xFFFFFF))
                         ),
                         toggle_item_btn(
                             bg == Some(0xFAF5E4),
                             None,
-                            "Creme",
+                            lang.tr("Creme"),
                             "",
                             Message::SetSheetBgPreset(Some(0xFAF5E4))
                         ),
                         toggle_item_btn(
                             bg == Some(0xEAF2FA),
                             None,
-                            "Azul claro",
+                            lang.tr("Azul claro"),
                             "",
                             Message::SetSheetBgPreset(Some(0xEAF2FA))
                         ),
@@ -826,92 +912,62 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                 .push(toggle_item_btn(
                     app.theme_mode == ThemeMode::Light,
                     None,
-                    "Tema claro",
+                    lang.tr("Tema claro"),
                     "",
                     Message::SetThemeMode(ThemeMode::Light),
                 ))
                 .push(toggle_item_btn(
                     app.theme_mode == ThemeMode::Dark,
                     None,
-                    "Tema escuro",
+                    lang.tr("Tema escuro"),
                     "",
                     Message::SetThemeMode(ThemeMode::Dark),
                 ))
                 .push(toggle_item_btn(
                     app.theme_mode == ThemeMode::System,
                     None,
-                    "Tema do sistema",
+                    lang.tr("Tema do sistema"),
                     "",
                     Message::SetThemeMode(ThemeMode::System),
                 ))
                 .push(menu_item_btn(
                     None,
-                    "Cores dos condutores…",
+                    lang.tr("Cores dos condutores…"),
                     "",
                     Message::OpenWireColors,
                 ))
-                .push(submenu_trigger_btn(None, "Idioma", "ver_idioma"));
+                .push(submenu_trigger_btn(None, lang.tr("Idioma"), "ver_idioma"));
             if app.open_submenu == Some("ver_idioma") {
-                use crate::i18n::AppLanguage as L;
-                col = col.push(sub_box(
-                    column![
-                        toggle_item_btn(
-                            app.language == L::Pt,
-                            None,
-                            "Português",
-                            "",
-                            Message::SetLanguage(L::Pt)
-                        ),
-                        toggle_item_btn(
-                            app.language == L::Es,
-                            None,
-                            "Español",
-                            "",
-                            Message::SetLanguage(L::Es)
-                        ),
-                        toggle_item_btn(
-                            app.language == L::En,
-                            None,
-                            "English",
-                            "",
-                            Message::SetLanguage(L::En)
-                        ),
-                        toggle_item_btn(
-                            app.language == L::Fr,
-                            None,
-                            "Français",
-                            "",
-                            Message::SetLanguage(L::Fr)
-                        ),
-                        toggle_item_btn(
-                            app.language == L::It,
-                            None,
-                            "Italiano",
-                            "",
-                            Message::SetLanguage(L::It)
-                        ),
-                    ]
-                    .spacing(1),
-                ));
+                let languages = crate::i18n::AppLanguage::ALL.into_iter().map(|lang| {
+                    toggle_item_btn(
+                        app.language == lang,
+                        None,
+                        lang.label(),
+                        "",
+                        Message::SetLanguage(lang),
+                    )
+                    .into()
+                });
+                col = col.push(sub_box(column(languages).spacing(1)));
             }
             col.push(rule())
                 .push(toggle_item_btn(
                     !app.left_dock_collapsed,
                     None,
-                    "Biblioteca",
+                    lang.tr("Biblioteca"),
                     "",
                     Message::ToggleLeftDockCollapse,
                 ))
                 .push(toggle_item_btn(
                     app.focus_canvas,
                     None,
-                    "Só a folha",
+                    lang.tr("Apenas a folha"),
                     "",
                     Message::ToggleFocusCanvas,
                 ))
                 .push(menu_item_btn(
                     Some(Icon::Settings),
-                    "Configurações...",
+                    lang.tr("Configurações..."),
                     "",
                     Message::OpenSettingsModal,
                 ))
@@ -922,18 +978,23 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
         ActiveMenu::Ajuda => column![
             menu_item_btn(
                 Some(Icon::Keyboard),
-                "Atalhos de teclado e rato",
+                lang.tr("Atalhos de teclado e mouse"),
                 "F1",
                 Message::OpenShortcutsModal
             ),
             menu_item_btn(
                 None,
-                "Abrir o exemplo: partida direta",
+                lang.tr("Abrir exemplo de partida direta"),
                 "",
                 Message::LoadPresetDol
             ),
             rule(),
-            menu_item_btn(Some(Icon::Info), "Sobre o RustSimu", "", Message::ShowAbout),
+            menu_item_btn(
+                Some(Icon::Info),
+                lang.tr("Sobre o RustSimu"),
+                "",
+                Message::ShowAbout
+            ),
         ]
         .spacing(1)
         .width(300)
@@ -941,8 +1002,8 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
     };
 
     row![
-        Space::with_width(menu_offset(menu)),
-        container(items)
+        Space::with_width(menu_offset(menu, lang)),
+        container(iced::widget::scrollable(items))
             .style(theme::dropdown_menu)
             .padding(Padding::from([6.0, 6.0])),
         horizontal_space(),

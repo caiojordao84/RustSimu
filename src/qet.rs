@@ -1,3 +1,4 @@
+use crate::failure::Failure;
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
@@ -311,15 +312,15 @@ fn parse_qet_style(style_str: &str) -> (bool, SvgFill) {
 }
 
 /// Carrega um projeto QET a partir de uma string XML.
-pub fn load_qet_from_str(xml: &str) -> Result<QetProject, String> {
+pub fn load_qet_from_str(xml: &str) -> Result<QetProject, Failure> {
     let doc = roxmltree::Document::parse(xml)
-        .map_err(|e| format!("Erro ao fazer parse do XML QET: {e}"))?;
+        .map_err(|e| crate::failure!("Falha ao interpretar o arquivo do QElectroTech: {}"; e))?;
 
     let root = doc.root_element();
     if root.tag_name().name() != "project" {
-        return Err(
-            "O arquivo não possui elemento raiz <project> válido do QElectroTech".to_string(),
-        );
+        return Err(crate::failure!(
+            "O arquivo não tem o elemento raiz <project> do QElectroTech"
+        ));
     }
 
     let mut project = QetProject {
@@ -1016,10 +1017,11 @@ fn parse_diagram_node<'a>(diag_node: &roxmltree::Node<'a, 'a>) -> QetDiagram {
 }
 
 /// Carrega um arquivo .qet do disco.
-pub fn load_qet_file(path: &Path) -> Result<QetProject, String> {
-    let bytes = fs::read(path).map_err(|e| format!("Falha ao ler {}: {e}", path.display()))?;
+pub fn load_qet_file(path: &Path) -> Result<QetProject, Failure> {
+    let bytes =
+        fs::read(path).map_err(|e| crate::failure!("Falha ao ler '{}': {}", path.display(); e))?;
     let text = String::from_utf8(bytes)
-        .map_err(|e| format!("Erro UTF-8 ao ler {}: {e}", path.display()))?;
+        .map_err(|e| crate::failure!("Falha ao ler '{}': {}", path.display(); e))?;
     load_qet_from_str(&text)
 }
 
@@ -1876,7 +1878,7 @@ pub fn serialize_qet_xml(project: &QetProject) -> String {
 /// Salva um `QetProject` no caminho especificado de forma atômica utilizando o helper centralizado.
 const PARTS_PROPERTY: &str = "rustsimu_lista_pecas";
 
-pub fn save_qet_file(path: &Path, project: &QetProject) -> Result<(), String> {
+pub fn save_qet_file(path: &Path, project: &QetProject) -> Result<(), Failure> {
     let xml = serialize_qet_xml(project);
     crate::io::atomic_write(path, xml)
 }
@@ -2872,7 +2874,7 @@ pub fn export_pages_to_qet(
     path: &Path,
     existing_proj: Option<&QetProject>,
     parts: &crate::parts::PartsList,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     let filename = path
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
@@ -2925,7 +2927,7 @@ pub fn export_pages_to_qet(
 }
 
 /// Exporta um documento `SchematicDocument` simples como um arquivo `.qet` válido.
-pub fn export_doc_to_qet(doc: &SchematicDocument, path: &Path) -> Result<(), String> {
+pub fn export_doc_to_qet(doc: &SchematicDocument, path: &Path) -> Result<(), Failure> {
     let page = crate::model::ProjectPage::new(1, doc.title_block.title.clone(), doc.clone());
     export_pages_to_qet(&[page], 0, path, None, &Default::default())
 }

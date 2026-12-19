@@ -5,6 +5,7 @@
 //! mesmo valor, ficam numa linha com a quantidade. O modelo, a marca e o preço que o utilizador
 //! escreve guardam-se por tipo e valor, e por isso sobrevivem a alterações do esquema.
 
+use crate::i18n::AppLanguage;
 use crate::model::{ProjectPage, SchematicItem};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
@@ -155,8 +156,16 @@ impl Row {
 
 /// Lista completa: aparelhos do esquema e depois as linhas manuais.
 pub fn build_rows(pages: &[ProjectPage], list: &PartsList) -> Vec<Row> {
+    build_rows_in(Default::default(), pages, list)
+}
+
+pub(crate) fn build_rows_in(
+    lang: AppLanguage,
+    pages: &[ProjectPage],
+    list: &PartsList,
+) -> Vec<Row> {
     let mut groups: BTreeMap<String, (String, Vec<String>, u32)> = BTreeMap::new();
-    for device in devices(pages) {
+    for device in devices(pages, Some(lang)) {
         let group = groups
             .entry(device.key)
             .or_insert_with(|| (device.description, Vec::new(), 0));
@@ -244,7 +253,7 @@ struct Device {
 /// Aparelhos físicos de todas as folhas.
 /// Chave da linha de cada aparelho, pela TAG normalizada.
 pub fn keys_by_tag(pages: &[ProjectPage]) -> BTreeMap<String, String> {
-    devices(pages)
+    devices(pages, None)
         .into_iter()
         .filter(|d| !d.tag.is_empty())
         .map(|d| (normalized_tag(&d.tag), d.key))
@@ -256,7 +265,7 @@ pub fn tag_key(tag: &str) -> String {
     normalized_tag(tag)
 }
 
-fn devices(pages: &[ProjectPage]) -> Vec<Device> {
+fn devices(pages: &[ProjectPage], lang: Option<AppLanguage>) -> Vec<Device> {
     let mut by_tag: BTreeMap<String, Vec<&SchematicItem>> = BTreeMap::new();
     let mut untagged = Vec::new();
     for item in pages.iter().flat_map(|p| &p.doc.items) {
@@ -281,6 +290,10 @@ fn devices(pages: &[ProjectPage]) -> Vec<Device> {
                 .copied()
                 .unwrap_or(items[0]);
             let (code, name) = identity(main);
+            let name = match lang {
+                Some(lang) => lang.localize_part(main, &name),
+                None => name,
+            };
             let value = main.value.trim();
             Device {
                 key: format!("{code}|{value}"),
@@ -462,24 +475,36 @@ pub fn parse_price(text: &str) -> Option<i64> {
 
 /// `123456` → `1 234,56`.
 pub fn format_amount(cents: i64) -> String {
+    format_amount_in(AppLanguage::Pt, cents)
+}
+
+fn format_amount_in(lang: AppLanguage, cents: i64) -> String {
     let whole = (cents / 100).to_string();
     let mut grouped = String::new();
     for (i, c) in whole.chars().enumerate() {
         if i > 0 && (whole.len() - i).is_multiple_of(3) {
-            grouped.push(' ');
+            grouped.push(if lang == AppLanguage::En { ',' } else { ' ' });
         }
         grouped.push(c);
     }
-    format!("{grouped},{:02}", cents % 100)
+    let decimal = if lang == AppLanguage::En { '.' } else { ',' };
+    format!("{grouped}{decimal}{:02}", cents % 100)
 }
 
 /// Valor com a moeda à direita, como se escreve em português.
 pub fn format_money(cents: i64, currency: &str) -> String {
+    format_money_in(AppLanguage::Pt, cents, currency)
+}
+
+pub(crate) fn format_money_in(lang: AppLanguage, cents: i64, currency: &str) -> String {
     let currency = currency.trim();
+    let amount = format_amount_in(lang, cents);
     if currency.is_empty() {
-        format_amount(cents)
+        amount
+    } else if lang == AppLanguage::En {
+        format!("{currency} {amount}")
     } else {
-        format!("{} {currency}", format_amount(cents))
+        format!("{amount} {currency}")
     }
 }
 
@@ -487,6 +512,10 @@ pub fn format_money(cents: i64, currency: &str) -> String {
 
 /// CSV com `;` e vírgula decimal, que as folhas de cálculo em português abrem sem perguntas.
 pub fn to_csv(rows: &[Row], currency: &str) -> String {
+    to_csv_in(Default::default(), rows, currency)
+}
+
+pub(crate) fn to_csv_in(lang: AppLanguage, rows: &[Row], currency: &str) -> String {
     fn cell(s: &str) -> String {
         if s.contains([';', '"', '\n', '\r']) {
             format!("\"{}\"", s.replace('"', "\"\""))
@@ -502,9 +531,15 @@ pub fn to_csv(rows: &[Row], currency: &str) -> String {
     };
     let mut out = String::from("\u{feff}");
     out.push_str(&format!(
-        "TAG;Descrição;Quantidade;Modelo;Marca;Preço unitário{unit};Subtotal{unit}\r\n"
+        "TAG;{};{};{};{};{}{unit};Subtotal{unit}\r\n",
+        lang.tr("Descrição"),
+        lang.tr("Quantidade"),
+        lang.tr("Modelo"),
+        lang.tr("Marca"),
+        lang.tr("Preço unitário")
     ));
-    let amount = |c: Option<i64>| c.map(|c| format!("{},{:02}", c / 100, c % 100));
+    let decimal = if lang == AppLanguage::En { '.' } else { ',' };
+    let amount = |c: Option<i64>| c.map(|c| format!("{}{decimal}{:02}", c / 100, c % 100));
     for r in rows.iter().filter(|r| !r.data.excluded) {
         let line = [
             cell(&r.tags_label()),
@@ -554,6 +589,18 @@ mod tests {
     }
 
     #[test]
+    fn valores_em_ingles_preservam_a_moeda_e_os_centavos() {
+        assert_eq!(
+            format_money_in(AppLanguage::En, 123_456, "BRL"),
+            "BRL 1,234.56"
+        );
+        assert_eq!(
+            format_money_in(AppLanguage::Es, 123_456, "USD"),
+            "1 234,56 USD"
+        );
+    }
+
+    #[test]
     fn csv_escapa_e_soma() {
         let mut list = PartsList::default();
         list.manual.push(ManualLine {
@@ -571,6 +618,10 @@ mod tests {
             "{csv}"
         );
         assert!(csv.ends_with(";;;;;Total;20,00\r\n"));
+        let english = to_csv_in(AppLanguage::En, &rows, "€");
+        assert!(english.contains("TAG;Description;Quantity;Model;Brand;Unit price"));
+        assert!(english.contains("\"Cabo; 1,5 mm²\";25;;;0.80;20.00"));
+        assert!(english.ends_with(";;;;;Total;20.00\r\n"));
         assert!(!list.is_empty() && PartsList::default().is_empty());
     }
 }

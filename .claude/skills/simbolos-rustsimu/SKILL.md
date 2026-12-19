@@ -36,7 +36,7 @@ Todas as medidas em px do SVG; entre parênteses, unidades da folha (`conn_pos`)
 | Contactos lado a lado | 72 px (9 u): NA+NF de botões, contactos duplos, fins de curso duplos. |
 | Comutador | bornes de baixo a 0 e 48 px, comum em cima a 24 px. |
 | **Altura padrão** | **96 px (12 u)** de borne a borne: contactos, botões, bobinas, contactores, disjuntores, fusíveis, relé térmico, diferenciais. É a altura de quase todas as peças com bornes em cima e em baixo (132 de 152): uma peça de comando ou potência com outra altura está errada até prova em contrário. |
-| Exceções de altura | 168 px (21 u): guardamotores 6008–6012 (no CADe_SIMU também são mais altos, por causa da caixa térmica/magnética). Motores e eletrónica de potência: 144 ou 192 px. |
+| Exceções de altura | 168 px (21 u): disjuntores termomagnéticos 6008–6012 (no CADe_SIMU também são mais altos, por causa da caixa térmica/magnética). Motores e eletrónica de potência: 144 ou 192 px. |
 
 ### Zonas de uma peça de 96 px
 
@@ -66,7 +66,7 @@ O 3P é o 1P repetido a cada 48 px, com o comando tracejado a ligar as lâminas 
 | Bornes | `<circle class="qet-terminal" cx=".." cy=".." r="4.0" fill="#dc2626" stroke="none" data-label="13" />` |
 | Tracejado | só em `<line>` e `<rect>` (`stroke-dasharray="6 5"`). O leitor ignora o tracejado em `polyline`/`path`. |
 | Arcos | `<path d="M x y A r r 0 0 1 x y">`: um arco por `path`, sem `Z`. Fecha com uma `<line>`. |
-| Texto | Só o que faz parte do símbolo (`M 3~`). Nunca números de bornes nem etiqueta. Prefere traço a texto: o "\|>" do guardamotor é o condutor mais um ">". |
+| Texto | Só o que faz parte do símbolo (`M 3~`). Nunca números de bornes nem etiqueta. Prefere traço a texto: o "\|>" do termomagnético é o condutor mais um ">". |
 | Estados | `-0` repouso, `-1` acionado, mesmos bornes. Acionado: `<g stroke="#dc2626"`, título acabado em ` (Ativo)`; caixas e bobinas com fundo `#fee2e2`. Contacto acionado muda de posição; bobina só muda de cor. |
 | Raiz | `data-generator="rustsimu-simbolos"`, `data-standard="48px"`, `viewBox` com 16 px de margem. |
 
@@ -80,10 +80,10 @@ O kit `scripts/desenho.py` tem as funções e os modelos já aprovados. Usa-os e
 |---|---|---|
 | `contacto(d, nf, acionado, bornes)` | contacto NA/NF de um polo | condutores 0–24 e 72–96; lâmina de (0,72) a (−24,24) NA ou (24,24) NF; gancho NF em y 28.8 até x 28.8; devolve o x da lâmina em y=48 |
 | `botao`, `fim_de_curso`, `termico_aux`, `emergencia` | contacto + comando | "E" em x −44; triângulo na lâmina; degrau "⊐" em x −40; cogumelo r=12 em x −48, trinco "V", abertura positiva |
-| `punho(d, cx, cy, lado)` | comando manual ⊞ com barra | guardamotor (−42, 38) lado 24; diferencial (−40, 26) lado 18 |
+| `punho(d, cx, cy, lado)` | comando manual ⊞ com barra | termomagnético (−42, 38) lado 24; diferencial (−40, 26) lado 18 |
 | `degrau(d, p, y0, y1)` | elemento térmico no condutor | relé térmico 6007 |
-| `termomagnetico(polos, a)` | guardamotor 6008–6012 (CADe_SIMU) | lâmina 28–64; caixas 48×22 em y 84 e 106; tracejados em y 95 e 117; borne de baixo a 168 |
-| `disjuntor(polos, a, altura)` | disjuntor 6000–6004 (CADe_SIMU) | lâmina 24–72, quadrado cheio a 78% da lâmina, tracejado entre quadrados |
+| `termomagnetico(polos, a)` | disjuntor termomagnético 6008–6012 | lâmina 28–64; caixas 48×22 em y 84 e 106; tracejados em y 95 e 117; borne de baixo a 168 |
+| `disjuntor(polos, a, altura)` | guardamotor 6000–6004 ("disjuntor" no CADe_SIMU) | lâmina 24–72, quadrado cheio a 78% da lâmina, tracejado entre quadrados |
 | `diferencial(polos, a)` | 6005, 6006 | lâmina 14–42, toroide (oval) em y 48–62 |
 | `limitador(linhas, pe, a)` | 6013, 6014 | ▼ 26–38, ▲ 42–54, barramento em y 66, caixa tracejada |
 | `rele_termico(a)` | 6007 (CADe_SIMU) | degrau para a esquerda em cada polo (y 32–56, 16 px) e bloco 24×48 em x −48 |
@@ -99,8 +99,8 @@ Gera primeiro para a pasta de rascunho, olha, e só depois para `symbols_qet/cad
 
 | CADe_SIMU | Nosso catálogo | Desenho |
 |---|---|---|
-| disjuntor termomagnético | guardamotor 6010 (1P), 6011 (1P+N), 6008 (2P), 6009 (3P), 6012 (3P+N) | punho ⊞, caixa por polo com térmico e "\|>" |
-| disjuntor | termomagnético 6000 (1P), 6001 (1P+N), 6002 (2P), 6003 (3P), 6004 (4P) | quadrado cheio na lâmina |
+| disjuntor termomagnético | disjuntor termomagnético 6010 (1P), 6011 (1P+N), 6008 (2P), 6009 (3P), 6012 (3P+N) | punho ⊞, caixa por polo com térmico e "\|>" |
+| disjuntor | guardamotor 6000 (1P), 6001 (1P+N), 6002 (2P), 6003 (3P), 6004 (4P) | quadrado cheio na lâmina |
 | disjuntor diferencial | 6005, 6006 | punho e toroide |
 | limitador de sobrevoltagem | 6013, 6014 | ▼▲ e barramento até PE |
 

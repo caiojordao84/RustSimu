@@ -5,6 +5,7 @@ use iced::{Alignment, Element, Length, Padding};
 
 use crate::app::{CadeSimuApp, Message};
 use crate::canvas_view::EditorTool;
+use crate::i18n::AppLanguage;
 use crate::theme::{self, tokens, MONO, UI};
 
 /// Campo de procura de peças (`/` põe aqui o cursor).
@@ -274,7 +275,7 @@ fn used_in_project(app: &CadeSimuApp) -> Vec<(String, Message)> {
                 ),
                 _ => continue,
             };
-            let name = crate::parts::part_name(item);
+            let name = app.language.part_name(item);
             count.entry(key).or_insert((0, name, msg)).0 += 1;
         }
     }
@@ -311,6 +312,38 @@ pub fn view_collections_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
     view_unified_library_panel(app)
 }
 
+/// Uma sigla isolada identifica a função do contacto. Procurá-la como
+/// substring também devolveria "potência" e toda a categoria "NA/NF".
+fn contact_codes(query: &str) -> Option<[&'static str; 2]> {
+    match query {
+        "na" | "no" => Some(["NA", "NO"]),
+        "nf" | "nc" => Some(["NF", "NC"]),
+        _ => None,
+    }
+}
+
+fn has_contact_code(name: &str, codes: [&str; 2]) -> bool {
+    name.split(|c: char| !c.is_alphanumeric())
+        .any(|word| codes.contains(&word))
+}
+
+/// O formador pode mudar o idioma com uma pesquisa ainda escrita no idioma anterior.
+fn matches_part(name: &str, query: &str) -> bool {
+    name.to_lowercase().contains(query)
+        || AppLanguage::ALL
+            .iter()
+            .any(|lang| lang.tr(name).to_lowercase().contains(query))
+}
+
+fn matches_symbol(sym: &crate::symbols::SymbolDef, query: &str) -> bool {
+    if let Some(codes) = contact_codes(query) {
+        return has_contact_code(AppLanguage::Pt.tr(sym.name), codes);
+    }
+    matches_part(sym.name, query)
+        || matches_part(sym.category.title(), query)
+        || sym.short_label.to_lowercase().contains(query)
+}
+
 pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     use crate::symbols::{symbol_catalog, SymbolCategory};
     let t = tokens(&app.theme());
@@ -321,7 +354,7 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
     let search = container(
         row![
             crate::icons::view_icon(crate::icons::Icon::Search, 14, t.text2),
-            text_input("Procurar peça", &app.collection_search)
+            text_input(app.language.tr("Buscar peça"), &app.collection_search)
                 .id(text_input::Id::new(PART_SEARCH_ID))
                 .on_input(Message::CollectionSearchChanged)
                 .padding(Padding::from([5.0, 2.0]))
@@ -358,7 +391,7 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
         let active = domain as usize == i;
         tabs = tabs.push(
             column![
-                button(text(*label).size(12.5).font(UI))
+                button(text(app.language.tr(label)).size(12.5).font(UI))
                     .style(theme::tab(active))
                     .padding(Padding::from([5.0, 9.0]))
                     .on_press(Message::SetLibraryDomain(i as u8)),
@@ -376,7 +409,7 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
         part_row(
             LibraryPart::Native(sym.tipo),
             is_dark,
-            sym.name.to_string(),
+            app.language.tr(sym.name).to_string(),
             String::new(),
             app.selected_collection_sym == Some(sym.tipo),
             Message::StartSymbolDrag(sym.tipo),
@@ -405,9 +438,9 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
         part_row(
             LibraryPart::Fluid(e.classe.to_string()),
             is_dark,
-            e.name_pt.clone(),
+            app.language.tr(&e.name_pt).to_owned(),
             if e.domain == "electropneumatic" {
-                "elétrica".to_string()
+                app.language.tr("elétrica").to_string()
             } else {
                 String::new()
             },
@@ -423,17 +456,16 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
         for sym in catalog
             .iter()
             .filter(|s| native_in_domain(s.category, domain))
-            .filter(|s| {
-                s.name.to_lowercase().contains(&q)
-                    || s.short_label.to_lowercase().contains(&q)
-                    || s.category.title().to_lowercase().contains(&q)
-            })
+            .filter(|s| matches_symbol(s, &q))
         {
             list = list.push(native_row(sym));
             found += 1;
         }
         for e in fluid_entries.iter().filter(|e| {
-            e.name_pt.to_lowercase().contains(&q) || e.classe.to_lowercase().contains(&q)
+            if let Some(codes) = contact_codes(&q) {
+                return has_contact_code(app.language.tr(&e.name_pt), codes);
+            }
+            matches_part(&e.name_pt, &q) || e.classe.to_lowercase().contains(&q)
         }) {
             list = list.push(fluid_row(e));
             found += 1;
@@ -442,9 +474,18 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
             if let Some(dict) = crate::canonical::global_dictionary() {
                 // Um elemento do QElectroTech com peça nossa equivalente não aparece: a nossa
                 // já está na lista.
+                let codes = contact_codes(&q);
                 let extra: Vec<_> = dict
-                    .filter_elements(&q, Some(domain_family(domain)), None)
+                    .filter_elements_with(
+                        if codes.is_some() { "" } else { &q },
+                        Some(domain_family(domain)),
+                        None,
+                        |el, query| app.language.qet_name(el).to_lowercase().contains(query),
+                    )
                     .into_iter()
+                    .filter(|el| {
+                        codes.is_none_or(|codes| has_contact_code(app.language.qet_name(el), codes))
+                    })
                     .filter(|el| !crate::sovereign::qet_slug_has_native(&el.slug))
                     .collect();
                 if !extra.is_empty() {
@@ -454,11 +495,11 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
                         list = list.push(part_row(
                             LibraryPart::Qet(el.id.clone()),
                             is_dark,
-                            el.name_pt.clone(),
+                            app.language.qet_name(el).to_owned(),
                             if el.is_wireable() {
                                 String::new()
                             } else {
-                                "desenho".to_string()
+                                app.language.tr("desenho").to_string()
                             },
                             app.selected_canonical_id.as_deref() == Some(el.id.as_str()),
                             Message::StartCanonicalSymbolDrag(el.id.clone()),
@@ -469,9 +510,9 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
                     if extra.len() > 40 {
                         list = list.push(
                             container(
-                                text(format!(
-                                    "e mais {}; escreva mais para afinar",
-                                    extra.len() - 40
+                                text(app.language.format(
+                                    "Mais {} · Digite mais para filtrar",
+                                    &[&(extra.len() - 40)],
                                 ))
                                 .size(11.5)
                                 .color(t.text2),
@@ -484,8 +525,12 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
         }
         if found == 0 {
             list = list.push(
-                container(text("Nenhuma peça encontrada.").size(12).color(t.text2))
-                    .padding(Padding::from([12.0, 8.0])),
+                container(
+                    text(app.language.tr("Nenhuma peça encontrada."))
+                        .size(12)
+                        .color(t.text2),
+                )
+                .padding(Padding::from([12.0, 8.0])),
             );
         }
     } else {
@@ -493,7 +538,10 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
         let used = used_in_project(app);
         let mut head = column![];
         if !used.is_empty() {
-            head = head.push(section_label("Usadas neste projeto", t.text2));
+            head = head.push(section_label(
+                app.language.tr("Usadas neste projeto"),
+                t.text2,
+            ));
             let mut chips = row![].spacing(4);
             for (name, msg) in used {
                 // Nomes compridos cortam-se: a pastilha é um atalho, não a descrição.
@@ -567,7 +615,7 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
                             11,
                             t.text2
                         ),
-                        text(key.to_string())
+                        text(app.language.tr(key).to_owned())
                             .size(12.5)
                             .font(UI)
                             .width(Length::Fill),
@@ -591,13 +639,13 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
         }
         list = list.push(
             container(
-                text(format!(
-                    "Mais {} símbolos do QElectroTech: escreva na procura.",
-                    match domain {
-                        1 => "pneumáticos",
-                        2 => "hidráulicos",
-                        _ => "elétricos",
-                    }
+                text(app.language.format(
+                    "Busque mais símbolos {} do QElectroTech.",
+                    &[&match domain {
+                        1 => app.language.tr("pneumáticos"),
+                        2 => app.language.tr("hidráulicos"),
+                        _ => app.language.tr("elétricos"),
+                    }],
                 ))
                 .size(11.5)
                 .color(t.text2),
@@ -607,9 +655,12 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
     }
 
     let hint = container(
-        text("Clique numa peça e depois na folha. Enter repete a última.")
-            .size(11.5)
-            .color(t.text2),
+        text(
+            app.language
+                .tr("Clique em uma peça e depois na folha. Enter repete a última."),
+        )
+        .size(11.5)
+        .color(t.text2),
     )
     .padding(Padding::from([8.0, 12.0]))
     .width(Length::Fill)
@@ -629,6 +680,22 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sigla_do_contato_nao_se_confunde_com_a_categoria_ou_parte_de_uma_palavra() {
+        let open = crate::symbols::find_symbol_ref(7000).unwrap();
+        let closed = crate::symbols::find_symbol_ref(7001).unwrap();
+        for query in ["nc", "nf", "contacto auxiliar nc", "auxiliary contact nc"] {
+            assert!(matches_symbol(closed, query), "{query}");
+            assert!(!matches_symbol(open, query), "{query}");
+        }
+        for query in ["na", "no", "contacto auxiliar na", "auxiliary contact no"] {
+            assert!(matches_symbol(open, query), "{query}");
+            assert!(!matches_symbol(closed, query), "{query}");
+        }
+        assert!(!has_contact_code("Contator de potência", ["NF", "NC"]));
+        assert!(has_contact_code("Pushbutton NO+NC", ["NF", "NC"]));
+    }
 
     #[test]
     fn eletrovalvulas_ficam_com_as_valvulas() {

@@ -77,9 +77,10 @@ fn empty_import_detail(path: &Path) -> String {
 
 fn classify_reason(stage: &str, msg: &str) -> String {
     let m = msg.to_ascii_lowercase();
-    let bucket = if m.contains("compress") || m.contains("lz77") || m.contains("magica") {
+    let bucket = if m.contains("compress") || m.contains("compactad") || m.contains("descompactar")
+    {
         "decifragem/LZ77"
-    } else if m.contains("parse corpo") || m.contains("parse") {
+    } else if m.contains("conteúdo inválido no arquivo .ct") {
         "parse do corpo .ct"
     } else if m.contains("panic") || m.contains("index") || m.contains("bound") {
         "panic na simulação"
@@ -116,7 +117,7 @@ fn tp_corpus_abrir_e_simular() {
                 fails.push(Fail {
                     rel,
                     stage: "import",
-                    reason: classify_reason("import", &e),
+                    reason: classify_reason("import", &e.to_string()),
                 });
                 continue;
             }

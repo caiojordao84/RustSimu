@@ -617,6 +617,7 @@ pub struct CadeSimuApp {
     pub zoom_history: Vec<(f32, Vector)>,
     pub active_fill_color: i32,
     pub language: crate::i18n::AppLanguage,
+    persist_preferences: bool,
     pub lib_editor: crate::ui::LibEditorState,
     pub placement_orientation: i32,
     pub cursor_world: (i32, i32),
@@ -757,6 +758,7 @@ fn default_projects_dir() -> PathBuf {
 }
 
 async fn pick_save_project_path(
+    lang: crate::i18n::AppLanguage,
     title: String,
     start_dir: PathBuf,
     default_name: String,
@@ -774,7 +776,7 @@ async fn pick_save_project_path(
         }
     }
     for fmt in order {
-        dialog = dialog.add_filter(fmt.filter_label(), &[fmt.extension()]);
+        dialog = dialog.add_filter(lang.tr(fmt.filter_label()), &[fmt.extension()]);
     }
 
     dialog.save_file().await.map(|h| h.path().to_path_buf())
@@ -782,14 +784,34 @@ async fn pick_save_project_path(
 
 impl CadeSimuApp {
     pub fn new() -> (Self, iced::Task<Message>) {
-        let doc = build_dol_starter_preset();
+        Self::with_preferences(crate::prefs::Preferences::default())
+    }
+
+    // Apenas a criação de uma folha usa os textos iniciais localizados.
+    // Trocar o idioma nunca altera dados de uma folha já aberta.
+    fn example(lang: crate::i18n::AppLanguage) -> SchematicDocument {
+        let mut doc = build_dol_starter_preset();
+        doc.title_block = Self::blank(lang).title_block;
+        doc
+    }
+
+    fn blank(lang: crate::i18n::AppLanguage) -> SchematicDocument {
+        let mut doc = SchematicDocument::default();
+        doc.title_block.title = lang.tr("Partida Direta Trifásica").into();
+        doc.title_block.subtitle = lang.tr("Potência e Comando").into();
+        doc.title_block.checked_by = lang.tr("Engenharia").into();
+        doc
+    }
+
+    fn with_preferences(prefs: crate::prefs::Preferences) -> (Self, iced::Task<Message>) {
+        let doc = Self::example(prefs.language);
         let examples_dir = default_projects_dir();
         let last_dir = crate::paths::default_writable_dir(Some(&examples_dir));
         let default_file = last_dir.join("partida_direta.cad");
         let layout = Layout::new(1420.0);
         let pages = vec![crate::model::ProjectPage::new(
             1,
-            "Potência e Comando",
+            prefs.language.tr("Potência e Comando"),
             doc.clone(),
         )];
         let recent_files = load_recent_files(&examples_dir);
@@ -835,7 +857,8 @@ impl CadeSimuApp {
                 pan: Vector::new(35.0, 20.0),
                 zoom_history: Vec::new(),
                 active_fill_color: 0x0025_63EB,
-                language: crate::i18n::AppLanguage::Pt,
+                language: prefs.language,
+                persist_preferences: false,
                 lib_editor: crate::ui::LibEditorState::default(),
                 placement_orientation: 0,
                 cursor_world: (0, 0),
@@ -844,7 +867,7 @@ impl CadeSimuApp {
                 recent_files,
                 last_dir,
                 save_format: SaveFormat::Json,
-                status_msg: "Pronto - RustSimu ativo".to_string(),
+                status_msg: prefs.language.tr("Pronto - RustSimu ativo").to_owned(),
                 theme_mode: ThemeMode::Dark,
                 system_is_dark: crate::theme::detect_system_dark(),
                 layout,
@@ -877,7 +900,7 @@ impl CadeSimuApp {
                 show_print_modal: false,
                 show_page_properties_modal: false,
                 show_color_modal: false,
-                page_prop_name: "Potência e Comando".to_string(),
+                page_prop_name: prefs.language.tr("Potência e Comando").to_string(),
                 page_prop_title: String::new(),
                 page_prop_subtitle: String::new(),
                 page_prop_entity: String::new(),
@@ -886,7 +909,7 @@ impl CadeSimuApp {
                 page_prop_height_mm: "279".to_string(),
                 page_prop_format: crate::model::PageFormat::A4Horizontal,
                 page_prop_cajetin_style: crate::model::CajetinStyle::Cajetin1,
-                page_prop_checked_by: "Engenharia".to_string(),
+                page_prop_checked_by: prefs.language.tr("Engenharia").to_string(),
                 page_prop_checked_date: "31/10/2026".to_string(),
                 page_prop_drawn_date: "31/10/2026".to_string(),
                 page_prop_sheet: "1 / 1".to_string(),
@@ -919,7 +942,7 @@ impl CadeSimuApp {
                 show_wire_colors: false,
                 wire_anchor: None,
                 wire_run: Vec::new(),
-                wire_colors: crate::prefs::Preferences::load().wire_colors,
+                wire_colors: prefs.wire_colors,
                 wire_color_drafts: Default::default(),
                 show_text_editor_modal: false,
                 text_editor_item_id: None,
@@ -951,7 +974,8 @@ impl CadeSimuApp {
 
     /// Abre o aplicativo com registro de falhas e recuperação de projetos não salvos.
     pub fn launch() -> (Self, iced::Task<Message>) {
-        let (mut app, task) = Self::new();
+        let (mut app, task) = Self::with_preferences(crate::prefs::Preferences::load());
+        app.persist_preferences = true;
         app.start_recovery(&crate::recovery::recovery_dir());
         (app, task)
     }
@@ -1045,6 +1069,7 @@ impl CadeSimuApp {
         if !matches!(
             message,
             Message::ToggleMenu(_)
+                | Message::ToggleSubmenu(_)
                 | Message::CloseMenu
                 | Message::SimTick
                 | Message::RecoveryTick

@@ -8,6 +8,7 @@ pub mod ct;
 pub mod dictionary;
 pub mod drag;
 pub mod export;
+pub mod failure;
 pub mod fluidsim_kb;
 pub mod grid_fit;
 pub mod grid_migration;

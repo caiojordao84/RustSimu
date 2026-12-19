@@ -217,6 +217,14 @@ pub fn dados_cilindro(valor: &str) -> DadosCilindro {
 
 /// Explicação do campo "Valor" e leitura que o simulador faz dele.
 pub fn descricao_valor(classe: &str, valor: &str) -> Option<(&'static str, String)> {
+    descricao_valor_in(Default::default(), classe, valor)
+}
+
+pub(crate) fn descricao_valor_in(
+    lang: crate::i18n::AppLanguage,
+    classe: &str,
+    valor: &str,
+) -> Option<(&'static str, String)> {
     let bar = |kpa: u32| f64::from(kpa) / 100.0;
     let lpm = |c: Caudal| f64::from(c) / 100.0;
     let inicial = peca_da_classe(classe)?.valor_inicial;
@@ -237,12 +245,9 @@ pub fn descricao_valor(classe: &str, valor: &str) -> Option<(&'static str, Strin
             let d = dados_cilindro(valor);
             (
                 "Êmbolo/haste x curso (mm) e carga:",
-                format!(
+                lang.format(
                     "Ø{} mm, haste {} mm, curso {} mm, carga {} bar",
-                    d.embolo_mm,
-                    d.haste_mm,
-                    d.curso_mm,
-                    bar(d.carga_kpa)
+                    &[&d.embolo_mm, &d.haste_mm, &d.curso_mm, &bar(d.carga_kpa)],
                 ),
             )
         }
@@ -250,10 +255,9 @@ pub fn descricao_valor(classe: &str, valor: &str) -> Option<(&'static str, Strin
             let (cm3, carga) = dados_acumulador(valor);
             (
                 "Volume e pré-carga de gás:",
-                format!(
+                lang.format(
                     "{} l, pré-carga {} bar",
-                    f64::from(cm3) / 1000.0,
-                    bar(carga)
+                    &[&(f64::from(cm3) / 1000.0), &bar(carga)],
                 ),
             )
         }
@@ -261,7 +265,7 @@ pub fn descricao_valor(classe: &str, valor: &str) -> Option<(&'static str, Strin
             let (cm3, carga) = dados_motor(valor);
             (
                 "Cilindrada e carga:",
-                format!("{cm3} cm³/rot, carga {} bar", bar(carga)),
+                lang.format("{} cm³/rot, carga {} bar", &[&cm3, &bar(carga)]),
             )
         }
         _ => return None,

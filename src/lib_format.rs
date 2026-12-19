@@ -3,6 +3,7 @@
 //!
 //! RE: `Librerias.cpp` (`0x008aa1b0`, `0x008ab4a0`) e `Simbolo.cpp` (`0x008b50c0`, `0x008b6350`).
 
+use crate::failure::Failure;
 use std::path::Path;
 
 use crate::cp1252::{decode_cp1252, encode_cp1252};
@@ -505,10 +506,12 @@ pub fn normalize_custom_symbol_to_grid(sym: &mut CustomSymbol) -> f32 {
 
 /// Faz o parsing de `LIBRERIAS.CFG` (`"CADe_SIMU*<lib1>*<lib2>*#"` em CP-1252).
 // RE: 0x008aa1b0 (`LIBRERIAS.CFG`, prefixo `CADe_SIMU`, delimitador `*`, terminador `#`, máx 20)
-pub fn parse_librerias_cfg(bytes: &[u8]) -> Result<Vec<String>, String> {
+pub fn parse_librerias_cfg(bytes: &[u8]) -> Result<Vec<String>, Failure> {
     let text = decode_cp1252(bytes);
     if !text.starts_with(LIBRERIAS_CFG_HEADER) {
-        return Err("Arquivo LIBRERIAS.CFG inválido: cabeçalho 'CADe_SIMU' ausente.".to_string());
+        return Err(crate::failure!(
+            "Arquivo LIBRERIAS.CFG inválido: cabeçalho 'CADe_SIMU' ausente."
+        ));
     }
     let body = &text[LIBRERIAS_CFG_HEADER.len()..];
     let mut libs = Vec::new();
@@ -528,10 +531,11 @@ pub fn parse_librerias_cfg(bytes: &[u8]) -> Result<Vec<String>, String> {
 }
 
 /// Serializa a lista de bibliotecas para `LIBRERIAS.CFG` em CP-1252.
-pub fn serialize_librerias_cfg(names: &[String]) -> Result<Vec<u8>, String> {
+pub fn serialize_librerias_cfg(names: &[String]) -> Result<Vec<u8>, Failure> {
     if names.len() > MAX_LIBRARIES {
-        return Err(format!(
-            "Excedido o número máximo de bibliotecas ({MAX_LIBRARIES})."
+        return Err(crate::failure!(
+            "Excedido o número máximo de bibliotecas ({}).",
+            MAX_LIBRARIES
         ));
     }
     let mut out = String::from(LIBRERIAS_CFG_HEADER);
@@ -549,13 +553,14 @@ pub fn serialize_librerias_cfg(names: &[String]) -> Result<Vec<u8>, String> {
 /// Faz o parsing de um arquivo `%s.lib`, validando o cabeçalho `"CADe_SIMU_LIB"`
 /// e aplicando `[G-04]` automaticamente em cada símbolo importado.
 // RE: 0x008aa4d2..0x008ab649 (`"\"%.s.lib\" No es una librerias CADe_SIMU "`)
-pub fn parse_lib_bytes(lib_name: &str, bytes: &[u8]) -> Result<CustomLibrary, String> {
+pub fn parse_lib_bytes(lib_name: &str, bytes: &[u8]) -> Result<CustomLibrary, Failure> {
     let text = decode_cp1252(bytes);
     let mut lines = text.lines();
     let first_line = lines.next().unwrap_or("").trim();
     if !first_line.starts_with(LIB_FILE_HEADER) {
-        return Err(format!(
-            "\"{lib_name}.lib\" No es una librerias CADe_SIMU válido."
+        return Err(crate::failure!(
+            "'{}.lib' não é uma biblioteca CADe_SIMU válida.",
+            lib_name
         ));
     }
 
@@ -624,10 +629,11 @@ pub fn parse_lib_bytes(lib_name: &str, bytes: &[u8]) -> Result<CustomLibrary, St
 }
 
 /// Serializa uma biblioteca `%s.lib` em bytes CP-1252 compatíveis com o parser nativo.
-pub fn serialize_lib_bytes(lib: &CustomLibrary) -> Result<Vec<u8>, String> {
+pub fn serialize_lib_bytes(lib: &CustomLibrary) -> Result<Vec<u8>, Failure> {
     if lib.symbols.len() > MAX_SYMBOLS_PER_LIB {
-        return Err(format!(
-            "Excedido o número máximo de símbolos na biblioteca ({MAX_SYMBOLS_PER_LIB})."
+        return Err(crate::failure!(
+            "Excedido o número máximo de símbolos na biblioteca ({}).",
+            MAX_SYMBOLS_PER_LIB
         ));
     }
     let mut out = String::from(LIB_FILE_HEADER);
@@ -675,45 +681,47 @@ impl LibraryManager {
         }
     }
 
-    pub fn load_from_dir(dir: &Path) -> Result<Self, String> {
+    pub fn load_from_dir(dir: &Path) -> Result<Self, Failure> {
         let cfg_path = dir.join("LIBRERIAS.CFG");
         let cfg_bytes = std::fs::read(&cfg_path)
-            .map_err(|e| format!("Falha ao ler LIBRERIAS.CFG em {}: {e}", cfg_path.display()))?;
+            .map_err(|e| crate::failure!("Falha ao ler '{}': {}", cfg_path.display(); e))?;
         let names = parse_librerias_cfg(&cfg_bytes)?;
         let mut libraries = Vec::with_capacity(names.len());
         for name in names {
             let lib_path = dir.join(format!("{name}.lib"));
             let lib_bytes = std::fs::read(&lib_path)
-                .map_err(|e| format!("Não foi possível abrir \"{name}.lib\": {e}"))?;
+                .map_err(|e| crate::failure!("Falha ao ler '{}': {}", lib_path.display(); e))?;
             libraries.push(parse_lib_bytes(&name, &lib_bytes)?);
         }
         Ok(Self { libraries })
     }
 
-    pub fn save_to_dir(&self, dir: &Path) -> Result<(), String> {
+    pub fn save_to_dir(&self, dir: &Path) -> Result<(), Failure> {
         std::fs::create_dir_all(dir)
-            .map_err(|e| format!("Falha ao criar diretório {}: {e}", dir.display()))?;
+            .map_err(|e| crate::failure!("Falha ao criar a pasta '{}': {}", dir.display(); e))?;
         let names: Vec<String> = self.libraries.iter().map(|l| l.name.clone()).collect();
         let cfg_bytes = serialize_librerias_cfg(&names)?;
         std::fs::write(dir.join("LIBRERIAS.CFG"), cfg_bytes)
-            .map_err(|e| format!("Falha ao gravar LIBRERIAS.CFG: {e}"))?;
+            .map_err(|e| crate::failure!("Falha ao gravar '{}': {}", "LIBRERIAS.CFG"; e))?;
 
         for lib in &self.libraries {
             let bytes = serialize_lib_bytes(lib)?;
-            std::fs::write(dir.join(format!("{}.lib", lib.name)), bytes)
-                .map_err(|e| format!("Falha ao gravar \"{}.lib\": {e}", lib.name))?;
+            std::fs::write(dir.join(format!("{}.lib", lib.name)), bytes).map_err(
+                |e| crate::failure!("Falha ao gravar '{}': {}", format!("{}.lib", lib.name); e),
+            )?;
         }
         Ok(())
     }
 
-    pub fn create_library(&mut self, name: &str) -> Result<usize, String> {
+    pub fn create_library(&mut self, name: &str) -> Result<usize, Failure> {
         let clean = name.trim();
         if clean.is_empty() {
-            return Err("Informe um nome válido para a biblioteca.".to_string());
+            return Err(crate::failure!("Informe um nome válido para a biblioteca."));
         }
         if self.libraries.len() >= MAX_LIBRARIES {
-            return Err(format!(
-                "Limite máximo de {MAX_LIBRARIES} bibliotecas atingido."
+            return Err(crate::failure!(
+                "Limite máximo de {} bibliotecas atingido.",
+                MAX_LIBRARIES
             ));
         }
         if self
@@ -721,28 +729,28 @@ impl LibraryManager {
             .iter()
             .any(|l| l.name.eq_ignore_ascii_case(clean))
         {
-            return Err("Essa biblioteca já existe.".to_string());
+            return Err(crate::failure!("Essa biblioteca já existe."));
         }
         self.libraries.push(CustomLibrary::new(clean));
         Ok(self.libraries.len() - 1)
     }
 
-    pub fn delete_library(&mut self, idx: usize) -> Result<(), String> {
+    pub fn delete_library(&mut self, idx: usize) -> Result<(), Failure> {
         if self.libraries.len() <= 1 {
-            return Err("Mantenha ao menos uma biblioteca ativa.".to_string());
+            return Err(crate::failure!("Mantenha ao menos uma biblioteca ativa."));
         }
         if idx >= self.libraries.len() {
-            return Err("Biblioteca selecionada inválida.".to_string());
+            return Err(crate::failure!("Biblioteca selecionada inválida."));
         }
         self.libraries.remove(idx);
         Ok(())
     }
 
-    pub fn upsert_symbol(&mut self, lib_idx: usize, sym: CustomSymbol) -> Result<usize, String> {
+    pub fn upsert_symbol(&mut self, lib_idx: usize, sym: CustomSymbol) -> Result<usize, Failure> {
         let lib = self
             .libraries
             .get_mut(lib_idx)
-            .ok_or_else(|| "Biblioteca selecionada inválida.".to_string())?;
+            .ok_or_else(|| crate::failure!("Biblioteca selecionada inválida."))?;
         if let Some(pos) = lib
             .symbols
             .iter()
@@ -752,8 +760,9 @@ impl LibraryManager {
             Ok(pos)
         } else {
             if lib.symbols.len() >= MAX_SYMBOLS_PER_LIB {
-                return Err(format!(
-                    "Limite máximo de {MAX_SYMBOLS_PER_LIB} símbolos na biblioteca atingido."
+                return Err(crate::failure!(
+                    "Limite máximo de {} símbolos na biblioteca atingido.",
+                    MAX_SYMBOLS_PER_LIB
                 ));
             }
             lib.symbols.push(sym);
@@ -761,13 +770,13 @@ impl LibraryManager {
         }
     }
 
-    pub fn delete_symbol(&mut self, lib_idx: usize, sym_idx: usize) -> Result<(), String> {
+    pub fn delete_symbol(&mut self, lib_idx: usize, sym_idx: usize) -> Result<(), Failure> {
         let lib = self
             .libraries
             .get_mut(lib_idx)
-            .ok_or_else(|| "Biblioteca selecionada inválida.".to_string())?;
+            .ok_or_else(|| crate::failure!("Biblioteca selecionada inválida."))?;
         if sym_idx >= lib.symbols.len() {
-            return Err("Símbolo selecionado inválido.".to_string());
+            return Err(crate::failure!("Símbolo selecionado inválido."));
         }
         lib.symbols.remove(sym_idx);
         Ok(())

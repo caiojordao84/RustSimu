@@ -25,17 +25,21 @@ impl ConversionReport {
 
     /// Uma frase para a barra de estado.
     pub fn summary(&self) -> String {
-        let mut parts = vec![format!("{} peça(s) convertida(s)", self.converted)];
+        self.summary_in(Default::default())
+    }
+
+    pub(crate) fn summary_in(&self, lang: crate::i18n::AppLanguage) -> String {
+        let mut parts = vec![lang.format("{} peça(s) convertida(s)", &[&self.converted])];
         if !self.drawing_only.is_empty() {
-            parts.push(format!("{} só como desenho", self.drawing_only.len()));
+            parts.push(lang.format("{} só como desenho", &[&self.drawing_only.len()]));
         }
         if !self.dropped.is_empty() {
-            parts.push(format!("{} de fora", self.dropped.len()));
+            parts.push(lang.format("{} de fora", &[&self.dropped.len()]));
         }
         let mut s = parts.join(", ");
         s.push('.');
         if !self.notes.is_empty() {
-            s.push_str(" Ver o relatório.");
+            s.push_str(lang.tr(" Veja o relatório."));
         }
         s
     }
@@ -43,7 +47,11 @@ impl ConversionReport {
 
 /// "TAG: nome da peça", ou só o nome se não tiver TAG.
 pub fn item_label(item: &SchematicItem) -> String {
-    let name = crate::parts::part_name(item);
+    item_label_in(Default::default(), item)
+}
+
+pub(crate) fn item_label_in(lang: crate::i18n::AppLanguage, item: &SchematicItem) -> String {
+    let name = lang.part_name(item);
     match item.tag.trim() {
         "" => name,
         tag => format!("{tag}: {name}"),
@@ -81,6 +89,15 @@ pub fn after_import(
     pages: &[ProjectPage],
     dropped: Vec<String>,
 ) -> ConversionReport {
+    after_import_in(Default::default(), title, pages, dropped)
+}
+
+pub(crate) fn after_import_in(
+    lang: crate::i18n::AppLanguage,
+    title: String,
+    pages: &[ProjectPage],
+    dropped: Vec<String>,
+) -> ConversionReport {
     let mut report = ConversionReport {
         title,
         dropped,
@@ -91,7 +108,7 @@ pub fn after_import(
             if simulates(item) {
                 report.converted += 1;
             } else {
-                report.drawing_only.push(item_label(item));
+                report.drawing_only.push(item_label_in(lang, item));
             }
         }
     }
@@ -120,27 +137,37 @@ pub fn for_cad_export(
     total_pages: usize,
     parts_filled: bool,
 ) -> ConversionReport {
+    for_cad_export_in(Default::default(), doc, total_pages, parts_filled)
+}
+
+pub(crate) fn for_cad_export_in(
+    lang: crate::i18n::AppLanguage,
+    doc: &SchematicDocument,
+    total_pages: usize,
+    parts_filled: bool,
+) -> ConversionReport {
     let mut report = ConversionReport {
-        title: "Exportação para CADe_SIMU (.cad)".into(),
+        title: lang.tr("Exportação para CADe_SIMU (.cad)").into(),
         ..Default::default()
     };
     for item in doc.items.iter().filter(|i| crate::parts::is_part(i)) {
         if cad_representable(item) {
             report.converted += 1;
         } else {
-            report.dropped.push(item_label(item));
+            report.dropped.push(item_label_in(lang, item));
         }
     }
     if total_pages > 1 {
-        report.notes.push(format!(
-            "O .cad só leva uma folha: as outras {} ficam de fora.",
-            total_pages - 1
+        report.notes.push(lang.format(
+            "O .cad aceita uma única folha. As outras {} ficam de fora.",
+            &[&(total_pages - 1)],
         ));
     }
     if parts_filled {
-        report
-            .notes
-            .push("O .cad não guarda a lista de peças (modelo, marca e preço).".into());
+        report.notes.push(
+            lang.tr("O .cad não salva a lista de peças (modelo, marca e preço).")
+                .into(),
+        );
     }
     report
 }

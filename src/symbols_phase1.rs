@@ -765,12 +765,12 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
             bounds: (-18, 0, 100, 60),
         },
         // ======================== BARRA 3: DISJUNTORES, DR E DPS (+8) ========================
-        // 6001: Disjuntor MCB IN (1P+N)
+        // 6001: Disjuntor-Motor Guardamotor IN (1P+N)
         SymbolDef {
             tipo: 6001,
             category: SymbolCategory::BreakersRelays,
-            name: "Disjuntor Termomagnético I+N",
-            short_label: "Disjuntor IN",
+            name: "Disjuntor-Motor Guardamotor IN (1P+N)",
+            short_label: "Guardamotor IN",
             default_tag: "-Q",
             default_value: "",
             pins: vec![
@@ -908,12 +908,12 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
             ],
             bounds: (-26, 0, 102, 60),
         },
-        // 6010: Guardamotor I (1P)
+        // 6010: Disjuntor Termomagnético 1P
         SymbolDef {
             tipo: 6010,
             category: SymbolCategory::BreakersRelays,
-            name: "Disjuntor-Motor Guardamotor I (1P)",
-            short_label: "Guardamotor 1P",
+            name: "Disjuntor Termomagnético 1P",
+            short_label: "Disjuntor 1P",
             default_tag: "-Q",
             default_value: "",
             pins: vec![nume_pin(0, "1", 5, 0), nume_pin(1, "2", 5, 90)],
@@ -935,12 +935,12 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
             ],
             bounds: (-18, 0, 14, 105),
         },
-        // 6011: Guardamotor IN (1P+N)
+        // 6011: Disjuntor Termomagnético I+N
         SymbolDef {
             tipo: 6011,
             category: SymbolCategory::BreakersRelays,
-            name: "Disjuntor-Motor Guardamotor IN (1P+N)",
-            short_label: "Guardamotor IN",
+            name: "Disjuntor Termomagnético I+N",
+            short_label: "Disjuntor IN",
             default_tag: "-Q",
             default_value: "",
             pins: vec![
@@ -979,12 +979,12 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
             ],
             bounds: (-18, 0, 42, 105),
         },
-        // 6012: Guardamotor IIIN (3P+N)
+        // 6012: Disjuntor Termomagnético IIIN (3P+N)
         SymbolDef {
             tipo: 6012,
             category: SymbolCategory::BreakersRelays,
-            name: "Disjuntor-Motor Guardamotor IIIN (3P+N)",
-            short_label: "Guardamotor IIIN",
+            name: "Disjuntor Termomagnético IIIN (3P+N)",
+            short_label: "Disjuntor IIIN",
             default_tag: "-Q",
             default_value: "",
             pins: vec![

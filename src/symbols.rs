@@ -346,13 +346,13 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-00014-0.svg",
                 "symbols_qet/cade_native/000-00014-1.svg",
             )),
-            // 6003: disjuntor 3P como no CADe_SIMU (quadrado cheio na lâmina, polos ligados);
-            // antes usava o mesmo ficheiro do guardamotor 6009.
+            // 6003: guardamotor 3P ("disjuntor" no CADe_SIMU) (quadrado cheio na lâmina, polos ligados);
+            // antes usava o mesmo ficheiro do termomagnético 6009.
             6003 => Some((
                 "symbols_qet/cade_native/000-02452-0.svg",
                 "symbols_qet/cade_native/000-02452-1.svg",
             )),
-            // 6004: disjuntor 4P como no CADe_SIMU: três polos com o quadrado e o quarto sem ele.
+            // 6004: guardamotor 4P ("disjuntor" no CADe_SIMU): três polos com o quadrado e o quarto sem ele.
             6004 => Some((
                 "symbols_qet/cade_native/000-02453-0.svg",
                 "symbols_qet/cade_native/000-02453-1.svg",
@@ -362,17 +362,17 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-00016-0.svg",
                 "symbols_qet/cade_native/000-00016-1.svg",
             )),
-            // 6008: guardamotor 2P, como o 6010 com dois polos protegidos.
+            // 6008: termomagnético 2P, como o 6010 com dois polos protegidos.
             6008 => Some((
                 "symbols_qet/cade_native/000-0243B-0.svg",
                 "symbols_qet/cade_native/000-0243B-1.svg",
             )),
-            // 6009: Guardamotor 3P, como o 6008 com três polos.
+            // 6009: termomagnético 3P, como o 6008 com três polos.
             6009 => Some((
                 "symbols_qet/cade_native/000-00018-0.svg",
                 "symbols_qet/cade_native/000-00018-1.svg",
             )),
-            // 6010-6012: guardamotor (no CADe_SIMU "disjuntor termomagnético") como no CADe_SIMU:
+            // 6010-6012: disjuntor termomagnético como no CADe_SIMU:
             // punho em cruz, tracejado e caixa por polo com o térmico e o magnético (|>).
             // O polo N (6011, 6012) passa sem proteção.
             6010 => Some((
@@ -387,7 +387,7 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-02457-0.svg",
                 "symbols_qet/cade_native/000-02457-1.svg",
             )),
-            // 6001/6002: disjuntor como no CADe_SIMU, quadrado cheio na lâmina (o N do 6001 sem ele).
+            // 6001/6002: guardamotor ("disjuntor" no CADe_SIMU), quadrado cheio na lâmina (o N do 6001 sem ele).
             6001 => Some((
                 "symbols_qet/cade_native/000-02458-0.svg",
                 "symbols_qet/cade_native/000-02458-1.svg",
@@ -955,12 +955,12 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
             bounds: (-18, 0, 75, 60),
         },
         // ======================== 3. DISJUNTORES E RELÉS TÉRMICOS (6000..6009) ========================
-        // 6000: Disjuntor Termomagnético 1P
+        // 6000: Disjuntor-Motor Guardamotor I (1P)
         SymbolDef {
             tipo: 6000,
             category: SymbolCategory::BreakersRelays,
-            name: "Disjuntor Termomagnético 1P",
-            short_label: "Disjuntor 1P",
+            name: "Disjuntor-Motor Guardamotor I (1P)",
+            short_label: "Guardamotor 1P",
             default_tag: "-Q",
             default_value: "",
             pins: vec![nume_pin(0, "1", 5, 0), nume_pin(1, "2", 5, 45)],
@@ -981,12 +981,12 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
             ],
             bounds: (-22, 0, 15, 60),
         },
-        // 6002: Disjuntor Termomagnético 2P (Automático II - RE: 0x004a38f0)
+        // 6002: Disjuntor-Motor Guardamotor 2P (Automático II - RE: 0x004a38f0)
         SymbolDef {
             tipo: 6002,
             category: SymbolCategory::BreakersRelays,
-            name: "Disjuntor Termomagnético 2P",
-            short_label: "Disjuntor 2P",
+            name: "Disjuntor-Motor Guardamotor 2P",
+            short_label: "Guardamotor 2P",
             default_tag: "-Q",
             default_value: "",
             pins: vec![
@@ -1023,12 +1023,12 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
             ],
             bounds: (-20, 0, 45, 60),
         },
-        // 6008: Disjuntor-Motor / Guardamotor 2P (QElectroTech GV 2P)
+        // 6008: Disjuntor Termomagnético 2P
         SymbolDef {
             tipo: 6008,
             category: SymbolCategory::BreakersRelays,
-            name: "Disjuntor-Motor Guardamotor 2P",
-            short_label: "Guardamotor 2P",
+            name: "Disjuntor Termomagnético 2P",
+            short_label: "Disjuntor 2P",
             default_tag: "-Q",
             default_value: "",
             pins: vec![
@@ -1065,12 +1065,12 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
             ],
             bounds: (-20, 0, 45, 60),
         },
-        // 6003: Disjuntor Termomagnético 3P (com 3 pontos - QElectroTech GV 4)
+        // 6003: Disjuntor-Motor Guardamotor 3P
         SymbolDef {
             tipo: 6003,
             category: SymbolCategory::BreakersRelays,
-            name: "Disjuntor Termomagnético 3P",
-            short_label: "Disjuntor 3P",
+            name: "Disjuntor-Motor Guardamotor 3P",
+            short_label: "Guardamotor 3P",
             default_tag: "-Q",
             default_value: "",
             pins: vec![
@@ -1120,12 +1120,12 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
             ],
             bounds: (-22, 0, 75, 60),
         },
-        // 6004: Disjuntor Termomagnético 4P / Tetrapolar (com 4 pontos - QElectroTech)
+        // 6004: Disjuntor-Motor Guardamotor 4P
         SymbolDef {
             tipo: 6004,
             category: SymbolCategory::BreakersRelays,
-            name: "Disjuntor Termomagnético 4P",
-            short_label: "Disjuntor 4P",
+            name: "Disjuntor-Motor Guardamotor 4P",
+            short_label: "Guardamotor 4P",
             default_tag: "-Q",
             default_value: "",
             pins: vec![
@@ -1236,8 +1236,8 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
         SymbolDef {
             tipo: 6009,
             category: SymbolCategory::BreakersRelays,
-            name: "Disjuntor-Motor Guardamotor 3P",
-            short_label: "Disj-Motor 3P",
+            name: "Disjuntor Termomagnético 3P",
+            short_label: "Disjuntor 3P",
             default_tag: "-Q",
             default_value: "",
             pins: vec![

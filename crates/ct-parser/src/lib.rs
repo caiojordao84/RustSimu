@@ -134,11 +134,32 @@ pub struct Pagina {
 
 /// Erro estrutural do corpo decodificado.
 #[derive(Debug)]
-pub struct ErroParse(pub String);
+pub struct ErroParse {
+    /// Frase com um `{}` por valor: quem mostra o erro pode traduzi-la.
+    pub modelo: &'static str,
+    pub valores: Vec<String>,
+}
+
+impl ErroParse {
+    pub fn new(modelo: &'static str, valores: &[&dyn std::fmt::Display]) -> Self {
+        Self {
+            modelo,
+            valores: valores.iter().map(|v| v.to_string()).collect(),
+        }
+    }
+}
 
 impl std::fmt::Display for ErroParse {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "erro de parse do corpo .ct: {}", self.0)
+        f.write_str("erro de parse do corpo .ct: ")?;
+        let mut valores = self.valores.iter();
+        for (i, parte) in self.modelo.split("{}").enumerate() {
+            if i > 0 {
+                f.write_str(valores.next().map_or("{}", String::as_str))?;
+            }
+            f.write_str(parte)?;
+        }
+        Ok(())
     }
 }
 impl std::error::Error for ErroParse {}
@@ -544,28 +565,28 @@ impl Pagina {
         let mut pag = Pagina::default();
 
         // --- PREVIEW: `PREVIEW <n>\n` + n bytes + DWORD rodapé + `ENDPREVIEW\n` ---
-        let ipre =
-            find_bytes(corpo, b"PREVIEW ", 0).ok_or_else(|| ErroParse("PREVIEW ausente".into()))?;
+        let ipre = find_bytes(corpo, b"PREVIEW ", 0)
+            .ok_or_else(|| ErroParse::new("seção PREVIEW ausente", &[]))?;
         let p_cab = fim_linha(corpo, ipre); // byte seguinte ao '\n' do cabeçalho
         if p_cab <= ipre + 9 {
-            return Err(ErroParse("PREVIEW com cabeçalho inválido".into()));
+            return Err(ErroParse::new("seção PREVIEW com cabeçalho inválido", &[]));
         }
         let tam = std::str::from_utf8(&corpo[ipre + 8..p_cab - 1])
             .ok()
             .and_then(parse_num)
-            .ok_or_else(|| ErroParse("PREVIEW com tamanho inválido".into()))?;
+            .ok_or_else(|| ErroParse::new("seção PREVIEW com tamanho inválido", &[]))?;
         let tam = usize::try_from(tam).unwrap_or(usize::MAX);
         let ini_bmp = p_cab;
         let fend = find_bytes(corpo, b"ENDPREVIEW", ini_bmp)
-            .ok_or_else(|| ErroParse("ENDPREVIEW ausente".into()))?;
+            .ok_or_else(|| ErroParse::new("fim da seção PREVIEW ausente", &[]))?;
         let fim_bmp = fend
             .checked_sub(4)
-            .ok_or_else(|| ErroParse("preview truncado".into()))?;
+            .ok_or_else(|| ErroParse::new("seção PREVIEW truncada", &[]))?;
         if fim_bmp - ini_bmp != tam {
-            return Err(ErroParse(format!(
-                "tamanho do preview difere do declarado (n={tam}, gap={})",
-                fim_bmp - ini_bmp
-            )));
+            return Err(ErroParse::new(
+                "a seção PREVIEW declara {} bytes, mas tem {}",
+                &[&tam, &(fim_bmp - ini_bmp)],
+            ));
         }
         pag.preview_tam = tam.min(u32::MAX as usize) as u32;
         pag.preview = corpo[ini_bmp..fim_bmp].to_vec();

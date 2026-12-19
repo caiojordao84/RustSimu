@@ -1,10 +1,12 @@
 //! Preferências do utilizador que valem para todos os projetos (guardadas no diretório de estado).
 
+use crate::failure::Failure;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
+    pub language: crate::i18n::AppLanguage,
     /// Cores dos condutores (L1, L2, L3, N, PE, CC).
     pub wire_colors: crate::wires::WireColors,
 }
@@ -22,12 +24,12 @@ impl Preferences {
             .unwrap_or_default()
     }
 
-    pub fn save(&self) -> Result<(), String> {
+    pub fn save(&self) -> Result<(), Failure> {
         let p = path();
         if let Some(dir) = p.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+            std::fs::create_dir_all(dir)?;
         }
-        let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        std::fs::write(&p, text).map_err(|e| e.to_string())
+        let text = serde_json::to_string_pretty(self)?;
+        Ok(std::fs::write(&p, text)?)
     }
 }

@@ -38,10 +38,10 @@ impl CadeSimuApp {
                     self.selected_id = None;
                     self.run_sim_step(0);
                     self.status_msg =
-                        "A simular: clique nos botões e interruptores para os acionar. F5 para parar."
+                        self.language.tr("Simulação ativa. Clique nos botões e interruptores para acioná-los. F5 para parar.")
                             .to_string();
                 } else {
-                    self.status_msg = "Simulação pausada.".to_string();
+                    self.status_msg = self.language.tr("Simulação pausada.").to_string();
                 }
             }
             Message::PauseSimulation => {
@@ -51,13 +51,16 @@ impl CadeSimuApp {
                     self.tool = EditorTool::Select;
                     self.selected_id = None;
                     self.run_sim_step(0);
-                    self.status_msg = "Simulação iniciada em modo pausado.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Simulação iniciada em modo pausado.")
+                        .to_string();
                 } else {
                     self.sim_paused = !self.sim_paused;
                     self.status_msg = if self.sim_paused {
-                        "Simulação pausada.".to_string()
+                        self.language.tr("Simulação pausada.").to_string()
                     } else {
-                        "Simulação retomada.".to_string()
+                        self.language.tr("Simulação retomada.").to_string()
                     };
                 }
             }
@@ -70,7 +73,9 @@ impl CadeSimuApp {
                 self.sim_paused = true;
                 let dt = self.doc.settings.sim_tick_period_ms();
                 self.run_sim_step(dt);
-                self.status_msg = format!("Passo de simulação avançado ({dt} ms).");
+                self.status_msg = self
+                    .language
+                    .format("Passo de simulação avançado ({} ms).", &[&dt]);
             }
             Message::StopSimulation => {
                 self.sim_running = false;
@@ -80,7 +85,10 @@ impl CadeSimuApp {
                 for page in &mut self.pages {
                     page.doc.reset_simulation_state();
                 }
-                self.status_msg = "Simulação parada e estados reiniciados.".to_string();
+                self.status_msg = self
+                    .language
+                    .tr("Simulação parada e estados reiniciados.")
+                    .to_string();
             }
             Message::SimTick if self.sim_running && !self.sim_paused => {
                 let dt = self.doc.settings.sim_tick_period_ms();
@@ -89,23 +97,33 @@ impl CadeSimuApp {
             Message::SetSimAllPages(enabled) => {
                 self.sim_all_pages = enabled;
                 self.status_msg = if enabled {
-                    "Simulação multipágina ativada.".to_string()
+                    self.language
+                        .tr("Simulação multipágina ativada.")
+                        .to_string()
                 } else {
-                    "Simulação restrita à folha atual.".to_string()
+                    self.language
+                        .tr("Simulação restrita à folha atual.")
+                        .to_string()
                 };
             }
             Message::TriggerRcdTest(item_id)
                 if self.sim_running && crate::sim::trigger_rcd_test(&mut self.doc, item_id) =>
             {
                 self.run_sim_step(0);
-                self.status_msg = "Teste diferencial (T) acionado: DR desarmado.".to_string();
+                self.status_msg = self
+                    .language
+                    .tr("Teste diferencial (T) acionado: DR desarmado.")
+                    .to_string();
             }
             Message::TriggerPopOvervoltage(item_id)
                 if self.sim_running
                     && crate::sim::trigger_pop_overvoltage(&mut self.doc, item_id) =>
             {
                 self.run_sim_step(0);
-                self.status_msg = "Sobretensão POP acionada: proteção IGA+POP aberta.".to_string();
+                self.status_msg = self
+                    .language
+                    .tr("Sobretensão POP acionada: proteção IGA+POP aberta.")
+                    .to_string();
             }
             Message::SetDriveSetpoint { item_id, tenths } => {
                 crate::sim::set_drive_setpoint(&mut self.doc, item_id, tenths);

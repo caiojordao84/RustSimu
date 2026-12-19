@@ -14,6 +14,7 @@ pub fn view_sheet_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     let is_dark = app.is_dark();
 
     let canvas_el = SchematicCanvas {
+        language: app.language,
         doc: &app.doc,
         tool: app.tool.clone(),
         selected_id: app.selected_id,
@@ -100,9 +101,9 @@ pub fn view_canvas_title_line<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
         qp.diagrams
             .get(cur)
             .map(|d| d.title.clone())
-            .unwrap_or_else(|| "Esquema QET".to_string())
+            .unwrap_or_else(|| app.language.tr("Esquema QET").to_string())
     } else {
-        "Novo Esquema".to_string()
+        app.language.tr("Novo esquema").to_string()
     };
 
     let mut title_row = row![
@@ -121,7 +122,7 @@ pub fn view_canvas_title_line<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
     if app.is_modified {
         title_row = title_row.push(
             container(
-                text("[Modificado]")
+                text(app.language.tr("[Modificado]"))
                     .size(11)
                     .font(iced::font::Font {
                         weight: iced::font::Weight::Bold,
@@ -156,17 +157,17 @@ pub fn view_canvas_title_line<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
     let actions = row![
         square_action_btn(
             crate::icons::Icon::New,
-            "Novo Esquema (Ctrl+N)",
+            app.language.tr("Novo Esquema (Ctrl+N)"),
             Message::NewDocument
         ),
         square_action_btn(
             crate::icons::Icon::Open,
-            "Abrir Esquema (Ctrl+O)",
+            app.language.tr("Abrir Esquema (Ctrl+O)"),
             Message::OpenFileDialog
         ),
         square_action_btn(
             crate::icons::Icon::Close,
-            "Fechar Esquema (Ctrl+W)",
+            app.language.tr("Fechar Esquema (Ctrl+W)"),
             Message::CloseDocument
         ),
     ]
@@ -218,7 +219,7 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                     .size(11)
                     .font(MONO)
                     .color(t.text2),
-                text_input("Nome da página", current_input)
+                text_input(app.language.tr("Nome da folha"), current_input)
                     .on_input(Message::UpdateEditingPageName)
                     .on_submit(Message::CommitEditingPageName)
                     .padding(Padding::from([2.0, 6.0]))
@@ -238,7 +239,10 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 .map(|(_, s)| s.as_str())
                 .unwrap_or("");
             row![
-                text("Nº:").size(11).font(UI).color(t.text2),
+                text(app.language.tr("Nº:"))
+                    .size(11)
+                    .font(UI)
+                    .color(t.text2),
                 text_input("1", current_num)
                     .on_input(Message::UpdateEditingPageNumber)
                     .on_submit(Message::CommitEditingPageNumber)
@@ -277,7 +281,8 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             .style(theme::tool)
             .padding(Padding::from([0.0, 10.0]))
             .on_press(Message::AddPageAfter(app.active_page_index)),
-        "Nova folha (Ctrl+T); botão direito num separador para mais opções",
+        app.language
+            .tr("Nova folha (Ctrl+T) · Clique com o botão direito na aba para ver opções"),
         tooltip::Position::Top,
     );
 
@@ -289,7 +294,7 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 let edit_name_btn = button(
                     row![
                         crate::icons::view_icon(crate::icons::Icon::Pencil, 12, t.text),
-                        text("Editar nome").size(11).font(UI),
+                        text(app.language.tr("Editar nome")).size(11).font(UI),
                     ]
                     .spacing(4)
                     .align_y(Alignment::Center),
@@ -301,7 +306,9 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 let add_bef = button(
                     row![
                         crate::icons::view_icon(crate::icons::Icon::AddBefore, 12, t.text),
-                        text("Criar página antes").size(11).font(UI),
+                        text(app.language.tr("Inserir folha antes"))
+                            .size(11)
+                            .font(UI),
                     ]
                     .spacing(4)
                     .align_y(Alignment::Center),
@@ -313,7 +320,9 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 let add_aft = button(
                     row![
                         crate::icons::view_icon(crate::icons::Icon::AddAfter, 12, t.text),
-                        text("Criar página depois").size(11).font(UI),
+                        text(app.language.tr("Inserir folha depois"))
+                            .size(11)
+                            .font(UI),
                     ]
                     .spacing(4)
                     .align_y(Alignment::Center),
@@ -325,7 +334,10 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 let del_btn = button(
                     row![
                         crate::icons::view_icon(crate::icons::Icon::Delete, 12, t.danger),
-                        text("Deletar página").size(11).font(UI).color(t.danger),
+                        text(app.language.tr("Excluir folha"))
+                            .size(11)
+                            .font(UI)
+                            .color(t.danger),
                     ]
                     .spacing(4)
                     .align_y(Alignment::Center),
@@ -344,10 +356,13 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 .on_press(Message::ClosePageContextMenu);
 
                 let mut ctx_row = row![
-                    text(format!("Folha {} ({}):", target_idx + 1, p_name))
-                        .size(11)
-                        .font(UI)
-                        .color(t.text2),
+                    text(
+                        app.language
+                            .format("Folha {} ({})", &[&(target_idx + 1), &p_name])
+                    )
+                    .size(11)
+                    .font(UI)
+                    .color(t.text2),
                     edit_name_btn,
                 ]
                 .spacing(4)
@@ -357,7 +372,7 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                     let edit_num_btn = button(
                         row![
                             crate::icons::view_icon(crate::icons::Icon::Group, 12, t.text),
-                            text("Editar número").size(11).font(UI),
+                            text(app.language.tr("Editar número")).size(11).font(UI),
                         ]
                         .spacing(4)
                         .align_y(Alignment::Center),
@@ -392,7 +407,7 @@ pub fn view_canvas_pages_bar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             button(
                 row![
                     crate::icons::view_icon(crate::icons::Icon::List, 13, t.text),
-                    text("Lista de peças").size(12).font(UI),
+                    text(app.language.tr("Lista de peças")).size(12).font(UI),
                 ]
                 .spacing(5)
                 .align_y(Alignment::Center),

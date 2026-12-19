@@ -389,9 +389,9 @@ def limitador(linhas, pe_x, active):
 # ---------- modelos registados: id do ficheiro -> (título, função(acionado) -> D) ----------
 _UM_POLO = [
     ("00016", "Relé Térmico de Sobrecarga 3P", rele_termico),
-    ("0243B", "Disjuntor-Motor Guardamotor 2P",
+    ("0243B", "Disjuntor Termomagnético 2P",
      lambda a: guardamotor((0, 48), a, (("1", "2"), ("3", "4")))),
-    ("00018", "Disjuntor-Motor Guardamotor 3P",
+    ("00018", "Disjuntor Termomagnético 3P",
      lambda a: guardamotor((0, 48, 96), a, (("1", "2"), ("3", "4"), ("5", "6")))),
     ("00021", "Botão Pulsador NA (NO)", lambda a: botao(False, a, ("13", "14"))),
     ("00022", "Botão Pulsador NF (NC)", lambda a: botao(True, a, ("11", "12"))),
@@ -410,21 +410,21 @@ _UM_POLO = [
 ]
 
 TM = [
-    ("02455", "Disjuntor-Motor Guardamotor I (1P)", [(0, True, "1", "2")]),
-    ("02456", "Disjuntor-Motor Guardamotor IN (1P+N)", [(0, True, "1", "2"), (48, False, "N", "N")]),
-    ("0243B", "Disjuntor-Motor Guardamotor 2P", [(0, True, "1", "2"), (48, True, "3", "4")]),
-    ("00018", "Disjuntor-Motor Guardamotor 3P",
+    ("02455", "Disjuntor Termomagnético 1P", [(0, True, "1", "2")]),
+    ("02456", "Disjuntor Termomagnético I+N", [(0, True, "1", "2"), (48, False, "N", "N")]),
+    ("0243B", "Disjuntor Termomagnético 2P", [(0, True, "1", "2"), (48, True, "3", "4")]),
+    ("00018", "Disjuntor Termomagnético 3P",
      [(0, True, "1", "2"), (48, True, "3", "4"), (96, True, "5", "6")]),
-    ("02457", "Disjuntor-Motor Guardamotor IIIN (3P+N)",
+    ("02457", "Disjuntor Termomagnético IIIN (3P+N)",
      [(0, True, "1", "2"), (48, True, "3", "4"), (96, True, "5", "6"), (144, False, "N", "N")]),
 ]
 DJ = [
-    ("00014", "Disjuntor Termomagnético 1P", [(0, True, "1", "2")], 96),
-    ("02458", "Disjuntor Termomagnético I+N", [(0, True, "1", "2"), (48, False, "N", "N")], 96),
-    ("02459", "Disjuntor Termomagnético 2P", [(0, True, "1", "2"), (48, True, "3", "4")], 96),
-    ("02452", "Disjuntor Termomagnético 3P",
+    ("00014", "Disjuntor-Motor Guardamotor I (1P)", [(0, True, "1", "2")], 96),
+    ("02458", "Disjuntor-Motor Guardamotor IN (1P+N)", [(0, True, "1", "2"), (48, False, "N", "N")], 96),
+    ("02459", "Disjuntor-Motor Guardamotor 2P", [(0, True, "1", "2"), (48, True, "3", "4")], 96),
+    ("02452", "Disjuntor-Motor Guardamotor 3P",
      [(0, True, "1", "2"), (48, True, "3", "4"), (96, True, "5", "6")], 96),
-    ("02453", "Disjuntor Termomagnético 4P",
+    ("02453", "Disjuntor-Motor Guardamotor 4P",
      [(0, True, "N", "N"), (48, True, "1", "2"), (96, True, "3", "4"), (144, False, "5", "6")], 96),
 ]
 DF = [

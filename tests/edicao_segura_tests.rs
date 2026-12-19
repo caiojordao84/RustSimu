@@ -197,6 +197,7 @@ fn desconectar_ao_mover_abrange_todos_os_bornes() {
 fn mouse(app: &mut CadeSimuApp, st: &mut CanvasInteraction, event: Event, wx: i32, wy: i32) {
     let message = {
         let canvas = SchematicCanvas {
+            language: Default::default(),
             doc: &app.doc,
             tool: app.tool.clone(),
             selected_id: app.selected_id,

@@ -6,7 +6,7 @@ use super::lz77;
 pub static LANG_MAP_BIN: &[u8] = include_bytes!("lang_map.bin");
 
 /// Decomprime `lang_map.bin` (máscara `0x9a`, modo hash 512/9 bits).
-pub fn decifra_lang_map(bruto: &[u8]) -> Result<String, String> {
+pub fn decifra_lang_map(bruto: &[u8]) -> Result<String, crate::failure::Failure> {
     let out = lz77::decomprime_mascarado(bruto, 0x9a)?;
     Ok(String::from_utf8_lossy(&out).into_owned())
 }

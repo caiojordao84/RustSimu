@@ -1,76 +1,126 @@
-//! Localização nos 5 idiomas nativos do CADe_SIMU (`PT`, `ES`, `EN`, `FR`, `IT`).
-//!
-//! RE: `DAT_00bd9580` (`0`=ES, `1`=EN, `2`=IT, `3`=FR, `4`=PT).
-//! Todos os textos seguem a política estrita de zero emojis.
-
-use std::fmt;
+//! Interface do RustSimu. Cada janela tem o seu idioma. Os códigos e nomes
+//! internos de símbolos, as TAGs e os textos do utilizador não são traduzidos.
 
 use serde::{Deserialize, Serialize};
+use std::{collections::HashMap, fmt, sync::LazyLock};
 
-/// Idiomas nativos suportados pelo CADe_SIMU original.
-// RE: DAT_00bd9580 (`0=ES`, `1=EN`, `2=IT`, `3=FR`, `4=PT`)
+mod catalog;
+mod components;
+
+/// RE: DAT_00bd9580 (`0=ES`, `1=EN`, `2=IT`, `3=FR`, `4=PT`)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum AppLanguage {
+    #[serde(rename = "es-419", alias = "Es")]
     Es = 0,
+    #[serde(rename = "en-US", alias = "En")]
     En = 1,
     It = 2,
     Fr = 3,
     #[default]
+    #[serde(rename = "pt-BR", alias = "Pt")]
     Pt = 4,
+    #[serde(rename = "pt-PT")]
+    PtPt,
 }
 
 impl AppLanguage {
-    pub const ALL: [AppLanguage; 5] = [
-        AppLanguage::Pt,
-        AppLanguage::Es,
-        AppLanguage::En,
-        AppLanguage::Fr,
-        AppLanguage::It,
-    ];
+    /// Idiomas disponíveis nos dois seletores da interface.
+    pub const ALL: [Self; 4] = [Self::Pt, Self::PtPt, Self::Es, Self::En];
+
+    /// O CADe_SIMU original não distingue as duas variantes do português.
+    pub const CADE: [Self; 5] = [Self::Es, Self::En, Self::It, Self::Fr, Self::Pt];
 
     pub fn from_cade_code(code: i32) -> Self {
-        match code {
-            0 => AppLanguage::Es,
-            1 => AppLanguage::En,
-            2 => AppLanguage::It,
-            3 => AppLanguage::Fr,
-            _ => AppLanguage::Pt,
-        }
+        Self::CADE.get(code as usize).copied().unwrap_or_default()
     }
 
-    #[inline]
     pub fn to_cade_code(self) -> i32 {
-        self as i32
+        match self {
+            Self::PtPt => Self::Pt as i32,
+            _ => self as i32,
+        }
     }
 
     pub fn code(self) -> &'static str {
         match self {
-            AppLanguage::Pt => "PT",
-            AppLanguage::Es => "ES",
-            AppLanguage::En => "EN",
-            AppLanguage::Fr => "FR",
-            AppLanguage::It => "IT",
+            Self::Pt => "pt-BR",
+            Self::PtPt => "pt-PT",
+            Self::Es => "es-419",
+            Self::En => "en-US",
+            Self::Fr => "fr",
+            Self::It => "it",
         }
     }
 
     pub fn label(self) -> &'static str {
         match self {
-            AppLanguage::Pt => "Português (PT)",
-            AppLanguage::Es => "Español (ES)",
-            AppLanguage::En => "English (EN)",
-            AppLanguage::Fr => "Français (FR)",
-            AppLanguage::It => "Italiano (IT)",
+            Self::Pt => "Português (Brasil)",
+            Self::PtPt => "Português (Portugal)",
+            Self::Es => "Español (Latinoamérica)",
+            Self::En => "English (United States)",
+            Self::Fr => "Français",
+            Self::It => "Italiano",
+        }
+    }
+
+    fn column(self) -> usize {
+        match self {
+            Self::PtPt => 1,
+            Self::Es => 2,
+            Self::En => 3,
+            _ => 0,
+        }
+    }
+
+    /// Texto de interface em pt-BR ou nome original de catálogo. As entradas
+    /// externas sem tradução conservam o nome fornecido pela biblioteca.
+    pub fn tr(self, key: &str) -> &str {
+        MESSAGES.get(key).map_or(key, |row| row[self.column()])
+    }
+
+    /// Substitui cada {} uma vez, pela ordem dos argumentos. Um nome de ficheiro
+    /// ou uma TAG que contenha chaves nunca é interpretado como parte do formato.
+    pub fn format(self, key: &str, values: &[&dyn fmt::Display]) -> String {
+        use fmt::Write;
+        let mut parts = self.tr(key).split("{}");
+        let mut output = parts.next().unwrap_or_default().to_owned();
+        debug_assert_eq!(parts.clone().count(), values.len(), "argumentos para {key}");
+        for (suffix, value) in parts.zip(values) {
+            write!(output, "{value}{suffix}").unwrap();
+        }
+        output
+    }
+
+    pub fn qet_name(self, el: &crate::canonical::CanonicalElement) -> &str {
+        if let Some(row) = MESSAGES.get(el.name_pt.as_str()) {
+            row[self.column()]
+        } else if (self == Self::En || el.name_pt.trim().is_empty())
+            && !el.name_en.trim().is_empty()
+        {
+            &el.name_en
+        } else {
+            &el.name_pt
         }
     }
 }
 
+type Row = [&'static str; 4];
+
+static MESSAGES: LazyLock<HashMap<&str, &Row>> = LazyLock::new(|| {
+    catalog::MESSAGES
+        .iter()
+        .map(|row| (row[0], row))
+        .chain(components::NAMES.iter().map(|(key, row)| (*key, row)))
+        .collect()
+});
+
 impl fmt::Display for AppLanguage {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.label())
+        f.write_str(self.label())
     }
 }
 
-/// Dicionário completo de cadeias de interface para cada idioma suportado.
+/// Campos públicos mantidos para a API de compatibilidade do CADe_SIMU.
 #[derive(Debug, Clone, Copy)]
 pub struct I18n {
     pub menu_file: &'static str,
@@ -124,165 +174,6 @@ pub struct I18n {
     pub cajetin_style_label: &'static str,
     pub print_preview_title: &'static str,
 }
-
-const PT: I18n = I18n {
-    menu_file: "Arquivo",
-    menu_edit: "Editar",
-    menu_project: "Projeto",
-    menu_view: "Exibição",
-    menu_settings: "Configurações",
-    menu_window: "Janela",
-    menu_help: "Ajuda",
-    new_schematic: "Novo Esquema",
-    open_schematic: "Abrir Esquema...",
-    recent_files: "Últimos Arquivos",
-    save: "Salvar",
-    save_as: "Salvar Como...",
-    export: "Exportar...",
-    export_region_img: "Exportar Região Desenhada (PNG/BMP)...",
-    print_preview: "Apresentação Preliminar...",
-    print: "Imprimir...",
-    close: "Fechar Folha",
-    undo: "Desfazer",
-    redo: "Refazer",
-    cut: "Cortar",
-    copy: "Copiar",
-    paste: "Colar",
-    delete: "Apagar",
-    zoom_in: "Ampliar (Zoom In)",
-    zoom_out: "Reduzir (Zoom Out)",
-    zoom_fit: "Ajustar à Folha",
-    zoom_reset: "Repor Zoom (100%)",
-    zoom_window: "Zoom Janela",
-    zoom_previous: "Zoom Anterior",
-    fill_bucket: "Preencher Cor (Balde)",
-    libraries_manager: "Bibliotecas de Símbolos (.lib)...",
-    symbol_editor: "Editor de Símbolo Customizado...",
-    general_settings: "Configurações Gerais...",
-    language_label: "Idioma da Interface",
-    show_grid: "Mostrar a Grelha",
-    snap_grid: "Ajustar à Grelha (Snap)",
-    mode_edit: "Edição",
-    mode_sim: "Simulação",
-    cancel: "Cancelar",
-    apply: "Aplicar",
-    save_btn: "Salvar",
-    close_btn: "Fechar",
-    print_btn: "Imprimir",
-    properties_title: "Propriedades",
-    tag_label: "Etiqueta",
-    value_label: "Valor",
-    connections_label: "Conexões",
-    page_format_label: "Formato da Folha:",
-    cajetin_style_label: "Estilo do Cajetín:",
-    print_preview_title: "Apresentação Preliminar de Impressão",
-};
-
-const ES: I18n = I18n {
-    menu_file: "Archivo",
-    menu_edit: "Edición",
-    menu_project: "Proyecto",
-    menu_view: "Ver",
-    menu_settings: "Configuración",
-    menu_window: "Ventana",
-    menu_help: "Ayuda",
-    new_schematic: "Nuevo",
-    open_schematic: "Abrir...",
-    recent_files: "Últimos Archivos",
-    save: "Guardar",
-    save_as: "Guardar como...",
-    export: "Exportar...",
-    export_region_img: "Exportar Imagen de Región...",
-    print_preview: "Presentación Preliminar...",
-    print: "Imprimir...",
-    close: "Cerrar",
-    undo: "Deshacer",
-    redo: "Rehacer",
-    cut: "Cortar",
-    copy: "Copiar",
-    paste: "Pegar",
-    delete: "Eliminar",
-    zoom_in: "Zoom +",
-    zoom_out: "Zoom -",
-    zoom_fit: "Zoom Todo",
-    zoom_reset: "Zoom Normal",
-    zoom_window: "Zoom Ventana",
-    zoom_previous: "Zoom Anterior",
-    fill_bucket: "Rellenar Color",
-    libraries_manager: "Librerías (.lib)...",
-    symbol_editor: "Editar Símbolo...",
-    general_settings: "Configuración General...",
-    language_label: "Idioma de Interfaz",
-    show_grid: "Rejilla",
-    snap_grid: "Forzado de coordenadas",
-    mode_edit: "Edición",
-    mode_sim: "Simulación",
-    cancel: "Cancelar",
-    apply: "Aplicar",
-    save_btn: "Guardar",
-    close_btn: "Cerrar",
-    print_btn: "Imprimir",
-    properties_title: "Propiedades",
-    tag_label: "Nombre",
-    value_label: "Valor",
-    connections_label: "Conexiones",
-    page_format_label: "Formato de Hoja:",
-    cajetin_style_label: "Cajetín:",
-    print_preview_title: "Presentación Preliminar de Impresión",
-};
-
-const EN: I18n = I18n {
-    menu_file: "File",
-    menu_edit: "Edit",
-    menu_project: "Project",
-    menu_view: "View",
-    menu_settings: "Settings",
-    menu_window: "Window",
-    menu_help: "Help",
-    new_schematic: "New",
-    open_schematic: "Open...",
-    recent_files: "Recent Files",
-    save: "Save",
-    save_as: "Save As...",
-    export: "Export...",
-    export_region_img: "Export Drawn Region Image...",
-    print_preview: "Print Preview...",
-    print: "Print...",
-    close: "Close",
-    undo: "Undo",
-    redo: "Redo",
-    cut: "Cut",
-    copy: "Copy",
-    paste: "Paste",
-    delete: "Delete",
-    zoom_in: "Zoom In",
-    zoom_out: "Zoom Out",
-    zoom_fit: "Zoom Fit",
-    zoom_reset: "Zoom Reset",
-    zoom_window: "Zoom Window",
-    zoom_previous: "Previous Zoom",
-    fill_bucket: "Fill Color (Bucket)",
-    libraries_manager: "Symbol Libraries (.lib)...",
-    symbol_editor: "Custom Symbol Editor...",
-    general_settings: "General Settings...",
-    language_label: "Interface Language",
-    show_grid: "Show Grid",
-    snap_grid: "Snap to Grid",
-    mode_edit: "Edit",
-    mode_sim: "Simulation",
-    cancel: "Cancel",
-    apply: "Apply",
-    save_btn: "Save",
-    close_btn: "Close",
-    print_btn: "Print",
-    properties_title: "Properties",
-    tag_label: "Tag",
-    value_label: "Value",
-    connections_label: "Connections",
-    page_format_label: "Sheet Format:",
-    cajetin_style_label: "Title Block Style:",
-    print_preview_title: "Print Preview",
-};
 
 const FR: I18n = I18n {
     menu_file: "Fichier",
@@ -390,13 +281,182 @@ const IT: I18n = I18n {
     print_preview_title: "Anteprima di Stampa",
 };
 
-/// Retorna a tabela de strings traduzidas para o idioma selecionado.
+fn translated(lang: AppLanguage) -> I18n {
+    I18n {
+        menu_file: lang.tr("Arquivo"),
+        menu_edit: lang.tr("Editar"),
+        menu_project: lang.tr("Projeto"),
+        menu_view: lang.tr("Exibir"),
+        menu_settings: lang.tr("Configurações"),
+        menu_window: lang.tr("Janela"),
+        menu_help: lang.tr("Ajuda"),
+        new_schematic: lang.tr("Novo esquema"),
+        open_schematic: lang.tr("Abrir esquema..."),
+        recent_files: lang.tr("Arquivos recentes"),
+        save: lang.tr("Salvar"),
+        save_as: lang.tr("Salvar como..."),
+        export: lang.tr("Exportar..."),
+        export_region_img: lang.tr("Exportar área desenhada (PNG/BMP)..."),
+        print_preview: lang.tr("Visualizar impressão"),
+        print: lang.tr("Imprimir..."),
+        close: lang.tr("Fechar folha"),
+        undo: lang.tr("Desfazer"),
+        redo: lang.tr("Refazer"),
+        cut: lang.tr("Recortar"),
+        copy: lang.tr("Copiar"),
+        paste: lang.tr("Colar"),
+        delete: lang.tr("Excluir"),
+        zoom_in: lang.tr("Ampliar"),
+        zoom_out: lang.tr("Reduzir"),
+        zoom_fit: lang.tr("Ajustar à folha"),
+        zoom_reset: "Zoom 100 %",
+        zoom_window: lang.tr("Zoom em uma área"),
+        zoom_previous: lang.tr("Zoom anterior"),
+        fill_bucket: lang.tr("Preencher"),
+        libraries_manager: lang.tr("Bibliotecas .lib..."),
+        symbol_editor: lang.tr("Editor de símbolos..."),
+        general_settings: lang.tr("Configurações gerais"),
+        language_label: lang.tr("Idioma da interface"),
+        show_grid: lang.tr("Mostrar grade"),
+        snap_grid: lang.tr("Ajustar à grade"),
+        mode_edit: lang.tr("Edição"),
+        mode_sim: lang.tr("Simulação"),
+        cancel: lang.tr("Cancelar"),
+        apply: lang.tr("Aplicar"),
+        save_btn: lang.tr("Salvar"),
+        close_btn: lang.tr("Fechar"),
+        print_btn: lang.tr("Imprimir"),
+        properties_title: lang.tr("Propriedades"),
+        tag_label: "TAG",
+        value_label: lang.tr("Valor"),
+        connections_label: lang.tr("Conexões"),
+        page_format_label: lang.tr("Formato da folha"),
+        cajetin_style_label: lang.tr("Carimbo"),
+        print_preview_title: lang.tr("Visualizar impressão"),
+    }
+}
+
 pub fn strings(lang: AppLanguage) -> &'static I18n {
+    static TABLES: LazyLock<[I18n; 4]> = LazyLock::new(|| AppLanguage::ALL.map(translated));
     match lang {
-        AppLanguage::Pt => &PT,
-        AppLanguage::Es => &ES,
-        AppLanguage::En => &EN,
         AppLanguage::Fr => &FR,
         AppLanguage::It => &IT,
+        _ => &TABLES[lang.column()],
+    }
+}
+
+impl AppLanguage {
+    pub fn part_name(self, item: &crate::model::SchematicItem) -> String {
+        self.localize_part(item, &crate::parts::part_name(item))
+    }
+
+    pub(crate) fn localize_part(self, item: &crate::model::SchematicItem, name: &str) -> String {
+        // Uma peça nativa pode conservar a referência à biblioteca de origem após a importação.
+        if !matches!(item.tipo, 0 | 20000) {
+            return self.tr(name).to_owned();
+        }
+        if let Some(id) = item.symbol_id_or_slug() {
+            if let Some(valve) = crate::pneu::valvula::ConfigValvula::de_codigo(id) {
+                return valve.descricao_in(self);
+            }
+            if let Some(el) = crate::canonical::global_dictionary().and_then(|d| d.get(id)) {
+                return self.qet_name(el).to_owned();
+            }
+        }
+        self.tr(name).to_owned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::symbols::{find_symbol_ref, symbol_catalog, SymbolCategory};
+
+    #[test]
+    fn catalogos_sem_duplicatas_lacunas_ou_perda_de_argumentos() {
+        assert_eq!(
+            MESSAGES.len(),
+            catalog::MESSAGES.len() + components::NAMES.len()
+        );
+        for (key, row) in MESSAGES.iter() {
+            for label in *row {
+                assert!(!label.trim().is_empty(), "{key}");
+                assert_eq!(
+                    key.matches("{}").count(),
+                    label.matches("{}").count(),
+                    "{key}: {label}"
+                );
+            }
+        }
+        let check = |key: &str| assert!(MESSAGES.contains_key(key), "sem tradução: {key}");
+        for category in SymbolCategory::ALL {
+            check(category.title());
+        }
+        for symbol in symbol_catalog() {
+            check(symbol.name);
+        }
+        for item in crate::pneu::palette::entradas_v1() {
+            check(&item.name_pt);
+        }
+    }
+
+    #[test]
+    fn contatos_e_vazao_usam_a_convencao_regional() {
+        let labels = |tipo| {
+            let name = find_symbol_ref(tipo).unwrap().name;
+            AppLanguage::ALL.map(|lang| lang.tr(name))
+        };
+        assert_eq!(
+            labels(7000),
+            [
+                "Contato auxiliar NA",
+                "Contacto auxiliar NA",
+                "Contacto auxiliar NA",
+                "Auxiliary contact NO"
+            ]
+        );
+        assert_eq!(
+            labels(7001),
+            [
+                "Contato auxiliar NF",
+                "Contacto auxiliar NF",
+                "Contacto auxiliar NC",
+                "Auxiliary contact NC"
+            ]
+        );
+        assert_eq!(
+            AppLanguage::ALL.map(|lang| lang.tr("Vazão nominal (L/min)")),
+            [
+                "Vazão nominal (L/min)",
+                "Caudal nominal (L/min)",
+                "Caudal nominal (L/min)",
+                "Rated flow (L/min)"
+            ]
+        );
+        assert_eq!(
+            AppLanguage::En.format("Entidade: {} · Data: {}", &[&"Linha {}-1", &"2026"]),
+            "Company: Linha {}-1 · Date: 2026"
+        );
+    }
+
+    #[test]
+    fn preferencias_aceitam_cores_antigas_e_guardam_a_regiao() {
+        use crate::prefs::Preferences;
+
+        let mut prefs: Preferences =
+            serde_json::from_str(r#"{"wire_colors":{"l1":1122867}}"#).unwrap();
+        assert_eq!(prefs.language, AppLanguage::Pt);
+        assert_eq!(prefs.wire_colors.l1, 0x112233);
+        for (lang, code) in AppLanguage::ALL
+            .into_iter()
+            .zip(["pt-BR", "pt-PT", "es-419", "en-US"])
+        {
+            prefs.language = lang;
+            let json = serde_json::to_value(&prefs).unwrap();
+            assert_eq!(json["language"], code);
+            assert_eq!(lang.code(), code);
+            assert_eq!(serde_json::from_value::<Preferences>(json).unwrap(), prefs);
+        }
+        assert_eq!(AppLanguage::PtPt.to_cade_code(), 4);
     }
 }

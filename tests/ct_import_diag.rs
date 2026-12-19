@@ -213,6 +213,7 @@ fn diag_demo_09() {
     // Renderiza PNG de demonstração em alta resolução para inspeção visual
     let artifact_png = std::path::Path::new("/home/caiojordao84/.gemini/antigravity/brain/dfe77710-9bba-4889-8767-eec33a5bf9bf/demo_09_rustsimu.png");
     let opts = cade_simu_rs::export::ExportOptions {
+        language: Default::default(),
         include_cajetin: false,
         show_terminals: false,
         monochrome: false,
@@ -387,6 +388,7 @@ fn test_demo_01_routing_speed_and_manometer() {
 
     // Exporta imagem em modo edição
     let opts = cade_simu_rs::export::ExportOptions {
+        language: Default::default(),
         include_cajetin: false,
         show_terminals: true,
         monochrome: false,
@@ -415,6 +417,7 @@ fn test_demo_01_routing_speed_and_manometer() {
     assert_eq!(doc.sim.get(c2_id).timer_elapsed_ms, 1000);
 
     let opts_sim = cade_simu_rs::export::ExportOptions {
+        language: Default::default(),
         include_cajetin: false,
         show_terminals: false,
         monochrome: false,
@@ -482,6 +485,7 @@ fn test_tp101_01_simulation() {
 
     // Exporta imagem em repouso
     let opts = cade_simu_rs::export::ExportOptions {
+        language: Default::default(),
         include_cajetin: false,
         show_terminals: false,
         monochrome: false,

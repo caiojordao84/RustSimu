@@ -47,9 +47,14 @@ impl CadeSimuApp {
                     {
                         self.selected_collection_sym = Some(first.tipo);
                     }
-                    self.status_msg = format!("Categoria CADe_SIMU: {}", cat.title());
+                    self.status_msg = self
+                        .language
+                        .format("Categoria CADe_SIMU: {}", &[&self.language.tr(cat.title())]);
                 } else {
-                    self.status_msg = "Exibindo todas as categorias de símbolos.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Exibindo todas as categorias de símbolos.")
+                        .to_string();
                 }
             }
             Message::CollectionSearchChanged(query) => {
@@ -66,17 +71,19 @@ impl CadeSimuApp {
                 self.last_placed_sym = Some(tipo);
                 self.tool = EditorTool::PlaceSymbol(tipo);
                 if let Some(sym) = find_symbol(tipo) {
-                    self.status_msg =
-                        format!("{}: clique na folha para colocar. Esc cancela.", sym.name);
+                    self.status_msg = self.language.format(
+                        "{}: clique na folha para colocar. Esc cancela.",
+                        &[&self.language.tr(sym.name)],
+                    );
                 }
             }
             Message::InsertSelectedCollectionSymbol => {
                 if let Some(tipo) = self.selected_collection_sym {
                     self.tool = EditorTool::PlaceSymbol(tipo);
                     if let Some(sym) = find_symbol(tipo) {
-                        self.status_msg = format!(
+                        self.status_msg = self.language.format(
                             "Símbolo '{}' pronto no ponteiro - clique na folha para posicionar.",
-                            sym.name
+                            &[&self.language.tr(sym.name)],
                         );
                     }
                 }
@@ -104,10 +111,11 @@ impl CadeSimuApp {
             }
             Message::NextCanonicalPage => {
                 if let Some(dict) = crate::canonical::global_dictionary() {
-                    let filtered = dict.filter_elements(
+                    let filtered = dict.filter_elements_with(
                         &self.canonical_search,
                         self.canonical_family_filter.as_deref(),
                         self.canonical_kind_filter.as_deref(),
+                        |el, query| self.language.qet_name(el).to_lowercase().contains(query),
                     );
                     let total_pages = if filtered.is_empty() {
                         1
@@ -135,8 +143,10 @@ impl CadeSimuApp {
                 if let Some(el) =
                     crate::canonical::global_dictionary().and_then(|d| d.get_by_id(&id))
                 {
-                    self.status_msg =
-                        format!("{}: clique na folha para colocar. Esc cancela.", el.name_pt);
+                    self.status_msg = self.language.format(
+                        "{}: clique na folha para colocar. Esc cancela.",
+                        &[&self.language.qet_name(el)],
+                    );
                 }
             }
             Message::InsertSelectedCanonicalSymbol => {
@@ -144,10 +154,7 @@ impl CadeSimuApp {
                     self.tool = EditorTool::PlaceCanonicalSymbol(id.clone());
                     if let Some(dict) = crate::canonical::global_dictionary() {
                         if let Some(el) = dict.get_by_id(id) {
-                            self.status_msg = format!(
-                                "Símbolo '{}' ({}) pronto no ponteiro - clique na folha para posicionar.",
-                                el.name_pt, el.id
-                            );
+                            self.status_msg = self.language.format("Símbolo '{}' ({}) pronto no ponteiro - clique na folha para posicionar.", &[&self.language.qet_name(el), &el.id]);
                         }
                     }
                 }
@@ -155,16 +162,18 @@ impl CadeSimuApp {
             Message::SelectFluidsimClass(classe) => {
                 crate::pneu::palette::ensure_svg_registrados();
                 self.selected_canonical_id = Some(classe.clone());
-                self.status_msg = format!(
-                    "FluidSIM '{classe}' selecionado. Clique de novo para armar no ponteiro."
+                self.status_msg = self.language.format(
+                    "FluidSIM '{}' selecionado. Clique de novo para armar no ponteiro.",
+                    &[&classe],
                 );
             }
             Message::PlaceFluidsimClass(classe) => {
                 crate::pneu::palette::ensure_svg_registrados();
                 self.selected_canonical_id = Some(classe.clone());
                 self.tool = EditorTool::PlaceCanonicalSymbol(classe.clone());
-                self.status_msg = format!(
-                    "Símbolo FluidSIM '{classe}' pronto no ponteiro — clique na folha para posicionar."
+                self.status_msg = self.language.format(
+                    "Símbolo FluidSIM '{}' pronto no ponteiro — clique na folha para posicionar.",
+                    &[&classe],
                 );
             }
             _ => {}
@@ -200,9 +209,9 @@ impl CadeSimuApp {
         self.doc.items.push(item);
         self.selected_id = Some(new_id);
         self.is_modified = true;
-        self.status_msg = format!(
-            "'{}' inserida em ({x}, {y}). Configure-a no painel de propriedades.",
-            cfg.descricao()
+        self.status_msg = self.language.format(
+            "'{}' inserida em ({}, {}). Configure-a no painel de propriedades.",
+            &[&cfg.descricao_in(self.language), &x, &y],
         );
     }
 }

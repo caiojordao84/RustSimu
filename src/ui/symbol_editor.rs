@@ -90,7 +90,7 @@ impl Default for LibEditorState {
             selected_lib_idx: 0,
             selected_sym_idx: 0,
             new_lib_name: String::new(),
-            new_sym_name: "Novo Simbolo".to_string(),
+            new_sym_name: String::new(),
             editing_symbol,
             tool: LibEditorTool::Linea,
             zoom: 12.0,
@@ -305,9 +305,12 @@ pub fn view_library_manager_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
         let active = idx == st.selected_lib_idx;
         lib_list = lib_list.push(
             button(
-                text(format!("{} ({} símbolos)", lib.name, lib.symbols.len()))
-                    .size(12)
-                    .font(UI),
+                text(
+                    app.language
+                        .format("{} ({} símbolos)", &[&lib.name, &lib.symbols.len()]),
+                )
+                .size(12)
+                .font(UI),
             )
             .style(if active { theme::primary } else { theme::tool })
             .padding(Padding::from([5.0, 8.0]))
@@ -323,12 +326,9 @@ pub fn view_library_manager_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
             let active = idx == st.selected_sym_idx;
             sym_list = sym_list.push(
                 button(
-                    text(format!(
+                    text(app.language.format(
                         "{} ({} pinos, {}x{} u)",
-                        sym.name,
-                        sym.pins().len(),
-                        sym.width,
-                        sym.height
+                        &[&sym.name, &sym.pins().len(), &sym.width, &sym.height],
                     ))
                     .size(12)
                     .font(UI),
@@ -344,7 +344,7 @@ pub fn view_library_manager_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
     let content = column![
         row![
             crate::icons::view_icon(crate::icons::Icon::Library, 20, t.primary),
-            text("Gerenciador de Bibliotecas de Símbolos (.lib)")
+            text(app.language.tr("Gerenciador de bibliotecas de símbolos (.lib)"))
                 .size(16)
                 .font(Font {
                     weight: iced::font::Weight::Bold,
@@ -365,7 +365,7 @@ pub fn view_library_manager_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
         horizontal_rule(1),
         row![
             column![
-                text("Bibliotecas (LIBRERIAS.CFG)").size(12).font(Font {
+                text(app.language.tr("Bibliotecas (LIBRERIAS.CFG)")).size(12).font(Font {
                     weight: iced::font::Weight::Bold,
                     ..UI
                 }),
@@ -374,16 +374,16 @@ pub fn view_library_manager_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
                     .padding(6)
                     .width(Length::Fill),
                 row![
-                    text_input("Nome da biblioteca", &st.new_lib_name)
+                    text_input(app.language.tr("Nome da biblioteca"), &st.new_lib_name)
                         .on_input(Message::LibEditNewLibName)
                         .size(11.5)
                         .padding(Padding::from([5.0, 8.0]))
                         .style(theme::field),
-                    button(text("Criar").size(11.5).font(UI))
+                    button(text(app.language.tr("Criar")).size(11.5).font(UI))
                         .style(theme::primary)
                         .padding(Padding::from([5.0, 10.0]))
                         .on_press(Message::LibCreateLibrary),
-                    button(text("Excluir").size(11.5).font(UI))
+                    button(text(app.language.tr("Excluir")).size(11.5).font(UI))
                         .style(theme::tool)
                         .padding(Padding::from([5.0, 10.0]))
                         .on_press(Message::LibDeleteLibrary),
@@ -393,7 +393,7 @@ pub fn view_library_manager_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
             .spacing(8)
             .width(Length::FillPortion(1)),
             column![
-                text("Símbolos da Biblioteca").size(12).font(Font {
+                text(app.language.tr("Símbolos da biblioteca")).size(12).font(Font {
                     weight: iced::font::Weight::Bold,
                     ..UI
                 }),
@@ -402,20 +402,20 @@ pub fn view_library_manager_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
                     .padding(6)
                     .width(Length::Fill),
                 row![
-                    text_input("Nome do símbolo", &st.new_sym_name)
+                    text_input(app.language.tr("Nome do símbolo"), &st.new_sym_name)
                         .on_input(Message::LibEditNewSymName)
                         .size(11.5)
                         .padding(Padding::from([5.0, 8.0]))
                         .style(theme::field),
-                    button(text("Novo").size(11.5).font(UI))
+                    button(text(app.language.tr("Novo")).size(11.5).font(UI))
                         .style(theme::primary)
                         .padding(Padding::from([5.0, 10.0]))
                         .on_press(Message::LibNewSymbol),
-                    button(text("Editar...").size(11.5).font(UI))
+                    button(text(app.language.tr("Editar...")).size(11.5).font(UI))
                         .style(theme::tool)
                         .padding(Padding::from([5.0, 10.0]))
                         .on_press(Message::LibEditSelectedSymbol),
-                    button(text("Apagar").size(11.5).font(UI))
+                    button(text(app.language.tr("Excluir")).size(11.5).font(UI))
                         .style(theme::tool)
                         .padding(Padding::from([5.0, 10.0]))
                         .on_press(Message::LibDeleteSymbol),
@@ -428,11 +428,11 @@ pub fn view_library_manager_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
         .spacing(12),
         horizontal_rule(1),
         row![
-            text("Todos os símbolos importados/salvos são alinhados automaticamente à grade 6u/3u (G-04).")
+            text(app.language.tr("Todos os símbolos importados/salvos são alinhados automaticamente à grade 6u/3u (G-04)."))
                 .size(11)
                 .color(t.text2),
             horizontal_space(),
-            button(text("Fechar").size(12).font(UI))
+            button(text(app.language.tr("Fechar")).size(12).font(UI))
                 .style(theme::tool)
                 .padding(Padding::from([6.0, 14.0]))
                 .on_press(Message::CloseLibraryManager),
@@ -458,7 +458,7 @@ pub fn view_symbol_editor_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message
     for tool in LibEditorTool::ALL {
         let active = st.tool == tool;
         tool_row = tool_row.push(
-            button(text(tool.label()).size(11).font(UI))
+            button(text(app.language.tr(tool.label())).size(11).font(UI))
                 .style(if active { theme::primary } else { theme::tool })
                 .padding(Padding::from([4.0, 8.0]))
                 .on_press(Message::LibSetTool(tool)),
@@ -478,10 +478,10 @@ pub fn view_symbol_editor_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message
     let content = column![
         row![
             crate::icons::view_icon(crate::icons::Icon::Pencil, 18, t.primary),
-            text(format!(
-                "Editor de Símbolo (.lib): {}",
-                st.editing_symbol.name
-            ))
+            text(
+                app.language
+                    .format("Editor de símbolos (.lib) · {}", &[&st.editing_symbol.name])
+            )
             .size(15)
             .font(Font {
                 weight: iced::font::Weight::Bold,
@@ -502,7 +502,7 @@ pub fn view_symbol_editor_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message
         horizontal_rule(1),
         tool_row,
         row![
-            checkbox("Forçado de coordenadas (Snap 3u)", st.snap_coords)
+            checkbox(app.language.tr("Ajustar à grade (3u)"), st.snap_coords)
                 .on_toggle(Message::LibToggleSnap)
                 .text_size(11.5),
             horizontal_space(),
@@ -519,25 +519,25 @@ pub fn view_symbol_editor_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message
         .spacing(8)
         .align_y(Alignment::Center),
         row![
-            text("Pino:").size(11.5).color(t.text2),
+            text(app.language.tr("Pino:")).size(11.5).color(t.text2),
             text_input("1", &st.pin_label_input)
                 .on_input(Message::LibEditPinLabel)
                 .width(70)
                 .size(11.5)
                 .padding(Padding::from([4.0, 6.0]))
                 .style(theme::field),
-            text("Texto:").size(11.5).color(t.text2),
-            text_input("Rótulo", &st.text_input)
+            text(app.language.tr("Texto:")).size(11.5).color(t.text2),
+            text_input(app.language.tr("Rótulo"), &st.text_input)
                 .on_input(Message::LibEditTextContent)
                 .width(120)
                 .size(11.5)
                 .padding(Padding::from([4.0, 6.0]))
                 .style(theme::field),
-            button(text("Fechar Polígono").size(11).font(UI))
+            button(text(app.language.tr("Fechar polígono")).size(11).font(UI))
                 .style(theme::tool)
                 .padding(Padding::from([4.0, 8.0]))
                 .on_press(Message::LibFinishPolygon),
-            button(text("Desfazer").size(11).font(UI))
+            button(text(app.language.tr("Desfazer")).size(11).font(UI))
                 .style(theme::tool)
                 .padding(Padding::from([4.0, 8.0]))
                 .on_press(Message::LibUndoPrimitive),
@@ -553,27 +553,37 @@ pub fn view_symbol_editor_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message
         .padding(4),
         horizontal_rule(1),
         row![
-            text(format!(
-                "Primitivas: {} | Pinos: {}",
-                st.editing_symbol.primitives.len(),
-                st.editing_symbol.pins().len()
+            text(app.language.format(
+                "Primitivas: {} / Pinos: {}",
+                &[
+                    &st.editing_symbol.primitives.len(),
+                    &st.editing_symbol.pins().len()
+                ]
             ))
             .size(11)
             .font(MONO)
             .color(t.text2),
             horizontal_space(),
-            button(text("Normalizar Grid (G-04)").size(11.5).font(UI))
-                .style(theme::tool)
-                .padding(Padding::from([6.0, 10.0]))
-                .on_press(Message::LibNormalizeSymbol),
-            button(text("Cancelar").size(11.5).font(UI))
+            button(
+                text(app.language.tr("Normalizar grade (G-04)"))
+                    .size(11.5)
+                    .font(UI)
+            )
+            .style(theme::tool)
+            .padding(Padding::from([6.0, 10.0]))
+            .on_press(Message::LibNormalizeSymbol),
+            button(text(app.language.tr("Cancelar")).size(11.5).font(UI))
                 .style(theme::tool)
                 .padding(Padding::from([6.0, 12.0]))
                 .on_press(Message::CloseSymbolEditor),
-            button(text("Salvar Símbolo").size(11.5).font(Font {
-                weight: iced::font::Weight::Bold,
-                ..UI
-            }))
+            button(
+                text(app.language.tr("Salvar símbolo"))
+                    .size(11.5)
+                    .font(Font {
+                        weight: iced::font::Weight::Bold,
+                        ..UI
+                    })
+            )
             .style(theme::primary)
             .padding(Padding::from([6.0, 14.0]))
             .on_press(Message::LibSaveSymbol),

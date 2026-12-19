@@ -5,16 +5,18 @@
 //! `SchematicItem` como o importador QET (`tipo=20000` + `symbol_id` + pins).
 //! Textos do FluidSIM viram `tipo == 8` (ferramenta de texto).
 
-use crate::ct::{decifra_ct_bytes, ErroCt};
+use crate::ct::decifra_ct_bytes;
+use crate::failure::Failure;
 use crate::model::{SchematicDocument, SchematicItem, GRID_MODULE_UNITS};
 use crate::pneu::symbols::px_adaptador_para_world;
 use ct_parser::adaptador::adaptar;
 use ct_parser::Pagina;
 
 /// Importa bytes de um `.ct` FluidSIM para o modelo do RustSimu.
-pub fn schematic_from_ct_bytes(bruto: &[u8]) -> Result<SchematicDocument, String> {
-    let dec = decifra_ct_bytes(bruto).map_err(|e| e.to_string())?;
-    let pagina = Pagina::parse(&dec.corpo).map_err(|e| format!("parse corpo .ct: {e}"))?;
+pub fn schematic_from_ct_bytes(bruto: &[u8]) -> Result<SchematicDocument, Failure> {
+    let dec = decifra_ct_bytes(bruto)?;
+    let pagina = Pagina::parse(&dec.corpo)
+        .map_err(|e| crate::failure!("conteúdo inválido no arquivo .ct: {}"; e))?;
     let ad = adaptar(&pagina);
     crate::pneu::palette::ensure_svg_registrados();
 
@@ -356,7 +358,7 @@ pub fn simplify_wire_segments(raw: Vec<((i32, i32), (i32, i32))>) -> Vec<((i32, 
 }
 
 /// Objetos do `.ct` que a importação não traz, agrupados por tipo FluidSIM.
-pub fn dropped_objects(bruto: &[u8]) -> Vec<String> {
+pub fn dropped_objects(lang: crate::i18n::AppLanguage, bruto: &[u8]) -> Vec<String> {
     let Ok(dec) = decifra_ct_bytes(bruto) else {
         return Vec::new();
     };
@@ -367,22 +369,16 @@ pub fn dropped_objects(bruto: &[u8]) -> Vec<String> {
         adaptar(&pagina)
             .ignorados
             .into_iter()
-            .map(|(_, tipo)| format!("Objeto FluidSIM \"{tipo}\"")),
+            .map(|(_, tipo)| lang.format("Objeto do FluidSIM '{}'", &[&tipo])),
     )
 }
 
 /// Lê um arquivo `.ct` do disco.
 pub fn schematic_from_ct_path(
     path: impl AsRef<std::path::Path>,
-) -> Result<SchematicDocument, String> {
-    let bruto = std::fs::read(path.as_ref()).map_err(|e| e.to_string())?;
+) -> Result<SchematicDocument, Failure> {
+    let bruto = std::fs::read(path.as_ref())?;
     schematic_from_ct_bytes(&bruto)
-}
-
-impl From<ErroCt> for String {
-    fn from(e: ErroCt) -> Self {
-        e.to_string()
-    }
 }
 
 fn format_pneu_num(v: f32) -> String {

@@ -1,3 +1,4 @@
+use crate::failure::Failure;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -136,10 +137,12 @@ fn truncate_str(s: &str, max_chars: usize) -> String {
 
 /// Faz o parse de um arquivo `.cad` legado do `CADe_SIMU.exe`
 /// (`OnFileOpen` em `0x0042c290 - 0x00431400`).
-pub fn parse_cad_str(input: &str) -> Result<SchematicDocument, String> {
+pub fn parse_cad_str(input: &str) -> Result<SchematicDocument, Failure> {
     let trimmed = input.trim_start_matches('\u{feff}').trim();
     if !trimmed.starts_with("CADe_SIMU") {
-        return Err("Cabeçalho inválido: arquivo não começa com 'CADe_SIMU'".to_string());
+        return Err(crate::failure!(
+            "Cabeçalho inválido: arquivo não começa com 'CADe_SIMU'"
+        ));
     }
 
     // Divide na marca "$$$" que encerra os itens do esquema
@@ -312,12 +315,12 @@ pub fn parse_cad_str(input: &str) -> Result<SchematicDocument, String> {
 }
 
 /// Faz o parse de um arquivo `.cad` legado a partir de seus bytes brutos (codificados em CP-1252 ou UTF-8).
-pub fn parse_cad_bytes(bytes: &[u8]) -> Result<SchematicDocument, String> {
+pub fn parse_cad_bytes(bytes: &[u8]) -> Result<SchematicDocument, Failure> {
     let text = crate::cp1252::decode_cad_bytes(bytes);
     parse_cad_str(&text)
 }
 
-fn next_token<'a>(input: &'a str, delims: &[char]) -> Result<(String, &'a str), String> {
+fn next_token<'a>(input: &'a str, delims: &[char]) -> Result<(String, &'a str), Failure> {
     if let Some(pos) = input.find(delims) {
         Ok((input[..pos].to_string(), &input[pos + 1..]))
     } else {
@@ -327,40 +330,39 @@ fn next_token<'a>(input: &'a str, delims: &[char]) -> Result<(String, &'a str), 
 
 /// Grava um arquivo de forma atômica utilizando um arquivo temporário no mesmo diretório,
 /// sincronização com o disco (fsync) e rename para prevenir corrupção em caso de falha de energia.
-pub fn atomic_write(path: &Path, content: impl AsRef<[u8]>) -> Result<(), String> {
+pub fn atomic_write(path: &Path, content: impl AsRef<[u8]>) -> Result<(), Failure> {
     let tmp_path = path.with_extension(format!(
         "{}.tmp",
         path.extension().and_then(|e| e.to_str()).unwrap_or("dat")
     ));
-    let mut file = fs::File::create(&tmp_path).map_err(|e| {
-        format!(
-            "Falha ao criar arquivo temporário {}: {e}",
-            tmp_path.display()
-        )
-    })?;
+    let mut file = fs::File::create(&tmp_path).map_err(
+        |e| crate::failure!("Falha ao criar o arquivo temporário '{}': {}", tmp_path.display(); e),
+    )?;
     file.write_all(content.as_ref()).map_err(|e| {
         let _ = fs::remove_file(&tmp_path);
-        format!(
-            "Falha ao gravar arquivo temporário {}: {e}",
-            tmp_path.display()
-        )
+        crate::failure!("Falha ao gravar o arquivo temporário '{}': {}", tmp_path.display(); e)
     })?;
     file.sync_all().map_err(|e| {
         let _ = fs::remove_file(&tmp_path);
-        format!(
-            "Falha ao sincronizar arquivo temporário com o disco {}: {e}",
-            tmp_path.display()
+        crate::failure!(
+            "Falha ao concluir a gravação em disco do arquivo temporário '{}': {}",
+            tmp_path.display();
+            e
         )
     })?;
     drop(file);
     fs::rename(&tmp_path, path).map_err(|e| {
         let _ = fs::remove_file(&tmp_path);
-        format!("Falha ao renomear {}: {e}", path.display())
+        crate::failure!(
+            "Falha ao substituir '{}' pela versão gravada: {}",
+            path.display();
+            e
+        )
     })
 }
 
 /// Salva um documento em `.cad`, `.json`, `.toml` ou `.qet` com base na extensão (`.ct` só se lê).
-pub fn save_document(path: &Path, doc: &SchematicDocument) -> Result<(), String> {
+pub fn save_document(path: &Path, doc: &SchematicDocument) -> Result<(), Failure> {
     let ext = path
         .extension()
         .and_then(|e| e.to_str())
@@ -371,19 +373,18 @@ pub fn save_document(path: &Path, doc: &SchematicDocument) -> Result<(), String>
         return crate::qet::export_doc_to_qet(doc, path);
     }
     if ext == "ct" {
-        return Err(
-            "O RustSimu lê ficheiros .ct do FluidSIM mas não os grava: escolha .json, .toml, .qet ou .cad."
-                .to_string(),
-        );
+        return Err(crate::failure!(
+            "O RustSimu lê arquivos .ct do FluidSIM, mas não os grava: escolha .json, .toml, .qet ou .cad."
+        ));
     }
 
     let content: Vec<u8> = match ext.as_str() {
         "cad" => serialize_cad_bytes(doc),
         "toml" => toml::to_string_pretty(doc)
-            .map_err(|e| format!("Erro TOML: {e}"))?
+            .map_err(|e| crate::failure!("Falha ao gerar o conteúdo TOML: {}"; e))?
             .into_bytes(),
         _ => serde_json::to_string_pretty(doc)
-            .map_err(|e| format!("Erro JSON: {e}"))?
+            .map_err(|e| crate::failure!("Falha ao gerar o conteúdo JSON: {}"; e))?
             .into_bytes(),
     };
 
@@ -395,7 +396,7 @@ pub fn save_project(
     path: &Path,
     pages: &[ProjectPage],
     active_page_index: usize,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     save_project_with_parts(path, pages, active_page_index, &Default::default())
 }
 
@@ -405,7 +406,7 @@ pub fn save_project_with_parts(
     pages: &[ProjectPage],
     active_page_index: usize,
     parts: &crate::parts::PartsList,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     let ext = path
         .extension()
         .and_then(|e| e.to_str())
@@ -421,23 +422,26 @@ pub fn save_project_with_parts(
             .get(active_page_index)
             .map(|p| &p.doc)
             .or_else(|| pages.first().map(|p| &p.doc))
-            .ok_or_else(|| "Nenhuma folha disponível para salvar em CAD/CT".to_string())?;
+            .ok_or_else(|| crate::failure!("Nenhuma folha disponível para salvar em CAD/CT"))?;
         return save_document(path, active_doc);
     }
 
     let mut project = ProjectDocument::new(pages.to_vec(), active_page_index);
     project.parts = parts.clone();
     let content = match ext.as_str() {
-        "toml" => toml::to_string_pretty(&project).map_err(|e| format!("Erro TOML: {e}"))?,
-        _ => serde_json::to_string_pretty(&project).map_err(|e| format!("Erro JSON: {e}"))?,
+        "toml" => toml::to_string_pretty(&project)
+            .map_err(|e| crate::failure!("Falha ao gerar o conteúdo TOML: {}"; e))?,
+        _ => serde_json::to_string_pretty(&project)
+            .map_err(|e| crate::failure!("Falha ao gerar o conteúdo JSON: {}"; e))?,
     };
 
     atomic_write(path, content)
 }
 
 /// Carrega um projeto completo (mono ou multipáginas) a partir de `.json`, `.toml`, `.cad`, `.qet` ou `.ct`.
-pub fn load_project(path: &Path) -> Result<ProjectDocument, String> {
-    let bytes = fs::read(path).map_err(|e| format!("Falha ao ler {}: {e}", path.display()))?;
+pub fn load_project(path: &Path) -> Result<ProjectDocument, Failure> {
+    let bytes =
+        fs::read(path).map_err(|e| crate::failure!("Falha ao ler '{}': {}", path.display(); e))?;
 
     let ext = path
         .extension()
@@ -511,11 +515,14 @@ pub fn load_project(path: &Path) -> Result<ProjectDocument, String> {
                         ProjectDocument::from_single_document(title, doc)
                     }
                     Err(err_legacy) => {
+                        let err_proj = Failure::toml(&err_proj, &text);
                         if text.contains("pages") {
-                            return Err(format!("Erro ao ler projeto TOML: {err_proj}"));
+                            return Err(crate::failure!("Erro ao ler projeto TOML: {}"; err_proj));
                         } else {
-                            return Err(format!(
-                                "Erro ao ler TOML: {err_legacy} (tentativa de projeto: {err_proj})"
+                            return Err(crate::failure!(
+                                "Erro ao ler TOML: {} (tentativa de projeto: {})";
+                                Failure::toml(&err_legacy, &text),
+                                err_proj
                             ));
                         }
                     }
@@ -544,10 +551,12 @@ pub fn load_project(path: &Path) -> Result<ProjectDocument, String> {
                     }
                     Err(err_legacy) => {
                         if text.contains("\"pages\"") {
-                            return Err(format!("Erro ao ler projeto JSON: {err_proj}"));
+                            return Err(crate::failure!("Erro ao ler projeto JSON: {}"; err_proj));
                         } else {
-                            return Err(format!(
-                                "Erro ao ler JSON: {err_legacy} (tentativa de projeto: {err_proj})"
+                            return Err(crate::failure!(
+                                "Erro ao ler JSON: {} (tentativa de projeto: {})";
+                                err_legacy,
+                                err_proj
                             ));
                         }
                     }
@@ -559,7 +568,7 @@ pub fn load_project(path: &Path) -> Result<ProjectDocument, String> {
     };
 
     if proj.version > crate::model::CURRENT_PROJECT_VERSION {
-        return Err(format!(
+        return Err(crate::failure!(
             "Versão do projeto ({}) não suportada por esta versão do RustSimu (máxima suportada: {})",
             proj.version,
             crate::model::CURRENT_PROJECT_VERSION
@@ -608,11 +617,11 @@ fn migrate_legacy_rustsimu_project(proj: &mut ProjectDocument) {
 
 /// Carrega um documento `.cad`, `.json`, `.toml` ou `.qet`.
 /// Se o arquivo for um projeto multipáginas (.json/.toml/.qet), retorna a folha ativa.
-pub fn load_document(path: &Path) -> Result<SchematicDocument, String> {
+pub fn load_document(path: &Path) -> Result<SchematicDocument, Failure> {
     let proj = load_project(path)?;
     proj.active_document()
         .cloned()
-        .ok_or_else(|| "Nenhum documento encontrado no projeto".to_string())
+        .ok_or_else(|| crate::failure!("Nenhum documento encontrado no projeto"))
 }
 
 /// Constrói um circuito completo de **Partida Direta de Motor Trifásico com Selo e Sinalização**
@@ -634,7 +643,7 @@ pub fn build_dol_starter_preset() -> SchematicDocument {
         doc.items.push(item);
     }
 
-    // 2. Disjuntor Termomagnético 3P (tipo 6003) em (24, 33): Top=(24..36, 33), Bot=(24..36, 45)
+    // 2. Guardamotor 3P (tipo 6003) em (24, 33): Top=(24..36, 33), Bot=(24..36, 45)
     if let Some(sym) = find_symbol(6003) {
         let mut item = sym.instantiate(next_id(), 24, 33, 0);
         item.tag = "-Q1".to_string();

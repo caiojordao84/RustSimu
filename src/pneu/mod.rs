@@ -27,13 +27,21 @@ pub fn valor_inicial(classe: &str) -> &'static str {
 
 /// Explicação do campo "Valor" e leitura que o simulador faz dele.
 pub fn descricao_valor(classe: &str, valor: &str) -> Option<(&'static str, String)> {
+    descricao_valor_in(Default::default(), classe, valor)
+}
+
+pub(crate) fn descricao_valor_in(
+    lang: crate::i18n::AppLanguage,
+    classe: &str,
+    valor: &str,
+) -> Option<(&'static str, String)> {
     if classe == ar::REGULADORA {
         return Some((
             "Abertura (1 a 100 %):",
             format!("{} %", ar::abertura(valor)),
         ));
     }
-    hidraulica::descricao_valor(classe, valor)
+    hidraulica::descricao_valor_in(lang, classe, valor)
 }
 
 /// Nomes dos campos de vínculo elétrico de uma classe (ver `SchematicItem::fluid_links`).

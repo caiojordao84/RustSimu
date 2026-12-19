@@ -7,6 +7,8 @@ mod import;
 mod lang_map;
 pub(crate) mod lz77;
 
+use crate::failure::Failure;
+
 pub use import::{dropped_objects, schematic_from_ct_bytes, schematic_from_ct_path};
 pub use lang_map::{decifra_lang_map, LANG_MAP_BIN};
 
@@ -42,7 +44,7 @@ pub struct CtDecifrado {
 #[derive(Debug)]
 pub enum ErroCt {
     SemCompress,
-    Lz(String),
+    Lz(Failure),
     Io(std::io::Error),
 }
 
@@ -52,6 +54,18 @@ impl std::fmt::Display for ErroCt {
             Self::SemCompress => write!(f, "linha COMPRESS não encontrada no .ct"),
             Self::Lz(s) => write!(f, "LZ77: {s}"),
             Self::Io(e) => write!(f, "io: {e}"),
+        }
+    }
+}
+
+impl From<ErroCt> for Failure {
+    fn from(e: ErroCt) -> Self {
+        match e {
+            ErroCt::SemCompress => {
+                crate::failure!("não é um arquivo .ct válido do FluidSIM: falta a linha COMPRESS")
+            }
+            ErroCt::Lz(e) => crate::failure!("falha ao descompactar o arquivo .ct: {}"; e),
+            ErroCt::Io(e) => e.into(),
         }
     }
 }

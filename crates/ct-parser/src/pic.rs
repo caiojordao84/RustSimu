@@ -71,17 +71,17 @@ fn u32le(d: &[u8], o: usize) -> u32 {
 /// os comandos de cada record.
 pub fn parse_pic_bin(d: &[u8]) -> Result<Vec<Registro>, ErroParse> {
     if d.len() < 2 {
-        return Err(ErroParse("PIC.BIN truncado (sem count)".into()));
+        return Err(ErroParse::new("PIC.BIN truncado (sem count)", &[]));
     }
     let count = u16le(d, 0) as usize;
     let mut off = 2usize;
     let mut registros: Vec<(String, u16, u32, u32, u32, u32)> = Vec::with_capacity(count);
     for _ in 0..count {
         if off + 36 > d.len() {
-            return Err(ErroParse(format!(
-                "PIC.BIN truncado nos records (off {off}, len {})",
-                d.len()
-            )));
+            return Err(ErroParse::new(
+                "PIC.BIN truncado nos records (off {}, len {})",
+                &[&off, &d.len()],
+            ));
         }
         let rec = &d[off..off + 36];
         off += 36;
@@ -98,11 +98,10 @@ pub fn parse_pic_bin(d: &[u8]) -> Result<Vec<Registro>, ErroParse> {
     let payload = &d[off..];
     let total: usize = registros.iter().map(|r| r.1 as usize).sum();
     if payload.len() != total * 33 {
-        return Err(ErroParse(format!(
+        return Err(ErroParse::new(
             "payload {} != soma(n) x 33 = {}",
-            payload.len(),
-            total * 33
-        )));
+            &[&payload.len(), &(total * 33)],
+        ));
     }
     let mut po = 0usize;
     let mut out = Vec::with_capacity(count);
@@ -110,7 +109,7 @@ pub fn parse_pic_bin(d: &[u8]) -> Result<Vec<Registro>, ErroParse> {
         let mut comandos = Vec::with_capacity(n as usize);
         for _ in 0..n {
             if po + 33 > payload.len() {
-                return Err(ErroParse("payload truncado nos comandos".into()));
+                return Err(ErroParse::new("payload truncado nos comandos", &[]));
             }
             let op = payload[po];
             let mut ps = [0i32; 8];

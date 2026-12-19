@@ -1782,6 +1782,7 @@ fn test_canvas_theme_adaptation_light_dark_system() {
     let dummy_selected_ids = std::collections::HashSet::new();
 
     let canvas_light = SchematicCanvas {
+        language: Default::default(),
         doc: &app.doc,
         tool: app.tool.clone(),
         selected_id: None,
@@ -1815,6 +1816,7 @@ fn test_canvas_theme_adaptation_light_dark_system() {
     };
 
     let canvas_dark = SchematicCanvas {
+        language: Default::default(),
         doc: &app.doc,
         tool: app.tool.clone(),
         selected_id: None,
@@ -3012,6 +3014,7 @@ fn test_canvas_selection_prioritizes_symbols_over_wires() {
 
     let dummy_selected_ids = std::collections::HashSet::new();
     let canvas = SchematicCanvas {
+        language: Default::default(),
         doc: &doc,
         tool: cade_simu_rs::EditorTool::Select,
         selected_id: None,
@@ -3455,6 +3458,7 @@ fn test_menu_overlay_stays_open_over_canvas() {
 
     let dummy_selected_ids = std::collections::HashSet::new();
     let canvas_blocked = cade_simu_rs::canvas_view::SchematicCanvas {
+        language: Default::default(),
         doc: &app.doc,
         tool: app.tool.clone(),
         selected_id: None,
@@ -4081,7 +4085,9 @@ fn test_project_version_and_error_reporting() {
     // pages como string em vez de array
     std::fs::write(&bad_json_path, r#"{"pages": "invalido"}"#).unwrap();
 
-    let err = cade_simu_rs::io::load_project(&bad_json_path).unwrap_err();
+    let err = cade_simu_rs::io::load_project(&bad_json_path)
+        .unwrap_err()
+        .to_string();
     assert!(
         err.contains("Erro ao ler projeto JSON"),
         "Deve acusar erro específico de projeto JSON em vez de fallback silencioso: {err}"
@@ -4100,7 +4106,9 @@ fn test_project_version_and_error_reporting() {
         r#"{"version": 99, "pages": [], "active_page_index": 0}"#,
     )
     .unwrap();
-    let err_future = cade_simu_rs::io::load_project(&future_json_path).unwrap_err();
+    let err_future = cade_simu_rs::io::load_project(&future_json_path)
+        .unwrap_err()
+        .to_string();
     assert!(
         err_future.contains("não suportada por esta versão do RustSimu"),
         "Deve rejeitar versão futura de projeto: {err_future}"
@@ -5363,6 +5371,7 @@ fn test_rigid_grid_module_and_terminal_spacing_standard() {
     doc.items
         .push(SchematicItem::new_symbol(1, 1000, 50, 50, "-M1"));
     let opts = ExportOptions {
+        language: Default::default(),
         include_cajetin: false,
         show_terminals: true,
         monochrome: false,
@@ -6670,6 +6679,7 @@ fn test_colored_element_export_to_svg() {
     doc.items.push(sym);
 
     let opts = ExportOptions {
+        language: Default::default(),
         monochrome: false,
         show_terminals: false,
         include_cajetin: false,
@@ -6680,6 +6690,7 @@ fn test_colored_element_export_to_svg() {
 
     // Modo monocromático deve forçar preto #000000
     let mono_opts = ExportOptions {
+        language: Default::default(),
         monochrome: true,
         show_terminals: false,
         include_cajetin: false,
@@ -7470,6 +7481,7 @@ fn test_section1_editar_graphic_primitives_grid_rows_cols_and_page_properties() 
     // Hit-test no canvas acerta primitivas gráficas
     let dummy_sel = std::collections::HashSet::new();
     let canvas = SchematicCanvas {
+        language: Default::default(),
         doc: &app.doc,
         tool: EditorTool::Select,
         selected_id: None,
@@ -7798,6 +7810,7 @@ fn test_section5_canvas_themes_light_dark_system_and_connector_colors() {
     let empty_sel = HashSet::new();
 
     let mk_canvas = |is_dark: bool| SchematicCanvas {
+        language: Default::default(),
         doc: &doc,
         tool: EditorTool::Select,
         selected_id: None,
@@ -8169,6 +8182,7 @@ fn test_vector_z_order_under_elements_and_alt_click_cycling() {
 
     let sel = HashSet::new();
     let mk_canvas = |selected_id: Option<i32>| SchematicCanvas {
+        language: Default::default(),
         doc: &doc,
         tool: EditorTool::Select,
         selected_id,

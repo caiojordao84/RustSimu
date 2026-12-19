@@ -3952,8 +3952,8 @@
       "category": "000",
       "family": "cade_native",
       "kind": "circuit_breaker",
-      "name_pt": "Disjuntor Termomagnético 1P",
-      "name_en": "Disjuntor Termomagnético 1P",
+      "name_pt": "Disjuntor-Motor Guardamotor I (1P)",
+      "name_en": "Disjuntor-Motor Guardamotor I (1P)",
       "source": {
         "origin": "cade_native"
       },
@@ -3998,8 +3998,9 @@
         "6000",
         "cade",
         "native",
-        "disjuntor",
-        "termomagnético",
+        "disjuntor-motor",
+        "guardamotor",
+        "i",
         "1p"
       ]
     },
@@ -4009,8 +4010,8 @@
       "category": "000",
       "family": "cade_native",
       "kind": "circuit_breaker",
-      "name_pt": "Disjuntor Termomagnético 3P",
-      "name_en": "Disjuntor Termomagnético 3P",
+      "name_pt": "Disjuntor-Motor Guardamotor 3P",
+      "name_en": "Disjuntor-Motor Guardamotor 3P",
       "source": {
         "origin": "cade_native"
       },
@@ -4078,13 +4079,13 @@
         }
       ],
       "tags": [
-        "3p",
         "6003",
         "cade",
         "circuit_breaker",
-        "disjuntor",
         "native",
-        "termomagnético"
+        "disjuntor-motor",
+        "guardamotor",
+        "3p"
       ]
     },
     {
@@ -4248,8 +4249,8 @@
       "category": "000",
       "family": "cade_native",
       "kind": "circuit_breaker",
-      "name_pt": "Disjuntor-Motor Guardamotor 3P",
-      "name_en": "Disjuntor-Motor Guardamotor 3P",
+      "name_pt": "Disjuntor Termomagnético 3P",
+      "name_en": "Disjuntor Termomagnético 3P",
       "source": {
         "origin": "cade_native"
       },
@@ -4318,8 +4319,8 @@
         "6009",
         "cade",
         "native",
-        "disjuntor-motor",
-        "guardamotor",
+        "disjuntor",
+        "termomagnético",
         "3p"
       ]
     },
@@ -231045,8 +231046,8 @@
       "category": "000",
       "family": "cade_native",
       "kind": "circuit_breaker",
-      "name_pt": "Disjuntor Termomagnético 4P",
-      "name_en": "Disjuntor Termomagnético 4P",
+      "name_pt": "Disjuntor-Motor Guardamotor 4P",
+      "name_en": "Disjuntor-Motor Guardamotor 4P",
       "source": {
         "origin": "cade_native"
       },
@@ -231127,8 +231128,8 @@
         "6004",
         "cade",
         "native",
-        "disjuntor",
-        "termomagnético",
+        "disjuntor-motor",
+        "guardamotor",
         "4p"
       ]
     },
@@ -231138,8 +231139,8 @@
       "category": "000",
       "family": "cade_native",
       "kind": "circuit_breaker",
-      "name_pt": "Disjuntor-Motor Guardamotor 2P",
-      "name_en": "Disjuntor-Motor Guardamotor 2P",
+      "name_pt": "Disjuntor Termomagnético 2P",
+      "name_en": "Disjuntor Termomagnético 2P",
       "source": {
         "origin": "cade_native"
       },
@@ -231196,8 +231197,8 @@
         "6008",
         "cade",
         "native",
-        "disjuntor-motor",
-        "guardamotor",
+        "disjuntor",
+        "termomagnético",
         "2p"
       ]
     },
@@ -232696,8 +232697,8 @@
       "category": "000",
       "family": "cade_native",
       "kind": "circuit_breaker",
-      "name_pt": "Disjuntor Termomagnético 3P",
-      "name_en": "Disjuntor Termomagnético 3P",
+      "name_pt": "Disjuntor-Motor Guardamotor 3P",
+      "name_en": "Disjuntor-Motor Guardamotor 3P",
       "source": {
         "origin": "cade_native"
       },
@@ -232766,8 +232767,8 @@
         "6003",
         "cade",
         "native",
-        "disjuntor",
-        "termomagnético",
+        "disjuntor-motor",
+        "guardamotor",
         "3p"
       ]
     },
@@ -232777,8 +232778,8 @@
       "category": "000",
       "family": "cade_native",
       "kind": "circuit_breaker",
-      "name_pt": "Disjuntor Termomagnético 4P",
-      "name_en": "Disjuntor Termomagnético 4P",
+      "name_pt": "Disjuntor-Motor Guardamotor 4P",
+      "name_en": "Disjuntor-Motor Guardamotor 4P",
       "source": {
         "origin": "cade_native"
       },
@@ -232859,8 +232860,8 @@
         "6004",
         "cade",
         "native",
-        "disjuntor",
-        "termomagnético",
+        "disjuntor-motor",
+        "guardamotor",
         "4p"
       ]
     },
@@ -232928,8 +232929,8 @@
       "category": "000",
       "family": "cade_native",
       "kind": "circuit_breaker",
-      "name_pt": "Disjuntor-Motor Guardamotor I (1P)",
-      "name_en": "Disjuntor-Motor Guardamotor I (1P)",
+      "name_pt": "Disjuntor Termomagnético 1P",
+      "name_en": "Disjuntor Termomagnético 1P",
       "source": {
         "origin": "cade_native"
       },
@@ -232974,9 +232975,8 @@
         "6010",
         "cade",
         "native",
-        "disjuntor-motor",
-        "guardamotor",
-        "i",
+        "disjuntor",
+        "termomagnético",
         "1p"
       ]
     },
@@ -232986,8 +232986,8 @@
       "category": "000",
       "family": "cade_native",
       "kind": "circuit_breaker",
-      "name_pt": "Disjuntor-Motor Guardamotor IN (1P+N)",
-      "name_en": "Disjuntor-Motor Guardamotor IN (1P+N)",
+      "name_pt": "Disjuntor Termomagnético I+N",
+      "name_en": "Disjuntor Termomagnético I+N",
       "source": {
         "origin": "cade_native"
       },
@@ -233044,10 +233044,9 @@
         "6011",
         "cade",
         "native",
-        "disjuntor-motor",
-        "guardamotor",
-        "in",
-        "1p",
+        "disjuntor",
+        "termomagnético",
+        "i",
         "n"
       ]
     },
@@ -233057,8 +233056,8 @@
       "category": "000",
       "family": "cade_native",
       "kind": "circuit_breaker",
-      "name_pt": "Disjuntor-Motor Guardamotor IIIN (3P+N)",
-      "name_en": "Disjuntor-Motor Guardamotor IIIN (3P+N)",
+      "name_pt": "Disjuntor Termomagnético IIIN (3P+N)",
+      "name_en": "Disjuntor Termomagnético IIIN (3P+N)",
       "source": {
         "origin": "cade_native"
       },
@@ -233139,8 +233138,8 @@
         "6012",
         "cade",
         "native",
-        "disjuntor-motor",
-        "guardamotor",
+        "disjuntor",
+        "termomagnético",
         "iiin",
         "3p",
         "n"
@@ -233152,8 +233151,8 @@
       "category": "000",
       "family": "cade_native",
       "kind": "circuit_breaker",
-      "name_pt": "Disjuntor Termomagnético I+N",
-      "name_en": "Disjuntor Termomagnético I+N",
+      "name_pt": "Disjuntor-Motor Guardamotor IN (1P+N)",
+      "name_en": "Disjuntor-Motor Guardamotor IN (1P+N)",
       "source": {
         "origin": "cade_native"
       },
@@ -233210,9 +233209,10 @@
         "6001",
         "cade",
         "native",
-        "disjuntor",
-        "termomagnético",
-        "i",
+        "disjuntor-motor",
+        "guardamotor",
+        "in",
+        "1p",
         "n"
       ]
     },
@@ -233222,8 +233222,8 @@
       "category": "000",
       "family": "cade_native",
       "kind": "circuit_breaker",
-      "name_pt": "Disjuntor Termomagnético 2P",
-      "name_en": "Disjuntor Termomagnético 2P",
+      "name_pt": "Disjuntor-Motor Guardamotor 2P",
+      "name_en": "Disjuntor-Motor Guardamotor 2P",
       "source": {
         "origin": "cade_native"
       },
@@ -233280,8 +233280,8 @@
         "6002",
         "cade",
         "native",
-        "disjuntor",
-        "termomagnético",
+        "disjuntor-motor",
+        "guardamotor",
         "2p"
       ]
     },

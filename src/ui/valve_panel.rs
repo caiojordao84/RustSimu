@@ -6,6 +6,7 @@
 use iced::widget::{button, checkbox, column, pick_list, row, text, text_input, Space};
 use iced::{Alignment, Element, Length, Padding};
 
+use super::widgets::named_pick_list;
 use crate::app::{CadeSimuApp, Message};
 use crate::pneu::valvula::{
     casas_disponiveis, nome_da_casa, ConfigValvula, Eletro, Lado, LadoId, Manual, Mecanico, Meio,
@@ -25,17 +26,18 @@ pub fn editor<'a>(
     app: &'a CadeSimuApp,
     item: &crate::model::SchematicItem,
 ) -> Option<Element<'a, Message>> {
+    let lang = app.language;
     let cfg = ConfigValvula::de_codigo(item.symbol_id_or_slug()?)?;
     let t = tokens(&app.theme());
     let label = |s: &'static str| text(s).size(10.5).color(t.text2);
     let small = |s: &'static str| text(s).size(11.5);
 
     // Descrição.
-    let generated = cfg.descricao_gerada();
+    let generated = cfg.descricao_gerada_in(lang);
     let current = cfg.descricao.clone().unwrap_or_default();
     let c0 = cfg.clone();
     let description = column![
-        label("Descrição"),
+        label(lang.tr("Descrição")),
         text_input(&generated, &current)
             .on_input(move |v| {
                 let mut c = c0.clone();
@@ -50,19 +52,19 @@ pub fn editor<'a>(
 
     // Corpo: meio, vias, posições, casas, posição inicial, reversível.
     let c1 = cfg.clone();
-    let medium = pick_list(
-        vec!["Ar".to_string(), "Óleo".to_string()],
-        Some(
-            if cfg.meio == Meio::Oleo {
-                "Óleo"
-            } else {
-                "Ar"
-            }
-            .to_string(),
-        ),
+    let medium = named_pick_list(
+        [Meio::Ar, Meio::Oleo],
+        cfg.meio,
+        |m| {
+            lang.tr(match m {
+                Meio::Ar => "Ar",
+                Meio::Oleo => "Óleo",
+            })
+            .to_owned()
+        },
         move |m| {
             let mut c = c1.clone();
-            c.meio = if m == "Óleo" { Meio::Oleo } else { Meio::Ar };
+            c.meio = m;
             send(&c)
         },
     )
@@ -78,37 +80,31 @@ pub fn editor<'a>(
     })
     .text_size(11.5);
     let body_head = row![
-        column![label("Meio"), medium].spacing(2),
-        column![label("Vias"), ways].spacing(2),
-        column![label("Posições"), positions].spacing(2),
+        column![label(lang.tr("Fluido")), medium].spacing(2),
+        column![label(lang.tr("Vias")), ways].spacing(2),
+        column![label(lang.tr("Posições")), positions].spacing(2),
     ]
     .spacing(8);
 
-    let names: Vec<String> = casas_disponiveis(cfg.vias)
-        .into_iter()
-        .map(|(n, _)| n.to_string())
-        .collect();
-    let mut cells = column![label("Casas, da esquerda para a direita")].spacing(4);
+    let vias = cfg.vias;
+    let positions = casas_disponiveis(vias);
+    let mut cells = column![label(lang.tr("Posições da esquerda para a direita"))].spacing(4);
     for (i, casa) in cfg.casas.iter().enumerate() {
         let c = cfg.clone();
-        let pick = pick_list(
-            names.clone(),
-            Some(nome_da_casa(cfg.vias, casa)),
-            move |nome| {
+        let pick = named_pick_list(
+            positions.iter().map(|(_, links)| links.clone()),
+            casa.clone(),
+            |links| lang.tr(&nome_da_casa(vias, links)).to_owned(),
+            move |links| {
                 let mut c = c.clone();
-                if let Some((_, l)) = casas_disponiveis(c.vias)
-                    .into_iter()
-                    .find(|(n, _)| *n == nome)
-                {
-                    c.casas[i] = l;
-                }
+                c.casas[i] = links;
                 send(&c)
             },
         )
         .text_size(11.0)
         .width(Length::Fill);
         let c = cfg.clone();
-        let initial = checkbox("Inicial", cfg.inicial == i)
+        let initial = checkbox(lang.tr("Inicial"), cfg.inicial == i)
             .on_toggle(move |_| {
                 let mut c = c.clone();
                 c.inicial = i;
@@ -123,7 +119,7 @@ pub fn editor<'a>(
         );
     }
     let c4 = cfg.clone();
-    let reversible = checkbox("Reversível", cfg.reversivel)
+    let reversible = checkbox(lang.tr("Reversível"), cfg.reversivel)
         .on_toggle(move |v| {
             let mut c = c4.clone();
             c.reversivel = v;
@@ -134,34 +130,27 @@ pub fn editor<'a>(
 
     // Acionamentos.
     let sides = row![
-        side_editor(&cfg, LadoId::Esquerdo, t.text2),
-        side_editor(&cfg, LadoId::Direito, t.text2),
+        side_editor(lang, &cfg, LadoId::Esquerdo, t.text2),
+        side_editor(lang, &cfg, LadoId::Direito, t.text2),
     ]
     .spacing(10);
 
     // Sinal dominante e caudal.
     let c5 = cfg.clone();
-    let dominant = pick_list(
-        vec![
-            "Nenhum".to_string(),
-            "Esquerdo".to_string(),
-            "Direito".to_string(),
-        ],
-        Some(
-            match cfg.dominante {
+    let dominant = named_pick_list(
+        [None, Some(LadoId::Esquerdo), Some(LadoId::Direito)],
+        cfg.dominante,
+        |v| {
+            lang.tr(match v {
                 None => "Nenhum",
                 Some(LadoId::Esquerdo) => "Esquerdo",
                 Some(LadoId::Direito) => "Direito",
-            }
-            .to_string(),
-        ),
+            })
+            .to_owned()
+        },
         move |v| {
             let mut c = c5.clone();
-            c.dominante = match v.as_str() {
-                "Esquerdo" => Some(LadoId::Esquerdo),
-                "Direito" => Some(LadoId::Direito),
-                _ => None,
-            };
+            c.dominante = v;
             send(&c)
         },
     )
@@ -179,13 +168,13 @@ pub fn editor<'a>(
         .width(70)
         .style(theme::field);
     let extra = row![
-        column![label("Sinal dominante"), dominant].spacing(2),
-        column![label("Caudal nominal (l/min)"), flow].spacing(2),
+        column![label(lang.tr("Sinal dominante")), dominant].spacing(2),
+        column![label(lang.tr("Vazão nominal (L/min)")), flow].spacing(2),
     ]
     .spacing(10);
 
     let mirror = row![
-        label("Espelhar"),
+        label(lang.tr("Espelhar")),
         button(small("Horizontal (H)"))
             .style(theme::pill_ghost)
             .padding(Padding::from([3.0, 8.0]))
@@ -200,18 +189,20 @@ pub fn editor<'a>(
 
     Some(
         column![
-            text("Válvula configurável").size(12),
+            text(lang.tr("Válvula configurável")).size(12),
             description,
             body_head,
             cells,
             reversible,
-            text("Acionamento").size(11.5),
+            text(lang.tr("Acionamento")).size(11.5),
             sides,
             extra,
             mirror,
-            text("O caudal nominal e a reversibilidade ficam guardados, mas ainda não mudam a simulação.")
-                .size(9.5)
-                .color(t.text2),
+            text(lang.tr(
+                "A vazão nominal e a reversibilidade são salvas, mas ainda não afetam a simulação."
+            ))
+            .size(9.5)
+            .color(t.text2),
         ]
         .spacing(8)
         .into(),
@@ -219,7 +210,12 @@ pub fn editor<'a>(
 }
 
 /// Controlos de um lado: molas, pilotagem e os três tipos de comando.
-fn side_editor<'a>(cfg: &ConfigValvula, l: LadoId, muted: iced::Color) -> Element<'a, Message> {
+fn side_editor<'a>(
+    lang: crate::i18n::AppLanguage,
+    cfg: &ConfigValvula,
+    l: LadoId,
+    muted: iced::Color,
+) -> Element<'a, Message> {
     let lado = match l {
         LadoId::Esquerdo => cfg.esquerdo.clone(),
         LadoId::Direito => cfg.direito.clone(),
@@ -239,8 +235,8 @@ fn side_editor<'a>(cfg: &ConfigValvula, l: LadoId, muted: iced::Color) -> Elemen
             .text_size(11.0)
     };
     let mut col = column![text(match l {
-        LadoId::Esquerdo => "Esquerdo",
-        LadoId::Direito => "Direito",
+        LadoId::Esquerdo => lang.tr("Esquerdo"),
+        LadoId::Direito => lang.tr("Direito"),
     })
     .size(11)
     .color(muted)]
@@ -248,13 +244,13 @@ fn side_editor<'a>(cfg: &ConfigValvula, l: LadoId, muted: iced::Color) -> Elemen
     .width(Length::Fill);
 
     col = col.push(tick(
-        "Retorno por mola",
+        lang.tr("Retorno por mola"),
         lado.mola,
         with(&|s| s.mola = true),
         with(&|s| s.mola = false),
     ));
     col = col.push(tick(
-        "Pilotada",
+        lang.tr("Pilotada"),
         lado.pilotada,
         with(&|s| s.pilotada = true),
         with(&|s| {
@@ -266,7 +262,7 @@ fn side_editor<'a>(cfg: &ConfigValvula, l: LadoId, muted: iced::Color) -> Elemen
         col = col.push(row![
             Space::with_width(16),
             tick(
-                "Alimentação externa",
+                lang.tr("Alimentação externa"),
                 lado.pilotada_externa,
                 with(&|s| s.pilotada_externa = true),
                 with(&|s| s.pilotada_externa = false),
@@ -274,7 +270,7 @@ fn side_editor<'a>(cfg: &ConfigValvula, l: LadoId, muted: iced::Color) -> Elemen
         ]);
     }
     col = col.push(tick(
-        "Mola pneumática",
+        lang.tr("Mola pneumática"),
         lado.mola_pneumatica,
         with(&|s| s.mola_pneumatica = true),
         with(&|s| {
@@ -286,7 +282,7 @@ fn side_editor<'a>(cfg: &ConfigValvula, l: LadoId, muted: iced::Color) -> Elemen
         col = col.push(row![
             Space::with_width(16),
             tick(
-                "Alimentação externa",
+                lang.tr("Alimentação externa"),
                 lado.mola_pneumatica_externa,
                 with(&|s| s.mola_pneumatica_externa = true),
                 with(&|s| s.mola_pneumatica_externa = false),
@@ -294,48 +290,49 @@ fn side_editor<'a>(cfg: &ConfigValvula, l: LadoId, muted: iced::Color) -> Elemen
         ]);
     }
 
-    let opts = |names: Vec<&'static str>| -> Vec<String> {
-        std::iter::once(NENHUM)
-            .chain(names)
-            .map(str::to_string)
-            .collect()
-    };
-    let current = |n: Option<&'static str>| Some(n.unwrap_or(NENHUM).to_string());
-
     let c = cfg.clone();
-    let manual = pick_list(
-        opts(Manual::TODOS.iter().map(|m| m.nome()).collect()),
-        current(lado.manual.map(Manual::nome)),
-        move |v| {
+    let manual = named_pick_list(
+        std::iter::once(None).chain(Manual::TODOS.iter().copied().map(Some)),
+        lado.manual,
+        |value| {
+            lang.tr(value.map(Manual::nome).unwrap_or(NENHUM))
+                .to_owned()
+        },
+        move |value| {
             let mut c = c.clone();
-            let m = Manual::TODOS.iter().copied().find(|m| m.nome() == v);
-            side_mut(&mut c, l).manual = m;
+            side_mut(&mut c, l).manual = value;
             send(&c)
         },
     )
     .text_size(11.0)
     .width(Length::Fill);
     let c = cfg.clone();
-    let mechanical = pick_list(
-        opts(Mecanico::TODOS.iter().map(|m| m.nome()).collect()),
-        current(lado.mecanico.map(Mecanico::nome)),
-        move |v| {
+    let mechanical = named_pick_list(
+        std::iter::once(None).chain(Mecanico::TODOS.iter().copied().map(Some)),
+        lado.mecanico,
+        |value| {
+            lang.tr(value.map(Mecanico::nome).unwrap_or(NENHUM))
+                .to_owned()
+        },
+        move |value| {
             let mut c = c.clone();
-            let m = Mecanico::TODOS.iter().copied().find(|m| m.nome() == v);
-            side_mut(&mut c, l).mecanico = m;
+            side_mut(&mut c, l).mecanico = value;
             send(&c)
         },
     )
     .text_size(11.0)
     .width(Length::Fill);
     let c = cfg.clone();
-    let electric = pick_list(
-        opts(Eletro::TODOS.iter().map(|m| m.nome()).collect()),
-        current(lado.eletro.map(Eletro::nome)),
-        move |v| {
+    let electric = named_pick_list(
+        std::iter::once(None).chain(Eletro::TODOS.iter().copied().map(Some)),
+        lado.eletro,
+        |value| {
+            lang.tr(value.map(Eletro::nome).unwrap_or(NENHUM))
+                .to_owned()
+        },
+        move |value| {
             let mut c = c.clone();
-            let m = Eletro::TODOS.iter().copied().find(|m| m.nome() == v);
-            side_mut(&mut c, l).eletro = m;
+            side_mut(&mut c, l).eletro = value;
             send(&c)
         },
     )
@@ -343,8 +340,8 @@ fn side_editor<'a>(cfg: &ConfigValvula, l: LadoId, muted: iced::Color) -> Elemen
     .width(Length::Fill);
     let lbl = |s: &'static str| text(s).size(10.0).color(muted);
     col.push(column![lbl("Manual"), manual].spacing(1))
-        .push(column![lbl("Mecânico"), mechanical].spacing(1))
-        .push(column![lbl("Pneumático / elétrico"), electric].spacing(1))
+        .push(column![lbl(lang.tr("Mecânico")), mechanical].spacing(1))
+        .push(column![lbl(lang.tr("Pneumático / elétrico")), electric].spacing(1))
         .into()
 }
 

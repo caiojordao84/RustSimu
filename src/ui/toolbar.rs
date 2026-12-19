@@ -93,18 +93,27 @@ pub fn view_toolbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             .on_press(msg)
         };
         row![
-            text("Edição bloqueada durante a simulação")
+            text(app.language.tr("Edição bloqueada durante a simulação"))
                 .size(12.5)
                 .font(UI)
                 .color(t.text2),
             horizontal_space(),
             ghost(
                 if paused { Icon::Play } else { Icon::Pause },
-                if paused { "Continuar" } else { "Pausa" },
+                if paused {
+                    app.language.tr("Continuar")
+                } else {
+                    app.language.tr("Pausa")
+                },
                 "F6",
                 Message::PauseSimulation
             ),
-            ghost(Icon::Step, "Passo", "F7", Message::StepSimulation),
+            ghost(
+                Icon::Step,
+                app.language.tr("Passo"),
+                "F7",
+                Message::StepSimulation
+            ),
             separator(),
             simulate_button(app, true),
         ]
@@ -114,40 +123,48 @@ pub fn view_toolbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     } else {
         let tool = &app.tool;
         let mut r = row![
-            icon_btn(Icon::Undo, "Desfazer (Ctrl+Z)", Some(Message::Undo)),
-            icon_btn(Icon::Redo, "Refazer (Ctrl+Y)", Some(Message::Redo)),
+            icon_btn(
+                Icon::Undo,
+                app.language.tr("Desfazer (Ctrl+Z)"),
+                Some(Message::Undo)
+            ),
+            icon_btn(
+                Icon::Redo,
+                app.language.tr("Refazer (Ctrl+Y)"),
+                Some(Message::Redo)
+            ),
             separator(),
             labeled(
                 Icon::Select,
-                "Selecionar",
+                app.language.tr("Selecionar"),
                 "Esc",
                 matches!(tool, EditorTool::Select),
                 Message::SelectTool(EditorTool::Select)
             ),
             labeled(
                 Icon::WireL,
-                "Fio",
+                app.language.tr("Fio"),
                 "W",
                 is_wire_tool(tool),
                 Message::SelectTool(EditorTool::DrawWire(4000))
             ),
             labeled(
                 Icon::WireL,
-                "Tubo",
+                app.language.tr("Tubo"),
                 "P",
                 is_tube_tool(tool),
                 Message::SelectTool(EditorTool::DrawWire(crate::model::TUBO))
             ),
             labeled(
                 Icon::Text,
-                "Texto",
+                app.language.tr("Texto"),
                 "T",
                 matches!(tool, EditorTool::PlaceText),
                 Message::SelectTool(EditorTool::PlaceText)
             ),
             labeled(
                 Icon::Search,
-                "Peça",
+                app.language.tr("Peça"),
                 "/",
                 matches!(
                     tool,
@@ -172,17 +189,18 @@ pub fn view_toolbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 .push(Space::with_width(4))
                 .push(icon_btn(
                     Icon::RotateCw,
-                    "Rodar (R; Shift+R ao contrário)",
+                    app.language.tr("Girar (R) · Sentido inverso (Shift+R)"),
                     Some(Message::RotateClockwise),
                 ))
                 .push(icon_btn(
                     Icon::MirrorH,
-                    "Espelhar (H; V na vertical)",
+                    app.language
+                        .tr("Espelhar na horizontal (H) ou na vertical (V)"),
                     Some(Message::MirrorHorizontal),
                 ))
                 .push(icon_btn(
                     Icon::Delete,
-                    "Apagar (Delete)",
+                    app.language.tr("Excluir (Delete)"),
                     on_sel(Message::DeleteSelected),
                 ));
         }
@@ -199,7 +217,7 @@ pub fn view_toolbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             )
             .push(icon_btn(
                 Icon::FitToPage,
-                "Ajustar à folha (F)",
+                app.language.tr("Ajustar à folha (F)"),
                 Some(Message::FitToPage),
             ))
             .push(Space::with_width(4))
@@ -222,9 +240,9 @@ pub fn view_toolbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 fn simulate_button<'a>(app: &'a CadeSimuApp, running: bool) -> Element<'a, Message> {
     let t = tokens(&app.theme());
     let (icon, label) = if running {
-        (Icon::Stop, "Parar")
+        (Icon::Stop, app.language.tr("Parar"))
     } else {
-        (Icon::Play, "Simular")
+        (Icon::Play, app.language.tr("Simular"))
     };
     button(
         row![
@@ -249,12 +267,15 @@ fn tube_kinds<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     kind_buttons(
         app,
         vec![
-            ("Ar", EditorTool::DrawWire(crate::model::TUBO)),
             (
-                "Óleo",
+                app.language.tr("Ar"),
+                EditorTool::DrawWire(crate::model::TUBO),
+            ),
+            (
+                app.language.tr("Óleo"),
                 EditorTool::DrawWire(crate::model::FERRAMENTA_TUBO_OLEO),
             ),
-            ("Nó", EditorTool::PlaceJunction),
+            (app.language.tr("Nó"), EditorTool::PlaceJunction),
         ],
     )
 }
@@ -262,26 +283,26 @@ fn tube_kinds<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 /// Variantes do fio, à vista só com a ferramenta Fio escolhida.
 fn wire_kinds<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     let kinds: Vec<(&'static str, EditorTool)> = vec![
-        ("Fase", EditorTool::DrawWire(4000)),
-        ("Neutro", EditorTool::DrawWire(4009)),
-        ("Terra", EditorTool::DrawWire(4010)),
-        ("CC+", EditorTool::DrawWire(4003)),
-        ("CC−", EditorTool::DrawWire(4004)),
+        (app.language.tr("Fase"), EditorTool::DrawWire(4000)),
+        (app.language.tr("Neutro"), EditorTool::DrawWire(4009)),
+        (app.language.tr("Terra"), EditorTool::DrawWire(4010)),
+        (app.language.tr("CC+"), EditorTool::DrawWire(4003)),
+        (app.language.tr("CC−"), EditorTool::DrawWire(4004)),
         (
-            "3F",
+            app.language.tr("3F"),
             EditorTool::DrawWire3Phase {
                 horizontal: false,
                 with_neutral: false,
             },
         ),
         (
-            "3F+N",
+            app.language.tr("3F+N"),
             EditorTool::DrawWire3Phase {
                 horizontal: false,
                 with_neutral: true,
             },
         ),
-        ("Nó", EditorTool::PlaceJunction),
+        (app.language.tr("Nó"), EditorTool::PlaceJunction),
     ];
     kind_buttons(app, kinds)
 }

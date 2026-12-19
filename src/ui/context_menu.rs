@@ -39,38 +39,70 @@ pub fn view_context_menu<'a>(
             let tag = item.tag.trim();
             if !item.is_wire() && !item.is_junction() {
                 items = items.push(entry(
-                    "Editar TAG e valor".into(),
-                    "duplo clique",
+                    app.language.tr("Editar TAG e valor").into(),
+                    app.language.tr("clique duplo"),
                     Message::Canvas(CanvasMessage::EditItemTag(item.id)),
                 ));
-                items = items.push(entry("Rodar".into(), "R", Message::RotateClockwise));
-                items = items.push(entry("Espelhar".into(), "H / V", Message::MirrorHorizontal));
+                items = items.push(entry(
+                    app.language.tr("Girar").into(),
+                    "R",
+                    Message::RotateClockwise,
+                ));
+                items = items.push(entry(
+                    app.language.tr("Espelhar").into(),
+                    "H / V",
+                    Message::MirrorHorizontal,
+                ));
                 items = items.push(horizontal_rule(1));
             }
-            items = items.push(entry("Copiar".into(), "Ctrl+C", Message::Copy));
-            items = items.push(entry("Cortar".into(), "Ctrl+X", Message::Cut));
-            items = items.push(entry("Duplicar".into(), "Ctrl+D", Message::Duplicate));
+            items = items.push(entry(
+                app.language.tr("Copiar").into(),
+                "Ctrl+C",
+                Message::Copy,
+            ));
+            items = items.push(entry(
+                app.language.tr("Recortar").into(),
+                "Ctrl+X",
+                Message::Cut,
+            ));
+            items = items.push(entry(
+                app.language.tr("Duplicar").into(),
+                "Ctrl+D",
+                Message::Duplicate,
+            ));
             if !tag.is_empty() && !item.is_wire() {
                 items = items.push(entry(
-                    format!("Contactos e peças de {tag}"),
+                    app.language.format("Contatos e peças de {}", &[&tag]),
                     "",
                     Message::SelectPropTab(1),
                 ));
             }
             items = items.push(horizontal_rule(1));
-            items = items.push(entry("Apagar".into(), "Delete", Message::DeleteSelected));
+            items = items.push(entry(
+                app.language.tr("Excluir").into(),
+                "Delete",
+                Message::DeleteSelected,
+            ));
         }
         None => {
-            items = items.push(entry("Colar".into(), "Ctrl+V", Message::Paste));
             items = items.push(entry(
-                "Selecionar tudo".into(),
+                app.language.tr("Colar").into(),
+                "Ctrl+V",
+                Message::Paste,
+            ));
+            items = items.push(entry(
+                app.language.tr("Selecionar tudo").into(),
                 "Ctrl+A",
                 Message::SelectAll,
             ));
             items = items.push(horizontal_rule(1));
-            items = items.push(entry("Ajustar à folha".into(), "F", Message::FitToPage));
             items = items.push(entry(
-                "Propriedades da folha".into(),
+                app.language.tr("Ajustar à folha").into(),
+                "F",
+                Message::FitToPage,
+            ));
+            items = items.push(entry(
+                app.language.tr("Propriedades da folha").into(),
                 "",
                 Message::OpenPagePropertiesModal,
             ));

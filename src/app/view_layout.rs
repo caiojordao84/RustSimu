@@ -3,13 +3,21 @@
 use super::*;
 
 impl CadeSimuApp {
-    /// Grava as cores dos condutores nas preferências; um erro só se mostra na barra.
-    fn save_wire_colors(&mut self) {
+    /// Grava o idioma e as cores dos condutores nas preferências; um erro só se mostra na barra.
+    fn save_preferences(&mut self) {
+        // Instâncias criadas em memória não escrevem no perfil do utilizador.
+        if !self.persist_preferences {
+            return;
+        }
         let prefs = crate::prefs::Preferences {
+            language: self.language,
             wire_colors: self.wire_colors,
         };
         if let Err(e) = prefs.save() {
-            self.status_msg = format!("Não foi possível guardar as cores: {e}");
+            self.status_msg = self.language.format(
+                "Não foi possível salvar as preferências: {}",
+                &[&e.text_in(self.language)],
+            );
         }
     }
 
@@ -26,7 +34,9 @@ impl CadeSimuApp {
                     }
                 }
                 self.is_modified = true;
-                self.status_msg = format!("Espessura de cabo ajustada para nível {clamped}.");
+                self.status_msg = self
+                    .language
+                    .format("Espessura de cabo ajustada para nível {}.", &[&clamped]);
             }
             Message::SelectTool(tool) => {
                 self.wire_anchor = None;
@@ -34,40 +44,48 @@ impl CadeSimuApp {
                 if self.sim_running && !matches!(tool, EditorTool::Select | EditorTool::Pan) {
                     self.sim_running = false;
                     self.doc.reset_simulation_state();
-                    self.status_msg = "Simulação encerrada para edição.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Simulação encerrada para edição.")
+                        .to_string();
                 }
                 self.tool = tool;
                 match self.tool {
                     EditorTool::Select => {
                         self.status_msg =
-                            "Modo Seleção: clique para selecionar ou arraste para seleção múltipla."
+                            self.language.tr("Modo Seleção: clique para selecionar ou arraste para seleção múltipla.")
                                 .to_string();
                     }
                     EditorTool::Pan => {
-                        self.status_msg =
-                            "Modo Mover: arraste o canvas livremente com o botão do mouse."
-                                .to_string();
+                        self.status_msg = self
+                            .language
+                            .tr("Modo Mover. Arraste para deslocar a folha.")
+                            .to_string();
                     }
                     EditorTool::DrawWire3Phase {
                         horizontal,
                         with_neutral,
                     } => {
                         let kind = if with_neutral {
-                            "Trifásico + Neutro"
+                            self.language.tr("Trifásico + Neutro")
                         } else {
-                            "Trifásico"
+                            self.language.tr("Trifásico")
                         };
                         let ori = if horizontal { "Horizontal" } else { "Vertical" };
-                        self.status_msg =
-                            format!("Modo Cabo {kind} ({ori}): clique inicial e clique final.");
+                        self.status_msg = self.language.format(
+                            "Modo Cabo {} ({}): clique inicial e clique final.",
+                            &[&kind, &ori],
+                        );
                     }
                     EditorTool::ZoomWindow => {
-                        self.status_msg =
-                            "Zoom Janela: arraste um retângulo sobre a área a ampliar.".to_string();
+                        self.status_msg = self
+                            .language
+                            .tr("Zoom Janela: arraste um retângulo sobre a área a ampliar.")
+                            .to_string();
                     }
                     EditorTool::FillBucket => {
                         self.status_msg =
-                            "Balde de Preenchimento: clique em um retângulo ou elipse para preencher cor."
+                            self.language.tr("Balde de Preenchimento: clique em um retângulo ou elipse para preencher cor.")
                                 .to_string();
                     }
                     _ => {}
@@ -116,24 +134,36 @@ impl CadeSimuApp {
                 let zy = avail_h / sheet_h.max(100.0);
                 self.zoom = zx.min(zy).clamp(0.6, 6.0);
                 self.pan = Vector::new((avail_w - sheet_w * self.zoom) * 0.5 + 20.0, 20.0);
-                self.status_msg = "Zoom ajustado às dimensões da folha.".to_string();
+                self.status_msg = self
+                    .language
+                    .tr("Zoom ajustado às dimensões da folha.")
+                    .to_string();
             }
             Message::ZoomPrevious => {
                 if self.apply_zoom_previous() {
-                    self.status_msg = "Zoom anterior restaurado.".to_string();
+                    self.status_msg = self.language.tr("Zoom anterior restaurado.").to_string();
                 } else {
-                    self.status_msg = "Nenhum histórico de zoom anterior.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Nenhum histórico de zoom anterior.")
+                        .to_string();
                 }
             }
             Message::SetLanguage(lang) => {
                 self.language = lang;
                 self.open_menu = None;
                 self.open_submenu = None;
-                self.status_msg = format!("Idioma selecionado: {}", lang.label());
+                self.status_msg = self
+                    .language
+                    .format("Idioma selecionado: {}", &[&lang.label()]);
+                self.save_preferences();
             }
             Message::SetActiveFillColor(col) => {
                 self.active_fill_color = col;
-                self.status_msg = format!("Cor do balde definida para #{:06X}.", col & 0xFFFFFF);
+                self.status_msg = self.language.format(
+                    "Cor do balde definida para #{}.",
+                    &[&format_args!("{:06X}", col & 0xFFFFFF)],
+                );
             }
             Message::CenterOnCursor => {
                 let (tx, ty) = if self.cursor_world != (0, 0) {
@@ -164,7 +194,10 @@ impl CadeSimuApp {
                 let cx_px = ((self.layout.window_w - left_w - right_w) * 0.5).max(160.0);
                 let cy_px = 320.0;
                 self.pan = Vector::new(cx_px - tx * self.zoom, cy_px - ty * self.zoom);
-                self.status_msg = format!("Visualização centralizada em ({tx:.0}, {ty:.0}).");
+                self.status_msg = self.language.format(
+                    "Visualização centralizada em ({}, {}).",
+                    &[&format_args!("{:.0}", tx), &format_args!("{:.0}", ty)],
+                );
             }
             Message::Canvas(cmsg) => match cmsg {
                 CanvasMessage::SelectItem(sel) => {
@@ -177,7 +210,9 @@ impl CadeSimuApp {
                     self.select_multiple(ids, additive);
                     let count = self.selected_ids.len();
                     if count > 1 {
-                        self.status_msg = format!("{count} elementos selecionados.");
+                        self.status_msg = self
+                            .language
+                            .format("{} elementos selecionados.", &[&count]);
                     }
                 }
                 CanvasMessage::EditItemTag(id) => {
@@ -206,7 +241,10 @@ impl CadeSimuApp {
                     }
                     let pairs = self.duplicate_selection(0);
                     self.drag_copy_map = pairs.into_iter().collect();
-                    self.status_msg = "Cópia: largue onde a quer.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Solte a cópia no local desejado.")
+                        .to_string();
                 }
                 CanvasMessage::MoveItem { id, x1, y1 } => {
                     let id = self.drag_copy_map.get(&id).copied().unwrap_or(id);
@@ -320,7 +358,10 @@ impl CadeSimuApp {
                         self.doc.items.push(item);
                         self.selected_id = Some(new_id);
                         self.is_modified = true;
-                        self.status_msg = format!("Inserido '{}' em ({x}, {y}).", sym.name);
+                        self.status_msg = self.language.format(
+                            "Inserido '{}' em ({}, {}).",
+                            &[&self.language.tr(sym.name), &x, &y],
+                        );
                     }
                 }
                 CanvasMessage::PlaceCanonicalComponent { symbol_id, x, y } => {
@@ -383,7 +424,10 @@ impl CadeSimuApp {
                         self.doc.items.push(item);
                         self.selected_id = Some(new_id);
                         self.is_modified = true;
-                        self.status_msg = format!("'{}' inserido em ({x}, {y}).", concept.name_pt);
+                        self.status_msg = self.language.format(
+                            "'{}' inserido em ({}, {}).",
+                            &[&self.language.tr(&concept.name_pt), &x, &y],
+                        );
                     } else if let Some(dict) = crate::canonical::global_dictionary() {
                         if let Some(el) = dict.get_by_id(&symbol_id) {
                             self.push_undo();
@@ -463,9 +507,9 @@ impl CadeSimuApp {
                             self.doc.items.push(item);
                             self.selected_id = Some(new_id);
                             self.is_modified = true;
-                            self.status_msg = format!(
-                                "Símbolo '{}' ({}) inserido em ({x}, {y}).",
-                                el.name_pt, el.id
+                            self.status_msg = self.language.format(
+                                "Símbolo '{}' ({}) inserido em ({}, {}).",
+                                &[&self.language.qet_name(el), &el.id, &x, &y],
                             );
                         }
                     }
@@ -497,7 +541,10 @@ impl CadeSimuApp {
                     }
                     self.doc.items.push(wire);
                     self.is_modified = true;
-                    self.status_msg = format!("Cabo traçado de ({x1}, {y1}) a ({x2}, {y2}).");
+                    self.status_msg = self.language.format(
+                        "Cabo traçado de ({}, {}) a ({}, {}).",
+                        &[&x1, &y1, &x2, &y2],
+                    );
                 }
                 CanvasMessage::AddWire3Phase {
                     horizontal,
@@ -542,9 +589,15 @@ impl CadeSimuApp {
                         self.doc.items.push(wire);
                     }
                     self.is_modified = true;
-                    let kind = if with_neutral { "3F+N" } else { "3F" };
-                    self.status_msg =
-                        format!("Barramento {kind} traçado de ({x1}, {y1}) a ({x2}, {y2}).");
+                    let kind = if with_neutral {
+                        self.language.tr("3F+N")
+                    } else {
+                        self.language.tr("3F")
+                    };
+                    self.status_msg = self.language.format(
+                        "Barramento {} traçado de ({}, {}) a ({}, {}).",
+                        &[&kind, &x1, &y1, &x2, &y2],
+                    );
                 }
                 CanvasMessage::AddJunction { x, y } => {
                     self.push_undo();
@@ -553,7 +606,9 @@ impl CadeSimuApp {
                         .items
                         .push(SchematicItem::new_junction(new_id, x, y));
                     self.is_modified = true;
-                    self.status_msg = format!("Conexão (nó) adicionada em ({x}, {y}).");
+                    self.status_msg = self
+                        .language
+                        .format("Conexão (nó) adicionada em ({}, {}).", &[&x, &y]);
                 }
                 CanvasMessage::AddGraphicItem {
                     tipo,
@@ -575,9 +630,9 @@ impl CadeSimuApp {
                     if tipo == 8 {
                         item.orientation = self.placement_orientation.rem_euclid(4);
                         item.trailing_str = if subvariant == 1 {
-                            "Campo de texto".to_string()
+                            self.language.tr("Campo de texto").to_string()
                         } else {
-                            "Texto".to_string()
+                            self.language.tr("Texto").to_string()
                         };
                         item.sync_text_bounds();
                     } else if tipo == 10 {
@@ -593,24 +648,26 @@ impl CadeSimuApp {
                     }
                     self.is_modified = true;
                     let kind_name = match (tipo, subvariant) {
-                        (8, 1) => "Campo de Texto",
-                        (8, _) => "Texto em Linha",
-                        (1, _) => "Linha Gráfica",
-                        (2, _) => "Retângulo",
-                        (3, _) => "Círculo / Elipse",
-                        (4, _) => "Retângulo Preenchido",
-                        (5, _) => "Elipse Preenchida",
-                        (9, _) => "Imagem",
-                        (10, _) => "Arco",
-                        _ => "Objeto Gráfico",
+                        (8, 1) => self.language.tr("Campo de texto"),
+                        (8, _) => self.language.tr("Texto em uma linha"),
+                        (1, _) => self.language.tr("Linha Gráfica"),
+                        (2, _) => self.language.tr("Retângulo"),
+                        (3, _) => self.language.tr("Círculo / Elipse"),
+                        (4, _) => self.language.tr("Retângulo Preenchido"),
+                        (5, _) => self.language.tr("Elipse Preenchida"),
+                        (9, _) => self.language.tr("Imagem"),
+                        (10, _) => self.language.tr("Arco"),
+                        _ => self.language.tr("Objeto Gráfico"),
                     };
-                    self.status_msg = format!("{kind_name} inserido em ({nx1}, {ny1}).");
+                    self.status_msg = self
+                        .language
+                        .format("{} inserido em ({}, {}).", &[&kind_name, &nx1, &ny1]);
                 }
                 CanvasMessage::EditTextItem(id) => {
                     self.select_single(Some(id));
                     self.prop_tab = 0;
                     self.open_text_editor_modal(id, false);
-                    self.status_msg = format!("Editando texto #{id}.");
+                    self.status_msg = self.language.format("Editando texto #{}.", &[&id]);
                 }
                 CanvasMessage::ResizeGraphicHandle { id, handle, x, y } => {
                     if self.drag_undo_snapshot.is_none() {
@@ -639,8 +696,10 @@ impl CadeSimuApp {
                     }
                     if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
                         if item.is_wire() {
-                            self.status_msg =
-                                "Fio: arraste a ponta para esticar ou encolher.".to_string();
+                            self.status_msg = self
+                                .language
+                                .tr("Fio: arraste a ponta para esticar ou encolher.")
+                                .to_string();
                         }
                         if handle == 0 {
                             item.x1 = x;
@@ -653,15 +712,25 @@ impl CadeSimuApp {
                         if item.tipo == 1 {
                             let len =
                                 ((item.x2 - item.x1) as f32).hypot((item.y2 - item.y1) as f32);
-                            self.status_msg = format!(
-                                "Linha #{id}: ({}, {}) -> ({}, {}) | L={len:.1}",
-                                item.x1, item.y1, item.x2, item.y2
+                            self.status_msg = self.language.format(
+                                "Linha #{}: ({}, {}) → ({}, {}) · L={}",
+                                &[
+                                    &id,
+                                    &item.x1,
+                                    &item.y1,
+                                    &item.x2,
+                                    &item.y2,
+                                    &format_args!("{:.1}", len),
+                                ],
                             );
                         } else if !item.is_wire() {
-                            self.status_msg = format!(
-                                "Geometria #{id}: {} x {}",
-                                (item.x2 - item.x1).abs(),
-                                (item.y2 - item.y1).abs()
+                            self.status_msg = self.language.format(
+                                "Geometria #{}: {} x {}",
+                                &[
+                                    &id,
+                                    &((item.x2 - item.x1).abs()),
+                                    &((item.y2 - item.y1).abs()),
+                                ],
                             );
                         }
                     }
@@ -702,29 +771,32 @@ impl CadeSimuApp {
                     self.run_sim_step(0);
                     if let Some(item) = self.doc.items.iter().find(|i| i.id == id) {
                         let label = find_symbol(item.tipo)
-                            .map(|s| s.short_label)
+                            .map(|s| self.language.tr(s.name))
                             .or_else(|| {
                                 item.qet_type
                                     .as_deref()
                                     .map(|s| s.split('/').next_back().unwrap_or(s))
                             })
-                            .unwrap_or("Item");
+                            .unwrap_or(self.language.tr("Item"));
                         if crate::sim::is_item_momentary(item) {
-                            self.status_msg = format!(
-                                "Simulação: '{}' ({label}) -> PRESSIONADO (solte o mouse para retornar)",
-                                item.tag
+                            self.status_msg = self.language.format(
+                                "Simulação: '{}' ({}) -> PRESSIONADO (solte o mouse para retornar)",
+                                &[&item.tag, &label],
                             );
                         } else {
-                            self.status_msg = format!(
-                                "Simulação: '{}' ({label}) -> {}",
-                                item.tag,
-                                if self.doc.sim_fault(item.id) {
-                                    "DESARMADO POR CURTO-CIRCUITO (TRIP)"
-                                } else if self.doc.sim_latched(item.id) {
-                                    "ACIONADO / FECHADO"
-                                } else {
-                                    "REARME / REPOUSO"
-                                }
+                            self.status_msg = self.language.format(
+                                "Simulação: '{}' ({}) -> {}",
+                                &[
+                                    &item.tag,
+                                    &label,
+                                    &(if self.doc.sim_fault(item.id) {
+                                        self.language.tr("DESARMADO POR CURTO-CIRCUITO (TRIP)")
+                                    } else if self.doc.sim_latched(item.id) {
+                                        self.language.tr("ACIONADO / FECHADO")
+                                    } else {
+                                        self.language.tr("REARME / REPOUSO")
+                                    }),
+                                ],
                             );
                         }
                     }
@@ -734,13 +806,13 @@ impl CadeSimuApp {
                         if crate::sim::is_item_momentary(item) {
                             let tag = item.tag.clone();
                             let label = find_symbol(item.tipo)
-                                .map(|s| s.short_label.to_string())
+                                .map(|s| self.language.tr(s.name).to_string())
                                 .or_else(|| {
                                     item.qet_type
                                         .as_deref()
                                         .map(|s| s.split('/').next_back().unwrap_or(s).to_string())
                                 })
-                                .unwrap_or_else(|| "Botão".to_string());
+                                .unwrap_or_else(|| self.language.tr("Botão").to_string());
                             Some((tag, label))
                         } else {
                             None
@@ -749,8 +821,9 @@ impl CadeSimuApp {
                     if let Some((tag, label)) = maybe_info {
                         release_component_on_sim(&mut self.doc, id);
                         self.run_sim_step(0);
-                        self.status_msg = format!(
-                            "Simulação: '{tag}' ({label}) -> SOLTO (retornou ao estado original)"
+                        self.status_msg = self.language.format(
+                            "Simulação: '{}' ({}) -> SOLTO (retornou ao estado original)",
+                            &[&tag, &label],
                         );
                     }
                 }
@@ -790,7 +863,7 @@ impl CadeSimuApp {
                     self.zoom = new_zoom;
                     self.pan = Vector::new(vw * 0.5 - cx * new_zoom, vh * 0.5 - cy * new_zoom);
                     self.tool = EditorTool::Select;
-                    self.status_msg = "Zoom Janela aplicado.".to_string();
+                    self.status_msg = self.language.tr("Zoom Janela aplicado.").to_string();
                 }
                 CanvasMessage::FillGraphicAt { id } => {
                     self.push_undo();
@@ -802,10 +875,9 @@ impl CadeSimuApp {
                     if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
                         if crate::model::apply_fill_bucket_to_item(item, fill_col) {
                             self.is_modified = true;
-                            self.status_msg = format!(
-                                "Preenchimento de cor aplicado na figura #{} (#{:06X}).",
-                                id,
-                                fill_col & 0xFFFFFF
+                            self.status_msg = self.language.format(
+                                "Preenchimento de cor aplicado na figura #{} (#{}).",
+                                &[&id, &format_args!("{:06X}", fill_col & 0xFFFFFF)],
                             );
                         }
                     }
@@ -817,9 +889,12 @@ impl CadeSimuApp {
                 CanvasMessage::CancelAction => {
                     if let Some(snapshot) = self.drag_undo_snapshot.take() {
                         self.doc = snapshot;
-                        self.status_msg = "Movimento cancelado.".to_string();
+                        self.status_msg = self.language.tr("Movimento cancelado.").to_string();
                     } else {
-                        self.status_msg = "Ação cancelada. Modo de seleção ativado.".to_string();
+                        self.status_msg = self
+                            .language
+                            .tr("Ação cancelada. Modo de seleção ativado.")
+                            .to_string();
                     }
                     self.tool = EditorTool::Select;
                     self.dragging_symbol = None;
@@ -838,9 +913,12 @@ impl CadeSimuApp {
                     self.system_is_dark = crate::theme::detect_system_dark();
                 }
                 self.status_msg = match mode {
-                    ThemeMode::System => "Tema da interface: Automático (Sistema).".to_string(),
-                    ThemeMode::Light => "Tema da interface: Claro.".to_string(),
-                    ThemeMode::Dark => "Tema da interface: Escuro.".to_string(),
+                    ThemeMode::System => self
+                        .language
+                        .tr("Tema da interface: Automático (Sistema).")
+                        .to_string(),
+                    ThemeMode::Light => self.language.tr("Tema da interface: Claro.").to_string(),
+                    ThemeMode::Dark => self.language.tr("Tema da interface: Escuro.").to_string(),
                 };
             }
             Message::RefreshSystemTheme => {
@@ -856,9 +934,13 @@ impl CadeSimuApp {
                     self.system_is_dark = is_dark;
                     if self.theme_mode == ThemeMode::System {
                         self.status_msg = if is_dark {
-                            "Tema do sistema alterado para Escuro.".to_string()
+                            self.language
+                                .tr("Tema do sistema alterado para Escuro.")
+                                .to_string()
                         } else {
-                            "Tema do sistema alterado para Claro.".to_string()
+                            self.language
+                                .tr("Tema do sistema alterado para Claro.")
+                                .to_string()
                         };
                     }
                 }
@@ -892,62 +974,89 @@ impl CadeSimuApp {
                 self.focus_canvas = false;
                 self.open_menu = None;
                 self.open_submenu = None;
-                self.status_msg = "Painel de Projetos exibido no dock esquerdo.".to_string();
+                self.status_msg = self
+                    .language
+                    .tr("Painel de Projetos exibido no dock esquerdo.")
+                    .to_string();
             }
             Message::ToggleFullCrosshair => {
                 self.show_full_crosshair = !self.show_full_crosshair;
                 self.status_msg = if self.show_full_crosshair {
-                    "Mira em todo o fólio ativada.".to_string()
+                    self.language
+                        .tr("Mira em toda a folha ativada.")
+                        .to_string()
                 } else {
-                    "Mira em todo o fólio desativada.".to_string()
+                    self.language
+                        .tr("Mira em toda a folha desativada.")
+                        .to_string()
                 };
             }
             Message::ToggleTextGrid => {
                 self.show_text_grid = !self.show_text_grid;
                 self.status_msg = if self.show_text_grid {
-                    "Grelha de alinhamento de texto exibida.".to_string()
+                    self.language
+                        .tr("Grade de alinhamento de texto visível.")
+                        .to_string()
                 } else {
-                    "Grelha de alinhamento de texto oculta.".to_string()
+                    self.language
+                        .tr("Grade de alinhamento de texto oculta.")
+                        .to_string()
                 };
             }
             Message::ToggleAlignmentGuides => {
                 self.show_alignment_guides = !self.show_alignment_guides;
                 self.status_msg = if self.show_alignment_guides {
-                    "Guias de alinhamento entre elementos ativadas.".to_string()
+                    self.language
+                        .tr("Guias de alinhamento entre elementos ativadas.")
+                        .to_string()
                 } else {
-                    "Guias de alinhamento desativadas.".to_string()
+                    self.language
+                        .tr("Guias de alinhamento desativadas.")
+                        .to_string()
                 };
             }
             Message::ToggleKeepHeadersVisible => {
                 self.keep_headers_visible = !self.keep_headers_visible;
                 self.status_msg = if self.keep_headers_visible {
-                    "Cabeçalhos da grade mantidos visíveis ao rolar.".to_string()
+                    self.language
+                        .tr("Cabeçalhos da grade mantidos visíveis ao rolar.")
+                        .to_string()
                 } else {
-                    "Cabeçalhos fixos da grade desativados.".to_string()
+                    self.language
+                        .tr("Cabeçalhos fixos da grade desativados.")
+                        .to_string()
                 };
             }
             Message::ToggleCellBounds => {
                 self.show_cell_bounds = !self.show_cell_bounds;
                 self.status_msg = if self.show_cell_bounds {
-                    "Limites internos das células da grade visíveis.".to_string()
+                    self.language
+                        .tr("Limites internos das células da grade visíveis.")
+                        .to_string()
                 } else {
-                    "Limites das células da grade ocultos.".to_string()
+                    self.language
+                        .tr("Limites das células da grade ocultos.")
+                        .to_string()
                 };
             }
             Message::ToggleShowTerminals => {
                 self.show_terminals = !self.show_terminals;
                 self.status_msg = if self.show_terminals {
-                    "Indicadores de bornes/terminais visíveis.".to_string()
+                    self.language
+                        .tr("Indicadores de bornes/terminais visíveis.")
+                        .to_string()
                 } else {
-                    "Indicadores de bornes/terminais ocultos.".to_string()
+                    self.language
+                        .tr("Indicadores de bornes/terminais ocultos.")
+                        .to_string()
                 };
             }
             Message::ToggleShowCajetin => {
                 self.show_cajetin = !self.show_cajetin;
                 self.status_msg = if self.show_cajetin {
-                    "Cajetín (legenda da folha) visível.".to_string()
+                    self.language.tr("Carimbo da folha visível.").to_string()
                 } else {
-                    "Cajetín (legenda da folha) oculto.".to_string()
+                    self.language.tr("Carimbo da folha oculto.").to_string()
                 };
             }
             Message::SetSheetBgPreset(preset) => {
@@ -956,8 +1065,14 @@ impl CadeSimuApp {
                 self.sync_active_page();
                 self.is_modified = true;
                 self.status_msg = match preset {
-                    None => "Cor de fundo da folha restaurada para o padrão do tema.".to_string(),
-                    Some(rgb) => format!("Cor de fundo da folha alterada para #{:06X}.", rgb),
+                    None => self
+                        .language
+                        .tr("Cor de fundo da folha restaurada para o padrão do tema.")
+                        .to_string(),
+                    Some(rgb) => self.language.format(
+                        "Cor de fundo da folha alterada para #{}.",
+                        &[&format_args!("{:06X}", rgb)],
+                    ),
                 };
             }
             Message::OpenSettingsModal => {
@@ -990,7 +1105,7 @@ impl CadeSimuApp {
                 if let Some(rgb) = crate::wires::parse_hex(&s) {
                     if s.trim().trim_start_matches('#').len() == 6 {
                         self.wire_colors.set(c, rgb);
-                        self.save_wire_colors();
+                        self.save_preferences();
                     }
                 }
                 self.wire_color_drafts.insert(c, s);
@@ -998,18 +1113,18 @@ impl CadeSimuApp {
             Message::PickWireColor(c, rgb) => {
                 self.wire_colors.set(c, rgb);
                 self.wire_color_drafts.remove(&c);
-                self.save_wire_colors();
+                self.save_preferences();
             }
             Message::SwapPeStripe => {
                 let w = &mut self.wire_colors;
                 std::mem::swap(&mut w.pe, &mut w.pe_stripe);
                 self.wire_color_drafts.remove(&crate::wires::Conductor::PE);
-                self.save_wire_colors();
+                self.save_preferences();
             }
             Message::ResetWireColors => {
                 self.wire_colors = crate::wires::DEFAULT_WIRE_COLORS;
                 self.wire_color_drafts.clear();
-                self.save_wire_colors();
+                self.save_preferences();
             }
             Message::OpenTextEditorModal(id) => {
                 self.open_text_editor_modal(id, false);
@@ -1047,9 +1162,13 @@ impl CadeSimuApp {
                 self.open_menu = None;
                 self.open_submenu = None;
                 self.status_msg = if self.focus_canvas {
-                    "Modo foco do fólio ativado (Esc para restaurar painéis).".to_string()
+                    self.language
+                        .tr("Apenas a folha. Esc restaura os painéis.")
+                        .to_string()
                 } else {
-                    "Painéis laterais restaurados.".to_string()
+                    self.language
+                        .tr("Painéis laterais restaurados.")
+                        .to_string()
                 };
             }
             Message::ExitApplication => {
@@ -1058,44 +1177,51 @@ impl CadeSimuApp {
             Message::SetTextVisibility(vis) => {
                 self.show_texts = matches!(vis, TextVisibility::On);
                 self.status_msg = if self.show_texts {
-                    "Visibilidade de textos ativada.".to_string()
+                    self.language
+                        .tr("Visibilidade de textos ativada.")
+                        .to_string()
                 } else {
-                    "Visibilidade de textos desativada.".to_string()
+                    self.language
+                        .tr("Visibilidade de textos desativada.")
+                        .to_string()
                 };
             }
             Message::ToggleShowTexts => {
                 self.show_texts = !self.show_texts;
                 self.status_msg = if self.show_texts {
-                    "Textos e nomes visíveis.".to_string()
+                    self.language.tr("Textos e nomes visíveis.").to_string()
                 } else {
-                    "Textos e nomes ocultos.".to_string()
+                    self.language.tr("Textos e nomes ocultos.").to_string()
                 };
             }
             Message::ToggleAutoConnect => {
                 self.auto_connect = !self.auto_connect;
-                self.status_msg = format!(
+                self.status_msg = self.language.format(
                     "Autoconexão de terminais: {}",
-                    if self.auto_connect {
-                        "Ativada"
+                    &[&if self.auto_connect {
+                        self.language.tr("Ativada")
                     } else {
-                        "Desativada"
-                    }
+                        self.language.tr("Desativada")
+                    }],
                 );
             }
             Message::ToggleAutoDisconnect => {
                 self.auto_disconnect = !self.auto_disconnect;
-                self.status_msg = format!(
+                self.status_msg = self.language.format(
                     "Desconectar ao mover: {}",
-                    if self.auto_disconnect {
-                        "Ativado"
+                    &[&if self.auto_disconnect {
+                        self.language.tr("Ativado")
                     } else {
-                        "Desativado"
-                    }
+                        self.language.tr("Desativado")
+                    }],
                 );
             }
             Message::SetGridDensity(density) => {
                 self.grid_density = density;
-                self.status_msg = format!("Densidade da grade: {}.", density.label());
+                self.status_msg = self.language.format(
+                    "Densidade da grade: {}.",
+                    &[&self.language.tr(density.label())],
+                );
             }
             Message::ShowAbout => {
                 self.show_about_modal = true;
@@ -1134,14 +1260,17 @@ impl CadeSimuApp {
                     self.pan = Vector::new(-cx * 2.5 + 400.0, -cy * 2.5 + 300.0);
                     self.zoom = 2.5;
                 }
-                self.status_msg = "Zoom ajustado ao conteúdo dos elementos.".to_string();
+                self.status_msg = self
+                    .language
+                    .tr("Zoom ajustado ao conteúdo dos elementos.")
+                    .to_string();
             }
             Message::ToggleSnap => {
                 self.snap_to_grid = !self.snap_to_grid;
                 self.status_msg = if self.snap_to_grid {
-                    "Snap à grelha ativado.".to_string()
+                    self.language.tr("Ajuste à grade ativado.").to_string()
                 } else {
-                    "Snap à grelha desativado.".to_string()
+                    self.language.tr("Ajuste à grade desativado.").to_string()
                 };
             }
             _ => {}

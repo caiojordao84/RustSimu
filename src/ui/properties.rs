@@ -30,16 +30,18 @@ fn wire_color_rows<'a>(
     if let Some(c) = role {
         let current = app.wire_colors.get(c);
         let mut picks = row![].spacing(3);
-        for (rgb, _) in SWATCHES {
-            picks = picks.push(
+        for (rgb, name) in SWATCHES {
+            picks = picks.push(super::widgets::app_tooltip(
                 button(swatch(rgb, 14.0, custom.is_none() && rgb == current))
                     .style(theme::tool)
                     .padding(2)
                     .on_press(Message::PickWireColor(c, rgb)),
-            );
+                app.language.tr(name),
+                iced::widget::tooltip::Position::Top,
+            ));
         }
         col = col.push(
-            text(format!("Todos os fios {}:", c.short()))
+            text(app.language.format("Todos os fios {}:", &[&c.short()]))
                 .size(11)
                 .color(t.text2),
         );
@@ -47,19 +49,25 @@ fn wire_color_rows<'a>(
     }
 
     let mut picks = row![].spacing(3);
-    for (rgb, _) in SWATCHES {
-        picks = picks.push(
+    for (rgb, name) in SWATCHES {
+        picks = picks.push(super::widgets::app_tooltip(
             button(swatch(rgb, 14.0, custom == Some(rgb)))
                 .style(theme::tool)
                 .padding(2)
                 .on_press(Message::SetWireCustomColor(rgb)),
-        );
+            app.language.tr(name),
+            iced::widget::tooltip::Position::Top,
+        ));
     }
-    col = col.push(text("Só este fio:").size(11).color(t.text2));
+    col = col.push(
+        text(app.language.tr("Só este fio:"))
+            .size(11)
+            .color(t.text2),
+    );
     col = col.push(picks.wrap());
     if custom.is_some() {
         col = col.push(
-            button(text("Voltar à cor do condutor").size(11))
+            button(text(app.language.tr("Voltar à cor do condutor")).size(11))
                 .style(theme::tool)
                 .padding(Padding::from([3.0, 8.0]))
                 .on_press(Message::SetWireCustomColor(0)),
@@ -94,25 +102,28 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         .and_then(|id| app.doc.items.iter().find(|i| i.id == id))
         .map(|item| {
             if item.is_oil_tube() {
-                "Tubo de óleo".to_string()
+                app.language.tr("Tubo de óleo").to_string()
             } else if item.is_tube() {
-                "Tubo de ar".to_string()
+                app.language.tr("Tubo de ar").to_string()
             } else if item.is_wire() {
                 match crate::wires::role_of(item, &crate::wires::roles(&app.doc.items)) {
-                    Some(c) => format!("Fio {}", c.short()),
-                    None => "Fio".to_string(),
+                    Some(c) => app.language.format("Fio {}", &[&c.short()]),
+                    None => app.language.tr("Fio").to_string(),
                 }
             } else if item.is_junction() {
-                "Nó de ligação".to_string()
+                app.language.tr("Nó de conexão").to_string()
             } else {
-                crate::parts::part_name(item)
+                app.language.part_name(item)
             }
         })
-        .unwrap_or_else(|| "Propriedades".to_string());
+        .unwrap_or_else(|| app.language.tr("Propriedades").to_string());
     let header = container(
         row![
             column![
-                text("SELECIONADO").size(10.5).font(UI).color(t.text2),
+                text(app.language.tr("SELECIONADO"))
+                    .size(10.5)
+                    .font(UI)
+                    .color(t.text2),
                 text(selected_name).size(14).font(Font {
                     weight: iced::font::Weight::Semibold,
                     ..UI
@@ -153,8 +164,8 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
     let tabs_bar = container(
         row![
-            tab_btn(0, "Propriedades"),
-            tab_btn(1, "Contactos e ligações"),
+            tab_btn(0, app.language.tr("Propriedades")),
+            tab_btn(1, app.language.tr("Contatos e conexões")),
         ]
         .spacing(4)
         .width(Length::Fill),
@@ -171,46 +182,47 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             if let Some(sel_id) = app.selected_id {
                 if let Some(item) = app.doc.items.iter().find(|i| i.id == sel_id) {
                     let title = if let Some(sym) = find_symbol(item.tipo) {
-                        sym.name.to_string()
+                        app.language.tr(sym.name).to_string()
                     } else if let Some(res) =
                         crate::dictionary::global_concept_dictionary().resolve_item(item)
                     {
-                        res.concept.name_pt.clone()
+                        app.language.tr(&res.concept.name_pt).to_owned()
                     } else if item
                         .symbol_id_or_slug()
                         .is_some_and(crate::pneu::valvula::e_configuravel)
                     {
-                        "Válvula configurável".to_string()
+                        app.language.tr("Válvula configurável").to_string()
                     } else if let Some(qet_id) = item.symbol_id_or_slug() {
                         if let Some(dict) = crate::canonical::global_dictionary() {
                             if let Some(el) = dict.get(qet_id) {
-                                el.name_pt.clone()
+                                app.language.qet_name(el).to_owned()
                             } else {
-                                "Elemento QET".to_string()
+                                app.language.tr("Elemento QET").to_string()
                             }
                         } else {
-                            "Elemento QET".to_string()
+                            app.language.tr("Elemento QET").to_string()
                         }
                     } else if item.is_graphic() {
                         match (item.tipo, item.subvariant) {
-                            (8, 0) => "Texto em Linha".to_string(),
-                            (8, _) => "Campo de Texto".to_string(),
-                            (1, _) => "Linha Gráfica".to_string(),
-                            (2, _) => "Retângulo Gráfico".to_string(),
-                            (3, _) => "Círculo / Elipse".to_string(),
-                            (4, _) => "Retângulo Preenchido".to_string(),
-                            (5, _) => "Elipse Preenchida".to_string(),
-                            (9, _) => "Imagem BMP / Figura".to_string(),
-                            (10, _) => "Arco Vetorial".to_string(),
-                            _ => "Elemento Gráfico".to_string(),
+                            (8, 0) => app.language.tr("Texto em uma linha").to_string(),
+                            (8, _) => app.language.tr("Campo de texto").to_string(),
+                            (1, _) => app.language.tr("Linha Gráfica").to_string(),
+                            (2, _) => app.language.tr("Retângulo").to_string(),
+                            (3, _) => app.language.tr("Círculo / Elipse").to_string(),
+                            (4, _) => app.language.tr("Retângulo Preenchido").to_string(),
+                            (5, _) => app.language.tr("Elipse Preenchida").to_string(),
+                            (9, _) => app.language.tr("Imagem BMP / Figura").to_string(),
+                            (10, _) => app.language.tr("Arco Vetorial").to_string(),
+                            _ => app.language.tr("Elemento Gráfico").to_string(),
                         }
                     } else if item.is_wire() {
-                        "Cabo Condutor".to_string()
+                        app.language.tr("Cabo Condutor").to_string()
                     } else {
-                        "Elemento".to_string()
+                        app.language.tr("Elemento").to_string()
                     };
                     let title = if crate::symbols_retired::is_retired_item(item) {
-                        format!("{title} (não suportado, só desenho)")
+                        app.language
+                            .format("{} (sem suporte, apenas desenho)", &[&title])
                     } else {
                         title
                     };
@@ -233,9 +245,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     ))
                                     .width(14)
                                     .height(14),
-                                    text(format!(
+                                    text(app.language.format(
                                         "Seleção múltipla: {} elementos selecionados",
-                                        app.selected_ids.len()
+                                        &[&app.selected_ids.len()]
                                     ))
                                     .size(11.5)
                                     .color(t.primary),
@@ -267,16 +279,14 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             })
                             .count();
                         let group_label = if selected_groups.len() == 1 {
-                            format!(
+                            app.language.format(
                                 "Grupo #{} ({} elementos)",
-                                selected_groups.iter().next().unwrap(),
-                                member_count
+                                &[&selected_groups.iter().next().unwrap(), &member_count],
                             )
                         } else {
-                            format!(
+                            app.language.format(
                                 "{} Grupos ({} elementos)",
-                                selected_groups.len(),
-                                member_count
+                                &[&selected_groups.len(), &member_count],
                             )
                         };
                         let mut group_row = row![
@@ -296,7 +306,10 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         12,
                                         t.danger
                                     ),
-                                    text("Desagrupar").size(10.5).font(UI).color(t.danger),
+                                    text(app.language.tr("Desagrupar"))
+                                        .size(10.5)
+                                        .font(UI)
+                                        .color(t.danger),
                                 ]
                                 .spacing(4)
                                 .align_y(Alignment::Center)
@@ -319,7 +332,10 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                             12,
                                             t.primary
                                         ),
-                                        text("Re-Agrupar").size(10.5).font(UI).color(t.primary),
+                                        text(app.language.tr("Reagrupar"))
+                                            .size(10.5)
+                                            .font(UI)
+                                            .color(t.primary),
                                     ]
                                     .spacing(4)
                                     .align_y(Alignment::Center),
@@ -340,7 +356,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         body_col = body_col.push(
                             container(
                                 row![
-                                    text("Elementos independentes").size(11.0).color(t.text2),
+                                    text(app.language.tr("Elementos independentes"))
+                                        .size(11.0)
+                                        .color(t.text2),
                                     horizontal_space(),
                                     button(
                                         row![
@@ -349,7 +367,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                                 12,
                                                 t.primary
                                             ),
-                                            text("Agrupar (Ctrl+G)")
+                                            text(app.language.tr("Agrupar (Ctrl+G)"))
                                                 .size(10.5)
                                                 .font(UI)
                                                 .color(t.primary),
@@ -384,23 +402,25 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             if let Some(el) = dict.get(qet_id) {
                                 if !el.is_wireable() {
                                     body_col = body_col.push(
-                                            container(
-                                                row![
-                                                    crate::icons::view_icon(
-                                                        crate::icons::Icon::Info,
-                                                        12,
-                                                        t.primary
-                                                    ),
-                                                    text("Bloco de Montagem Visual (Painel/Layout). Não simulável.")
-                                                        .size(10.5)
-                                                        .color(t.primary),
-                                                ]
-                                                .spacing(4)
-                                                .align_y(Alignment::Center),
-                                            )
-                                            .style(theme::card)
-                                            .padding(Padding::from([4.0, 6.0])),
-                                        );
+                                        container(
+                                            row![
+                                                crate::icons::view_icon(
+                                                    crate::icons::Icon::Info,
+                                                    12,
+                                                    t.primary
+                                                ),
+                                                text(app.language.tr(
+                                                    "Bloco de montagem do painel. Apenas desenho."
+                                                ))
+                                                .size(10.5)
+                                                .color(t.primary),
+                                            ]
+                                            .spacing(4)
+                                            .align_y(Alignment::Center),
+                                        )
+                                        .style(theme::card)
+                                        .padding(Padding::from([4.0, 6.0])),
+                                    );
                                 }
                             }
                         }
@@ -446,17 +466,20 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             let single_line_preview = item.trailing_str.replace('\n', " / ");
                             body_col = body_col.push(
                                 column![
-                                    row![mode_btn("Em Linha", 0), mode_btn("Campo (Caixa)", 1),]
-                                        .spacing(4),
+                                    row![
+                                        mode_btn(app.language.tr("Uma linha"), 0),
+                                        mode_btn(app.language.tr("Caixa"), 1),
+                                    ]
+                                    .spacing(4),
                                     text(if item.subvariant == 0 {
-                                        "Conteúdo do Texto:"
+                                        app.language.tr("Conteúdo do Texto:")
                                     } else {
-                                        "Conteúdo do Campo de Texto:"
+                                        app.language.tr("Conteúdo do Campo de Texto:")
                                     })
                                     .size(11)
                                     .color(t.text2),
                                     text_input(
-                                        "Digite o texto ou anotação...",
+                                        app.language.tr("Digite o texto ou anotação..."),
                                         &single_line_preview
                                     )
                                     .on_input(Message::EditItemTrailingText)
@@ -470,7 +493,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                                 12,
                                                 t.on_primary
                                             ),
-                                            text("Abrir Editor Multilinha...").size(11.0).font(UI),
+                                            text(app.language.tr("Abrir Editor Multilinha..."))
+                                                .size(11.0)
+                                                .font(UI),
                                         ]
                                         .spacing(6)
                                         .align_y(Alignment::Center),
@@ -480,7 +505,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     .width(Length::Fill)
                                     .on_press(Message::OpenTextEditorModal(item.id)),
                                     row![
-                                        text("Tamanho:").size(11).color(t.text2),
+                                        text(app.language.tr("Tamanho:")).size(11).color(t.text2),
                                         horizontal_space(),
                                         text(format!("{world_h:.1} u"))
                                             .size(11)
@@ -491,8 +516,8 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     row![
                                         size_btn("P", 2.4),
                                         size_btn("M", 3.2),
-                                        size_btn("G", 4.8),
-                                        size_btn("GG", 6.4),
+                                        size_btn(app.language.tr("G"), 4.8),
+                                        size_btn(app.language.tr("GG"), 6.4),
                                         button(text("-").size(11).font(MONO))
                                             .style(theme::tool)
                                             .padding(Padding::from([3.0, 7.0]))
@@ -506,16 +531,22 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     .align_y(Alignment::Center),
                                     row![
                                         button(
-                                            text(if is_bold { "Negrito: Sim" } else { "Negrito" })
-                                                .size(10.5)
-                                                .font(Font {
+                                            text(if is_bold {
+                                                app.language.tr("Negrito ativo")
+                                            } else {
+                                                app.language.tr("Negrito")
+                                            })
+                                            .size(10.5)
+                                            .font(
+                                                Font {
                                                     weight: if is_bold {
                                                         iced::font::Weight::Bold
                                                     } else {
                                                         iced::font::Weight::Normal
                                                     },
                                                     ..UI
-                                                }),
+                                                }
+                                            ),
                                         )
                                         .style(if is_bold {
                                             theme::tool_active
@@ -537,7 +568,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             );
                         } else if item.tipo == 9 {
                             let img_label = if item.trailing_str.trim().is_empty() {
-                                "Nenhuma imagem vinculada".to_string()
+                                app.language.tr("Nenhuma imagem vinculada").to_string()
                             } else {
                                 std::path::Path::new(&item.trailing_str)
                                     .file_name()
@@ -546,12 +577,18 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             };
                             body_col = body_col.push(
                                 column![
-                                    text("Arquivo da Imagem:").size(11).color(t.text2),
+                                    text(app.language.tr("Arquivo da Imagem:"))
+                                        .size(11)
+                                        .color(t.text2),
                                     text(img_label).size(11.5).color(t.text).font(MONO),
-                                    button(text("Substituir Imagem...").size(11.5).font(UI))
-                                        .style(theme::tool)
-                                        .padding(Padding::from([5.0, 10.0]))
-                                        .on_press(Message::InsertImageDialog),
+                                    button(
+                                        text(app.language.tr("Substituir Imagem..."))
+                                            .size(11.5)
+                                            .font(UI)
+                                    )
+                                    .style(theme::tool)
+                                    .padding(Padding::from([5.0, 10.0]))
+                                    .on_press(Message::InsertImageDialog),
                                 ]
                                 .spacing(4),
                             );
@@ -576,7 +613,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 column![
                                     row![
                                         column![
-                                            text("Ângulo Inicial (graus):").size(11).color(t.text2),
+                                            text(app.language.tr("Ângulo Inicial (graus):"))
+                                                .size(11)
+                                                .color(t.text2),
                                             text_input("0", &start_deg.to_string())
                                                 .on_input(Message::EditItemArcStart)
                                                 .padding(Padding::from([5.0, 8.0]))
@@ -586,7 +625,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         .spacing(4)
                                         .width(Length::Fill),
                                         column![
-                                            text("Varredura (graus):").size(11).color(t.text2),
+                                            text(app.language.tr("Varredura (graus):"))
+                                                .size(11)
+                                                .color(t.text2),
                                             text_input("180", &sweep_deg.to_string())
                                                 .on_input(Message::EditItemArcSweep)
                                                 .padding(Padding::from([5.0, 8.0]))
@@ -601,10 +642,12 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         arc_preset("90°", 90),
                                         arc_preset("180°", 180),
                                         arc_preset("270°", 270),
-                                        button(text("Inverter").size(10.5).font(UI))
-                                            .style(theme::tool)
-                                            .padding(Padding::from([3.0, 7.0]))
-                                            .on_press(Message::SetItemArcSweepPreset(-sweep_deg)),
+                                        button(
+                                            text(app.language.tr("Inverter")).size(10.5).font(UI)
+                                        )
+                                        .style(theme::tool)
+                                        .padding(Padding::from([3.0, 7.0]))
+                                        .on_press(Message::SetItemArcSweepPreset(-sweep_deg)),
                                         button(text("+90°").size(10.5).font(MONO))
                                             .style(theme::tool)
                                             .padding(Padding::from([3.0, 6.0]))
@@ -621,7 +664,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             let cur_style = item.graphic_line_style();
                             let cur_width = item.graphic_stroke_width();
                             let style_btn = |st: crate::model::GraphicLineStyle| {
-                                button(text(st.label()).size(10.5).font(UI))
+                                button(text(app.language.tr(st.label())).size(10.5).font(UI))
                                     .style(if cur_style == st {
                                         theme::tool_active
                                     } else {
@@ -642,7 +685,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             };
                             body_col = body_col.push(
                                 column![
-                                    text("Estilo do Traço:").size(11).color(t.text2),
+                                    text(app.language.tr("Estilo do Traço:"))
+                                        .size(11)
+                                        .color(t.text2),
                                     row![
                                         style_btn(crate::model::GraphicLineStyle::Solid),
                                         style_btn(crate::model::GraphicLineStyle::Dash),
@@ -654,7 +699,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     ]
                                     .spacing(4),
                                     row![
-                                        text("Espessura:").size(11).color(t.text2),
+                                        text(app.language.tr("Espessura:")).size(11).color(t.text2),
                                         horizontal_space(),
                                         text(format!("{cur_width:.1} px"))
                                             .size(11)
@@ -687,9 +732,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             let is_filled = item.graphic_has_fill();
                             let mut opts_row = row![button(
                                 text(if is_filled {
-                                    "Preenchimento: Sim"
+                                    app.language.tr("Preenchimento: Sim")
                                 } else {
-                                    "Sem Preenchimento"
+                                    app.language.tr("Sem Preenchimento")
                                 })
                                 .size(10.5)
                                 .font(UI),
@@ -708,9 +753,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 opts_row = opts_row.push(
                                     button(
                                         text(if is_round {
-                                            "Arredondado"
+                                            app.language.tr("Arredondado")
                                         } else {
-                                            "Canto Reto"
+                                            app.language.tr("Canto Reto")
                                         })
                                         .size(10.5)
                                         .font(UI),
@@ -756,7 +801,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                             13,
                                             t.text
                                         ),
-                                        text("Alterar Cor...").size(11.5).font(UI),
+                                        text(app.language.tr("Alterar Cor...")).size(11.5).font(UI),
                                     ]
                                     .spacing(6)
                                     .align_y(Alignment::Center),
@@ -774,7 +819,8 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             app.doc.settings.line_thickness.clamp(1, 4)
                         };
                         let mut th_row =
-                            row![text("Espessura:").size(11).color(t.text2)].spacing(4);
+                            row![text(app.language.tr("Espessura:")).size(11).color(t.text2)]
+                                .spacing(4);
                         for lvl in 1..=4 {
                             th_row = th_row.push(
                                 button(text(format!("{lvl}px")).size(10.5))
@@ -789,14 +835,16 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         }
                         body_col = body_col.push(
                             column![
-                                text("Numeração / Anilha:").size(11).color(t.text2),
-                                text_input("Ex: 1, L1, N", &item.tag)
+                                text(app.language.tr("Numeração / Anilha:"))
+                                    .size(11)
+                                    .color(t.text2),
+                                text_input(app.language.tr("Ex: 1, L1, N"), &item.tag)
                                     .id(iced::widget::text_input::Id::new(TAG_INPUT_ID))
                                     .on_input(Message::EditTag)
                                     .padding(Padding::from([5.0, 8.0]))
                                     .size(12)
                                     .style(theme::field),
-                                checkbox("Exibir no esquema", item.show_tag == 1)
+                                checkbox(app.language.tr("Exibir no esquema"), item.show_tag == 1)
                                     .on_toggle(Message::ToggleShowTag)
                                     .text_size(11.5),
                                 th_row.align_y(Alignment::Center),
@@ -808,14 +856,17 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         // 1. Nome do Elemento (Tag)
                         body_col = body_col.push(
                             column![
-                                text("Nome:").size(11).color(t.text2),
-                                text_input("Nome / Tag (ex: -KM1, -Q1)", &item.tag)
-                                    .id(iced::widget::text_input::Id::new(TAG_INPUT_ID))
-                                    .on_input(Message::EditTag)
-                                    .padding(Padding::from([5.0, 8.0]))
-                                    .size(12)
-                                    .style(theme::field),
-                                checkbox("Exibir no esquema", item.show_tag == 1)
+                                text(app.language.tr("Nome:")).size(11).color(t.text2),
+                                text_input(
+                                    app.language.tr("Nome / Tag (ex: -KM1, -Q1)"),
+                                    &item.tag
+                                )
+                                .id(iced::widget::text_input::Id::new(TAG_INPUT_ID))
+                                .on_input(Message::EditTag)
+                                .padding(Padding::from([5.0, 8.0]))
+                                .size(12)
+                                .style(theme::field),
+                                checkbox(app.language.tr("Exibir no esquema"), item.show_tag == 1)
                                     .on_toggle(Message::ToggleShowTag)
                                     .text_size(11.5),
                             ]
@@ -824,18 +875,26 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         if app.sim_running && matches!(item.tipo, 6005 | 6006) {
                             let item_id = item.id;
                             body_col = body_col.push(
-                                button(text("Disparar Teste (T)").size(11).font(UI))
-                                    .style(theme::danger)
-                                    .padding(Padding::from([4.0, 8.0]))
-                                    .on_press(Message::TriggerRcdTest(item_id)),
+                                button(
+                                    text(app.language.tr("Testar disparo (T)"))
+                                        .size(11)
+                                        .font(UI),
+                                )
+                                .style(theme::danger)
+                                .padding(Padding::from([4.0, 8.0]))
+                                .on_press(Message::TriggerRcdTest(item_id)),
                             );
                         } else if app.sim_running && matches!(item.tipo, 9044 | 9045) {
                             let item_id = item.id;
                             body_col = body_col.push(
-                                button(text("Testar Sobretensão (POP)").size(11).font(UI))
-                                    .style(theme::danger)
-                                    .padding(Padding::from([4.0, 8.0]))
-                                    .on_press(Message::TriggerPopOvervoltage(item_id)),
+                                button(
+                                    text(app.language.tr("Testar Sobretensão (POP)"))
+                                        .size(11)
+                                        .font(UI),
+                                )
+                                .style(theme::danger)
+                                .padding(Padding::from([4.0, 8.0]))
+                                .on_press(Message::TriggerPopOvervoltage(item_id)),
                             );
                         }
 
@@ -845,8 +904,8 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             // Contato ou polo que necessita de aparelho pai (ex: bobina -KM1)
                             if let Some(parent) = find_parent_apparatus(&app.doc.items, item) {
                                 let parent_name = find_symbol(parent.tipo)
-                                    .map(|s| s.name)
-                                    .unwrap_or("Aparelho");
+                                    .map(|s| app.language.tr(s.name))
+                                    .unwrap_or(app.language.tr("Aparelho"));
                                 let p_page = app.active_page_index;
                                 let p_id = parent.id;
                                 body_col = body_col.push(
@@ -856,14 +915,14 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                             12,
                                             t.success
                                         ),
-                                        text(format!(
+                                        text(app.language.format(
                                             "Vinculado a '{}' ({})",
-                                            parent.tag, parent_name
+                                            &[&parent.tag, &parent_name]
                                         ))
                                         .size(10.5)
                                         .color(t.success),
                                         horizontal_space(),
-                                        button(text("Ir").size(10.0).font(UI))
+                                        button(text(app.language.tr("Ir")).size(10.0).font(UI))
                                             .style(theme::tool)
                                             .padding(Padding::from([2.0, 6.0]))
                                             .on_press(Message::NavigateToElement {
@@ -875,16 +934,16 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     .align_y(Alignment::Center),
                                 );
                             } else {
-                                let parent_display = role.parent_display_name();
+                                let parent_display = app.language.tr(role.parent_display_name());
                                 let mut alert_col = column![row![
                                     crate::icons::view_icon(
                                         crate::icons::Icon::Warning,
                                         12,
                                         t.amber
                                     ),
-                                    text(format!(
-                                        "Contato sem bobina: Nenhuma {} com a tag '{}' no esquema.",
-                                        parent_display, item.tag
+                                    text(app.language.format(
+                                        "Contato sem bobina. Não foi encontrado {} com a TAG “{}”.",
+                                        &[&parent_display, &item.tag]
                                     ))
                                     .size(10.5)
                                     .color(t.amber),
@@ -895,10 +954,11 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                                 let available = list_available_parent_tags(&app.doc.items, role);
                                 if !available.is_empty() {
-                                    let mut link_row =
-                                        row![text("Vincular a:").size(10.5).color(t.text2)]
-                                            .spacing(4)
-                                            .align_y(Alignment::Center);
+                                    let mut link_row = row![text(app.language.tr("Vincular a:"))
+                                        .size(10.5)
+                                        .color(t.text2)]
+                                    .spacing(4)
+                                    .align_y(Alignment::Center);
                                     for p_tag in available {
                                         let p_tag_clone = p_tag.clone();
                                         link_row = link_row.push(
@@ -933,10 +993,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                                     12,
                                                     t.amber
                                                 ),
-                                                text(format!(
-                                                    "Tag duplicada: já existe outro aparelho primário com a tag '{}'",
-                                                    item.tag
-                                                ))
+                                                text(app.language.format("TAG duplicada. Outro aparelho principal já usa “{}”.", &[&item.tag]))
                                                 .size(10.5)
                                                 .color(t.amber),
                                             ]
@@ -949,7 +1006,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                                         12,
                                                         t.primary
                                                     ),
-                                                    text(format!("Renomear para {suggested_tag}"))
+                                                    text(app.language.format("Renomear para {}", &[&suggested_tag]))
                                                         .size(10.5)
                                                         .font(UI),
                                                 ]
@@ -986,9 +1043,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                                 12,
                                                 t.success
                                             ),
-                                            text(format!(
-                                                "Contatos associados no esquema: {} elemento(s)",
-                                                sub_contacts_count
+                                            text(app.language.format(
+                                                "Contatos associados no esquema: {}",
+                                                &[&sub_contacts_count]
                                             ))
                                             .size(10.5)
                                             .color(t.success),
@@ -1011,18 +1068,22 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         });
                         body_col = body_col.push(
                             column![
-                                text("Função:").size(11).color(t.text2),
+                                text(app.language.tr("Função:")).size(11).color(t.text2),
                                 text_input(
-                                    "Função descritiva (ex: Alimentação Motor Principal)",
+                                    app.language
+                                        .tr("Função descritiva (ex: Alimentação Motor Principal)"),
                                     func_str,
                                 )
                                 .on_input(Message::EditFunction)
                                 .padding(Padding::from([5.0, 8.0]))
                                 .size(12)
                                 .style(theme::field),
-                                checkbox("Exibir no esquema", item.show_value == 1)
-                                    .on_toggle(Message::ToggleShowValue)
-                                    .text_size(11.5),
+                                checkbox(
+                                    app.language.tr("Exibir no esquema"),
+                                    item.show_value == 1
+                                )
+                                .on_toggle(Message::ToggleShowValue)
+                                .text_size(11.5),
                             ]
                             .spacing(4),
                         );
@@ -1032,15 +1093,19 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         if is_coil_timer {
                             body_col = body_col.push(horizontal_rule(1));
                             let pattern = CoilPattern::from_item(item);
-                            let coil_options = CoilPattern::ALL.to_vec();
-                            let pick =
-                                pick_list(coil_options, Some(pattern), Message::SetCoilPattern)
-                                    .text_size(11.0)
-                                    .padding(Padding::from([3.0, 6.0]))
-                                    .width(Length::Fill);
+                            let coil_options = CoilPattern::ALL;
+                            let pick = crate::ui::widgets::localized_pick_list(
+                                app.language,
+                                coil_options,
+                                pattern,
+                                Message::SetCoilPattern,
+                            )
+                            .text_size(11.0)
+                            .padding(Padding::from([3.0, 6.0]))
+                            .width(Length::Fill);
 
                             let mut coil_box = column![
-                                text("Padrões de Bobinas Especiais (IEC / EN 50012):")
+                                text(app.language.tr("Tipo de bobina (IEC / EN 50012)"))
                                     .size(11.5)
                                     .font(Font {
                                         weight: iced::font::Weight::Bold,
@@ -1062,9 +1127,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                                 let base_row = row![
                                     text(if pattern == CoilPattern::Cyclic {
-                                        "Tempo Ligado (T_ON):"
+                                        app.language.tr("Tempo Ligado (T_ON):")
                                     } else {
-                                        "Tempo Base:"
+                                        app.language.tr("Tempo Base:")
                                     })
                                     .size(10.5)
                                     .color(t.text2),
@@ -1076,7 +1141,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     .style(theme::tool)
                                     .padding(Padding::from([2.0, 6.0]))
                                     .on_press(Message::AdjustTimerPreset(-1.0)),
-                                    text_input("ex: 3", &base_str)
+                                    text_input(app.language.tr("ex: 3"), &base_str)
                                         .on_input(Message::SetTimerBaseValue)
                                         .padding(Padding::from([2.0, 5.0]))
                                         .size(11.0)
@@ -1094,7 +1159,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 .align_y(Alignment::Center);
 
                                 let step_chips = row![
-                                    text("Passo:").size(9.5).color(t.text2),
+                                    text(app.language.tr("Passo:")).size(9.5).color(t.text2),
                                     button(text("-5s").size(9.0).font(UI))
                                         .style(theme::tool)
                                         .padding(Padding::from([1.0, 4.0]))
@@ -1115,10 +1180,11 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 .spacing(3)
                                 .align_y(Alignment::Center);
 
-                                let scale_options = TimerScaleMultiplier::ALL.to_vec();
-                                let scale_pick = pick_list(
-                                    scale_options.clone(),
-                                    Some(scale),
+                                let scale_options = TimerScaleMultiplier::ALL;
+                                let scale_pick = crate::ui::widgets::localized_pick_list(
+                                    app.language,
+                                    scale_options,
+                                    scale,
                                     Message::SetTimerScaleMultiplier,
                                 )
                                 .text_size(10.5)
@@ -1126,7 +1192,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 .width(Length::Fill);
 
                                 let scale_box = column![
-                                    text("Escala Multiplicadora:").size(10.0).color(t.text2),
+                                    text(app.language.tr("Escala Multiplicadora:"))
+                                        .size(10.0)
+                                        .color(t.text2),
                                     scale_pick,
                                 ]
                                 .spacing(2);
@@ -1134,9 +1202,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 let eff_badge = container(
                                     row![
                                         text(if pattern == CoilPattern::Cyclic {
-                                            "T_ON Efetivo:"
+                                            app.language.tr("T_ON Efetivo:")
                                         } else {
-                                            "Tempo Efetivo:"
+                                            app.language.tr("Tempo Efetivo:")
                                         })
                                         .size(10.0)
                                         .color(t.text2),
@@ -1196,17 +1264,21 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 .spacing(3);
 
                                 let presets_box = column![
-                                    text("Atalhos Rápidos de Tempo:").size(10.0).color(t.text2),
+                                    text(app.language.tr("Tempos predefinidos"))
+                                        .size(10.0)
+                                        .color(t.text2),
                                     presets_row1,
                                     presets_row2,
                                 ]
                                 .spacing(3);
 
                                 let mut timer_ctrl_box = column![
-                                    text("Controle de Tempo:").size(11.0).font(Font {
-                                        weight: iced::font::Weight::Bold,
-                                        ..UI
-                                    }),
+                                    text(app.language.tr("Controle de Tempo:")).size(11.0).font(
+                                        Font {
+                                            weight: iced::font::Weight::Bold,
+                                            ..UI
+                                        }
+                                    ),
                                     base_row,
                                     step_chips,
                                     scale_box,
@@ -1227,7 +1299,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         crate::sim::timers::format_timer_seconds(eff_off_sec);
 
                                     let off_base_row = row![
-                                        text("Tempo Desligado (T_OFF):").size(10.5).color(t.text2),
+                                        text(app.language.tr("Tempo Desligado (T_OFF):"))
+                                            .size(10.5)
+                                            .color(t.text2),
                                         horizontal_space(),
                                         button(text("-").size(10.5).font(Font {
                                             weight: iced::font::Weight::Bold,
@@ -1236,7 +1310,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         .style(theme::tool)
                                         .padding(Padding::from([2.0, 6.0]))
                                         .on_press(Message::AdjustTimerCyclicOff(-1.0)),
-                                        text_input("ex: 1", &base_off_str)
+                                        text_input(app.language.tr("ex: 1"), &base_off_str)
                                             .on_input(Message::SetTimerCyclicOffBaseValue)
                                             .padding(Padding::from([2.0, 5.0]))
                                             .size(11.0)
@@ -1253,9 +1327,10 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     .spacing(4)
                                     .align_y(Alignment::Center);
 
-                                    let scale_off_pick = pick_list(
+                                    let scale_off_pick = crate::ui::widgets::localized_pick_list(
+                                        app.language,
                                         scale_options,
-                                        Some(scale_off),
+                                        scale_off,
                                         Message::SetTimerCyclicOffMultiplier,
                                     )
                                     .text_size(10.5)
@@ -1264,7 +1339,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                                     let eff_off_badge = container(
                                         row![
-                                            text("T_OFF Efetivo:").size(10.0).color(t.text2),
+                                            text(app.language.tr("T_OFF Efetivo:"))
+                                                .size(10.0)
+                                                .color(t.text2),
                                             horizontal_space(),
                                             text(format!("{eff_off_sec_str} s ({eff_off_ms} ms)"))
                                                 .size(11.0)
@@ -1285,8 +1362,13 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     let duty = (eff_sec / period) * 100.0;
 
                                     let cyclic_summary = container(
-                                        text(format!(
-                                            "Ciclo T={period:.1}s | f={freq:.2}Hz | D={duty:.0}%"
+                                        text(app.language.format(
+                                            "Ciclo T={} s · f={} Hz · D={}%",
+                                            &[
+                                                &format_args!("{:.1}", period),
+                                                &format_args!("{:.2}", freq),
+                                                &format_args!("{:.0}", duty),
+                                            ],
                                         ))
                                         .size(9.5)
                                         .font(MONO)
@@ -1326,12 +1408,18 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         let total_cycle_ms =
                                             preset_ms.saturating_add(off_preset_ms).max(100);
                                         let phase_str = if sim_st.timer_phase == 0 {
-                                            "T_ON (Pulso)"
+                                            app.language.tr("T_ON (Pulso)")
                                         } else {
-                                            "T_OFF (Pausa)"
+                                            app.language.tr("T_OFF (Pausa)")
                                         };
                                         if !sim_st.active {
-                                            ("Em Repouso / Desenergizado".to_string(), t.text2, 0.0)
+                                            (
+                                                app.language
+                                                    .tr("Em Repouso / Desenergizado")
+                                                    .to_string(),
+                                                t.text2,
+                                                0.0,
+                                            )
                                         } else {
                                             let cur = (elapsed_ms % total_cycle_ms) as f64 / 1000.0;
                                             let phase_dur = if sim_st.timer_phase == 0 {
@@ -1348,15 +1436,29 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                             )
                                         }
                                     } else if !sim_st.active {
-                                        ("Em Repouso / Desenergizado".to_string(), t.text2, 0.0)
+                                        (
+                                            app.language
+                                                .tr("Em Repouso / Desenergizado")
+                                                .to_string(),
+                                            t.text2,
+                                            0.0,
+                                        )
                                     } else if elapsed_ms >= preset_ms {
-                                        ("Disparado / Concluído".to_string(), t.success, 1.0)
+                                        (
+                                            app.language.tr("Disparado / Concluído").to_string(),
+                                            t.success,
+                                            1.0,
+                                        )
                                     } else {
                                         let frac = (elapsed_ms as f64 / preset_ms.max(1) as f64)
                                             .clamp(0.0, 1.0);
                                         (
-                                            format!(
-                                                "Contando: {elapsed_sec:.1}s / {eff_preset_sec:.1}s"
+                                            app.language.format(
+                                                "Tempo decorrido: {} s / {} s",
+                                                &[
+                                                    &format_args!("{:.1}", elapsed_sec),
+                                                    &format_args!("{:.1}", eff_preset_sec),
+                                                ],
                                             ),
                                             t.amber,
                                             frac,
@@ -1371,10 +1473,12 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     let sim_monitor_box = column![
                                         horizontal_rule(1),
                                         row![
-                                            text("Monitoramento ao Vivo:").size(10.5).font(Font {
-                                                weight: iced::font::Weight::Bold,
-                                                ..UI
-                                            }),
+                                            text(app.language.tr("Monitoramento em tempo real"))
+                                                .size(10.5)
+                                                .font(Font {
+                                                    weight: iced::font::Weight::Bold,
+                                                    ..UI
+                                                }),
                                             horizontal_space(),
                                             text(format!("{:.0}%", pct * 100.0))
                                                 .size(10.5)
@@ -1409,7 +1513,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                             }
                                         ),
                                         row![button(
-                                            text("Reiniciar Temporizador").size(9.0).font(UI)
+                                            text(app.language.tr("Reiniciar Temporizador"))
+                                                .size(9.0)
+                                                .font(UI)
                                         )
                                         .style(theme::tool)
                                         .padding(Padding::from([2.0, 5.0]))
@@ -1425,7 +1531,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                             coil_box = coil_box.push(
                                 row![
-                                    text("Preset Bornes:").size(10.0).color(t.text2),
+                                    text(app.language.tr("Bornes predefinidos"))
+                                        .size(10.0)
+                                        .color(t.text2),
                                     button(text("A1-A2 (IEC)").size(9.5).font(UI))
                                         .style(theme::tool)
                                         .padding(Padding::from([2.0, 5.0]))
@@ -1443,7 +1551,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             );
                         } else if matches!(item.tipo, 7500..=7600) {
                             let mode = crate::sim::actuators::DetectorWiringMode::from_item(item);
-                            let mut det_box = column![text("Detector Industrial (DLG 210):")
+                            let mut det_box = column![text(app.language.tr("Sensor industrial"))
                                 .size(11.5)
                                 .font(Font {
                                     weight: iced::font::Weight::Bold,
@@ -1453,19 +1561,19 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                             if matches!(item.tipo, 7594 | 7600) {
                                 det_box = det_box.push(
-                                    text("Saída fixa: 2 Fios (contato série 1-2)")
+                                    text(app.language.tr("Saída fixa: 2 Fios (contato série 1-2)"))
                                         .size(10.5)
                                         .color(t.text2),
                                 );
                             } else if item.tipo == 7551 {
                                 det_box = det_box.push(
-                                    text("Barreira Óptica: Emissor TX (+/-)")
+                                    text(app.language.tr("Barreira Óptica: Emissor TX (+/-)"))
                                         .size(10.5)
                                         .color(t.text2),
                                 );
                             } else {
                                 let mode_row = row![
-                                    button(text("PNP (3F +)").size(10.0).font(UI))
+                                    button(text(app.language.tr("PNP (3 fios +)")).size(10.0).font(UI))
                                         .style(if mode == crate::sim::actuators::DetectorWiringMode::Pnp {
                                             theme::primary
                                         } else {
@@ -1473,7 +1581,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         })
                                         .padding(Padding::from([3.0, 6.0]))
                                         .on_press(Message::SetDetectorMode(0)),
-                                    button(text("NPN (3F -)").size(10.0).font(UI))
+                                    button(text(app.language.tr("NPN (3 fios -)")).size(10.0).font(UI))
                                         .style(if mode == crate::sim::actuators::DetectorWiringMode::Npn {
                                             theme::primary
                                         } else {
@@ -1481,7 +1589,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         })
                                         .padding(Padding::from([3.0, 6.0]))
                                         .on_press(Message::SetDetectorMode(1)),
-                                    button(text("2 Fios").size(10.0).font(UI))
+                                    button(text(app.language.tr("2 Fios")).size(10.0).font(UI))
                                         .style(if mode == crate::sim::actuators::DetectorWiringMode::TwoWire {
                                             theme::primary
                                         } else {
@@ -1497,14 +1605,14 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             if app.sim_running {
                                 let sim_st = app.doc.sim.get(item.id);
                                 let trig_txt = if sim_st.sensor_triggered {
-                                    "Alvo/Sinal: DETECTADO"
+                                    app.language.tr("Alvo/Sinal: DETECTADO")
                                 } else {
-                                    "Alvo/Sinal: Livre"
+                                    app.language.tr("Alvo/Sinal: Livre")
                                 };
                                 let out_txt = if sim_st.active {
-                                    "Saída Q: CONDUZINDO"
+                                    app.language.tr("Saída Q: CONDUZINDO")
                                 } else {
-                                    "Saída Q: Desligada"
+                                    app.language.tr("Saída Q: Desligada")
                                 };
                                 det_box = det_box.push(
                                     text(format!("{trig_txt} | {out_txt}"))
@@ -1527,9 +1635,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         } else if matches!(item.tipo, 10500..=10509 | 10550) {
                             let cfg = crate::io::parse_native_actuator_config(item);
                             let mut act_box = column![text(if item.tipo == 10550 {
-                                "Atuador Linear Elétrico (10550):"
+                                app.language.tr("Atuador linear elétrico")
                             } else {
-                                "Atuador Pneumático Nativo (DLG 276):"
+                                app.language.tr("Atuador pneumático")
                             })
                             .size(11.5)
                             .font(Font {
@@ -1582,9 +1690,12 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 }
                                 act_box = act_box
                                     .push(
-                                        text(format!("Válvula: {}", cfg.valve_type.label()))
-                                            .size(10.5)
-                                            .color(t.text2),
+                                        text(app.language.format(
+                                            "Válvula: {}",
+                                            &[&app.language.tr(cfg.valve_type.label())],
+                                        ))
+                                        .size(10.5)
+                                        .color(t.text2),
                                     )
                                     .push(row1)
                                     .push(row2);
@@ -1592,9 +1703,12 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                             act_box = act_box.push(
                                 row![
-                                    text(format!("Vel. Avanço: {}%", cfg.advance_speed_pct))
-                                        .size(10.5)
-                                        .color(t.text2),
+                                    text(
+                                        app.language
+                                            .format("Vel. Avanço: {}%", &[&cfg.advance_speed_pct])
+                                    )
+                                    .size(10.5)
+                                    .color(t.text2),
                                     button(text("-10").size(9.5).font(UI))
                                         .style(theme::tool)
                                         .padding(Padding::from([2.0, 5.0]))
@@ -1604,9 +1718,12 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         .padding(Padding::from([2.0, 5.0]))
                                         .on_press(Message::AdjustActuatorSpeeds(10, 0)),
                                     horizontal_space(),
-                                    text(format!("Recuo: {}%", cfg.retract_speed_pct))
-                                        .size(10.5)
-                                        .color(t.text2),
+                                    text(
+                                        app.language
+                                            .format("Recuo: {}%", &[&cfg.retract_speed_pct])
+                                    )
+                                    .size(10.5)
+                                    .color(t.text2),
                                     button(text("-10").size(9.5).font(UI))
                                         .style(theme::tool)
                                         .padding(Padding::from([2.0, 5.0]))
@@ -1632,7 +1749,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             act_box = act_box
                                 .push(
                                     row![
-                                        text("Sol. Y1:").size(10.0).color(t.text2),
+                                        text(app.language.tr("Sol. Y1:")).size(10.0).color(t.text2),
                                         text_input("-Y1", &y1_cur)
                                             .on_input(move |v| Message::SetActuatorCoilTags(
                                                 v,
@@ -1656,7 +1773,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 )
                                 .push(
                                     row![
-                                        text("FC Recuado:").size(10.0).color(t.text2),
+                                        text(app.language.tr("FC Recuado:"))
+                                            .size(10.0)
+                                            .color(t.text2),
                                         text_input("-S1", &fc0_cur)
                                             .on_input(move |v| Message::SetActuatorLimitTags(
                                                 v,
@@ -1665,7 +1784,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                             .padding(Padding::from([2.0, 5.0]))
                                             .size(10.5)
                                             .style(theme::field),
-                                        text("Avançado:").size(10.0).color(t.text2),
+                                        text(app.language.tr("Avançado:"))
+                                            .size(10.0)
+                                            .color(t.text2),
                                         text_input("-S2", &fc1_cur)
                                             .on_input(move |v| Message::SetActuatorLimitTags(
                                                 fc0_for_fc1.clone(),
@@ -1683,19 +1804,22 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 let sim_st = app.doc.sim.get(item.id);
                                 let pct = sim_st.actuator_pos_permille as f32 / 10.0;
                                 let extra = if sim_st.vacuum_active {
-                                    " | VÁCUO ATIVO"
+                                    app.language.tr(" · VÁCUO ATIVO")
                                 } else if sim_st.motor_dir > 0 {
-                                    " | Avançando"
+                                    app.language.tr(" · Avançando")
                                 } else if sim_st.motor_dir < 0 {
-                                    " | Recuando"
+                                    app.language.tr(" · Recuando")
                                 } else {
                                     ""
                                 };
                                 act_box = act_box.push(
-                                    text(format!("Curso: {pct:.0}%{extra}"))
-                                        .size(10.5)
-                                        .font(MONO)
-                                        .color(t.primary),
+                                    text(app.language.format(
+                                        "Curso: {}%{}",
+                                        &[&format_args!("{:.0}", pct), &extra],
+                                    ))
+                                    .size(10.5)
+                                    .font(MONO)
+                                    .color(t.primary),
                                 );
                             }
 
@@ -1725,17 +1849,22 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             let f_lmin = item.pneu_flow_lmin();
 
                             let pneu_source_box = column![
-                                text("Fonte de Ar Comprimido (ISO 1219 / FluidSIM):")
-                                    .size(11.5)
-                                    .font(Font {
-                                        weight: iced::font::Weight::Bold,
-                                        ..UI
-                                    }),
+                                text(
+                                    app.language
+                                        .tr("Fonte de Ar Comprimido (ISO 1219 / FluidSIM):")
+                                )
+                                .size(11.5)
+                                .font(Font {
+                                    weight: iced::font::Weight::Bold,
+                                    ..UI
+                                }),
                                 column![
-                                    text(format!(
-                                        "Pressão Operacional (0 ~ {:.0} {}):",
-                                        p_unit.max_value(),
-                                        p_unit.as_code()
+                                    text(app.language.format(
+                                        "Pressão de trabalho (0–{} {})",
+                                        &[
+                                            &format_args!("{:.0}", p_unit.max_value()),
+                                            &p_unit.as_code()
+                                        ]
                                     ))
                                     .size(10.5)
                                     .color(t.text2),
@@ -1766,11 +1895,13 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     ]
                                     .spacing(4)
                                     .align_y(Alignment::Center),
-                                    text(format!(
-                                        "Efetiva: {:.2} MPa ({:.1} bar | {:.1} PSI)",
-                                        p_mpa,
-                                        p_mpa * 10.0,
-                                        p_mpa * 147.0
+                                    text(app.language.format(
+                                        "Efetiva: {} MPa ({} bar / {} PSI)",
+                                        &[
+                                            &format_args!("{:.2}", p_mpa),
+                                            &format_args!("{:.1}", p_mpa * 10.0),
+                                            &format_args!("{:.1}", p_mpa * 147.0)
+                                        ]
                                     ))
                                     .size(9.5)
                                     .font(MONO)
@@ -1779,10 +1910,12 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 .spacing(3),
                                 horizontal_rule(1),
                                 column![
-                                    text(format!(
-                                        "Vazão Máxima / Flow Rate (0 ~ {:.0} {}):",
-                                        f_unit.max_value(),
-                                        f_unit.as_code()
+                                    text(app.language.format(
+                                        "Vazão máxima (0–{} {})",
+                                        &[
+                                            &format_args!("{:.0}", f_unit.max_value()),
+                                            &f_unit.as_code()
+                                        ]
                                     ))
                                     .size(10.5)
                                     .color(t.text2),
@@ -1813,10 +1946,13 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     ]
                                     .spacing(4)
                                     .align_y(Alignment::Center),
-                                    text(format!("Vazão Efetiva: {:.0} l/min", f_lmin))
-                                        .size(9.5)
-                                        .font(MONO)
-                                        .color(t.amber),
+                                    text(app.language.format(
+                                        "Vazão efetiva: {} L/min",
+                                        &[&format_args!("{:.0}", f_lmin)]
+                                    ))
+                                    .size(9.5)
+                                    .font(MONO)
+                                    .color(t.amber),
                                 ]
                                 .spacing(3),
                             ]
@@ -1834,8 +1970,10 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             // Valor / Referência técnica para outros aparelhos (motores, disjuntores, etc.)
                             body_col = body_col.push(
                                 column![
-                                    text("Valor Técnico / Referência:").size(11).color(t.text2),
-                                    text_input("Valor", &item.value)
+                                    text(app.language.tr("Valor Técnico / Referência:"))
+                                        .size(11)
+                                        .color(t.text2),
+                                    text_input(app.language.tr("Valor"), &item.value)
                                         .on_input(Message::EditValue)
                                         .padding(Padding::from([5.0, 8.0]))
                                         .size(12)
@@ -1849,14 +1987,15 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         let is_lamp = item.is_lamp_or_signaling();
                         if is_lamp {
                             body_col = body_col.push(horizontal_rule(1));
-                            let mut lamp_box =
-                                column![text("Sinalizador Luminoso (IEC / EN 60073):")
-                                    .size(11.5)
-                                    .font(Font {
-                                        weight: iced::font::Weight::Bold,
-                                        ..UI
-                                    }),]
-                                .spacing(4);
+                            let mut lamp_box = column![text(
+                                app.language.tr("Sinalizador Luminoso (IEC / EN 60073):")
+                            )
+                            .size(11.5)
+                            .font(Font {
+                                weight: iced::font::Weight::Bold,
+                                ..UI
+                            }),]
+                            .spacing(4);
 
                             let color_btn = |code: i32| {
                                 let is_sel = item.color == code;
@@ -1883,16 +2022,21 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                             let is_pulsing = item.extra_int1 == 1;
                             lamp_box = lamp_box.push(
-                                checkbox("Sinalizador Pulsante (Intermitente)", is_pulsing)
-                                    .on_toggle(Message::TogglePulsingSignaling)
-                                    .text_size(11.0),
+                                checkbox(
+                                    app.language.tr("Sinalizador Pulsante (Intermitente)"),
+                                    is_pulsing,
+                                )
+                                .on_toggle(Message::TogglePulsingSignaling)
+                                .text_size(11.0),
                             );
 
                             if is_pulsing {
                                 lamp_box = lamp_box.push(
                                     row![
-                                        text("Tempo de Pulso (s):").size(11.0).color(t.text2),
-                                        text_input("ex: 0.5", &item.value)
+                                        text(app.language.tr("Tempo de Pulso (s):"))
+                                            .size(11.0)
+                                            .color(t.text2),
+                                        text_input(app.language.tr("ex: 0.5"), &item.value)
                                             .on_input(Message::SetPulseDuration)
                                             .padding(Padding::from([3.0, 6.0]))
                                             .size(11.5)
@@ -1906,7 +2050,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                             lamp_box = lamp_box.push(
                                 row![
-                                    text("Preset Bornes:").size(10.0).color(t.text2),
+                                    text(app.language.tr("Bornes predefinidos"))
+                                        .size(10.0)
+                                        .color(t.text2),
                                     button(text("X1-X2 (IEC)").size(9.5).font(UI))
                                         .style(theme::tool)
                                         .padding(Padding::from([2.0, 5.0]))
@@ -1939,12 +2085,15 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         if has_pins {
                             body_col = body_col.push(horizontal_rule(1));
                             body_col = body_col.push(
-                                text("Numeração dos Bornes (IEC 60947-1 / IEC 81346):")
-                                    .size(12)
-                                    .font(Font {
-                                        weight: iced::font::Weight::Semibold,
-                                        ..UI
-                                    }),
+                                text(
+                                    app.language
+                                        .tr("Numeração dos Bornes (IEC 60947-1 / IEC 81346):"),
+                                )
+                                .size(12)
+                                .font(Font {
+                                    weight: iced::font::Weight::Semibold,
+                                    ..UI
+                                }),
                             );
 
                             if let Some(sym) = find_symbol(item.tipo) {
@@ -1953,7 +2102,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         item.pins.get(p_idx).cloned().unwrap_or_default();
                                     body_col = body_col.push(
                                         row![
-                                            text(format!("Borne {}:", p_idx + 1))
+                                            text(app.language.format("Borne {}:", &[&(p_idx + 1)]))
                                                 .size(11)
                                                 .font(MONO)
                                                 .width(Length::Fixed(65.0)),
@@ -1971,18 +2120,18 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 // Circuitos de Potência (Força - IEC 60947-1): Presets e regras
                                 if is_power_apparatus(item) {
                                     let power_box = column![
-                                        text("Circuitos de Potência (Força - IEC 60947-1):")
+                                        text(app.language.tr("Circuitos de Potência (Força - IEC 60947-1):"))
                                             .size(11.0)
                                             .font(Font {
                                                 weight: iced::font::Weight::Bold,
                                                 ..UI
                                             })
                                             .color(t.primary),
-                                        text("• Ímpares (1, 3, 5 / L1, L2, L3): Entrada de alimentação\n• Pares (2, 4, 6 / T1, T2, T3): Saída para carga/motor")
+                                        text(app.language.tr("• Ímpares (1, 3, 5 / L1, L2, L3): Entrada de alimentação\n• Pares (2, 4, 6 / T1, T2, T3): Saída para carga/motor"))
                                             .size(10.0)
                                             .color(t.text2),
                                         row![
-                                            text("Presets:").size(10.0).color(t.text2),
+                                            text(app.language.tr("Predefinições")).size(10.0).color(t.text2),
                                             button(text("1-2, 3-4, 5-6").size(9.5).font(UI))
                                                 .style(theme::tool)
                                                 .padding(Padding::from([2.0, 5.0]))
@@ -2030,11 +2179,18 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         let is_sug = !in_use && d == suggested_digit;
                                         let preview = kind.generate_pins(d).join("-");
                                         let label = if in_use {
-                                            format!("Sequência {} * ({} em uso)", d, preview)
+                                            app.language.format(
+                                                "Sequência {} * ({} em uso)",
+                                                &[&d, &preview],
+                                            )
                                         } else if is_sug {
-                                            format!("Sequência {} ({} sugerido)", d, preview)
+                                            app.language.format(
+                                                "Sequência {} ({} sugerido)",
+                                                &[&d, &preview],
+                                            )
                                         } else {
-                                            format!("Sequência {} ({})", d, preview)
+                                            app.language
+                                                .format("Sequência {} ({})", &[&d, &preview])
                                         };
                                         options.push(PinSequenceOption {
                                             digit: d,
@@ -2056,27 +2212,27 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     .width(Length::Fill);
 
                                     let mut cmd_box = column![
-                                        text("Circuitos de Comando (Contatos - IEC 60947-1):")
+                                        text(app.language.tr("Circuitos de Comando (Contatos - IEC 60947-1):"))
                                             .size(11.0)
                                             .font(Font {
                                                 weight: iced::font::Weight::Bold,
                                                 ..UI
                                             })
                                             .color(t.primary),
-                                        text("• 1º Dígito: Sequência (1..9)\n• 2º Dígito: Função (1-2: NF, 3-4: NA, 5-6: NF esp., 7-8: NA esp.)")
+                                        text(app.language.tr("• 1º Dígito: Sequência (1..9)\n• 2º Dígito: Função (1-2: NF, 3-4: NA, 5-6: NF esp., 7-8: NA esp.)"))
                                             .size(10.0)
                                             .color(t.text2),
                                         row![
-                                            text("Presets:").size(10.0).color(t.text2),
-                                            button(text("13-14 (NA)").size(9.5).font(UI))
+                                            text(app.language.tr("Predefinições")).size(10.0).color(t.text2),
+                                            button(text(app.language.tr("13-14 (NA)")).size(9.5).font(UI))
                                                 .style(theme::tool)
                                                 .padding(Padding::from([2.0, 5.0]))
                                                 .on_press(Message::ApplyIecNumberingPreset("aux_no")),
-                                            button(text("21-22 (NF)").size(9.5).font(UI))
+                                            button(text(app.language.tr("21-22 (NF)")).size(9.5).font(UI))
                                                 .style(theme::tool)
                                                 .padding(Padding::from([2.0, 5.0]))
                                                 .on_press(Message::ApplyIecNumberingPreset("aux_nc")),
-                                            button(text("95-98 (Térmico)").size(9.5).font(UI))
+                                            button(text(app.language.tr("95-98 (Térmico)")).size(9.5).font(UI))
                                                 .style(theme::tool)
                                                 .padding(Padding::from([2.0, 5.0]))
                                                 .on_press(Message::ApplyIecNumberingPreset("thermal")),
@@ -2097,10 +2253,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                                             12,
                                                             t.amber
                                                         ),
-                                                        text(format!(
-                                                            "Sequência {} já em uso por outro contato de '{}'",
-                                                            cur_seq, item.tag
-                                                        ))
+                                                        text(app.language.format("Sequência {} já em uso por outro contato de '{}'", &[&cur_seq, &item.tag]))
                                                         .size(10.5)
                                                         .color(t.amber),
                                                     ]
@@ -2113,11 +2266,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                                                 12,
                                                                 t.primary
                                                             ),
-                                                            text(format!(
-                                                                "Usar Sequência {} recomendada ({})",
-                                                                suggested_digit,
-                                                                kind.generate_pins(suggested_digit).join("-")
-                                                            ))
+                                                            text(app.language.format("Usar Sequência {} recomendada ({})", &[&suggested_digit, &kind.generate_pins(suggested_digit).join("-")]))
                                                             .size(10.5)
                                                             .font(UI),
                                                         ]
@@ -2138,9 +2287,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                                         12,
                                                         t.success
                                                     ),
-                                                    text(format!(
+                                                    text(app.language.format(
                                                         "Sequência {} conforme IEC 60947",
-                                                        cur_seq
+                                                        &[&cur_seq]
                                                     ))
                                                     .size(10.5)
                                                     .color(t.success),
@@ -2151,9 +2300,12 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         }
                                     } else {
                                         cmd_box = cmd_box.push(
-                                            text("Bornes com numeração personalizada.")
-                                                .size(10.0)
-                                                .color(t.text2),
+                                            text(
+                                                app.language
+                                                    .tr("Bornes com numeração personalizada."),
+                                            )
+                                            .size(10.0)
+                                            .color(t.text2),
                                         );
                                     }
 
@@ -2180,7 +2332,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         item.pins.get(p_idx).cloned().unwrap_or_default();
                                     body_col = body_col.push(
                                         row![
-                                            text(format!("Borne {}:", p_idx + 1))
+                                            text(app.language.format("Borne {}:", &[&(p_idx + 1)]))
                                                 .size(11)
                                                 .font(MONO)
                                                 .width(Length::Fixed(65.0)),
@@ -2206,7 +2358,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 container(
                                     column![
                                         row![
-                                            text("Régua de Bornes em Painéis (IEC 81346):").size(11.5).font(
+                                            text(app.language.tr("Régua de Bornes em Painéis (IEC 81346):")).size(11.5).font(
                                                 Font {
                                                     weight: iced::font::Weight::Bold,
                                                     ..UI
@@ -2214,7 +2366,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                             ),
                                             horizontal_space(),
                                             container(
-                                                text(strip_kind.badge_label())
+                                                text(app.language.tr(strip_kind.badge_label()))
                                                     .size(10.0)
                                                     .color(t.primary)
                                             )
@@ -2222,24 +2374,24 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                             .padding(Padding::from([2.0, 6.0])),
                                         ]
                                         .align_y(Alignment::Center),
-                                        text("Tabela de Subdivisão Funcional:\n• XP (ou X0): Força (Alimentação geral e motores)\n• XC: Comando (Botoeiras, sensores e lógicas)\n• XT: Medição (Transformadores e instrumentos)")
+                                        text(app.language.tr("Tabela de Subdivisão Funcional:\n• XP (ou X0): Força (Alimentação geral e motores)\n• XC: Comando (Botoeiras, sensores e lógicas)\n• XT: Medição (Transformadores e instrumentos)"))
                                             .size(10.0)
                                             .color(t.text2),
                                         row![
-                                            text("Classificar:").size(10.0).color(t.text2),
-                                            button(text("XP (Força)").size(9.5).font(UI))
+                                            text(app.language.tr("Classificar:")).size(10.0).color(t.text2),
+                                            button(text(app.language.tr("XP (Força)")).size(9.5).font(UI))
                                                 .style(theme::tool)
                                                 .padding(Padding::from([2.0, 5.0]))
                                                 .on_press(Message::ApplyTerminalStripTagPreset("-XP")),
-                                            button(text("XC (Comando)").size(9.5).font(UI))
+                                            button(text(app.language.tr("XC (Comando)")).size(9.5).font(UI))
                                                 .style(theme::tool)
                                                 .padding(Padding::from([2.0, 5.0]))
                                                 .on_press(Message::ApplyTerminalStripTagPreset("-XC")),
-                                            button(text("XT (Medição)").size(9.5).font(UI))
+                                            button(text(app.language.tr("XT (Medição)")).size(9.5).font(UI))
                                                 .style(theme::tool)
                                                 .padding(Padding::from([2.0, 5.0]))
                                                 .on_press(Message::ApplyTerminalStripTagPreset("-XT")),
-                                            button(text("X1 (Geral)").size(9.5).font(UI))
+                                            button(text(app.language.tr("X1 (Geral)")).size(9.5).font(UI))
                                                 .style(theme::tool)
                                                 .padding(Padding::from([2.0, 5.0]))
                                                 .on_press(Message::ApplyTerminalStripTagPreset("-X1")),
@@ -2253,7 +2405,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                                     11,
                                                     t.primary
                                                 ),
-                                                text(format!("Renumerar régua '{}'", item.tag.trim()))
+                                                text(app.language.format("Renumerar régua '{}'", &[&item.tag.trim()]))
                                                     .size(10.5)
                                                     .font(UI),
                                             ]
@@ -2301,25 +2453,39 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 .spacing(3)
                             };
                         body_col = body_col.push(horizontal_rule(1));
-                        body_col =
-                            body_col.push(text("Lista de peças").size(11).font(UI).color(t.text2));
+                        body_col = body_col.push(
+                            text(app.language.tr("Lista de peças"))
+                                .size(11)
+                                .font(UI)
+                                .color(t.text2),
+                        );
                         body_col = body_col.push(
                             row![
-                                field("Marca", data.brand, crate::parts::Field::Brand, "")
-                                    .width(Length::Fill),
-                                field("Preço", data.price, crate::parts::Field::Price, "0,00")
-                                    .width(Length::Fixed(90.0)),
+                                field(
+                                    app.language.tr("Marca"),
+                                    data.brand,
+                                    crate::parts::Field::Brand,
+                                    ""
+                                )
+                                .width(Length::Fill),
+                                field(
+                                    app.language.tr("Preço"),
+                                    data.price,
+                                    crate::parts::Field::Price,
+                                    app.language.tr("0,00")
+                                )
+                                .width(Length::Fixed(90.0)),
                             ]
                             .spacing(8),
                         );
                         body_col = body_col.push(field(
-                            "Modelo",
+                            app.language.tr("Modelo"),
                             data.model,
                             crate::parts::Field::Model,
                             "",
                         ));
                         body_col = body_col.push(
-                            text("Vale para todas as peças iguais na lista.")
+                            text(app.language.tr("Vale para todas as peças iguais na lista."))
                                 .size(11)
                                 .color(t.text2),
                         );
@@ -2327,14 +2493,18 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 }
             } else {
                 // Sem elemento selecionado -> Propriedades da Folha (Cajetín)
-                body_col = body_col.push(text("Legenda da Folha (Cajetín)").size(13).font(Font {
-                    weight: iced::font::Weight::Bold,
-                    ..UI
-                }));
+                body_col = body_col.push(text(app.language.tr("Carimbo da folha")).size(13).font(
+                    Font {
+                        weight: iced::font::Weight::Bold,
+                        ..UI
+                    },
+                ));
                 body_col = body_col.push(
                     column![
-                        text("Título do Projeto:").size(11).color(t.text2),
-                        text_input("Título", &app.doc.title_block.title)
+                        text(app.language.tr("Título do Projeto:"))
+                            .size(11)
+                            .color(t.text2),
+                        text_input(app.language.tr("Título"), &app.doc.title_block.title)
                             .on_input(Message::EditTitleBlockTitle)
                             .padding(Padding::from([5.0, 8.0]))
                             .size(12)
@@ -2344,8 +2514,8 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 );
                 body_col = body_col.push(
                     column![
-                        text("Subtítulo:").size(11).color(t.text2),
-                        text_input("Subtítulo", &app.doc.title_block.subtitle)
+                        text(app.language.tr("Subtítulo:")).size(11).color(t.text2),
+                        text_input(app.language.tr("Subtítulo"), &app.doc.title_block.subtitle)
                             .on_input(Message::EditTitleBlockSubtitle)
                             .padding(Padding::from([5.0, 8.0]))
                             .size(12)
@@ -2355,8 +2525,10 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 );
                 body_col = body_col.push(
                     column![
-                        text("Desenhista / Autor:").size(11).color(t.text2),
-                        text_input("Autor", &app.doc.title_block.drawn_by)
+                        text(app.language.tr("Desenhista / Autor:"))
+                            .size(11)
+                            .color(t.text2),
+                        text_input(app.language.tr("Autor"), &app.doc.title_block.drawn_by)
                             .on_input(Message::EditTitleBlockAuthor)
                             .padding(Padding::from([5.0, 8.0]))
                             .size(12)
@@ -2367,7 +2539,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 body_col = body_col.push(horizontal_rule(1));
                 body_col = body_col.push(
                         text(
-                            "Dica:\n- Clique em qualquer símbolo na folha para editar suas propriedades.\n- Arraste com botão direito ou scroll para navegar.",
+                            app.language.tr("Clique em um símbolo para editar as propriedades. Arraste com o botão do meio para deslocar a folha."),
                         )
                         .size(11.5)
                         .color(t.text2),
@@ -2398,30 +2570,37 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         13,
                                         t.primary
                                     ),
-                                    text(format!("#{sel_id} {} ({})", sel.tag, sel.symbol_name))
-                                        .size(12.5)
-                                        .font(Font {
-                                            weight: iced::font::Weight::Bold,
-                                            ..UI
-                                        })
-                                        .color(t.primary),
+                                    text(format!(
+                                        "#{sel_id} {} ({})",
+                                        sel.tag,
+                                        app.language.tr(&sel.symbol_name)
+                                    ))
+                                    .size(12.5)
+                                    .font(Font {
+                                        weight: iced::font::Weight::Bold,
+                                        ..UI
+                                    })
+                                    .color(t.primary),
                                     horizontal_space(),
-                                    button(text("XRef Global").size(10.0).font(UI))
-                                        .style(theme::tool)
-                                        .padding(Padding::from([2.0, 6.0]))
-                                        .on_press(Message::DeselectAll),
+                                    button(
+                                        text(app.language.tr("Referências cruzadas"))
+                                            .size(10.0)
+                                            .font(UI)
+                                    )
+                                    .style(theme::tool)
+                                    .padding(Padding::from([2.0, 6.0]))
+                                    .on_press(Message::DeselectAll),
                                 ]
                                 .align_y(Alignment::Center),
                                 row![
-                                    text(format!(
+                                    text(app.language.format(
                                         "Localização: Folha {} · {}",
-                                        sel.page_index + 1,
-                                        sel.grid_ref
+                                        &[&(sel.page_index + 1), &sel.grid_ref]
                                     ))
                                     .size(10.5)
                                     .color(t.text2),
                                     horizontal_space(),
-                                    text(sel.role.display_name())
+                                    text(app.language.tr(sel.role.display_name()))
                                         .size(10.5)
                                         .font(Font {
                                             weight: iced::font::Weight::Medium,
@@ -2440,7 +2619,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                     // 1. Aparelho e Contatos Vinculados (Inter-Folhas)
                     let mut assoc_col =
-                        column![text("Vínculo de Aparelho & Contatos (Inter-Folhas)")
+                        column![text(app.language.tr("Aparelho e contatos entre folhas"))
                             .size(11.5)
                             .font(Font {
                                 weight: iced::font::Weight::Bold,
@@ -2454,17 +2633,14 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         assoc_col = assoc_col.push(
                             row![
                                 crate::icons::view_icon(crate::icons::Icon::Check, 12, t.success),
-                                text(format!(
-                                    "Aparelho Pai: #{} {} na Folha {} ({})",
-                                    parent.id,
-                                    parent.tag,
-                                    p_page + 1,
-                                    parent.grid_ref
+                                text(app.language.format(
+                                    "Aparelho principal: #{} {} na folha {} ({})",
+                                    &[&parent.id, &parent.tag, &(p_page + 1), &parent.grid_ref]
                                 ))
                                 .size(10.5)
                                 .color(t.success),
                                 horizontal_space(),
-                                button(text("Ir").size(10.0).font(UI))
+                                button(text(app.language.tr("Ir")).size(10.0).font(UI))
                                     .style(theme::tool)
                                     .padding(Padding::from([2.0, 6.0]))
                                     .on_press(Message::NavigateToElement {
@@ -2479,9 +2655,12 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         assoc_col = assoc_col.push(
                             row![
                                 crate::icons::view_icon(crate::icons::Icon::Warning, 12, t.amber),
-                                text("Contato órfão: Nenhuma bobina vinculada no projeto.")
-                                    .size(10.5)
-                                    .color(t.amber),
+                                text(
+                                    app.language
+                                        .tr("Contato órfão: Nenhuma bobina vinculada no projeto.")
+                                )
+                                .size(10.5)
+                                .color(t.amber),
                             ]
                             .spacing(4)
                             .align_y(Alignment::Center),
@@ -2490,9 +2669,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                     if !ctx.sibling_contacts.is_empty() {
                         assoc_col = assoc_col.push(
-                            text(format!(
+                            text(app.language.format(
                                 "Contatos associados no projeto ({}):",
-                                ctx.sibling_contacts.len()
+                                &[&ctx.sibling_contacts.len()],
                             ))
                             .size(10.5)
                             .color(t.text2),
@@ -2507,18 +2686,20 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             };
                             assoc_col = assoc_col.push(
                                 row![
-                                    text(format!(
+                                    text(app.language.format(
                                         "• #{} {}{}: Folha {} ({})",
-                                        sibling.id,
-                                        sibling.symbol_name,
-                                        p_str,
-                                        sib_page + 1,
-                                        sibling.grid_ref
+                                        &[
+                                            &sibling.id,
+                                            &app.language.tr(&sibling.symbol_name),
+                                            &p_str,
+                                            &(sib_page + 1),
+                                            &sibling.grid_ref
+                                        ]
                                     ))
                                     .size(10.5)
                                     .font(MONO),
                                     horizontal_space(),
-                                    button(text("Ir").size(10.0).font(UI))
+                                    button(text(app.language.tr("Ir")).size(10.0).font(UI))
                                         .style(theme::tool)
                                         .padding(Padding::from([2.0, 6.0]))
                                         .on_press(Message::NavigateToElement {
@@ -2533,7 +2714,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                     } else if !ctx.selected_item.role.is_subordinate_contact() {
                         assoc_col = assoc_col.push(
                             text(
-                                "Nenhum contato auxiliar subordinado associado a esta tag no projeto.",
+                                app.language.tr("Nenhum contato auxiliar subordinado associado a esta tag no projeto."),
                             )
                             .size(10.5)
                             .color(t.text2),
@@ -2548,25 +2729,30 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                     );
 
                     // 2. Ligações Elétricas dos Bornes (Série e Paralelo)
-                    let mut conn_col =
-                        column![text("Ligações Elétricas dos Bornes (Série / Paralelo)")
-                            .size(11.5)
-                            .font(Font {
-                                weight: iced::font::Weight::Bold,
-                                ..UI
-                            }),]
-                        .spacing(4);
+                    let mut conn_col = column![text(
+                        app.language
+                            .tr("Ligações Elétricas dos Bornes (Série / Paralelo)")
+                    )
+                    .size(11.5)
+                    .font(Font {
+                        weight: iced::font::Weight::Bold,
+                        ..UI
+                    }),]
+                    .spacing(4);
 
                     if ctx.pin_connections.is_empty() {
                         conn_col = conn_col.push(
-                            text("Componente sem bornes elétricos configurados.")
-                                .size(10.5)
-                                .color(t.text2),
+                            text(
+                                app.language
+                                    .tr("Componente sem bornes elétricos configurados."),
+                            )
+                            .size(10.5)
+                            .color(t.text2),
                         );
                     } else {
                         for pin_sum in &ctx.pin_connections {
                             let mut pin_box = column![row![
-                                text(format!("Borne {}:", pin_sum.pin_label))
+                                text(app.language.format("Borne {}:", &[&pin_sum.pin_label]))
                                     .size(11.0)
                                     .font(Font {
                                         weight: iced::font::Weight::Bold,
@@ -2574,11 +2760,16 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     }),
                                 horizontal_space(),
                                 if !pin_sum.is_connected {
-                                    text("[Aberto / Não Conectado]").size(10.0).color(t.text2)
-                                } else {
-                                    text(format!("{} conexão(ões)", pin_sum.targets.len()))
+                                    text(app.language.tr("[Aberto / Não Conectado]"))
                                         .size(10.0)
                                         .color(t.text2)
+                                } else {
+                                    text(
+                                        app.language
+                                            .format("Conexões: {}", &[&pin_sum.targets.len()]),
+                                    )
+                                    .size(10.0)
+                                    .color(t.text2)
                                 },
                             ]
                             .align_y(Alignment::Center),]
@@ -2595,7 +2786,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 pin_box = pin_box.push(
                                     row![
                                         container(
-                                            text(tgt.conn_type.badge_label())
+                                            text(app.language.tr(tgt.conn_type.badge_label()))
                                                 .size(9.5)
                                                 .color(badge_style)
                                         )
@@ -2603,12 +2794,15 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         .padding(Padding::from([1.0, 4.0])),
                                         text(format!(
                                             "{} : {} ({}) · {}",
-                                            tgt.tag, tgt.pin_label, tgt.symbol_name, tgt.grid_ref
+                                            tgt.tag,
+                                            tgt.pin_label,
+                                            app.language.tr(&tgt.symbol_name),
+                                            tgt.grid_ref
                                         ))
                                         .size(10.5)
                                         .font(MONO),
                                         horizontal_space(),
-                                        button(text("Ir").size(9.5).font(UI))
+                                        button(text(app.language.tr("Ir")).size(9.5).font(UI))
                                             .style(theme::tool)
                                             .padding(Padding::from([1.0, 5.0]))
                                             .on_press(Message::NavigateToElement {
@@ -2643,15 +2837,18 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             container(
                                 column![
                                     row![
-                                        text(format!("Régua de Bornes: {}", strip.strip_tag))
-                                            .size(11.5)
-                                            .font(Font {
-                                                weight: iced::font::Weight::Bold,
-                                                ..UI
-                                            }),
+                                        text(
+                                            app.language
+                                                .format("Régua de Bornes: {}", &[&strip.strip_tag])
+                                        )
+                                        .size(11.5)
+                                        .font(Font {
+                                            weight: iced::font::Weight::Bold,
+                                            ..UI
+                                        }),
                                         horizontal_space(),
                                         container(
-                                            text(strip.kind.badge_label())
+                                            text(app.language.tr(strip.kind.badge_label()))
                                                 .size(10.0)
                                                 .color(t.primary)
                                         )
@@ -2659,9 +2856,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         .padding(Padding::from([2.0, 6.0])),
                                     ]
                                     .align_y(Alignment::Center),
-                                    text(format!(
+                                    text(app.language.format(
                                         "Total: {} bornes nesta régua em todo o projeto.",
-                                        strip.terminals.len()
+                                        &[&strip.terminals.len()]
                                     ))
                                     .size(10.5)
                                     .color(t.text2),
@@ -2672,9 +2869,12 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                                 11,
                                                 t.primary
                                             ),
-                                            text("Renumerar Esta Régua Sequencialmente")
-                                                .size(10.5)
-                                                .font(UI),
+                                            text(
+                                                app.language
+                                                    .tr("Renumerar Esta Régua Sequencialmente")
+                                            )
+                                            .size(10.5)
+                                            .font(UI),
                                         ]
                                         .spacing(4)
                                         .align_y(Alignment::Center)
@@ -2700,14 +2900,16 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                 xref_col = xref_col.push(
                     row![
-                        text("Diretório Global de Referências").size(13).font(Font {
-                            weight: iced::font::Weight::Bold,
-                            ..UI
-                        }),
+                        text(app.language.tr("Diretório Global de Referências"))
+                            .size(13)
+                            .font(Font {
+                                weight: iced::font::Weight::Bold,
+                                ..UI
+                            }),
                         horizontal_space(),
-                        text(format!(
+                        text(app.language.format(
                             "{} tags · {} folhas",
-                            directory.total_tags, directory.total_pages
+                            &[&directory.total_tags, &directory.total_pages]
                         ))
                         .size(10.5)
                         .color(t.text2),
@@ -2718,7 +2920,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                 // Barra de busca
                 xref_col = xref_col.push(
                     text_input(
-                        "Filtrar por etiqueta (ex: KM1, Q1, S1)...",
+                        app.language.tr("Filtrar por TAG (ex. KM1, Q1, S1)..."),
                         &app.xref_search,
                     )
                     .on_input(Message::XrefSearchChanged)
@@ -2742,14 +2944,14 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                 if filtered_groups.is_empty() {
                     xref_col = xref_col.push(
-                        text("Nenhum aparelho encontrado com a etiqueta informada.")
+                        text(app.language.tr("Nenhum aparelho encontrado com esta TAG."))
                             .size(11.5)
                             .color(t.text2),
                     );
                 } else {
                     for group in filtered_groups {
                         let mut card_col = column![row![
-                            text(format!("Etiqueta: {}", group.tag))
+                            text(app.language.format("TAG: {}", &[&group.tag]))
                                 .size(12.0)
                                 .font(Font {
                                     weight: iced::font::Weight::Bold,
@@ -2758,13 +2960,19 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 .color(t.primary),
                             horizontal_space(),
                             if group.is_orphan_contact {
-                                container(text("Sem Bobina").size(9.5).color(t.amber))
-                                    .style(theme::card)
-                                    .padding(Padding::from([1.0, 4.0]))
+                                container(
+                                    text(app.language.tr("Sem Bobina")).size(9.5).color(t.amber),
+                                )
+                                .style(theme::card)
+                                .padding(Padding::from([1.0, 4.0]))
                             } else if group.has_duplicate_primary {
-                                container(text("Bobina Duplicada").size(9.5).color(t.danger))
-                                    .style(theme::card)
-                                    .padding(Padding::from([1.0, 4.0]))
+                                container(
+                                    text(app.language.tr("Bobina Duplicada"))
+                                        .size(9.5)
+                                        .color(t.danger),
+                                )
+                                .style(theme::card)
+                                .padding(Padding::from([1.0, 4.0]))
                             } else {
                                 container(Space::with_width(0))
                             },
@@ -2782,18 +2990,20 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             };
                             card_col = card_col.push(
                                 row![
-                                    text(format!(
+                                    text(app.language.format(
                                         "• Aparelho: #{} {}{} · Folha {} ({})",
-                                        primary.id,
-                                        primary.symbol_name,
-                                        p_str,
-                                        p_page + 1,
-                                        primary.grid_ref
+                                        &[
+                                            &primary.id,
+                                            &app.language.tr(&primary.symbol_name),
+                                            &p_str,
+                                            &(p_page + 1),
+                                            &primary.grid_ref
+                                        ]
                                     ))
                                     .size(10.5)
                                     .font(MONO),
                                     horizontal_space(),
-                                    button(text("Ir").size(9.5).font(UI))
+                                    button(text(app.language.tr("Ir")).size(9.5).font(UI))
                                         .style(theme::tool)
                                         .padding(Padding::from([1.0, 5.0]))
                                         .on_press(Message::NavigateToElement {
@@ -2816,18 +3026,20 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             };
                             card_col = card_col.push(
                                 row![
-                                    text(format!(
+                                    text(app.language.format(
                                         "  - Contato: #{} {}{} · Folha {} ({})",
-                                        contact.id,
-                                        contact.symbol_name,
-                                        c_str,
-                                        c_page + 1,
-                                        contact.grid_ref
+                                        &[
+                                            &contact.id,
+                                            &app.language.tr(&contact.symbol_name),
+                                            &c_str,
+                                            &(c_page + 1),
+                                            &contact.grid_ref
+                                        ]
                                     ))
                                     .size(10.5)
                                     .font(MONO),
                                     horizontal_space(),
-                                    button(text("Ir").size(9.5).font(UI))
+                                    button(text(app.language.tr("Ir")).size(9.5).font(UI))
                                         .style(theme::tool)
                                         .padding(Padding::from([1.0, 5.0]))
                                         .on_press(Message::NavigateToElement {
@@ -2850,18 +3062,20 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             };
                             card_col = card_col.push(
                                 row![
-                                    text(format!(
+                                    text(app.language.format(
                                         "• Instância: #{} {}{} · Folha {} ({})",
-                                        other.id,
-                                        other.symbol_name,
-                                        o_str,
-                                        o_page + 1,
-                                        other.grid_ref
+                                        &[
+                                            &other.id,
+                                            &app.language.tr(&other.symbol_name),
+                                            &o_str,
+                                            &(o_page + 1),
+                                            &other.grid_ref
+                                        ]
                                     ))
                                     .size(10.5)
                                     .font(MONO),
                                     horizontal_space(),
-                                    button(text("Ir").size(9.5).font(UI))
+                                    button(text(app.language.tr("Ir")).size(9.5).font(UI))
                                         .style(theme::tool)
                                         .padding(Padding::from([1.0, 5.0]))
                                         .on_press(Message::NavigateToElement {
@@ -2884,7 +3098,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                     if !directory.terminal_strips.is_empty() {
                         let mut strips_box = column![row![
-                            text("Réguas de Bornes do Projeto (IEC 81346)")
+                            text(app.language.tr("Réguas de Bornes do Projeto (IEC 81346)"))
                                 .size(11.5)
                                 .font(Font {
                                     weight: iced::font::Weight::Bold,
@@ -2898,7 +3112,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         11,
                                         t.primary
                                     ),
-                                    text("Renumerar Todas").size(10.0).font(UI),
+                                    text(app.language.tr("Renumerar Todas")).size(10.0).font(UI),
                                 ]
                                 .spacing(4)
                                 .align_y(Alignment::Center),
@@ -2914,20 +3128,25 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             let s_tag = strip.strip_tag.clone();
                             strips_box = strips_box.push(
                                 row![
-                                    text(format!("• Régua {}", strip.strip_tag))
+                                    text(app.language.format("• Régua {}", &[&strip.strip_tag]))
                                         .size(10.5)
                                         .font(MONO)
                                         .color(t.primary),
                                     container(
-                                        text(strip.kind.badge_label()).size(9.0).color(t.primary)
+                                        text(app.language.tr(strip.kind.badge_label()))
+                                            .size(9.0)
+                                            .color(t.primary)
                                     )
                                     .style(theme::card)
                                     .padding(Padding::from([1.0, 4.0])),
-                                    text(format!("({} bornes)", strip.terminals.len()))
-                                        .size(10.0)
-                                        .color(t.text2),
+                                    text(
+                                        app.language
+                                            .format("({} bornes)", &[&strip.terminals.len()])
+                                    )
+                                    .size(10.0)
+                                    .color(t.text2),
                                     horizontal_space(),
-                                    button(text("Renumerar").size(9.5).font(UI))
+                                    button(text(app.language.tr("Renumerar")).size(9.5).font(UI))
                                         .style(theme::tool)
                                         .padding(Padding::from([1.0, 5.0]))
                                         .on_press(Message::RenumberTerminalStrip(s_tag)),
@@ -2957,23 +3176,27 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
             bornes_col = bornes_col.push(
                 column![
-                    text("Réguas de Bornes (IEC 81346)").size(13).font(Font {
-                        weight: iced::font::Weight::Bold,
-                        ..UI
-                    }),
-                    text("Subdivisão: XP (Potência), XC (Comando), XT (Medição)")
-                        .size(10.5)
-                        .color(t.text2),
+                    text(app.language.tr("Réguas de Bornes (IEC 81346)"))
+                        .size(13)
+                        .font(Font {
+                            weight: iced::font::Weight::Bold,
+                            ..UI
+                        }),
+                    text(
+                        app.language
+                            .tr("Subdivisão: XP (Potência), XC (Comando), XT (Medição)")
+                    )
+                    .size(10.5)
+                    .color(t.text2),
                 ]
                 .spacing(2),
             );
 
             bornes_col = bornes_col.push(
                 row![
-                    text(format!(
-                        "{} régua(s) · {} borne(s)",
-                        directory.terminal_strips.len(),
-                        directory.total_terminals
+                    text(app.language.format(
+                        "Réguas: {} · Bornes: {}",
+                        &[&directory.terminal_strips.len(), &directory.total_terminals]
                     ))
                     .size(11.0)
                     .color(t.text2),
@@ -2982,7 +3205,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         button(
                             row![
                                 crate::icons::view_icon(crate::icons::Icon::Bolt, 11, t.primary),
-                                text("Renumerar Todas (1..N)").size(10.5).font(UI),
+                                text(app.language.tr("Renumerar Todas (1..N)"))
+                                    .size(10.5)
+                                    .font(UI),
                             ]
                             .spacing(4)
                             .align_y(Alignment::Center),
@@ -2991,7 +3216,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         .padding(Padding::from([3.0, 8.0]))
                         .on_press(Message::RenumberAllTerminalStrips)
                     } else {
-                        button(text("Sem réguas").size(10.5).font(UI))
+                        button(text(app.language.tr("Sem réguas")).size(10.5).font(UI))
                             .style(theme::tool)
                             .padding(Padding::from([3.0, 8.0]))
                     },
@@ -3005,7 +3230,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         column![
                             row![
                                 crate::icons::view_icon(crate::icons::Icon::Info, 13, t.primary),
-                                text("Nenhuma régua de bornes identificada no projeto.")
+                                text(app.language.tr("Nenhuma régua de bornes identificada no projeto."))
                                     .size(11.5)
                                     .font(Font {
                                         weight: iced::font::Weight::Bold,
@@ -3016,7 +3241,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             .spacing(4)
                             .align_y(Alignment::Center),
                             text(
-                                "Para criar uma régua de bornes:\n- Insira símbolos de borne no esquema ou painel.\n- Atribua a etiqueta da régua (ex: -XP para força, -XC para comando, -XT para medição, ou -X1).\n- Utilize a numeração sequencial automática.",
+                                app.language.tr("Para criar uma régua de bornes:\n- Insira símbolos de borne no esquema ou painel.\n- Atribua a etiqueta da régua (ex: -XP para força, -XC para comando, -XT para medição, ou -X1).\n- Utilize a numeração sequencial automática."),
                             )
                             .size(10.5)
                             .color(t.text2),
@@ -3032,16 +3257,20 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                     let s_tag = strip.strip_tag.clone();
                     let mut strip_card = column![
                         row![
-                            text(format!("Régua {}", strip.strip_tag))
+                            text(app.language.format("Régua {}", &[&strip.strip_tag]))
                                 .size(12.5)
                                 .font(Font {
                                     weight: iced::font::Weight::Bold,
                                     ..MONO
                                 })
                                 .color(t.primary),
-                            container(text(strip.kind.badge_label()).size(9.5).color(t.primary))
-                                .style(theme::card)
-                                .padding(Padding::from([1.0, 5.0])),
+                            container(
+                                text(app.language.tr(strip.kind.badge_label()))
+                                    .size(9.5)
+                                    .color(t.primary)
+                            )
+                            .style(theme::card)
+                            .padding(Padding::from([1.0, 5.0])),
                             horizontal_space(),
                             button(
                                 row![
@@ -3050,7 +3279,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         10,
                                         t.primary
                                     ),
-                                    text("Renumerar").size(10.0).font(UI),
+                                    text(app.language.tr("Renumerar")).size(10.0).font(UI),
                                 ]
                                 .spacing(3)
                                 .align_y(Alignment::Center)
@@ -3061,9 +3290,11 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         ]
                         .align_y(Alignment::Center),
                         row![
-                            text(strip.kind.display_name()).size(10.0).color(t.text2),
+                            text(app.language.tr(strip.kind.display_name()))
+                                .size(10.0)
+                                .color(t.text2),
                             horizontal_space(),
-                            text(format!("{} bornes", strip.terminals.len()))
+                            text(app.language.format("{} bornes", &[&strip.terminals.len()]))
                                 .size(10.0)
                                 .color(t.text2),
                         ]
@@ -3075,9 +3306,11 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         strip_card = strip_card.push(
                             row![
                                 crate::icons::view_icon(crate::icons::Icon::Warning, 11, t.amber),
-                                text("Aviso: Existem bornes com numeração repetida nesta régua.")
-                                    .size(10.0)
-                                    .color(t.amber),
+                                text(app.language.tr(
+                                    "Aviso: Existem bornes com numeração repetida nesta régua."
+                                ))
+                                .size(10.0)
+                                .color(t.amber),
                             ]
                             .spacing(4)
                             .align_y(Alignment::Center),
@@ -3089,7 +3322,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         let t_page = term.page_index;
                         let t_id = term.item_id;
                         let dup_badge = if term.is_duplicate {
-                            container(text("Repetido").size(9.0).color(t.amber))
+                            container(text(app.language.tr("Repetido")).size(9.0).color(t.amber))
                                 .style(theme::card)
                                 .padding(Padding::from([1.0, 3.0]))
                         } else {
@@ -3104,24 +3337,22 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                         strip_card = strip_card.push(
                             row![
-                                text(format!("• Borne {}", term.terminal_number))
+                                text(app.language.format("• Borne {}", &[&term.terminal_number]))
                                     .size(10.5)
                                     .font(Font {
                                         weight: iced::font::Weight::Bold,
                                         ..MONO
                                     }),
                                 dup_badge,
-                                text(format!(
+                                text(app.language.format(
                                     "Folha {} ({}){}",
-                                    term.page_index + 1,
-                                    term.grid_ref,
-                                    conn_info
+                                    &[&(term.page_index + 1), &term.grid_ref, &conn_info]
                                 ))
                                 .size(10.0)
                                 .font(MONO)
                                 .color(t.text2),
                                 horizontal_space(),
-                                button(text("Ir").size(9.5).font(UI))
+                                button(text(app.language.tr("Ir")).size(9.5).font(UI))
                                     .style(theme::tool)
                                     .padding(Padding::from([1.0, 5.0]))
                                     .on_press(Message::NavigateToElement {
@@ -3151,11 +3382,14 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             // Aba Geral
             let mut geral_col = column![].spacing(8).padding(Padding::from([10.0, 12.0]));
 
-            geral_col =
-                geral_col.push(text("Geometria & Propriedades Gerais").size(13).font(Font {
-                    weight: iced::font::Weight::Bold,
-                    ..UI
-                }));
+            geral_col = geral_col.push(
+                text(app.language.tr("Geometria & Propriedades Gerais"))
+                    .size(13)
+                    .font(Font {
+                        weight: iced::font::Weight::Bold,
+                        ..UI
+                    }),
+            );
 
             if let Some(sel_id) = app.selected_id {
                 if let Some(item) = app.doc.items.iter().find(|i| i.id == sel_id) {
@@ -3163,21 +3397,21 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         container(
                             column![
                                 row![
-                                    text("ID interno:")
+                                    text(app.language.tr("ID interno:"))
                                         .size(11)
                                         .color(t.text2)
                                         .width(Length::Fixed(90.0)),
                                     text(format!("#{sel_id}")).size(11.5).font(MONO),
                                 ],
                                 row![
-                                    text("Tipo CADe:")
+                                    text(app.language.tr("Tipo CADe:"))
                                         .size(11)
                                         .color(t.text2)
                                         .width(Length::Fixed(90.0)),
                                     text(format!("{}", item.tipo)).size(11.5).font(MONO),
                                 ],
                                 row![
-                                    text("Posição (X, Y):")
+                                    text(app.language.tr("Posição (X, Y):"))
                                         .size(11)
                                         .color(t.text2)
                                         .width(Length::Fixed(90.0)),
@@ -3186,7 +3420,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         .font(MONO),
                                 ],
                                 row![
-                                    text("Orientação:")
+                                    text(app.language.tr("Orientação:"))
                                         .size(11)
                                         .color(t.text2)
                                         .width(Length::Fixed(90.0)),
@@ -3209,7 +3443,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     14,
                                     t.on_danger
                                 ),
-                                text("Excluir Elemento").size(12).font(UI),
+                                text(app.language.tr("Excluir Elemento")).size(12).font(UI),
                             ]
                             .spacing(6)
                             .align_y(Alignment::Center),
@@ -3225,30 +3459,30 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                     container(
                         column![
                             row![
-                                text("Dimensões:")
+                                text(app.language.tr("Dimensões:"))
                                     .size(11)
                                     .color(t.text2)
                                     .width(Length::Fixed(110.0)),
                                 text("DIN A4 (1040 × 720 px)").size(11.5).font(MONO),
                             ],
                             row![
-                                text("Elementos:")
+                                text(app.language.tr("Elementos:"))
                                     .size(11)
                                     .color(t.text2)
                                     .width(Length::Fixed(110.0)),
-                                text(format!("{} itens", app.doc.items.len()))
+                                text(app.language.format("{} itens", &[&app.doc.items.len()]))
                                     .size(11.5)
                                     .font(MONO),
                             ],
                             row![
-                                text("Snap de Grade:")
+                                text(app.language.tr("Ajustar à grade"))
                                     .size(11)
                                     .color(t.text2)
                                     .width(Length::Fixed(110.0)),
                                 text(if app.show_grid {
-                                    "Ativo (5px)"
+                                    app.language.tr("Ativo (5px)")
                                 } else {
-                                    "Desligado"
+                                    app.language.tr("Desligado")
                                 })
                                 .size(11.5)
                                 .font(MONO),
@@ -3280,14 +3514,17 @@ fn fluid_part_fields<'a>(
         crate::pneu::qet_hidraulico::simbolo_do_item(item).is_some_and(|symbol| symbol.is_err());
     if drawing_only {
         return Some(
-            text("Só desenho: este símbolo não entra na simulação.")
-                .size(10.5)
-                .color(t.text2)
-                .into(),
+            text(
+                app.language
+                    .tr("Apenas desenho. Este símbolo não participa da simulação."),
+            )
+            .size(10.5)
+            .color(t.text2)
+            .into(),
         );
     }
     let classe = crate::sim::fluids::fluidsim_class_of(item)?;
-    let value = crate::pneu::descricao_valor(&classe, &item.value);
+    let value = crate::pneu::descricao_valor_in(app.language, &classe, &item.value);
     let links = crate::pneu::vinculos_da_classe(&classe);
     let valve = crate::ui::valve_panel::editor(app, item);
     if value.is_none() && links.is_none() && valve.is_none() {
@@ -3302,13 +3539,13 @@ fn fluid_part_fields<'a>(
         let example = crate::pneu::valor_inicial(&classe);
         fields = fields.push(
             column![
-                text(label).size(11).color(t.text2),
+                text(app.language.tr(label)).size(11).color(t.text2),
                 text_input(example, &item.value)
                     .on_input(Message::EditValue)
                     .padding(Padding::from([5.0, 8.0]))
                     .size(12)
                     .style(theme::field),
-                text(format!("Simula com: {reading}"))
+                text(app.language.format("Simula com: {}", &[&reading]))
                     .size(10.0)
                     .color(t.text2),
             ]
@@ -3322,7 +3559,7 @@ fn fluid_part_fields<'a>(
             let Some(label) = label else { continue };
             row = row.push(
                 column![
-                    text(label).size(10.5).color(t.text2),
+                    text(app.language.tr(label)).size(10.5).color(t.text2),
                     text_input("TAG", &item.pins[slot])
                         .on_input(move |v| Message::EditPin(slot, v))
                         .padding(Padding::from([4.0, 6.0]))
@@ -3334,14 +3571,18 @@ fn fluid_part_fields<'a>(
             );
         }
         fields = fields.push(row).push(
-            text("Escreva a TAG do aparelho elétrico; pode estar noutra folha.")
-                .size(9.5)
-                .color(t.text2),
+            text(
+                app.language
+                    .tr("Informe a TAG do aparelho elétrico. Ele pode estar em outra folha."),
+            )
+            .size(9.5)
+            .color(t.text2),
         );
     }
 
     if app.sim_running {
-        if let Some(reading) = crate::sim::fluids::live_reading(item, &app.doc.sim) {
+        if let Some(reading) = crate::sim::fluids::live_reading_in(app.language, item, &app.doc.sim)
+        {
             fields = fields.push(text(reading).size(10.5).font(MONO).color(t.primary));
         }
     }

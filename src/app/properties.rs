@@ -71,7 +71,9 @@ impl CadeSimuApp {
                     }
                     self.doc.sim.invalidate_cache();
                     self.is_modified = true;
-                    self.status_msg = format!("Válvula: {}.", cfg.descricao());
+                    self.status_msg = self
+                        .language
+                        .format("Válvula: {}.", &[&cfg.descricao_in(self.language)]);
                 }
             }
             Message::ToggleShowTag(v) => {
@@ -118,7 +120,9 @@ impl CadeSimuApp {
                             item.extra_int1 = mode_id.clamp(0, 2);
                             item.value = label.to_string();
                             self.is_modified = true;
-                            self.status_msg = format!("Detector configurado para modo {}.", label);
+                            self.status_msg = self
+                                .language
+                                .format("Detector configurado para modo {}.", &[&label]);
                         }
                     }
                 }
@@ -134,8 +138,10 @@ impl CadeSimuApp {
                                 crate::io::apply_native_actuator_config(item, &cfg);
                                 item.value = vt.as_code().to_string();
                                 self.is_modified = true;
-                                self.status_msg =
-                                    format!("Válvula do atuador alterada para '{}'.", vt.label());
+                                self.status_msg = self.language.format(
+                                    "Válvula do atuador alterada para '{}'.",
+                                    &[&self.language.tr(vt.label())],
+                                );
                             }
                         }
                     }
@@ -205,9 +211,9 @@ impl CadeSimuApp {
                     }
                     self.is_modified = true;
                     self.status_msg = if rgb == 0 {
-                        "Fio com a cor do condutor.".into()
+                        self.language.tr("Fio com a cor do condutor.").into()
                     } else {
-                        "Cor própria aplicada ao fio.".into()
+                        self.language.tr("Cor própria aplicada ao fio.").into()
                     };
                 }
             }
@@ -217,8 +223,9 @@ impl CadeSimuApp {
                     if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
                         item.color = color_code;
                         self.is_modified = true;
-                        self.status_msg =
-                            format!("Cor da lâmpada alterada para código {}.", color_code);
+                        self.status_msg = self
+                            .language
+                            .format("Cor da lâmpada alterada para código {}.", &[&color_code]);
                     }
                 }
             }
@@ -241,9 +248,13 @@ impl CadeSimuApp {
                         }
                         self.is_modified = true;
                         self.status_msg = if pulsing {
-                            "Sinalizador configurado para modo pulsante.".to_string()
+                            self.language
+                                .tr("Sinalizador configurado para modo pulsante.")
+                                .to_string()
                         } else {
-                            "Sinalizador configurado para modo contínuo.".to_string()
+                            self.language
+                                .tr("Sinalizador configurado para modo contínuo.")
+                                .to_string()
                         };
                     }
                 }
@@ -314,8 +325,10 @@ impl CadeSimuApp {
                             }
                         }
                         self.is_modified = true;
-                        self.status_msg =
-                            format!("Padrão da bobina alterado para '{}'.", pat.label());
+                        self.status_msg = self.language.format(
+                            "Padrão da bobina alterado para '{}'.",
+                            &[&self.language.tr(pat.label())],
+                        );
                     }
                 }
             }
@@ -344,8 +357,10 @@ impl CadeSimuApp {
                         item.pins[3] = formatted_eff.clone();
                         item.value = formatted_eff;
                         self.is_modified = true;
-                        self.status_msg =
-                            format!("Escala do temporizador alterada para '{}'.", mult.label());
+                        self.status_msg = self.language.format(
+                            "Escala do temporizador alterada para '{}'.",
+                            &[&self.language.tr(mult.label())],
+                        );
                     }
                 }
             }
@@ -365,8 +380,10 @@ impl CadeSimuApp {
                         let base = new_eff / mult.factor();
                         let disp_eff = crate::sim::timers::format_timer_seconds(new_eff);
                         let disp_base = crate::sim::timers::format_timer_seconds(base);
-                        self.status_msg =
-                            format!("Temporização ajustada para {disp_eff}s (Base {disp_base}).");
+                        self.status_msg = self.language.format(
+                            "Temporização ajustada para {}s (Base {}).",
+                            &[&disp_eff, &disp_base],
+                        );
                     }
                 }
             }
@@ -395,7 +412,9 @@ impl CadeSimuApp {
                         item.pins[3] = formatted.clone();
                         item.value = formatted.clone();
                         self.is_modified = true;
-                        self.status_msg = format!("Preset rápido de {formatted}s aplicado.");
+                        self.status_msg = self
+                            .language
+                            .format("Tempo predefinido de {} s aplicado.", &[&formatted]);
                     }
                 }
             }
@@ -421,7 +440,10 @@ impl CadeSimuApp {
                         let formatted_eff = crate::sim::timers::format_timer_seconds(new_eff_sec);
                         item.pins[5] = formatted_eff;
                         self.is_modified = true;
-                        self.status_msg = format!("Escala T_OFF alterada para '{}'.", mult.label());
+                        self.status_msg = self.language.format(
+                            "Escala T_OFF alterada para '{}'.",
+                            &[&self.language.tr(mult.label())],
+                        );
                     }
                 }
             }
@@ -442,7 +464,10 @@ impl CadeSimuApp {
                 let s = self.doc.sim.get_mut(item_id);
                 s.timer_elapsed_ms = 0;
                 s.timer_phase = 0;
-                self.status_msg = "Temporizador reiniciado para o início da contagem.".to_string();
+                self.status_msg = self
+                    .language
+                    .tr("Temporizador reiniciado para o início da contagem.")
+                    .to_string();
             }
             Message::ApplyTerminalStripTagPreset(strip_tag) => {
                 if let Some(id) = self.selected_id {
@@ -450,8 +475,9 @@ impl CadeSimuApp {
                     if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
                         item.tag = strip_tag.to_string();
                         self.is_modified = true;
-                        self.status_msg =
-                            format!("Régua de bornes classificada como '{}'.", strip_tag);
+                        self.status_msg = self
+                            .language
+                            .format("Régua de bornes classificada como '{}'.", &[&strip_tag]);
                     }
                 }
             }
@@ -509,7 +535,9 @@ impl CadeSimuApp {
                             _ => {}
                         }
                         self.is_modified = true;
-                        self.status_msg = format!("Padrão IEC '{}' aplicado.", preset);
+                        self.status_msg = self
+                            .language
+                            .format("Padrão IEC '{}' aplicado.", &[&preset]);
                     }
                 }
             }
@@ -526,10 +554,7 @@ impl CadeSimuApp {
                                     }
                                 }
                                 self.is_modified = true;
-                                self.status_msg = format!(
-                                    "Sequência {} aplicada aos bornes do componente '{}' (Tag: {}).",
-                                    digit, sym.name, item.tag
-                                );
+                                self.status_msg = self.language.format("Sequência {} aplicada aos bornes do componente '{}' (Tag: {}).", &[&digit, &self.language.tr(sym.name), &item.tag]);
                             }
                         }
                     }
@@ -556,11 +581,9 @@ impl CadeSimuApp {
                         sheet_w,
                         sheet_h,
                     );
-                    self.status_msg = format!(
-                        "Navegado para elemento #{} '{}' na Folha {} ({cell})",
-                        item_id,
-                        item.tag,
-                        page_index + 1
+                    self.status_msg = self.language.format(
+                        "Navegado para elemento #{} '{}' na Folha {} ({})",
+                        &[&item_id, &item.tag, &(page_index + 1), &cell],
                     );
                 }
             }
@@ -573,9 +596,9 @@ impl CadeSimuApp {
                     &mut self.doc,
                 );
                 self.is_modified = true;
-                self.status_msg = format!(
+                self.status_msg = self.language.format(
                     "Régua de bornes '{}' renumerada sequencialmente.",
-                    strip_tag
+                    &[&strip_tag],
                 );
             }
             Message::RenumberAllTerminalStrips => {
@@ -586,9 +609,10 @@ impl CadeSimuApp {
                     &mut self.doc,
                 );
                 self.is_modified = true;
-                self.status_msg =
-                    "Todas as réguas de bornes do projeto foram renumeradas sequencialmente."
-                        .to_string();
+                self.status_msg = self
+                    .language
+                    .tr("Todas as réguas de bornes do projeto foram renumeradas sequencialmente.")
+                    .to_string();
             }
             Message::EditItemTrailingText(txt) => {
                 if let Some(id) = self.selected_id {
@@ -736,10 +760,9 @@ impl CadeSimuApp {
                         item.pins[1] = new_unit.as_code().to_string();
                         item.pins[2] = new_unit.format_value(converted);
                         self.is_modified = true;
-                        self.status_msg = format!(
+                        self.status_msg = self.language.format(
                             "Pressão operacional da fonte de ar: {} {}",
-                            item.pins[2],
-                            new_unit.as_code()
+                            &[&item.pins[2], &new_unit.as_code()],
                         );
                     }
                 }
@@ -766,11 +789,13 @@ impl CadeSimuApp {
                         item.pins[1] = unit.as_code().to_string();
                         item.pins[2] = unit.format_value(next_val);
                         self.is_modified = true;
-                        self.status_msg = format!(
-                            "Pressão operacional ajustada para {} {} ({:.2} MPa).",
-                            item.pins[2],
-                            unit.as_code(),
-                            unit.to_mpa(next_val)
+                        self.status_msg = self.language.format(
+                            "Pressão operacional ajustada para {} {} ({} MPa).",
+                            &[
+                                &item.pins[2],
+                                &unit.as_code(),
+                                &format_args!("{:.2}", unit.to_mpa(next_val)),
+                            ],
                         );
                     }
                 }
@@ -784,10 +809,9 @@ impl CadeSimuApp {
                         item.pins[3] = new_unit.as_code().to_string();
                         item.pins[4] = new_unit.format_value(converted);
                         self.is_modified = true;
-                        self.status_msg = format!(
+                        self.status_msg = self.language.format(
                             "Vazão máxima da fonte de ar: {} {}",
-                            item.pins[4],
-                            new_unit.as_code()
+                            &[&item.pins[4], &new_unit.as_code()],
                         );
                     }
                 }
@@ -814,11 +838,13 @@ impl CadeSimuApp {
                         item.pins[3] = unit.as_code().to_string();
                         item.pins[4] = unit.format_value(next_val);
                         self.is_modified = true;
-                        self.status_msg = format!(
-                            "Vazão máxima ajustada para {} {} ({:.0} l/min).",
-                            item.pins[4],
-                            unit.as_code(),
-                            unit.to_lmin(next_val)
+                        self.status_msg = self.language.format(
+                            "Vazão máxima ajustada para {} {} ({} l/min).",
+                            &[
+                                &item.pins[4],
+                                &unit.as_code(),
+                                &format_args!("{:.0}", unit.to_lmin(next_val)),
+                            ],
                         );
                     }
                 }

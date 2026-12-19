@@ -1545,6 +1545,17 @@ impl CanonicalDictionary {
         family: Option<&str>,
         subdivision: Option<&str>,
     ) -> Vec<&CanonicalElement> {
+        self.filter_elements_with(query, family, subdivision, |_, _| false)
+    }
+
+    /// Permite à interface incluir o nome traduzido sem alterar o catálogo nem a busca por IDs.
+    pub(crate) fn filter_elements_with(
+        &self,
+        query: &str,
+        family: Option<&str>,
+        subdivision: Option<&str>,
+        also_matches: impl Fn(&CanonicalElement, &str) -> bool,
+    ) -> Vec<&CanonicalElement> {
         let q = query.trim().to_lowercase();
         self.catalog
             .elements
@@ -1568,6 +1579,7 @@ impl CanonicalDictionary {
                     || el.name_pt.to_lowercase().contains(&q)
                     || el.name_en.to_lowercase().contains(&q)
                     || el.tags.iter().any(|t| t.to_lowercase().contains(&q))
+                    || also_matches(el, &q)
             })
             .collect()
     }

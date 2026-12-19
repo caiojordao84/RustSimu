@@ -4,6 +4,7 @@
 //! bloqueado um arquivo `.lock` ao lado. Uma cópia cujo `.lock` está livre pertence a uma sessão
 //! que terminou sem salvar e é oferecida ao usuário na abertura seguinte.
 
+use crate::failure::Failure;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -30,21 +31,30 @@ pub struct RecoveryCopy {
 
 impl RecoveryCopy {
     pub fn display_name(&self) -> String {
+        self.display_name_in(Default::default())
+    }
+
+    pub(crate) fn display_name_in(&self, lang: crate::i18n::AppLanguage) -> String {
         self.original_path
             .as_deref()
             .and_then(Path::file_name)
             .map(|n| n.to_string_lossy().to_string())
-            .unwrap_or_else(|| "Projeto ainda não salvo".to_string())
+            .unwrap_or_else(|| lang.tr("Projeto ainda não salvo").to_string())
     }
 
     /// Tempo decorrido desde a cópia, em texto.
     pub fn age_label(&self) -> String {
+        self.age_label_in(Default::default())
+    }
+
+    pub(crate) fn age_label_in(&self, lang: crate::i18n::AppLanguage) -> String {
         let minutes = now_unix().saturating_sub(self.saved_at_unix) / 60;
         match minutes {
-            0 => "há menos de 1 minuto".to_string(),
-            1..=59 => format!("há {minutes} min"),
-            60..=1439 => format!("há {} h", minutes / 60),
-            _ => format!("há {} dia(s)", minutes / 1440),
+            0 => lang.tr("há menos de 1 minuto").to_string(),
+            1..=59 => lang.format("há {} min", &[&minutes]),
+            60..=1439 => lang.format("há {} h", &[&(minutes / 60)]),
+            1440..=2879 => lang.format("há {} dia", &[&1]),
+            _ => lang.format("há {} dias", &[&(minutes / 1440)]),
         }
     }
 }
@@ -75,8 +85,9 @@ pub struct RecoverySession {
 
 impl RecoverySession {
     /// Inicia a sessão em `dir` e devolve as cópias abandonadas, da mais recente para a mais antiga.
-    pub fn start(dir: &Path) -> Result<(Self, Vec<PendingRecovery>), String> {
-        fs::create_dir_all(dir).map_err(|e| format!("Falha ao criar {}: {e}", dir.display()))?;
+    pub fn start(dir: &Path) -> Result<(Self, Vec<PendingRecovery>), Failure> {
+        fs::create_dir_all(dir)
+            .map_err(|e| crate::failure!("Falha ao criar a pasta '{}': {}", dir.display(); e))?;
         let pending = collect_abandoned(dir);
 
         let nanos = SystemTime::now()
@@ -84,8 +95,12 @@ impl RecoverySession {
             .map(|d| d.as_nanos())
             .unwrap_or_default();
         let path = dir.join(format!("{}-{nanos}.json", std::process::id()));
-        let lock = lock_for(&path)
-            .ok_or_else(|| format!("Falha ao reservar a cópia {}", path.display()))?;
+        let lock = lock_for(&path).ok_or_else(|| {
+            crate::failure!(
+                "Falha ao reservar a cópia de recuperação '{}'",
+                path.display()
+            )
+        })?;
         Ok((
             Self {
                 path,
@@ -101,8 +116,8 @@ impl RecoverySession {
         &mut self,
         project: ProjectDocument,
         original_path: Option<PathBuf>,
-    ) -> Result<(), String> {
-        let current = serde_json::to_string(&project).map_err(|e| e.to_string())?;
+    ) -> Result<(), Failure> {
+        let current = serde_json::to_string(&project)?;
         if self.last_project.as_ref() == Some(&current) {
             return Ok(());
         }
@@ -111,7 +126,7 @@ impl RecoverySession {
             original_path,
             project,
         };
-        let bytes = serde_json::to_vec(&copy).map_err(|e| e.to_string())?;
+        let bytes = serde_json::to_vec(&copy)?;
         crate::io::atomic_write(&self.path, bytes)?;
         self.last_project = Some(current);
         Ok(())
@@ -178,8 +193,8 @@ fn collect_abandoned(dir: &Path) -> Vec<PendingRecovery> {
             continue;
         };
         let parsed = fs::read(&path)
-            .map_err(|e| e.to_string())
-            .and_then(|b| serde_json::from_slice::<RecoveryCopy>(&b).map_err(|e| e.to_string()));
+            .map_err(Failure::from)
+            .and_then(|b| Ok(serde_json::from_slice::<RecoveryCopy>(&b)?));
         match parsed {
             Ok(copy) if !copy.project.pages.is_empty() => found.push(PendingRecovery {
                 path,
@@ -187,7 +202,9 @@ fn collect_abandoned(dir: &Path) -> Vec<PendingRecovery> {
                 _lock: lock,
             }),
             other => {
-                let reason = other.err().unwrap_or_else(|| "projeto sem folhas".into());
+                let reason = other
+                    .err()
+                    .map_or_else(|| "projeto sem folhas".into(), |e| e.to_string());
                 append_log_to(
                     &dir.with_file_name("erros.log"),
                     &format!("Cópia ilegível {}: {reason}", path.display()),

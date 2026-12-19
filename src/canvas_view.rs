@@ -157,6 +157,7 @@ pub struct CanvasInteraction {
 }
 
 pub struct SchematicCanvas<'a> {
+    pub language: crate::i18n::AppLanguage,
     pub doc: &'a SchematicDocument,
     pub tool: EditorTool,
     pub selected_id: Option<i32>,
@@ -809,23 +810,27 @@ impl<'a> SchematicCanvas<'a> {
             let caj_text3 = tok.text2;
             if caj_style == CajetinStyle::Cajetin1 {
                 frame.fill_text(Text {
-                    content: format!("Entidade: {}  |  Data: {}", tb.entity, tb.drawn_date),
+                    content: self
+                        .language
+                        .format("Entidade: {} · Data: {}", &[&tb.entity, &tb.drawn_date]),
                     position: self.world_to_screen(caj_x + 3.0, caj_y + 2.5),
                     color: caj_text1,
                     size: font_sz.into(),
                     ..Text::default()
                 });
                 frame.fill_text(Text {
-                    content: format!("Título: {} - {}", tb.title, tb.subtitle),
+                    content: self
+                        .language
+                        .format("Título: {} - {}", &[&tb.title, &tb.subtitle]),
                     position: self.world_to_screen(caj_x + 3.0, caj_y + 8.5),
                     color: caj_text2,
                     size: (font_sz * 1.08).into(),
                     ..Text::default()
                 });
                 frame.fill_text(Text {
-                    content: format!(
-                        "Autor: {}  |  Arquivo: {}  |  Folha: {}",
-                        tb.drawn_by, tb.file_ref, tb.sheet
+                    content: self.language.format(
+                        "Autor: {} · Arquivo: {} · Folha: {}",
+                        &[&tb.drawn_by, &tb.file_ref, &tb.sheet],
                     ),
                     position: self.world_to_screen(caj_x + 3.0, caj_y + 15.0),
                     color: caj_text3,
@@ -845,29 +850,51 @@ impl<'a> SchematicCanvas<'a> {
                     (
                         0.015_f32,
                         2.5_f32,
-                        format!("Desenhado: {} ({})", tb.drawn_by, tb.drawn_date),
+                        self.language
+                            .format("Desenhado: {} ({})", &[&tb.drawn_by, &tb.drawn_date]),
                         caj_text1,
                     ),
                     (
                         0.015,
                         14.5,
-                        format!("Verificado: {} ({})", tb.checked_by, tb.checked_date),
+                        self.language
+                            .format("Verificado: {} ({})", &[&tb.checked_by, &tb.checked_date]),
                         caj_text1,
                     ),
-                    (0.455, 2.5, format!("Título: {}", tb.title), caj_text2),
+                    (
+                        0.455,
+                        2.5,
+                        self.language.format("Título: {}", &[&tb.title]),
+                        caj_text2,
+                    ),
                     (
                         0.455,
                         14.5,
-                        format!("Subtítulo: {}", tb.subtitle),
+                        self.language.format("Subtítulo: {}", &[&tb.subtitle]),
                         caj_text3,
                     ),
-                    (0.755, 2.5, format!("Entidade: {}", tb.entity), caj_text2),
-                    (0.755, 14.5, format!("Arquivo: {}", tb.file_ref), caj_text3),
-                    (0.895, 2.5, format!("Folha: {}", tb.sheet), caj_text2),
+                    (
+                        0.755,
+                        2.5,
+                        self.language.format("Entidade: {}", &[&tb.entity]),
+                        caj_text2,
+                    ),
+                    (
+                        0.755,
+                        14.5,
+                        self.language.format("Arquivo: {}", &[&tb.file_ref]),
+                        caj_text3,
+                    ),
+                    (
+                        0.895,
+                        2.5,
+                        self.language.format("Folha: {}", &[&tb.sheet]),
+                        caj_text2,
+                    ),
                     (
                         0.895,
                         14.5,
-                        format!("Assinatura: {}", tb.signature),
+                        self.language.format("Assinatura: {}", &[&tb.signature]),
                         caj_text3,
                     ),
                 ];
@@ -1181,7 +1208,9 @@ impl<'a> SchematicCanvas<'a> {
     fn fluid_label(&self, item: &SchematicItem) -> String {
         let label = crate::pneu::symbols::rotulo_com_vinculos(item);
         if self.sim_running && crate::pneu::qet_hidraulico::simbolo_do_item(item).is_some() {
-            if let Some(reading) = crate::sim::fluids::live_reading(item, &self.doc.sim) {
+            if let Some(reading) =
+                crate::sim::fluids::live_reading_in(self.language, item, &self.doc.sim)
+            {
                 return format!("{label}  {reading}");
             }
         }
@@ -1819,7 +1848,7 @@ impl<'a> SchematicCanvas<'a> {
                 .file_name()
                 .and_then(|n| n.to_str())
                 .filter(|s| !s.is_empty())
-                .unwrap_or("Imagem");
+                .unwrap_or(self.language.tr("Imagem"));
             frame.fill_text(Text {
                 content: format!("[IMG] {label}"),
                 position: self.world_to_screen(min_x + 2.0, min_y + (h * 0.45)),
@@ -2362,9 +2391,9 @@ impl<'a> SchematicCanvas<'a> {
             });
         } else if self.sim_running && item.tipo == 1009 {
             let lbl = if sim_st.brake_released {
-                "LIBERADO"
+                self.language.tr("LIBERADO")
             } else {
-                "FREADO"
+                self.language.tr("FREADO")
             };
             let spos = self.world_to_screen((item.x1 - 2) as f32, (item.y1 + 10) as f32);
             frame.fill_text(Text {
@@ -2404,16 +2433,16 @@ impl<'a> SchematicCanvas<'a> {
             let mode = crate::sim::actuators::DetectorWiringMode::from_item(item);
             let txt = if item.tipo == 7551 {
                 if sim_st.active {
-                    "FEIXE ON"
+                    self.language.tr("FEIXE ATIVO")
                 } else if sim_st.manual_latched {
-                    "BLOQ"
+                    self.language.tr("BLOQ")
                 } else {
                     "OFF"
                 }
             } else if sim_st.sensor_triggered {
                 match mode {
                     crate::sim::actuators::DetectorWiringMode::Npn => "NPN!",
-                    crate::sim::actuators::DetectorWiringMode::TwoWire => "2F!",
+                    crate::sim::actuators::DetectorWiringMode::TwoWire => self.language.tr("2F!"),
                     crate::sim::actuators::DetectorWiringMode::Pnp => "PNP!",
                 }
             } else {
@@ -2449,7 +2478,7 @@ impl<'a> SchematicCanvas<'a> {
             }
             let lbl = if item.tipo == 10507 {
                 if sim_st.vacuum_active {
-                    "VACUO!".to_string()
+                    self.language.tr("VÁCUO!").to_string()
                 } else {
                     "0 kPa".to_string()
                 }
@@ -2478,7 +2507,7 @@ impl<'a> SchematicCanvas<'a> {
                     content: if sim_st.active {
                         "OK".to_string()
                     } else {
-                        "FALHA!".to_string()
+                        self.language.tr("FALHA!").to_string()
                     },
                     position: spos,
                     color: if sim_st.active {
@@ -2493,15 +2522,18 @@ impl<'a> SchematicCanvas<'a> {
         } else if self.sim_running && matches!(item.tipo, 1000..=1010) {
             let status_txt = if sim_st.fault {
                 if item.tipo == 1005 {
-                    "CURTO ENROL.!".to_string()
+                    self.language.tr("CURTO ENROL.!").to_string()
                 } else {
-                    "FALTA DE FASE!".to_string()
+                    self.language.tr("FALTA DE FASE!").to_string()
                 }
             } else if sim_st.motor_mode == crate::model::MotorMode::Braked {
-                "FREADO!".to_string()
+                self.language.tr("FREADO!").to_string()
             } else if sim_st.motor_dir != 0 {
                 let dir_str = if sim_st.motor_dir == 1 { "CW" } else { "CCW" };
-                format!("{} ({dir_str})", sim_st.motor_mode.label())
+                format!(
+                    "{} ({dir_str})",
+                    self.language.tr(sim_st.motor_mode.label())
+                )
             } else {
                 String::new()
             };
@@ -3425,7 +3457,7 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                             frame.rotate(angle);
                         }
                         frame.fill_text(Text {
-                            content: "Texto [Clique]".to_string(),
+                            content: self.language.tr("Texto [Clique]").to_string(),
                             position: Point::ORIGIN,
                             color: Color {
                                 a: 0.78,
@@ -3462,7 +3494,7 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                                 .with_width(1.1),
                         );
                         frame.fill_text(Text {
-                            content: "Campo de Texto".to_string(),
+                            content: self.language.tr("Campo de texto").to_string(),
                             position: Point::new(hpt.x + 1.5 * self.zoom, hpt.y + 1.2 * self.zoom),
                             color: Color {
                                 a: 0.65,
@@ -3607,7 +3639,7 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                                 );
 
                                 frame.fill_text(Text {
-                                    content: format!("Grupo #{gid}"),
+                                    content: self.language.format("Grupo #{}", &[&gid]),
                                     position: Point::new(gx + 4.0, (gy - 12.0).max(4.0)),
                                     color: Color {
                                         a: 0.85,

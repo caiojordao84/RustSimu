@@ -1412,45 +1412,72 @@ pub fn step_fluids(
 
 /// Leitura em tempo real de uma peça de fluidos, para o painel de propriedades.
 pub fn live_reading(item: &SchematicItem, sim: &SimState) -> Option<String> {
+    live_reading_in(Default::default(), item, sim)
+}
+
+pub(crate) fn live_reading_in(
+    lang: crate::i18n::AppLanguage,
+    item: &SchematicItem,
+    sim: &SimState,
+) -> Option<String> {
     let id = item.id as u32;
     if let Some(p) = sim.fluids.pistao(id) {
-        return Some(format!("Curso: {:.0}%", p.pos() * 100.0));
+        return Some(lang.format("Curso: {}%", &[&format_args!("{:.0}", p.pos() * 100.0)]));
     }
     match sim.fluids.peca_oleo(id)? {
         PecaOleo::Bomba {
             sobrepressao: true, ..
-        } => Some("Sem saída para o óleo: falta uma limitadora de pressão".into()),
-        PecaOleo::Bomba { ligada: false, .. } => Some("Motor elétrico parado".into()),
-        PecaOleo::Bomba { pressao, .. } => Some(format!(
-            "Pressão: {:.0} bar",
-            f64::from(sim.fluids.pressao_kpa(*pressao)) / 100.0
+        } => Some(
+            lang.tr("Sem saída para o óleo: falta uma limitadora de pressão")
+                .into(),
+        ),
+        PecaOleo::Bomba { ligada: false, .. } => Some(lang.tr("Motor elétrico parado").into()),
+        PecaOleo::Bomba { pressao, .. } => Some(lang.format(
+            "Pressão: {} bar",
+            &[&format_args!(
+                "{:.0}",
+                f64::from(sim.fluids.pressao_kpa(*pressao)) / 100.0
+            )],
         )),
-        PecaOleo::Limitadora { aberta, .. } => {
-            Some(if *aberta { "A descarregar" } else { "Fechada" }.into())
-        }
+        PecaOleo::Limitadora { aberta, .. } => Some(
+            if *aberta {
+                lang.tr("Descarregando")
+            } else {
+                lang.tr("Fechada")
+            }
+            .into(),
+        ),
         PecaOleo::Acumulador {
             no,
             volume_cm3,
             oleo_mm3,
             ..
-        } => Some(format!(
-            "{:.0} bar, {:.0}% de óleo",
-            f64::from(sim.fluids.pressao_kpa(*no)) / 100.0,
-            enchimento(*volume_cm3, *oleo_mm3) * 100.0
+        } => Some(lang.format(
+            "{} bar, {}% de óleo",
+            &[
+                &format_args!("{:.0}", f64::from(sim.fluids.pressao_kpa(*no)) / 100.0),
+                &format_args!("{:.0}", enchimento(*volume_cm3, *oleo_mm3) * 100.0),
+            ],
         )),
         PecaOleo::Direcional { valvula, .. } if !valvula.tem_centro() => Some(
             if valvula.estado == EstadoCarretel::Acionado {
-                "Acionada"
+                lang.tr("Acionada")
             } else {
-                "Em repouso"
+                lang.tr("Em repouso")
             }
             .into(),
         ),
         PecaOleo::Motor { rpm, .. } => Some(format!("{rpm} rpm")),
-        PecaOleo::Pressostato { fechado, no, .. } => Some(format!(
-            "{:.0} bar, contacto {}",
-            f64::from(sim.fluids.pressao_kpa(*no)) / 100.0,
-            if *fechado { "fechado" } else { "aberto" }
+        PecaOleo::Pressostato { fechado, no, .. } => Some(lang.format(
+            "{} bar, contato {}",
+            &[
+                &format_args!("{:.0}", f64::from(sim.fluids.pressao_kpa(*no)) / 100.0),
+                &if *fechado {
+                    lang.tr("fechado")
+                } else {
+                    lang.tr("aberto")
+                },
+            ],
         )),
         _ => None,
     }

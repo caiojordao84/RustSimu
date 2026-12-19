@@ -12,18 +12,21 @@ impl CadeSimuApp {
             tipo,
             crate::model::TUBO | crate::model::FERRAMENTA_TUBO_OLEO
         ) {
-            "Tubo"
+            self.language.tr("Tubo")
         } else {
-            "Fio"
+            self.language.tr("Fio")
         };
         let on_connection = crate::wires::is_connection_point(&self.doc.items, x, y);
         let Some(anchor) = self.wire_anchor else {
             self.wire_anchor = Some((x, y));
             self.wire_run.clear();
             self.status_msg = if on_connection {
-                format!("{what} começado. Clique no vazio para fazer um canto, ou noutro borne para terminar.")
+                self.language.format(
+                    "{} iniciado. Clique para criar um canto ou em outro borne para terminar.",
+                    &[&what],
+                )
             } else {
-                format!("{what} começado fora de um borne. Clique para fazer cantos; termine num borne ou fio.")
+                self.language.format("{} iniciado fora de um borne. Clique para criar cantos e termine em um borne ou fio.", &[&what])
             };
             return;
         };
@@ -55,13 +58,14 @@ impl CadeSimuApp {
         if on_connection {
             self.wire_anchor = None;
             self.wire_run.clear();
-            self.status_msg = format!(
-                "{what} ligado. Clique noutro borne para começar outro; Esc volta a Selecionar."
+            self.status_msg = self.language.format(
+                "{} conectado. Clique em outro borne para começar outro. Esc volta a Selecionar.",
+                &[&what],
             );
         } else {
             self.wire_anchor = Some((x, y));
             self.status_msg =
-                "Canto feito. Backspace desfaz o último canto; Esc ou botão direito larga o fio."
+                self.language.tr("Canto criado. Backspace desfaz o último canto. Esc ou botão direito para terminar.")
                     .to_string();
         }
     }
@@ -99,11 +103,11 @@ impl CadeSimuApp {
                     self.doc = snapshot;
                 }
                 self.wire_anchor = Some(previous);
-                self.status_msg = "Último canto desfeito.".to_string();
+                self.status_msg = self.language.tr("Último canto desfeito.").to_string();
             }
             None => {
                 self.wire_anchor = None;
-                self.status_msg = "Fio largado.".to_string();
+                self.status_msg = self.language.tr("Traçado concluído.").to_string();
             }
         }
         true
@@ -115,7 +119,10 @@ impl CadeSimuApp {
             return false;
         }
         self.wire_run.clear();
-        self.status_msg = "Fio largado. Esc outra vez volta a Selecionar.".to_string();
+        self.status_msg = self
+            .language
+            .tr("Traçado concluído. Esc volta a Selecionar.")
+            .to_string();
         true
     }
 }

@@ -12,6 +12,7 @@
 //! - **Modo Monocromático / Alto Contraste**: Preto e cinza de alto contraste para impressão técnica.
 //! - **Bornes Opcionais**: Supressão dos círculos vermelhos nos pinos para documentos limpos.
 
+use crate::failure::Failure;
 use std::fmt;
 use std::io::Write;
 
@@ -166,6 +167,8 @@ impl fmt::Display for ExportScope {
 /// Opções completas de exportação gráfica (SVG, PNG, PDF).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExportOptions {
+    /// Idioma dos rótulos da moldura. Os valores da folha são do projeto.
+    pub language: crate::i18n::AppLanguage,
     /// Se true, inclui a moldura externa, réguas e carimbo de legenda (cajetín).
     pub include_cajetin: bool,
     /// Se true, desenha os círculos de bornes (#d32f2f) em cada terminal de conexão.
@@ -178,6 +181,7 @@ pub struct ExportOptions {
 impl Default for ExportOptions {
     fn default() -> Self {
         Self {
+            language: Default::default(),
             include_cajetin: true,
             show_terminals: false,
             monochrome: false,
@@ -188,6 +192,7 @@ impl Default for ExportOptions {
 impl From<bool> for ExportOptions {
     fn from(include_cajetin: bool) -> Self {
         Self {
+            language: Default::default(),
             include_cajetin,
             show_terminals: false,
             monochrome: false,
@@ -198,7 +203,16 @@ impl From<bool> for ExportOptions {
 /// Páginas A4 deitadas com a lista de peças: TAG, descrição, quantidade, modelo, marca, preço e
 /// subtotal, e o total na última. As linhas postas fora da lista não aparecem.
 pub fn parts_list_svgs(rows: &[crate::parts::Row], currency: &str, title: &str) -> Vec<String> {
-    use crate::parts::{format_money, total_cents};
+    parts_list_svgs_in(Default::default(), rows, currency, title)
+}
+
+pub(crate) fn parts_list_svgs_in(
+    lang: crate::i18n::AppLanguage,
+    rows: &[crate::parts::Row],
+    currency: &str,
+    title: &str,
+) -> Vec<String> {
+    use crate::parts::{format_money_in, total_cents};
     const W: f32 = 1123.0;
     const H: f32 = 794.0;
     const TOP: f32 = 118.0;
@@ -238,10 +252,10 @@ pub fn parts_list_svgs(rows: &[crate::parts::Row], currency: &str, title: &str) 
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {W} {H}\" width=\"297mm\" height=\"210mm\">\n<rect width=\"{W}\" height=\"{H}\" fill=\"#ffffff\"/>\n"
             );
             out.push_str(&format!(
-                "<text x=\"40\" y=\"60\" font-size=\"20\" font-weight=\"bold\" font-family=\"Inter, Arial, DejaVu Sans, sans-serif\" fill=\"#111827\">Lista de peças</text>\n<text x=\"40\" y=\"82\" font-size=\"12\" font-family=\"Inter, Arial, DejaVu Sans, sans-serif\" fill=\"#4b5563\">{}</text>\n",
-                xml_escape(title)
+                "<text x=\"40\" y=\"60\" font-size=\"20\" font-weight=\"bold\" font-family=\"Inter, Arial, DejaVu Sans, sans-serif\" fill=\"#111827\">{}</text>\n<text x=\"40\" y=\"82\" font-size=\"12\" font-family=\"Inter, Arial, DejaVu Sans, sans-serif\" fill=\"#4b5563\">{}</text>\n",
+                lang.tr("Lista de peças"),xml_escape(title)
             ));
-            out.push_str(&cell(W - 40.0, 60.0, &format!("Página {} / {n}", page + 1), true, false));
+            out.push_str(&cell(W - 40.0, 60.0, &lang.format("Página {} / {}", &[&(page+1),&n]), true, false));
             let unit = if currency.trim().is_empty() {
                 String::new()
             } else {
@@ -249,11 +263,11 @@ pub fn parts_list_svgs(rows: &[crate::parts::Row], currency: &str, title: &str) 
             };
             let headings = [
                 "TAG".to_string(),
-                "Descrição".to_string(),
-                "Qtd.".to_string(),
-                "Modelo".to_string(),
-                "Marca".to_string(),
-                format!("Preço unitário{unit}"),
+                lang.tr("Descrição").to_string(),
+                lang.tr("Qtd.").to_string(),
+                lang.tr("Modelo").to_string(),
+                lang.tr("Marca").to_string(),
+                format!("{}{unit}",lang.tr("Preço unitário")),
                 format!("Subtotal{unit}"),
             ];
             for ((x, _, right), h) in COLS.iter().zip(&headings) {
@@ -265,7 +279,7 @@ pub fn parts_list_svgs(rows: &[crate::parts::Row], currency: &str, title: &str) 
             ));
             for (i, r) in chunk.iter().enumerate() {
                 let y = TOP + ROW_H * (i as f32 + 1.0) - 7.0;
-                let money = |c: Option<i64>| c.map(|c| format_money(c, "")).unwrap_or_default();
+                let money = |c: Option<i64>| c.map(|c| format_money_in(lang, c, "")).unwrap_or_default();
                 let values = [
                     r.tags_label(),
                     r.description.clone(),
@@ -290,7 +304,7 @@ pub fn parts_list_svgs(rows: &[crate::parts::Row], currency: &str, title: &str) 
                 out.push_str(&cell(
                     COLS[6].0,
                     y,
-                    &format_money(total_cents(&all), currency),
+                    &format_money_in(lang, total_cents(&all), currency),
                     true,
                     true,
                 ));
@@ -299,7 +313,7 @@ pub fn parts_list_svgs(rows: &[crate::parts::Row], currency: &str, title: &str) 
                     out.push_str(&cell(
                         40.0,
                         y,
-                        &format!("{missing} linha(s) sem preço não entram no total."),
+                        &lang.format("Linhas sem preço excluídas do total: {}", &[&missing]),
                         false,
                         false,
                     ));
@@ -1403,7 +1417,7 @@ pub fn export_to_svg(
             let c1_y = (caj_y + 2.0) * scale + lbl_font_sz * 0.78;
             let c1_val_y = (caj_y + 4.8) * scale + val_font_sz * 0.78;
             out.push_str(&format!(
-                r###"  <text x="{c1_x:.1}" y="{c1_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">Entidade:</text>"###
+                r###"  <text x="{c1_x:.1}" y="{c1_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">{}</text>"###, opts.language.tr("Entidade:")
             ));
             out.push('\n');
             out.push_str(&format!(
@@ -1414,7 +1428,7 @@ pub fn export_to_svg(
 
             let c2_x = (caj_x + 77.0) * scale;
             out.push_str(&format!(
-                r###"  <text x="{c2_x:.1}" y="{c1_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">DATA</text>"###
+                r###"  <text x="{c2_x:.1}" y="{c1_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">{}</text>"###, opts.language.tr("DATA")
             ));
             out.push('\n');
             out.push_str(&format!(
@@ -1432,7 +1446,7 @@ pub fn export_to_svg(
             };
             let title_font_sz = (2.9 * scale).clamp(8.0, 13.5);
             out.push_str(&format!(
-                r###"  <text x="{c1_x:.1}" y="{c3_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">TÍTULO DO PROJETO</text>"###
+                r###"  <text x="{c1_x:.1}" y="{c3_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">{}</text>"###, opts.language.tr("TÍTULO DO PROJETO")
             ));
             out.push('\n');
             out.push_str(&format!(
@@ -1444,7 +1458,7 @@ pub fn export_to_svg(
             let c4_y = (caj_y + 15.6) * scale + lbl_font_sz * 0.78;
             let c4_val_y = (caj_y + 18.8) * scale + val_font_sz * 0.78;
             out.push_str(&format!(
-                r###"  <text x="{c1_x:.1}" y="{c4_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">DESENHADO POR</text>"###
+                r###"  <text x="{c1_x:.1}" y="{c4_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">{}</text>"###, opts.language.tr("DESENHADO POR")
             ));
             out.push('\n');
             out.push_str(&format!(
@@ -1455,7 +1469,7 @@ pub fn export_to_svg(
 
             let c5_x = (caj_x + 47.0) * scale;
             out.push_str(&format!(
-                r###"  <text x="{c5_x:.1}" y="{c4_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">ARQUIVO</text>"###
+                r###"  <text x="{c5_x:.1}" y="{c4_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">{}</text>"###, opts.language.tr("ARQUIVO")
             ));
             out.push('\n');
             out.push_str(&format!(
@@ -1466,7 +1480,7 @@ pub fn export_to_svg(
 
             let c6_x = (caj_x + 92.0) * scale;
             out.push_str(&format!(
-                r###"  <text x="{c6_x:.1}" y="{c4_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">FOLHA</text>"###
+                r###"  <text x="{c6_x:.1}" y="{c4_y:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">{}</text>"###, opts.language.tr("FOLHA")
             ));
             out.push('\n');
             out.push_str(&format!(
@@ -1523,6 +1537,7 @@ pub fn export_to_svg(
                 (0.895, r2_lbl, r2_val, "Assinatura:", tb.signature.as_str()),
             ];
             for (fx, ly, vy, lbl, val) in cells {
+                let lbl = opts.language.tr(lbl);
                 let tx = (caj_x + caj_w * fx) * scale;
                 out.push_str(&format!(
                     r###"  <text x="{tx:.1}" y="{ly:.1}" font-size="{lbl_font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{lbl_col}">{lbl}</text>"###
@@ -1987,17 +2002,22 @@ pub fn export_to_svg(
 }
 
 /// Renderiza uma representação SVG para um buffer `tiny_skia::Pixmap` com suporte a escala de DPI.
-pub fn render_svg_to_pixmap(svg_str: &str, scale: f32) -> Result<tiny_skia::Pixmap, String> {
+pub fn render_svg_to_pixmap(svg_str: &str, scale: f32) -> Result<tiny_skia::Pixmap, Failure> {
     let opt = create_usvg_options();
     let tree = resvg::usvg::Tree::from_str(svg_str, &opt)
-        .map_err(|e| format!("Falha ao analisar SVG: {e}"))?;
+        .map_err(|e| crate::failure!("Falha ao interpretar o SVG: {}"; e))?;
 
     let size = tree.size().to_int_size();
     let target_w = ((size.width() as f32) * scale).round().max(1.0) as u32;
     let target_h = ((size.height() as f32) * scale).round().max(1.0) as u32;
 
-    let mut pixmap = tiny_skia::Pixmap::new(target_w, target_h)
-        .ok_or_else(|| "Falha ao alocar buffer para renderizar imagem".to_string())?;
+    let mut pixmap = tiny_skia::Pixmap::new(target_w, target_h).ok_or_else(|| {
+        crate::failure!(
+            "Não foi possível reservar memória para uma imagem de {} × {} pixels",
+            target_w,
+            target_h
+        )
+    })?;
 
     let transform = tiny_skia::Transform::from_scale(scale, scale);
     resvg::render(&tree, transform, &mut pixmap.as_mut());
@@ -2006,10 +2026,10 @@ pub fn render_svg_to_pixmap(svg_str: &str, scale: f32) -> Result<tiny_skia::Pixm
 }
 
 /// Renderiza uma representação SVG para bytes de imagem PNG com suporte a escala de DPI.
-pub fn render_svg_to_png(svg_str: &str, scale: f32) -> Result<Vec<u8>, String> {
+pub fn render_svg_to_png(svg_str: &str, scale: f32) -> Result<Vec<u8>, Failure> {
     render_svg_to_pixmap(svg_str, scale)?
         .encode_png()
-        .map_err(|e| format!("Erro ao codificar bytes PNG: {e}"))
+        .map_err(|e| crate::failure!("Falha ao gerar a imagem {}: {}", "PNG"; Failure::raw(e)))
 }
 
 fn export_to_pixmap(
@@ -2017,13 +2037,13 @@ fn export_to_pixmap(
     items_filter: Option<&[i32]>,
     options: impl Into<ExportOptions>,
     scale: impl Into<Option<f32>>,
-) -> Result<tiny_skia::Pixmap, String> {
+) -> Result<tiny_skia::Pixmap, Failure> {
     let opts = options.into();
     let svg = export_to_svg(doc, items_filter, opts);
 
     let opt = create_usvg_options();
     let tree = resvg::usvg::Tree::from_str(&svg, &opt)
-        .map_err(|e| format!("Falha ao analisar SVG para imagem raster: {e}"))?;
+        .map_err(|e| crate::failure!("Falha ao interpretar o SVG: {}"; e))?;
 
     let size = tree.size().to_int_size();
     let eff_scale = scale.into().unwrap_or_else(|| {
@@ -2052,11 +2072,11 @@ pub fn export_to_png(
     items_filter: Option<&[i32]>,
     options: impl Into<ExportOptions>,
     scale: impl Into<Option<f32>>,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, Failure> {
     let pixmap = export_to_pixmap(doc, items_filter, options, scale)?;
     pixmap
         .encode_png()
-        .map_err(|e| format!("Erro ao codificar bytes PNG: {e}"))
+        .map_err(|e| crate::failure!("Falha ao gerar a imagem {}: {}", "PNG"; Failure::raw(e)))
 }
 
 /// Exporta uma folha ou seleção para JPEG em alta resolução (qualidade 92).
@@ -2065,7 +2085,7 @@ pub fn export_to_jpg(
     items_filter: Option<&[i32]>,
     options: impl Into<ExportOptions>,
     scale: impl Into<Option<f32>>,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, Failure> {
     let pixmap = export_to_pixmap(doc, items_filter, options, scale)?;
     let rgb = pixmap_to_rgb24(&pixmap);
     let mut buf = Vec::new();
@@ -2077,7 +2097,7 @@ pub fn export_to_jpg(
             pixmap.height(),
             image::ExtendedColorType::Rgb8,
         )
-        .map_err(|e| format!("Erro ao codificar JPEG: {e}"))?;
+        .map_err(|e| crate::failure!("Falha ao gerar a imagem {}: {}", "JPEG"; e))?;
     Ok(buf)
 }
 
@@ -2087,7 +2107,7 @@ pub fn export_to_bmp(
     items_filter: Option<&[i32]>,
     options: impl Into<ExportOptions>,
     scale: impl Into<Option<f32>>,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, Failure> {
     let pixmap = export_to_pixmap(doc, items_filter, options, scale)?;
     let rgb = pixmap_to_rgb24(&pixmap);
     let mut buf = Vec::new();
@@ -2099,7 +2119,7 @@ pub fn export_to_bmp(
             pixmap.height(),
             image::ExtendedColorType::Rgb8,
         )
-        .map_err(|e| format!("Erro ao codificar BMP: {e}"))?;
+        .map_err(|e| crate::failure!("Falha ao gerar a imagem {}: {}", "BMP"; e))?;
     Ok(buf)
 }
 
@@ -2107,9 +2127,11 @@ pub fn export_to_bmp(
 pub fn export_drawn_region_to_svg(
     doc: &SchematicDocument,
     options: impl Into<ExportOptions>,
-) -> Result<String, String> {
+) -> Result<String, Failure> {
     if doc.items.is_empty() {
-        return Err("Nenhum elemento desenhado na folha para recortar.".to_string());
+        return Err(crate::failure!(
+            "Nenhum elemento desenhado na folha para recortar."
+        ));
     }
     let ids: Vec<i32> = doc.items.iter().map(|i| i.id).collect();
     let mut opts = options.into();
@@ -2122,9 +2144,11 @@ pub fn export_drawn_region_to_png(
     doc: &SchematicDocument,
     options: impl Into<ExportOptions>,
     scale: impl Into<Option<f32>>,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, Failure> {
     if doc.items.is_empty() {
-        return Err("Nenhum elemento desenhado na folha para exportar PNG.".to_string());
+        return Err(crate::failure!(
+            "Nenhum elemento desenhado na folha para exportar PNG."
+        ));
     }
     let ids: Vec<i32> = doc.items.iter().map(|i| i.id).collect();
     let mut opts = options.into();
@@ -2137,9 +2161,11 @@ pub fn export_drawn_region_to_bmp(
     doc: &SchematicDocument,
     options: impl Into<ExportOptions>,
     scale: impl Into<Option<f32>>,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, Failure> {
     if doc.items.is_empty() {
-        return Err("Nenhum elemento desenhado na folha para exportar BMP.".to_string());
+        return Err(crate::failure!(
+            "Nenhum elemento desenhado na folha para exportar BMP."
+        ));
     }
     let ids: Vec<i32> = doc.items.iter().map(|i| i.id).collect();
     let mut opts = options.into();
@@ -2761,13 +2787,13 @@ pub fn export_doc_to_pdf(
     doc: &SchematicDocument,
     items_filter: Option<&[i32]>,
     options: impl Into<ExportOptions>,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, Failure> {
     let opts = options.into();
     let svg = export_to_svg(doc, items_filter, opts);
 
     let usvg_opt = create_usvg_options();
     let tree = resvg::usvg::Tree::from_str(&svg, &usvg_opt)
-        .map_err(|e| format!("Falha ao analisar SVG para PDF: {e}"))?;
+        .map_err(|e| crate::failure!("Falha ao analisar SVG para PDF: {}"; e))?;
 
     let mut pdf_bytes = svg2pdf::to_pdf(
         &tree,
@@ -2784,7 +2810,7 @@ pub fn export_doc_to_pdf(
 pub fn export_project_to_pdf(
     pages: &[ProjectPage],
     options: impl Into<ExportOptions>,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, Failure> {
     export_project_to_pdf_with(pages, &[], options)
 }
 
@@ -2793,11 +2819,13 @@ pub fn export_project_to_pdf_with(
     pages: &[ProjectPage],
     extra_svgs: &[String],
     options: impl Into<ExportOptions>,
-) -> Result<Vec<u8>, String> {
-    if pages.is_empty() {
-        return Err("Nenhuma página disponível no projeto para exportar.".to_string());
-    }
+) -> Result<Vec<u8>, Failure> {
     let opts = options.into();
+    if pages.is_empty() {
+        return Err(crate::failure!(
+            "Nenhuma página disponível no projeto para exportar."
+        ));
+    }
 
     if pages.len() == 1 && extra_svgs.is_empty() {
         return export_doc_to_pdf(&pages[0].doc, None, opts);
@@ -2820,8 +2848,9 @@ pub fn export_project_to_pdf_with(
     let mut page_chunks = Vec::with_capacity(svgs.len());
 
     for (page_idx, svg) in svgs.iter().enumerate() {
-        let tree = resvg::usvg::Tree::from_str(svg, &usvg_opt)
-            .map_err(|e| format!("Falha ao analisar folha {page_idx} para PDF: {e}"))?;
+        let tree = resvg::usvg::Tree::from_str(svg, &usvg_opt).map_err(
+            |e| crate::failure!("Falha ao converter a folha {} em PDF: {}", page_idx + 1; e),
+        )?;
         let (svg_chunk, raw_svg_id) =
             svg2pdf::to_chunk(&tree, svg2pdf::ConversionOptions::default());
 
@@ -2831,9 +2860,12 @@ pub fn export_project_to_pdf_with(
         let mut id_map = std::collections::HashMap::new();
         let renumbered_chunk =
             svg_chunk.renumber(|old| *id_map.entry(old).or_insert_with(|| alloc.bump()));
-        let svg_xobj_id = *id_map
-            .get(&raw_svg_id)
-            .ok_or_else(|| format!("ID do objeto SVG não encontrado na folha {page_idx}"))?;
+        let svg_xobj_id = *id_map.get(&raw_svg_id).ok_or_else(|| {
+            crate::failure!(
+                "Falha ao converter a folha {} em PDF: o desenho não foi encontrado",
+                page_idx + 1
+            )
+        })?;
 
         let svg_w = tree.size().width();
         let svg_h = tree.size().height();
@@ -2870,10 +2902,8 @@ pub fn export_project_to_pdf_with(
 
         let stream_bytes = content.finish();
         let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
-        encoder
-            .write_all(&stream_bytes)
-            .map_err(|e| e.to_string())?;
-        let compressed_stream = encoder.finish().map_err(|e| e.to_string())?;
+        encoder.write_all(&stream_bytes)?;
+        let compressed_stream = encoder.finish()?;
 
         pdf.stream(content_id, &compressed_stream)
             .filter(pdf_writer::Filter::FlateDecode)
@@ -2959,6 +2989,7 @@ mod tests {
     fn test_export_to_svg_with_terminals_and_monochrome() {
         let doc = build_dol_starter_preset();
         let options = ExportOptions {
+            language: Default::default(),
             include_cajetin: true,
             show_terminals: true,
             monochrome: true,

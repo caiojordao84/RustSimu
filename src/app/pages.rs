@@ -36,11 +36,11 @@ impl CadeSimuApp {
         self.clear_history();
         self.sim_running = false;
         self.sim_paused = false;
-        self.doc = SchematicDocument::default();
+        self.doc = Self::blank(self.language);
         self.pages = vec![crate::model::ProjectPage::new(
             1,
-            "Folha 1",
-            SchematicDocument::default(),
+            self.language.tr("Folha 1"),
+            self.doc.clone(),
         )];
         self.active_page_index = 0;
         self.current_file = None;
@@ -86,7 +86,9 @@ impl CadeSimuApp {
         self.editing_page_target = None;
         self.editing_page_number = None;
         self.page_context_menu = None;
-        self.status_msg = format!("Folha {} ativa: {}", idx + 1, self.pages[idx].name);
+        self.status_msg = self
+            .language
+            .format("Folha {} ativa: {}", &[&(idx + 1), &self.pages[idx].name]);
     }
 
     pub(super) fn update_pages(&mut self, message: Message) -> iced::Task<Message> {
@@ -118,10 +120,9 @@ impl CadeSimuApp {
                         self.editing_page_number = None;
                         self.page_context_menu = None;
                         self.last_page_tab_click = None;
-                        self.status_msg = format!(
+                        self.status_msg = self.language.format(
                             "Editando nome da folha {}: '{}'.",
-                            idx + 1,
-                            self.pages[idx].name
+                            &[&(idx + 1), &self.pages[idx].name],
                         );
                     }
                 }
@@ -132,8 +133,8 @@ impl CadeSimuApp {
                 let new_id = self.pages.len() + 1;
                 let new_page = crate::model::ProjectPage::new(
                     new_id,
-                    format!("Folha {}", new_id),
-                    SchematicDocument::default(),
+                    self.language.format("Folha {}", &[&new_id]),
+                    Self::blank(self.language),
                 );
                 self.pages.insert(insert_idx, new_page);
                 self.active_page_index = insert_idx;
@@ -146,8 +147,10 @@ impl CadeSimuApp {
                 self.editing_page_target = None;
                 self.editing_page_number = None;
                 self.page_context_menu = None;
-                self.status_msg =
-                    format!("Nova folha inserida antes da posição {}.", insert_idx + 1);
+                self.status_msg = self.language.format(
+                    "Nova folha inserida antes da posição {}.",
+                    &[&(insert_idx + 1)],
+                );
             }
             Message::AddPageAfter(raw_idx) => {
                 let idx = if raw_idx == usize::MAX {
@@ -160,8 +163,8 @@ impl CadeSimuApp {
                 let new_id = self.pages.len() + 1;
                 let new_page = crate::model::ProjectPage::new(
                     new_id,
-                    format!("Folha {}", new_id),
-                    SchematicDocument::default(),
+                    self.language.format("Folha {}", &[&new_id]),
+                    Self::blank(self.language),
                 );
                 self.pages.insert(insert_idx, new_page);
                 self.active_page_index = insert_idx;
@@ -174,7 +177,9 @@ impl CadeSimuApp {
                 self.editing_page_target = None;
                 self.editing_page_number = None;
                 self.page_context_menu = None;
-                self.status_msg = format!("Nova folha inserida na posição {}.", insert_idx + 1);
+                self.status_msg = self
+                    .language
+                    .format("Nova folha inserida na posição {}.", &[&(insert_idx + 1)]);
             }
             Message::DeletePage(raw_idx) => {
                 let idx = if raw_idx == usize::MAX {
@@ -188,8 +193,10 @@ impl CadeSimuApp {
                     self.editing_page_target = None;
                     self.editing_page_number = None;
                     self.show_close_last_page_modal = true;
-                    self.status_msg =
-                        "Aviso: excluir a única folha fechará o projeto atual.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Aviso: excluir a única folha fechará o projeto atual.")
+                        .to_string();
                 } else if idx < self.pages.len() {
                     self.pages.remove(idx);
                     if self.active_page_index >= self.pages.len() {
@@ -206,7 +213,7 @@ impl CadeSimuApp {
                     self.editing_page_target = None;
                     self.editing_page_number = None;
                     self.page_context_menu = None;
-                    self.status_msg = format!("Folha {} excluída.", idx + 1);
+                    self.status_msg = self.language.format("Folha {} excluída.", &[&(idx + 1)]);
                 }
             }
             Message::SaveAndCloseLastPage => {
@@ -222,14 +229,16 @@ impl CadeSimuApp {
                         match self.write_project_to_path(&path) {
                             Ok(()) => {
                                 self.push_recent_file(&path);
-                                self.reset_to_blank_workspace(format!(
+                                self.reset_to_blank_workspace(self.language.format(
                                     "Projeto salvo em '{}' e fechado.",
-                                    path.display()
+                                    &[&path.display()],
                                 ));
                             }
                             Err(err) => {
-                                self.status_msg =
-                                    format!("Erro ao salvar '{}': {err}", path.display());
+                                self.status_msg = self.language.format(
+                                    "Erro ao salvar '{}': {}",
+                                    &[&path.display(), &err.text_in(self.language)],
+                                );
                             }
                         }
                         return iced::Task::none();
@@ -240,19 +249,26 @@ impl CadeSimuApp {
             }
             Message::ConfirmCloseLastPage => {
                 self.reset_to_blank_workspace(
-                    "Projeto fechado após excluir última folha.".to_string(),
+                    self.language
+                        .tr("Projeto fechado após excluir última folha.")
+                        .to_string(),
                 );
             }
             Message::CancelCloseLastPage => {
                 self.show_close_last_page_modal = false;
                 self.pending_close_after_save = false;
-                self.status_msg = "Exclusão da última folha cancelada.".to_string();
+                self.status_msg = self
+                    .language
+                    .tr("Exclusão da última folha cancelada.")
+                    .to_string();
             }
             Message::MovePage(from_idx, to_idx) => {
                 if self.move_page(from_idx, to_idx) {
                     self.editing_page_number = None;
                     self.page_context_menu = None;
-                    self.status_msg = format!("Folha movida para a posição {}.", to_idx + 1);
+                    self.status_msg = self
+                        .language
+                        .format("Folha movida para a posição {}.", &[&(to_idx + 1)]);
                 }
             }
             Message::StartEditingPageName(idx) => {
@@ -276,8 +292,10 @@ impl CadeSimuApp {
                     if !trimmed.is_empty() && target_idx < self.pages.len() {
                         self.pages[target_idx].name = trimmed.to_string();
                         self.is_modified = true;
-                        self.status_msg =
-                            format!("Folha {} renomeada para '{}'.", target_idx + 1, trimmed);
+                        self.status_msg = self.language.format(
+                            "Folha {} renomeada para '{}'.",
+                            &[&(target_idx + 1), &trimmed],
+                        );
                     }
                 }
             }
@@ -287,10 +305,9 @@ impl CadeSimuApp {
                     self.editing_page_name = None;
                     self.editing_page_target = None;
                     self.page_context_menu = None;
-                    self.status_msg = format!(
+                    self.status_msg = self.language.format(
                         "Informe o novo número (1..={}) para a folha '{}'.",
-                        self.pages.len(),
-                        self.pages[idx].name
+                        &[&self.pages.len(), &self.pages[idx].name],
                     );
                 }
             }
@@ -307,13 +324,14 @@ impl CadeSimuApp {
                             let target_num = parsed.clamp(1, self.pages.len());
                             let to_idx = target_num - 1;
                             if self.move_page(from_idx, to_idx) {
-                                self.status_msg = format!(
+                                self.status_msg = self.language.format(
                                     "Número da folha atualizado para posição {}.",
-                                    to_idx + 1
+                                    &[&(to_idx + 1)],
                                 );
                             }
                         } else {
-                            self.status_msg = "Número de página inválido.".to_string();
+                            self.status_msg =
+                                self.language.tr("Número de página inválido.").to_string();
                         }
                     }
                 }
@@ -333,7 +351,7 @@ impl CadeSimuApp {
                     .pages
                     .get(self.active_page_index)
                     .map(|p| p.name.clone())
-                    .unwrap_or_else(|| "Folha 1".to_string());
+                    .unwrap_or_else(|| self.language.tr("Folha 1").to_string());
                 self.page_prop_name = page_name;
                 self.page_prop_title = self.doc.title_block.title.clone();
                 self.page_prop_subtitle = self.doc.title_block.subtitle.clone();
@@ -439,7 +457,10 @@ impl CadeSimuApp {
                 self.sync_active_page();
                 self.is_modified = true;
                 self.show_page_properties_modal = false;
-                self.status_msg = "Propriedades da folha e cajetín atualizadas.".to_string();
+                self.status_msg = self
+                    .language
+                    .tr("Propriedades da folha e do carimbo atualizadas.")
+                    .to_string();
             }
             Message::OpenProjectPropertiesModal => {
                 self.proj_prop_title = self.doc.title_block.title.clone();
@@ -487,9 +508,9 @@ impl CadeSimuApp {
                 self.sync_active_page();
                 self.is_modified = true;
                 self.show_project_properties_modal = false;
-                self.status_msg = format!(
+                self.status_msg = self.language.format(
                     "Propriedades globais aplicadas a todas as {} folhas do projeto.",
-                    self.pages.len()
+                    &[&self.pages.len()],
                 );
             }
             _ => {}

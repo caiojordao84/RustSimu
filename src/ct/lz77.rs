@@ -1,5 +1,7 @@
 //! Decompressor LZ77-custom do bloco COMPRESS (port de `decomprime_lz.py`).
 
+use crate::failure::Failure;
+
 const SEED: &[u8] = b"PREVIEW";
 
 fn desmascara(data: &[u8], mascara: u8) -> Vec<u8> {
@@ -15,19 +17,26 @@ struct Params {
     hdr: usize,
 }
 
-fn le_cabecalho(stream: &[u8]) -> Result<(Params, usize), String> {
+fn le_cabecalho(stream: &[u8]) -> Result<(Params, usize), Failure> {
     if stream.len() < 6 {
-        return Err("stream curto demais para cabecalho".into());
+        return Err(crate::failure!(
+            "os dados compactados terminam antes do fim do cabeçalho"
+        ));
     }
     let magica = u16::from_le_bytes([stream[0], stream[1]]);
     if magica != 1 {
-        return Err(format!("magica invalida: {magica:#x}"));
+        return Err(crate::failure!(
+            "assinatura inválida nos dados compactados ({})",
+            format!("{magica:#x}")
+        ));
     }
     let modo = u16::from_le_bytes([stream[2], stream[3]]);
     let hdr = u16::from_le_bytes([stream[4], stream[5]]) as usize;
     if modo == 0 {
         if stream.len() < 12 {
-            return Err("cabecalho modo 0 incompleto".into());
+            return Err(crate::failure!(
+                "os dados compactados terminam antes do fim do cabeçalho"
+            ));
         }
         let janela = u16::from_le_bytes([stream[6], stream[7]]) as usize;
         let max_len = u16::from_le_bytes([stream[8], stream[9]]) as usize;
@@ -54,7 +63,12 @@ fn le_cabecalho(stream: &[u8]) -> Result<(Params, usize), String> {
         .iter()
         .find(|(m, _)| *m == modo)
         .map(|(_, b)| *b)
-        .ok_or_else(|| format!("modo desconhecido: {modo:#x}"))?;
+        .ok_or_else(|| {
+            crate::failure!(
+                "modo de compactação desconhecido ({})",
+                format!("{modo:#x}")
+            )
+        })?;
     Ok((
         Params {
             modo,
@@ -67,7 +81,7 @@ fn le_cabecalho(stream: &[u8]) -> Result<(Params, usize), String> {
     ))
 }
 
-fn decomprime(stream: &[u8]) -> Result<Vec<u8>, String> {
+fn decomprime(stream: &[u8]) -> Result<Vec<u8>, Failure> {
     let (params, mut p) = le_cabecalho(stream)?;
     let bits = params.bits as usize;
     let janela_sz = if params.janela == 0 {
@@ -165,13 +179,13 @@ fn decomprime(stream: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 /// Bytes brutos após a linha `COMPRESS\\n` → corpo texto.
-pub fn decodifica_bloco_compress(bruto: &[u8]) -> Result<Vec<u8>, String> {
+pub fn decodifica_bloco_compress(bruto: &[u8]) -> Result<Vec<u8>, Failure> {
     let stream = desmascara(bruto, 0x9a);
     decomprime(&stream)
 }
 
 /// Stream completo XOR-mascarado (ex.: `lang_map.bin` modo hash `0x0200`).
-pub fn decomprime_mascarado(bruto: &[u8], mascara: u8) -> Result<Vec<u8>, String> {
+pub fn decomprime_mascarado(bruto: &[u8], mascara: u8) -> Result<Vec<u8>, Failure> {
     let stream = desmascara(bruto, mascara);
     decomprime(&stream)
 }

@@ -9,9 +9,9 @@ use crate::wires::{hex, rgb_color, Conductor};
 
 /// Cores para escolher com um clique (as habituais dos condutores e mais algumas).
 pub const SWATCHES: [(u32, &str); 12] = [
-    (0x8B5A2B, "Castanho"),
+    (0x8B5A2B, "Marrom"),
     (0x262B31, "Preto"),
-    (0x808890, "Cinzento"),
+    (0x808890, "Cinza"),
     (0x2B95D6, "Azul-claro"),
     (0x1E4FA3, "Azul"),
     (0xC62828, "Vermelho"),
@@ -42,13 +42,14 @@ pub fn view_wire_colors_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
             .unwrap_or_else(|| hex(current));
         let mut picks = row![].spacing(3);
         for (rgb, name) in SWATCHES {
-            picks = picks.push(
+            picks = picks.push(super::widgets::app_tooltip(
                 button(swatch(rgb, 14.0, rgb == current))
                     .style(theme::tool)
                     .padding(2)
                     .on_press(Message::PickWireColor(c, rgb)),
-            );
-            let _ = name;
+                app.language.tr(name),
+                iced::widget::tooltip::Position::Top,
+            ));
         }
         let mut sample = row![swatch(current, 18.0, false)].spacing(4);
         if c == Conductor::PE {
@@ -62,7 +63,7 @@ pub fn view_wire_colors_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
         rows = rows.push(
             row![
                 sample.width(Length::Fixed(46.0)),
-                text(c.label())
+                text(app.language.tr(c.label()))
                     .size(12.5)
                     .font(UI)
                     .width(Length::Fixed(130.0)),
@@ -82,7 +83,7 @@ pub fn view_wire_colors_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
 
     let content = column![
         row![
-            text("Cores dos condutores").size(16).font(iced::Font {
+            text(app.language.tr("Cores dos condutores")).size(16).font(iced::Font {
                 weight: iced::font::Weight::Bold,
                 ..UI
             }),
@@ -98,21 +99,18 @@ pub fn view_wire_colors_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
         ]
         .align_y(Alignment::Center),
         text(
-            "A linha de cada fio vem da alimentação a que está ligado. Um fio que se \
-             confunda com o fundo da folha ganha um contorno, por isso qualquer cor se vê \
-             nos dois temas. A terra é tracejada: clique na segunda amostra para trocar as \
-             duas cores. Para um fio só, use Cor no menu de contexto.",
+            app.language.tr("A cor do fio depende da alimentação. Um contorno destaca o fio do fundo. Clique na segunda amostra do terra para inverter as cores. Para alterar um único fio, use as propriedades dele."),
         )
         .size(12)
         .color(t.text2),
         rows,
         row![
-            button(text("Repor as cores iniciais").size(12).font(UI))
+            button(text(app.language.tr("Restaurar cores padrão")).size(12).font(UI))
                 .style(theme::tool)
                 .padding(Padding::from([6.0, 12.0]))
                 .on_press(Message::ResetWireColors),
             horizontal_space(),
-            button(text("Fechar").size(12).font(UI))
+            button(text(app.language.tr("Fechar")).size(12).font(UI))
                 .style(theme::primary)
                 .padding(Padding::from([6.0, 18.0]))
                 .on_press(Message::CloseWireColors),

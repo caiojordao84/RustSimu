@@ -46,9 +46,9 @@ impl CadeSimuApp {
                 }
                 self.selected_ids.remove(&id);
             }
-            self.status_msg = "Inserção de texto cancelada.".to_string();
+            self.status_msg = self.language.tr("Inserção de texto cancelada.").to_string();
         } else {
-            self.status_msg = "Edição de texto cancelada.".to_string();
+            self.status_msg = self.language.tr("Edição de texto cancelada.").to_string();
         }
         self.show_text_editor_modal = false;
         self.text_editor_item_id = None;
@@ -87,7 +87,7 @@ impl CadeSimuApp {
             item.color = self.text_editor_color;
             item.sync_text_bounds();
             self.is_modified = true;
-            self.status_msg = format!("Texto #{} atualizado.", id);
+            self.status_msg = self.language.format("Texto #{} atualizado.", &[&id]);
         }
         self.show_text_editor_modal = false;
         self.text_editor_item_id = None;
@@ -135,14 +135,23 @@ impl CadeSimuApp {
             self.selected_id.into_iter().collect()
         };
         let (verb, verbs) = match op {
-            Op::RotateCw => ("rodado", "rodados"),
-            Op::RotateCcw => ("rodado ao contrário", "rodados ao contrário"),
-            Op::MirrorH => ("espelhado na horizontal", "espelhados na horizontal"),
-            Op::MirrorV => ("espelhado na vertical", "espelhados na vertical"),
+            Op::RotateCw => (self.language.tr("girado"), self.language.tr("girados")),
+            Op::RotateCcw => (
+                self.language.tr("girado no sentido anti-horário"),
+                self.language.tr("girados no sentido anti-horário"),
+            ),
+            Op::MirrorH => (
+                self.language.tr("espelhado na horizontal"),
+                self.language.tr("espelhados na horizontal"),
+            ),
+            Op::MirrorV => (
+                self.language.tr("espelhado na vertical"),
+                self.language.tr("espelhados na vertical"),
+            ),
         };
         if targets.is_empty() {
             self.placement_orientation = crate::transform::compose(op, self.placement_orientation);
-            self.status_msg = format!("Peça a colocar: {verb}.");
+            self.status_msg = self.language.format("Elemento a inserir: {}.", &[&verb]);
             return;
         }
         let snapshot = self.doc.clone();
@@ -155,12 +164,12 @@ impl CadeSimuApp {
             self.redo_stack.clear();
             self.is_modified = true;
             self.status_msg = if targets.len() > 1 {
-                format!(
-                    "{} elementos {verbs} pelo centro do conjunto.",
-                    targets.len()
+                self.language.format(
+                    "{} elementos {} pelo centro do conjunto.",
+                    &[&targets.len(), &verbs],
                 )
             } else {
-                format!("Elemento {verb} pelo centro.")
+                self.language.format("Elemento {} pelo centro.", &[&verb])
             };
         }
     }
@@ -181,9 +190,9 @@ impl CadeSimuApp {
                 self.is_modified = true;
                 let count = self.selected_ids.len();
                 self.status_msg = if count > 1 {
-                    format!("{count} elementos movidos.")
+                    self.language.format("{} elementos movidos.", &[&count])
                 } else {
-                    "Elemento movido.".to_string()
+                    self.language.tr("Elemento movido.").to_string()
                 };
             }
         }
@@ -409,7 +418,9 @@ impl CadeSimuApp {
                     self.doc.items.retain(|i| !target_ids.contains(&i.id));
                     self.deselect_all();
                     self.is_modified = true;
-                    self.status_msg = format!("{count} elemento(s) excluído(s).");
+                    self.status_msg = self
+                        .language
+                        .format("{} elemento(s) excluído(s).", &[&count]);
                 }
             }
             Message::CancelAction => {
@@ -420,20 +431,23 @@ impl CadeSimuApp {
                 if self.show_close_last_page_modal {
                     self.show_close_last_page_modal = false;
                     self.pending_close_after_save = false;
-                    self.status_msg = "Exclusão da última folha cancelada.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Exclusão da última folha cancelada.")
+                        .to_string();
                     return iced::Task::none();
                 }
                 if self.editing_page_name.is_some() || self.editing_page_number.is_some() {
                     self.editing_page_name = None;
                     self.editing_page_target = None;
                     self.editing_page_number = None;
-                    self.status_msg = "Edição da aba cancelada.".to_string();
+                    self.status_msg = self.language.tr("Edição da aba cancelada.").to_string();
                     return iced::Task::none();
                 }
                 if self.show_confirm_delete_modal {
                     self.show_confirm_delete_modal = false;
                     self.project_to_delete = None;
-                    self.status_msg = "Exclusão cancelada.".to_string();
+                    self.status_msg = self.language.tr("Exclusão cancelada.").to_string();
                     return iced::Task::none();
                 }
                 if self.lib_editor.open_editor {
@@ -488,9 +502,12 @@ impl CadeSimuApp {
                 }
                 if let Some(snapshot) = self.drag_undo_snapshot.take() {
                     self.doc = snapshot;
-                    self.status_msg = "Movimento cancelado.".to_string();
+                    self.status_msg = self.language.tr("Movimento cancelado.").to_string();
                 } else {
-                    self.status_msg = "Ação cancelada. Modo de seleção ativado.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Ação cancelada. Modo de seleção ativado.")
+                        .to_string();
                 }
                 self.open_menu = None;
                 self.open_submenu = None;
@@ -509,9 +526,9 @@ impl CadeSimuApp {
                     self.redo_stack.push(self.doc.clone());
                     self.doc = prev;
                     self.is_modified = true;
-                    self.status_msg = "Desfazer executado.".to_string();
+                    self.status_msg = self.language.tr("Desfazer executado.").to_string();
                 } else {
-                    self.status_msg = "Nenhuma ação para desfazer.".to_string();
+                    self.status_msg = self.language.tr("Nenhuma ação para desfazer.").to_string();
                 }
             }
             Message::Redo => {
@@ -520,9 +537,9 @@ impl CadeSimuApp {
                     self.undo_stack.push(self.doc.clone());
                     self.doc = next;
                     self.is_modified = true;
-                    self.status_msg = "Refazer executado.".to_string();
+                    self.status_msg = self.language.tr("Refazer executado.").to_string();
                 } else {
-                    self.status_msg = "Nenhuma ação para refazer.".to_string();
+                    self.status_msg = self.language.tr("Nenhuma ação para refazer.").to_string();
                 }
             }
             Message::Cut => {
@@ -548,7 +565,9 @@ impl CadeSimuApp {
                     self.doc.items.retain(|i| !target_ids.contains(&i.id));
                     self.deselect_all();
                     self.is_modified = true;
-                    self.status_msg = format!("{count} elemento(s) recortado(s).");
+                    self.status_msg = self
+                        .language
+                        .format("{} elemento(s) recortado(s).", &[&count]);
                 }
             }
             Message::Copy => {
@@ -570,7 +589,9 @@ impl CadeSimuApp {
                         .collect();
                     let count = copied_items.len();
                     self.clipboard = Some(copied_items);
-                    self.status_msg = format!("{count} elemento(s) copiado(s).");
+                    self.status_msg = self
+                        .language
+                        .format("{} elemento(s) copiado(s).", &[&count]);
                 }
             }
             Message::Paste => {
@@ -620,15 +641,17 @@ impl CadeSimuApp {
                         self.selected_ids = new_ids.into_iter().collect();
                         self.sync_primary_selected_id();
                         self.is_modified = true;
-                        self.status_msg =
-                            format!("{} elemento(s) colado(s).", self.selected_ids.len());
+                        self.status_msg = self
+                            .language
+                            .format("{} elemento(s) colado(s).", &[&self.selected_ids.len()]);
                     }
                 }
             }
             Message::Duplicate => {
                 if !self.duplicate_selection(10).is_empty() {
-                    self.status_msg =
-                        format!("{} elemento(s) duplicado(s).", self.selected_ids.len());
+                    self.status_msg = self
+                        .language
+                        .format("{} elemento(s) duplicado(s).", &[&self.selected_ids.len()]);
                 }
             }
             Message::RotateClockwise => self.transform_selected(crate::transform::Op::RotateCw),
@@ -655,7 +678,10 @@ impl CadeSimuApp {
                 match delta {
                     None => {}
                     Some((0, 0)) => {
-                        self.status_msg = "A seleção já está alinhada à grade.".to_string();
+                        self.status_msg = self
+                            .language
+                            .tr("A seleção já está alinhada à grade.")
+                            .to_string();
                     }
                     Some((dx, dy)) => {
                         self.push_undo();
@@ -664,9 +690,10 @@ impl CadeSimuApp {
                         self.translate_connected(target_ids, dx, dy);
                         self.drag_attachments = None;
                         self.status_msg = if count > 1 {
-                            format!("{count} elementos alinhados à grade em conjunto.")
+                            self.language
+                                .format("{} elementos alinhados à grade em conjunto.", &[&count])
                         } else {
-                            "Elemento alinhado à grade.".to_string()
+                            self.language.tr("Elemento alinhado à grade.").to_string()
                         };
                     }
                 }
@@ -674,7 +701,10 @@ impl CadeSimuApp {
             Message::FitToPage => {
                 self.zoom = 2.8;
                 self.pan = Vector::new(20.0, 10.0);
-                self.status_msg = "Visualização ajustada à página.".to_string();
+                self.status_msg = self
+                    .language
+                    .tr("Visualização ajustada à página.")
+                    .to_string();
             }
             Message::PasteAtOriginalPos => {
                 if let Some(items) = self.clipboard.clone() {
@@ -719,9 +749,9 @@ impl CadeSimuApp {
                         self.selected_ids = new_ids.into_iter().collect();
                         self.sync_primary_selected_id();
                         self.is_modified = true;
-                        self.status_msg = format!(
+                        self.status_msg = self.language.format(
                             "{} elemento(s) colado(s) na posição original.",
-                            self.selected_ids.len()
+                            &[&self.selected_ids.len()],
                         );
                     }
                 }
@@ -729,27 +759,31 @@ impl CadeSimuApp {
             Message::SelectAll => {
                 self.selected_ids = self.doc.items.iter().map(|i| i.id).collect();
                 self.selected_id = self.selected_ids.iter().next().copied();
-                self.status_msg = format!(
+                self.status_msg = self.language.format(
                     "Todos os elementos selecionados (total: {}).",
-                    self.selected_ids.len()
+                    &[&self.selected_ids.len()],
                 );
             }
             Message::DeselectAll => {
                 self.deselect_all();
-                self.status_msg = "Seleção anulada.".to_string();
+                self.status_msg = self.language.tr("Seleção anulada.").to_string();
             }
             Message::InvertSelection => {
                 let all_ids: std::collections::HashSet<i32> =
                     self.doc.items.iter().map(|i| i.id).collect();
                 self.selected_ids = all_ids.difference(&self.selected_ids).copied().collect();
                 self.sync_primary_selected_id();
-                self.status_msg =
-                    format!("Seleção invertida ({} elementos).", self.selected_ids.len());
+                self.status_msg = self.language.format(
+                    "Seleção invertida ({} elementos).",
+                    &[&self.selected_ids.len()],
+                );
             }
             Message::GroupSelected => {
                 if self.selected_ids.len() < 2 {
-                    self.status_msg =
-                        "Selecione ao menos 2 elementos para agrupar (Ctrl+G).".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Selecione ao menos 2 elementos para agrupar (Ctrl+G).")
+                        .to_string();
                 } else {
                     self.push_undo();
                     let max_gid = self
@@ -768,7 +802,9 @@ impl CadeSimuApp {
                         }
                     }
                     self.is_modified = true;
-                    self.status_msg = format!("{count} elementos agrupados no Grupo #{new_gid}.");
+                    self.status_msg = self
+                        .language
+                        .format("{} elementos agrupados no Grupo #{}.", &[&count, &new_gid]);
                 }
             }
             Message::UngroupSelected => {
@@ -781,9 +817,10 @@ impl CadeSimuApp {
                     .collect();
 
                 if groups_to_dissolve.is_empty() {
-                    self.status_msg =
-                        "Nenhum grupo encontrado na seleção atual para desagrupar (Ctrl+U)."
-                            .to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Nenhum grupo encontrado na seleção atual (Ctrl+Shift+G).")
+                        .to_string();
                 } else {
                     self.push_undo();
                     let mut count = 0;
@@ -796,8 +833,9 @@ impl CadeSimuApp {
                         }
                     }
                     self.is_modified = true;
-                    self.status_msg = format!(
-                        "Grupo(s) desagrupado(s) ({count} elementos tornaram-se independentes)."
+                    self.status_msg = self.language.format(
+                        "Grupo(s) desagrupado(s) ({} elementos tornaram-se independentes).",
+                        &[&count],
                     );
                 }
             }
@@ -824,8 +862,12 @@ impl CadeSimuApp {
             Message::InsertLastElement => {
                 if let Some(sym) = self.last_placed_sym.or(self.selected_collection_sym) {
                     self.tool = EditorTool::PlaceSymbol(sym);
-                    let name = find_symbol(sym).map(|s| s.name).unwrap_or("símbolo");
-                    self.status_msg = format!("Armado no cursor o último elemento: {name}. Clique no canvas para posicionar.");
+                    let name = find_symbol(sym)
+                        .map(|s| self.language.tr(s.name))
+                        .unwrap_or(self.language.tr("símbolo"));
+                    self.status_msg = self
+                        .language
+                        .format("Última peça: {}. Clique na folha para inserir.", &[&name]);
                 }
             }
             Message::CopyElementInfo => {
@@ -833,7 +875,9 @@ impl CadeSimuApp {
                     if let Some(item) = self.doc.items.iter().find(|i| i.id == id) {
                         self.copied_info =
                             Some((item.tag.clone(), item.value.clone(), item.pins.clone()));
-                        self.status_msg = format!("Informações do elemento #{} copiadas.", id);
+                        self.status_msg = self
+                            .language
+                            .format("Informações do elemento #{} copiadas.", &[&id]);
                     }
                 }
             }
@@ -847,7 +891,9 @@ impl CadeSimuApp {
                             item.value = val;
                             item.pins = pins;
                             self.is_modified = true;
-                            self.status_msg = format!("Informações coladas no elemento #{}.", id);
+                            self.status_msg = self
+                                .language
+                                .format("Informações coladas no elemento #{}.", &[&id]);
                         }
                     }
                 }
@@ -862,7 +908,10 @@ impl CadeSimuApp {
                 };
 
                 if targets.is_empty() {
-                    self.status_msg = "Selecione ao menos um elemento para colorir.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Selecione ao menos um elemento para colorir.")
+                        .to_string();
                 } else {
                     let initial_color = targets
                         .iter()
@@ -928,12 +977,17 @@ impl CadeSimuApp {
                     }
                     self.is_modified = true;
                     self.status_msg = if color_code == 0 {
-                        format!("Cor padrão restaurada para {} elemento(s).", targets.len())
+                        self.language.format(
+                            "Cor padrão restaurada para {} elemento(s).",
+                            &[&targets.len()],
+                        )
                     } else {
-                        format!(
-                            "Cor #{:06X} aplicada a {} elemento(s).",
-                            color_code & 0xFFFFFF,
-                            targets.len()
+                        self.language.format(
+                            "Cor #{} aplicada a {} elemento(s).",
+                            &[
+                                &format_args!("{:06X}", color_code & 0xFFFFFF),
+                                &targets.len(),
+                            ],
                         )
                     };
                 }
@@ -958,12 +1012,17 @@ impl CadeSimuApp {
                     }
                     self.is_modified = true;
                     self.status_msg = if color_code == 0 {
-                        format!("Cor padrão restaurada para {} elemento(s).", targets.len())
+                        self.language.format(
+                            "Cor padrão restaurada para {} elemento(s).",
+                            &[&targets.len()],
+                        )
                     } else {
-                        format!(
-                            "Cor #{:06X} aplicada a {} elemento(s).",
-                            color_code & 0xFFFFFF,
-                            targets.len()
+                        self.language.format(
+                            "Cor #{} aplicada a {} elemento(s).",
+                            &[
+                                &format_args!("{:06X}", color_code & 0xFFFFFF),
+                                &targets.len(),
+                            ],
                         )
                     };
                 }
@@ -971,16 +1030,18 @@ impl CadeSimuApp {
             }
             Message::InsertImageDialog => {
                 let start_dir = self.last_dir.clone();
-                self.status_msg =
-                    "Selecione uma imagem (PNG, JPG, BMP ou SVG) para inserir na folha..."
-                        .to_string();
+                self.status_msg = self
+                    .language
+                    .tr("Selecione uma imagem (PNG, JPG, BMP ou SVG) para inserir na folha...")
+                    .to_string();
+                let lang = self.language;
                 return iced::Task::perform(
                     async move {
                         rfd::AsyncFileDialog::new()
-                            .set_title("Inserir Imagem no Esquema")
+                            .set_title(lang.tr("Inserir Imagem no Esquema"))
                             .set_directory(&start_dir)
                             .add_filter(
-                                "Imagens (*.png, *.jpg, *.jpeg, *.bmp, *.svg)",
+                                lang.tr("Imagens (*.png, *.jpg, *.jpeg, *.bmp, *.svg)"),
                                 &[
                                     "png", "PNG", "jpg", "JPG", "jpeg", "JPEG", "bmp", "BMP",
                                     "svg", "SVG",
@@ -995,7 +1056,10 @@ impl CadeSimuApp {
             }
             Message::ImageFileSelected(maybe_path) => {
                 let Some(path) = maybe_path else {
-                    self.status_msg = "Inserção de imagem cancelada.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Inserção de imagem cancelada.")
+                        .to_string();
                     return iced::Task::none();
                 };
                 if let Some(parent) = path.parent() {
@@ -1029,7 +1093,9 @@ impl CadeSimuApp {
                 self.select_single(Some(new_id));
                 self.tool = EditorTool::Select;
                 self.is_modified = true;
-                self.status_msg = format!("Imagem '{}' inserida na folha.", path.display());
+                self.status_msg = self
+                    .language
+                    .format("Imagem '{}' inserida na folha.", &[&path.display()]);
             }
             Message::AddGridRow => {
                 let cur = self.doc.settings.effective_grid_rows();
@@ -1037,12 +1103,15 @@ impl CadeSimuApp {
                     self.push_undo();
                     self.doc.settings.grid_rows = cur + 1;
                     self.is_modified = true;
-                    self.status_msg = format!(
+                    self.status_msg = self.language.format(
                         "Linha adicionada à grade: {} linhas.",
-                        self.doc.settings.grid_rows
+                        &[&self.doc.settings.grid_rows],
                     );
                 } else {
-                    self.status_msg = "Limite máximo de 16 linhas (A-P) atingido.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Limite máximo de 16 linhas (A-P) atingido.")
+                        .to_string();
                 }
             }
             Message::RemoveGridRow => {
@@ -1051,12 +1120,15 @@ impl CadeSimuApp {
                     self.push_undo();
                     self.doc.settings.grid_rows = cur - 1;
                     self.is_modified = true;
-                    self.status_msg = format!(
+                    self.status_msg = self.language.format(
                         "Linha removida da grade: {} linhas.",
-                        self.doc.settings.grid_rows
+                        &[&self.doc.settings.grid_rows],
                     );
                 } else {
-                    self.status_msg = "Limite mínimo de 4 linhas na folha atingido.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Limite mínimo de 4 linhas na folha atingido.")
+                        .to_string();
                 }
             }
             Message::AddGridCol => {
@@ -1065,12 +1137,15 @@ impl CadeSimuApp {
                     self.push_undo();
                     self.doc.settings.grid_cols = cur + 1;
                     self.is_modified = true;
-                    self.status_msg = format!(
+                    self.status_msg = self.language.format(
                         "Coluna adicionada à grade: {} colunas.",
-                        self.doc.settings.grid_cols
+                        &[&self.doc.settings.grid_cols],
                     );
                 } else {
-                    self.status_msg = "Limite máximo de 24 colunas atingido.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Limite máximo de 24 colunas atingido.")
+                        .to_string();
                 }
             }
             Message::RemoveGridCol => {
@@ -1079,12 +1154,15 @@ impl CadeSimuApp {
                     self.push_undo();
                     self.doc.settings.grid_cols = cur - 1;
                     self.is_modified = true;
-                    self.status_msg = format!(
+                    self.status_msg = self.language.format(
                         "Coluna removida da grade: {} colunas.",
-                        self.doc.settings.grid_cols
+                        &[&self.doc.settings.grid_cols],
                     );
                 } else {
-                    self.status_msg = "Limite mínimo de 4 colunas na folha atingido.".to_string();
+                    self.status_msg = self
+                        .language
+                        .tr("Limite mínimo de 4 colunas na folha atingido.")
+                        .to_string();
                 }
             }
             _ => {}

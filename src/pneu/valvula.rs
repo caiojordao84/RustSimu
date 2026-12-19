@@ -667,35 +667,48 @@ impl ConfigValvula {
 
     /// Descrição gerada a partir do resto ("Válvula 5/2 solenoide, retorno por mola").
     pub fn descricao_gerada(&self) -> String {
-        let mut s = format!("Válvula {}/{}", self.vias, self.casas.len());
+        self.descricao_gerada_in(Default::default())
+    }
+
+    pub(crate) fn descricao_gerada_in(&self, lang: crate::i18n::AppLanguage) -> String {
+        let mut s = lang.format("Válvula {}/{}", &[&self.vias, &self.casas.len()]);
         let (e, d) = (self.esquerdo.comandos(), self.direito.comandos());
-        let junta = |v: &[&str]| v.join(" e ");
+        let junta = |v: &[&str]| {
+            v.iter()
+                .map(|name| lang.tr(name))
+                .collect::<Vec<_>>()
+                .join(lang.tr(" e "))
+        };
         match (e.is_empty(), d.is_empty()) {
             (false, true) => s.push_str(&format!(" {}", junta(&e))),
             (true, false) => s.push_str(&format!(" {}", junta(&d))),
-            (false, false) if e == d => s.push_str(&format!(" {} duplo", junta(&e))),
+            (false, false) if e == d => s.push_str(&lang.format(" {} duplo", &[&junta(&e)])),
             (false, false) => s.push_str(&format!(" {} / {}", junta(&e), junta(&d))),
             (true, true) => {}
         }
         let molas = (self.esquerdo.retorno(), self.direito.retorno());
         match molas {
-            (true, true) if self.casas.len() == 3 => s.push_str(", centrada por molas"),
-            (true, true) => s.push_str(", molas dos dois lados"),
-            (true, false) | (false, true) => s.push_str(", retorno por mola"),
-            (false, false) if !e.is_empty() && !d.is_empty() => s.push_str(", biestável"),
+            (true, true) if self.casas.len() == 3 => s.push_str(lang.tr(", centrada por molas")),
+            (true, true) => s.push_str(lang.tr(", molas dos dois lados")),
+            (true, false) | (false, true) => s.push_str(lang.tr(", retorno por mola")),
+            (false, false) if !e.is_empty() && !d.is_empty() => s.push_str(lang.tr(", biestável")),
             _ => {}
         }
         if self.meio == Meio::Oleo {
-            s.push_str(" (óleo)");
+            s.push_str(lang.tr(" (óleo)"));
         }
         s
     }
 
     pub fn descricao(&self) -> String {
+        self.descricao_in(Default::default())
+    }
+
+    pub(crate) fn descricao_in(&self, lang: crate::i18n::AppLanguage) -> String {
         self.descricao
             .clone()
             .filter(|t| !t.trim().is_empty())
-            .unwrap_or_else(|| self.descricao_gerada())
+            .unwrap_or_else(|| self.descricao_gerada_in(lang))
     }
 
     /// Nomes dos campos de vínculo elétrico: um por solenoide, da esquerda para a direita.

@@ -90,9 +90,12 @@ fn f6_01_f6_02_g04_lib_format_cfg_and_auto_grid_rescaling() {
     let too_many: Vec<String> = (0..=MAX_LIBRARIES).map(|i| format!("L{i}")).collect();
     assert!(serialize_librerias_cfg(&too_many).is_err());
 
-    // 2. Validação de erro nativo em arquivo .lib inválido ("No es una librerias CADe_SIMU")
+    // 2. Arquivo .lib inválido é recusado
     let bad = parse_lib_bytes("Corrompida", b"INVALID_HEADER");
-    assert!(bad.unwrap_err().contains("No es una librerias CADe_SIMU"));
+    assert!(bad
+        .unwrap_err()
+        .to_string()
+        .contains("não é uma biblioteca CADe_SIMU"));
 
     // 3. Normalização automática [G-04] na importação .lib com passo arbitrário delta=10 -> beta=0.6 -> 6u
     let raw_sym = CustomSymbol {
@@ -293,7 +296,7 @@ fn f6_05_f6_06_print_preview_page_formats_cajetin_styles_and_drawn_region_crop()
 #[test]
 fn f6_07_localization_five_languages_zero_emojis() {
     let mut seen_file_labels = std::collections::HashSet::new();
-    for &lang in &AppLanguage::ALL {
+    for &lang in &AppLanguage::CADE {
         let code = lang.to_cade_code();
         assert_eq!(AppLanguage::from_cade_code(code), lang);
         let dict = strings(lang);

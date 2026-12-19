@@ -60,9 +60,9 @@ impl CadeSimuApp {
                         self.lib_editor.selected_lib_idx = idx;
                         self.lib_editor.selected_sym_idx = 0;
                         self.lib_editor.new_lib_name.clear();
-                        self.status_msg = format!("Biblioteca '{name}' criada.");
+                        self.status_msg = self.language.format("Biblioteca '{}' criada.", &[&name]);
                     }
-                    Err(e) => self.status_msg = e,
+                    Err(e) => self.status_msg = e.text_in(self.language),
                 }
             }
             Message::LibDeleteLibrary => {
@@ -71,14 +71,14 @@ impl CadeSimuApp {
                     Ok(()) => {
                         self.lib_editor.selected_lib_idx = 0;
                         self.lib_editor.selected_sym_idx = 0;
-                        self.status_msg = "Biblioteca removida.".to_string();
+                        self.status_msg = self.language.tr("Biblioteca removida.").to_string();
                     }
-                    Err(e) => self.status_msg = e,
+                    Err(e) => self.status_msg = e.text_in(self.language),
                 }
             }
             Message::LibNewSymbol => {
                 let name = if self.lib_editor.new_sym_name.trim().is_empty() {
-                    "Novo Simbolo".to_string()
+                    self.language.tr("Novo símbolo").to_string()
                 } else {
                     self.lib_editor.new_sym_name.trim().to_string()
                 };
@@ -108,9 +108,12 @@ impl CadeSimuApp {
                 match self.lib_editor.manager.delete_symbol(lib_idx, sym_idx) {
                     Ok(()) => {
                         self.lib_editor.selected_sym_idx = 0;
-                        self.status_msg = "Símbolo removido da biblioteca.".to_string();
+                        self.status_msg = self
+                            .language
+                            .tr("Símbolo removido da biblioteca.")
+                            .to_string();
                     }
-                    Err(e) => self.status_msg = e,
+                    Err(e) => self.status_msg = e.text_in(self.language),
                 }
             }
             Message::LibSetTool(tool) => {
@@ -234,7 +237,10 @@ impl CadeSimuApp {
             }
             Message::LibNormalizeSymbol => {
                 let beta = normalize_custom_symbol_to_grid(&mut self.lib_editor.editing_symbol);
-                self.status_msg = format!("Símbolo normalizado ao grid 6u/3u (fator {beta:.2}).");
+                self.status_msg = self.language.format(
+                    "Símbolo normalizado na grade 6u/3u (fator {}).",
+                    &[&format_args!("{:.2}", beta)],
+                );
             }
             Message::LibSaveSymbol => {
                 normalize_custom_symbol_to_grid(&mut self.lib_editor.editing_symbol);
@@ -244,9 +250,12 @@ impl CadeSimuApp {
                     Ok(pos) => {
                         self.lib_editor.selected_sym_idx = pos;
                         self.lib_editor.open_editor = false;
-                        self.status_msg = "Símbolo salvo e alinhado ao grid 6u/3u.".to_string();
+                        self.status_msg = self
+                            .language
+                            .tr("Símbolo salvo e alinhado à grade 6u/3u.")
+                            .to_string();
                     }
-                    Err(e) => self.status_msg = e,
+                    Err(e) => self.status_msg = e.text_in(self.language),
                 }
             }
             _ => {}

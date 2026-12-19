@@ -320,6 +320,7 @@ Pedidos 4, 6, 7 e 8.
      - skill refeita à volta da grelha: medidas padrão (unidade, módulo, alturas, zonas dos números e da etiqueta), tabela de famílias CADe_SIMU ↔ catálogo, kit `scripts/desenho.py` com os modelos aprovados e passos para mudar pinos com migração.
      - relé térmico e contactos auxiliares (6007, 8016–8019) como no CADe_SIMU: degrau térmico em cada polo e bloco à esquerda; contactos com o "Π" do rearme, tracejado e degrau térmico. O duplo e o comutador passaram a ter desenho próprio.
      - etiqueta das peças com comando à esquerda (botões, emergências, relé térmico, guardamotores, diferenciais) alinhada pela direita, a acabar antes do comando, em todas as saídas (folha, SVG/PNG, DXF).
+     - nomes trocados entre as duas famílias: 6000–6004 (quadrado na lâmina) são guardamotores e 6008–6012 (punho, térmico e magnético) são disjuntores termomagnéticos. As entradas acima usam os nomes antigos. Tipos, bornes e simulação não mudaram.
 
 Limites conhecidos:
 

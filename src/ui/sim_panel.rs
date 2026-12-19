@@ -37,7 +37,11 @@ fn is_protection(item: &SchematicItem) -> bool {
 }
 
 /// Leitura curta do estado de um aparelho, se ele tiver uma.
-fn reading(item: &SchematicItem, state: &crate::model::ItemSimState) -> Option<String> {
+fn reading(
+    lang: crate::i18n::AppLanguage,
+    item: &SchematicItem,
+    state: &crate::model::ItemSimState,
+) -> Option<String> {
     let name = crate::parts::part_name(item).to_lowercase();
     if name.contains("cilindro") {
         return Some(format!("{} %", state.actuator_pos_permille / 10));
@@ -45,23 +49,23 @@ fn reading(item: &SchematicItem, state: &crate::model::ItemSimState) -> Option<S
     match find_symbol(item.tipo).map(|s| s.category) {
         Some(SymbolCategory::Motors) => Some(
             match state.motor_dir {
-                0 => "parado",
-                1 => "a rodar",
-                _ => "a rodar ao contrário",
+                0 => lang.tr("parado"),
+                1 => lang.tr("girando"),
+                _ => lang.tr("girando em sentido inverso"),
             }
             .to_string(),
         ),
         Some(SymbolCategory::CoilsTimersLamps) => Some(
             if name.contains("sinal") || name.contains("lâmpada") || name.contains("piloto") {
                 if state.active {
-                    "acesa"
+                    lang.tr("acesa")
                 } else {
-                    "apagada"
+                    lang.tr("apagada")
                 }
             } else if state.active {
-                "ligado"
+                lang.tr("ligado")
             } else {
-                "desligado"
+                lang.tr("desligado")
             }
             .to_string(),
         ),
@@ -70,6 +74,7 @@ fn reading(item: &SchematicItem, state: &crate::model::ItemSimState) -> Option<S
 }
 
 pub fn view_sim_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
+    let lang = app.language;
     let t = tokens(&app.theme());
     let items = &app.doc.items;
 
@@ -94,10 +99,7 @@ pub fn view_sim_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             row![
                 column![
                     text(item.tag.trim().to_string()).size(12.5).font(UI),
-                    text(crate::parts::part_name(item))
-                        .size(11)
-                        .font(UI)
-                        .color(t.text2),
+                    text(lang.part_name(item)).size(11).font(UI).color(t.text2),
                 ]
                 .width(Length::Fill),
                 action,
@@ -109,10 +111,10 @@ pub fn view_sim_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         .padding(Padding::from([6.0, 8.0]))
     };
 
-    let mut col = column![heading("Comandos", t.text2)].spacing(6);
+    let mut col = column![heading(lang.tr("Comandos"), t.text2)].spacing(6);
     if controls.is_empty() {
         col = col.push(
-            text("Esta folha não tem botões nem interruptores.")
+            text(lang.tr("Esta folha não tem botões nem interruptores."))
                 .size(12)
                 .color(t.text2),
         );
@@ -120,23 +122,30 @@ pub fn view_sim_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     for item in controls {
         let latched = app.doc.sim.get(item.id).manual_latched;
         let (label, on) = if crate::sim::rules::is_item_momentary(item) {
-            (if latched { "Premido" } else { "Premir" }, latched)
+            (
+                if latched {
+                    lang.tr("Pressionado")
+                } else {
+                    lang.tr("Pressionar")
+                },
+                latched,
+            )
         } else if latched {
-            ("Ligado", true)
+            (lang.tr("Ligado"), true)
         } else {
-            ("Desligado", false)
+            (lang.tr("Desligado"), false)
         };
         col = col.push(row_for(item, label, on));
     }
     if !protections.is_empty() {
-        col = col.push(heading("Proteções", t.text2));
+        col = col.push(heading(lang.tr("Proteções"), t.text2));
         for item in protections {
             let latched = app.doc.sim.get(item.id).manual_latched;
             let label = match (matches!(item.tipo, 5000..=5004), latched) {
-                (true, true) => "Fundido",
-                (true, false) => "Bom",
-                (false, true) => "Disparado",
-                (false, false) => "Armado",
+                (true, true) => lang.tr("Queimado"),
+                (true, false) => lang.tr("Bom"),
+                (false, true) => lang.tr("Disparado"),
+                (false, false) => lang.tr("Armado"),
             };
             col = col.push(row_for(item, label, latched));
         }
@@ -144,11 +153,13 @@ pub fn view_sim_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
     let readings: Vec<(String, String)> = one_per_tag(items.iter())
         .into_iter()
-        .filter_map(|i| reading(i, &app.doc.sim.get(i.id)).map(|r| (i.tag.trim().to_string(), r)))
+        .filter_map(|i| {
+            reading(lang, i, &app.doc.sim.get(i.id)).map(|r| (i.tag.trim().to_string(), r))
+        })
         .take(30)
         .collect();
     if !readings.is_empty() {
-        col = col.push(heading("Estado", t.text2));
+        col = col.push(heading(lang.tr("Estado"), t.text2));
         for (tag, value) in readings {
             col = col.push(
                 row![
@@ -164,7 +175,7 @@ pub fn view_sim_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         scrollable(container(col).padding(Padding::from([0.0, 12.0]).bottom(12.0)))
             .height(Length::Fill),
         container(
-            text("Também se prime na folha: clique no botão e mantenha.")
+            text(lang.tr("Você também pode manter um botão pressionado na folha."))
                 .size(11.5)
                 .color(t.text2),
         )

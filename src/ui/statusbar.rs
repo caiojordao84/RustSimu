@@ -13,32 +13,44 @@ pub fn zoom_percent(zoom: f32) -> i32 {
 /// O que a ferramenta em uso espera do utilizador.
 pub fn tool_hint(app: &CadeSimuApp) -> &'static str {
     if app.sim_running {
-        return "A simular: clique nos botões para os premir · F5 para parar";
+        return app
+            .language
+            .tr("Clique nos botões para acioná-los · F5 para parar");
     }
     if app.show_parts_list {
-        return "Lista de peças: preencha modelo, marca e preço; as contas são automáticas";
+        return app
+            .language
+            .tr("Informe modelo, marca e preço · Cálculo automático");
     }
     match app.tool {
-        EditorTool::Select => {
-            "Selecionar: clique numa peça · arraste para mover · Espaço + arrastar desloca a folha"
-        }
-        EditorTool::DrawWire(crate::model::TUBO | crate::model::FERRAMENTA_TUBO_OLEO) => {
-            "Tubo: clique num borne para começar e em cada canto · Esc larga o tubo"
-        }
-        EditorTool::DrawWire(_) | EditorTool::DrawWire3Phase { .. } => {
-            "Fio: clique num borne para começar e em cada canto · Esc larga o fio"
-        }
-        EditorTool::PlaceJunction => "Nó: clique num fio · Esc volta a Selecionar",
-        EditorTool::PlaceSymbol(_) | EditorTool::PlaceCanonicalSymbol(_) => {
-            "Clique na folha para colocar · R roda · H e V espelham · Esc cancela"
-        }
+        EditorTool::Select => app
+            .language
+            .tr("Clique para selecionar · Arraste para mover · Espaço + arrastar desloca a folha"),
+        EditorTool::DrawWire(crate::model::TUBO | crate::model::FERRAMENTA_TUBO_OLEO) => app
+            .language
+            .tr("Tubo · Clique na conexão e em cada curva · Esc para terminar"),
+        EditorTool::DrawWire(_) | EditorTool::DrawWire3Phase { .. } => app
+            .language
+            .tr("Fio · Clique no borne e em cada canto · Esc para terminar"),
+        EditorTool::PlaceJunction => app
+            .language
+            .tr("Nó · Clique em um fio · Esc volta a Selecionar"),
+        EditorTool::PlaceSymbol(_) | EditorTool::PlaceCanonicalSymbol(_) => app
+            .language
+            .tr("Clique para inserir · R gira · H e V espelham · Esc cancela"),
         EditorTool::PlaceText | EditorTool::PlaceTextField => {
-            "Texto: clique onde o quer · Esc cancela"
+            app.language.tr("Clique para inserir texto · Esc cancela")
         }
-        EditorTool::Pan => "Arraste para deslocar a folha · Esc volta a Selecionar",
-        EditorTool::ZoomWindow => "Arraste à volta da zona a ampliar",
-        EditorTool::Delete => "Clique no que quer apagar · Esc volta a Selecionar",
-        _ => "Arraste na folha para desenhar · Esc volta a Selecionar",
+        EditorTool::Pan => app
+            .language
+            .tr("Arraste para deslocar a folha · Esc volta a Selecionar"),
+        EditorTool::ZoomWindow => app.language.tr("Arraste ao redor da área a ampliar"),
+        EditorTool::Delete => app
+            .language
+            .tr("Clique para excluir · Esc volta a Selecionar"),
+        _ => app
+            .language
+            .tr("Arraste na folha para desenhar · Esc volta a Selecionar"),
     }
 }
 
@@ -68,9 +80,9 @@ pub fn view_statusbar<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             app.cursor_world.0, app.cursor_world.1
         )))
         .push(small(if app.snap_to_grid {
-            "Grelha: encaixa".to_string()
+            app.language.tr("Ajuste ativo").to_string()
         } else {
-            "Grelha: livre".to_string()
+            app.language.tr("Ajuste inativo").to_string()
         }))
         .push(small(format!("{} %", zoom_percent(app.zoom))));
 
