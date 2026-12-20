@@ -404,6 +404,49 @@ Limites conhecidos:
 - As válvulas antigas, uma classe por modelo, continuam na biblioteca, porque são elas que a importação de `.ct` e os projetos antigos usam. Falta decidir se saem da biblioteca, ficando só as configuráveis.
 - O painel foi visto a funcionar na aplicação, mas os cliques nos controlos só foram testados por código (a mensagem que cada um envia).
 
+### Fase 11: Android e iOS (por começar; decidida em 20/12/2026)
+Levar o RustSimu para tablets e telemóveis Android e iOS, aproveitando o código Rust que já existe.
+
+**Porque não o Iced.** O Iced, versão 0.13, não tem suporte oficial para Android nem iOS; só há exemplos da comunidade.
+
+**Escolha: Slint**, a confirmar com um protótipo. Se o protótipo falhar, a alternativa é Flutter com `flutter_rust_bridge` sobre o mesmo núcleo.
+- **A favor:**
+  - tudo continua em Rust, com as mesmas regras do `AGENTS.md`, os mesmos testes e o mesmo CI;
+  - suporta Android e iOS (iOS desde a versão 1.12, de 2025, melhorado em 2026);
+  - a mesma interface pode, mais tarde, substituir a do computador e dispensar o Iced;
+  - a licença gratuita ("royalty-free") cobre programas para computador e telemóvel, desde que se dê crédito ao Slint.
+- **Riscos:**
+  - o suporte a iOS ainda é recente;
+  - o Slint não tem uma área de desenho livre como o canvas do Iced. A ideia é desenhar a folha com o `tiny-skia`, que já usamos, e mostrá-la como imagem.
+- **Opções postas de lado:**
+  - Tauri 2: a interface seria refeita em HTML, e o próprio projeto disse que o telemóvel não era a prioridade;
+  - Kotlin e Swift nativos com UniFFI: dariam duas interfaces para escrever e manter.
+
+**Ferramentas já instaladas** (20/12/2026): o plugin `slint@slint` do Claude Code, com a documentação, a pré-visualização de ficheiros `.slint` e uma skill de referência, e o `slint-lsp` 1.19.1.
+
+**Ponto de partida.** O código tem cerca de 76 mil linhas:
+- cerca de 45 mil não dependem do Iced: `sim/`, `pneu/`, `ct/`, `crates/ct-parser`, `model.rs`, `io.rs`, `qet.rs`, `export.rs`, `symbols*.rs`, `svg_symbol.rs` e `parts.rs`;
+- cerca de 24 mil são interface Iced, a refazer: `canvas_view.rs`, `ui/`, `app/` e `theme.rs`.
+
+**Passos:**
+1. **Separar o núcleo** numa biblioteca sem Iced (`rustsimu-core`), membro do workspace. É preciso em qualquer opção e não muda nada no programa de computador. Três peças precisam de uma alternativa no telemóvel:
+   - as janelas de abrir e guardar ficheiros (`rfd`);
+   - as pastas do sistema (`paths.rs`);
+   - o bloqueio de ficheiros da recuperação (`File::try_lock`, em `recovery.rs`).
+2. **Protótipo Slint**, de uma a duas semanas: abrir um `.json`, ver a folha, ampliar com dois dedos, simular e carregar num botão. Primeiro em Android, depois em iPad.
+3. **Decidir** entre Slint e Flutter com base no protótipo.
+4. **Primeira versão para tablet.** Num telemóvel, editar um esquema é muito apertado; ali, a primeira versão pode só abrir e simular projetos.
+
+**Requisitos das lojas** (vêm do conhecimento de 2025 e não foram verificados; confirmar antes de criar as contas):
+- iOS: conta Apple Developer, 99 USD por ano. Assinar e publicar exige um Mac ou o runner macOS do GitHub, que o CI já usa.
+- Android: conta Google Play, 25 USD pagos uma vez.
+  - As contas pessoais novas fazem um teste fechado com 12 pessoas durante 14 dias antes de publicar.
+  - A Google anunciou que, a partir de 2026, o Brasil é um dos primeiros países onde um APK instalado fora da Play Store tem de vir de um programador verificado.
+
+Por decidir:
+- a licença do projeto: ainda não há ficheiro `LICENSE`, e as lojas pedem termos claros;
+- se o telemóvel também edita ou só simula.
+
 ## Decisões em aberto
 
 | Decisão | Assumido até indicação em contrário |
