@@ -26,6 +26,8 @@ AllowNoIcons=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog commandline
 UsePreviousPrivileges=yes
+; Mostra a GPLv3 no instalador, antes de escolher a pasta.
+LicenseFile=..\..\LICENSE
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2/normal
@@ -47,6 +49,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "..\..\dist\RustSimu\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\RustSimu\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\RustSimu\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\RustSimu\symbols_qet\*"; DestDir: "{app}\symbols_qet"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\dist\RustSimu\Projetos\*"; DestDir: "{app}\Projetos"; Flags: ignoreversion recursesubdirs createallsubdirs
 

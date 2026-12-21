@@ -19,9 +19,9 @@ removidos ou alterados (§5.2).
 
 ## Escopo
 
-- `src/io.rs` — `serialize_cad_str`, `parse_cad_str`, `save_document`,
+- `crates/rustsimu-core/src/io.rs` — `serialize_cad_str`, `parse_cad_str`, `save_document`,
   `load_document`.
-- Sinalizadores de compatibilidade em `src/model.rs` — `is_extended_cad_type`,
+- Sinalizadores de compatibilidade em `crates/rustsimu-core/src/model.rs` — `is_extended_cad_type`,
   `is_wire`, `is_junction`.
 - Testes de roundtrip (`mod tests` do `main.rs`) e fixtures de `Projetos/*.cad`.
 

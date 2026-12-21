@@ -1852,7 +1852,7 @@ fn test_canvas_theme_adaptation_light_dark_system() {
     // A cor vem do condutor (escolhida pelo utilizador) e é a mesma nos dois temas.
     // Um fio de fase solto, sem alimentação, não sabe a sua linha: fica com a tinta.
     let colors = cade_simu_rs::wires::DEFAULT_WIRE_COLORS;
-    let rgb = cade_simu_rs::wires::rgb_color;
+    let rgb = cade_simu_rs::wire_ink::rgb_color;
     let (col_l_phase, _) = canvas_light.wire_color(&wire_phase);
     assert_eq!(col_l_phase, canvas_light.tokens().ink);
 
@@ -1879,7 +1879,7 @@ fn test_canvas_theme_adaptation_light_dark_system() {
         .wire_paint(&wire_dneg)
         .halo
         .expect("contorno no escuro");
-    assert!(cade_simu_rs::wires::luminance(halo) > 0.5);
+    assert!(cade_simu_rs::wire_ink::luminance(halo) > 0.5);
     assert!(canvas_light.wire_paint(&wire_dneg).halo.is_none());
 
     let (col_d_generic, _) = canvas_dark.wire_color(&wire_generic);

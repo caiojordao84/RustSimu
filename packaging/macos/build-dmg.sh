@@ -19,10 +19,11 @@ install -m 0755 "$BIN" "${APP}/Contents/MacOS/RustSimu"
 sed "s/@VERSION@/${VERSION}/g" "${REPO_ROOT}/packaging/macos/Info.plist" > "${APP}/Contents/Info.plist"
 plutil -lint "${APP}/Contents/Info.plist"
 
-# Os dados ficam em Contents/Resources; src/paths.rs procura-os aí.
+# Os dados ficam em Contents/Resources; crates/rustsimu-core/src/paths.rs procura-os aí.
 cp -R "${REPO_ROOT}/symbols_qet" "${APP}/Contents/Resources/"
 cp -R "${REPO_ROOT}/Projetos" "${APP}/Contents/Resources/"
 cp "${REPO_ROOT}/README.md" "${APP}/Contents/Resources/"
+cp "${REPO_ROOT}/LICENSE" "${APP}/Contents/Resources/"
 
 # Ícone .icns a partir do PNG de 1024 px.
 ICONSET="${WORK}/rustsimu.iconset"

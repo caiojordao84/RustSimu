@@ -8,7 +8,7 @@ use ct_parser::escala::{
 use ct_parser::pic::{parse_pic_bin, PX_POR_GRADE, UN_POR_GRADE};
 
 fn catalogo() -> Vec<ct_parser::pic::Registro> {
-    let bytes = include_bytes!("../../../src/pneu/PIC.BIN");
+    let bytes = include_bytes!("../../rustsimu-core/src/pneu/PIC.BIN");
     parse_pic_bin(bytes).expect("PIC.BIN")
 }
 

@@ -430,59 +430,7 @@ impl<'a> SchematicCanvas<'a> {
 
     /// Retorna os limites da caixa delimitadora do elemento no espaço do mundo `(min_x, min_y, max_x, max_y)`.
     pub fn item_bounds(item: &SchematicItem) -> (i32, i32, i32, i32) {
-        if item.is_wire() {
-            let min_x = item.x1.min(item.x2) - 2;
-            let max_x = item.x1.max(item.x2) + 2;
-            let min_y = item.y1.min(item.y2) - 2;
-            let max_y = item.y1.max(item.y2) + 2;
-            (min_x, min_y, max_x, max_y)
-        } else if item.is_graphic_object() {
-            let min_x = item.x1.min(item.x2) - 2;
-            let max_x = item.x1.max(item.x2).max(min_x + 4) + 2;
-            let min_y = item.y1.min(item.y2) - 2;
-            let max_y = item.y1.max(item.y2).max(min_y + 4) + 2;
-            (min_x, min_y, max_x, max_y)
-        } else if item.tipo == 8 {
-            item.text_world_bounds()
-        } else if let Some(sym) = find_symbol_ref(item.tipo) {
-            let (bx1, by1, bx2, by2) = (
-                sym.bounds.0 / 5,
-                sym.bounds.1 / 5,
-                sym.bounds.2 / 5,
-                sym.bounds.3 / 5,
-            );
-            let (p1x, p1y) = transform_offset(bx1, by1, item.orientation);
-            let (p2x, p2y) = transform_offset(bx2, by2, item.orientation);
-            let min_x = item.x1 + p1x.min(p2x) - 2;
-            let max_x = item.x1 + p1x.max(p2x) + 2;
-            let min_y = item.y1 + p1y.min(p2y) - 2;
-            let max_y = item.y1 + p1y.max(p2y) + 2;
-            (min_x, min_y, max_x, max_y)
-        } else if let Some(qet_type) = item.symbol_id_or_slug() {
-            crate::pneu::palette::ensure_svg_registrados();
-            if let Some(parsed) = crate::svg_symbol::get_parsed_svg(qet_type) {
-                let (vx, vy, vw, vh) = parsed.view_box;
-                let s = parsed.scale_factor();
-                let (scale_vx, scale_vy, scale_vw, scale_vh) = (vx * s, vy * s, vw * s, vh * s);
-                let (p1x, p1y) = transform_offset_f32(scale_vx, scale_vy, item.orientation);
-                let (p2x, p2y) = transform_offset_f32(
-                    scale_vx + scale_vw,
-                    scale_vy + scale_vh,
-                    item.orientation,
-                );
-                let min_x = item.x1 + p1x.min(p2x).round() as i32 - 3;
-                let max_x = item.x1 + p1x.max(p2x).round() as i32 + 3;
-                let min_y = item.y1 + p1y.min(p2y).round() as i32 - 3;
-                let max_y = item.y1 + p1y.max(p2y).round() as i32 + 3;
-                (min_x, min_y, max_x, max_y)
-            } else {
-                (item.x1 - 6, item.y1 - 6, item.x1 + 6, item.y1 + 6)
-            }
-        } else if item.is_junction() {
-            (item.x1 - 3, item.y1 - 3, item.x1 + 3, item.y1 + 3)
-        } else {
-            (item.x1 - 6, item.y1 - 6, item.x1 + 6, item.y1 + 6)
-        }
+        crate::transform::item_bounds(item)
     }
 
     #[inline]
@@ -943,7 +891,8 @@ impl<'a> SchematicCanvas<'a> {
         item: &SchematicItem,
         role: Option<crate::wires::Conductor>,
     ) -> (Color, Option<Color>) {
-        use crate::wires::{rgb_color, Conductor};
+        use crate::wire_ink::rgb_color;
+        use crate::wires::Conductor;
         if item.color != 0 {
             return (rgb_color(item.color as u32), None);
         }
@@ -963,7 +912,7 @@ impl<'a> SchematicCanvas<'a> {
         let finish = |color: Color, width: f32, stripe: Option<Color>, glow: bool| WirePaint {
             color,
             width,
-            halo: crate::wires::halo_for(Color { a: 1.0, ..color }, tok.sheet),
+            halo: crate::wire_ink::halo_for(Color { a: 1.0, ..color }, tok.sheet),
             stripe,
             glow,
         };
@@ -982,7 +931,7 @@ impl<'a> SchematicCanvas<'a> {
             // O tubo de óleo distingue-se do de ar por um castanho escuro (o tracejado é das
             // linhas de pilotagem, pela ISO 1219).
             let ink = if item.is_oil_tube() {
-                crate::wires::OIL_TUBE_INK
+                crate::wire_ink::OIL_TUBE_INK
             } else {
                 tok.ink
             };

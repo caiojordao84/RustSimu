@@ -3,7 +3,7 @@
 
 use ct_parser::pic::{parse_pic_bin, render_svg, Comando};
 
-const PIC_BIN: &[u8] = include_bytes!("../../../src/pneu/PIC.BIN");
+const PIC_BIN: &[u8] = include_bytes!("../../rustsimu-core/src/pneu/PIC.BIN");
 
 fn registro(nome: &str) -> ct_parser::pic::Registro {
     let regs = parse_pic_bin(PIC_BIN).expect("PIC.BIN deve decodificar");

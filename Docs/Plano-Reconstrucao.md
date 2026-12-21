@@ -404,17 +404,17 @@ Limites conhecidos:
 - As válvulas antigas, uma classe por modelo, continuam na biblioteca, porque são elas que a importação de `.ct` e os projetos antigos usam. Falta decidir se saem da biblioteca, ficando só as configuráveis.
 - O painel foi visto a funcionar na aplicação, mas os cliques nos controlos só foram testados por código (a mensagem que cada um envia).
 
-### Fase 11: Android e iOS (por começar; decidida em 20/12/2026)
+### Fase 11: Android e iOS (em curso desde 21/12/2026; decidida em 20/12/2026)
 Levar o RustSimu para tablets e telemóveis Android e iOS, aproveitando o código Rust que já existe.
 
 **Porque não o Iced.** O Iced, versão 0.13, não tem suporte oficial para Android nem iOS; só há exemplos da comunidade.
 
-**Escolha: Slint**, a confirmar com um protótipo. Se o protótipo falhar, a alternativa é Flutter com `flutter_rust_bridge` sobre o mesmo núcleo.
+**Escolha: Slint, com a licença GPLv3** (decidido em 21/12/2026), a confirmar com um protótipo. Se o protótipo falhar, a alternativa é Flutter com `flutter_rust_bridge` sobre o mesmo núcleo.
 - **A favor:**
   - tudo continua em Rust, com as mesmas regras do `AGENTS.md`, os mesmos testes e o mesmo CI;
   - suporta Android e iOS (iOS desde a versão 1.12, de 2025, melhorado em 2026);
   - a mesma interface pode, mais tarde, substituir a do computador e dispensar o Iced;
-  - a licença gratuita ("royalty-free") cobre programas para computador e telemóvel, desde que se dê crédito ao Slint.
+  - o Slint pode usar-se com a licença GPLv3; por isso o RustSimu passou a ser GPL-3.0-or-later (ficheiro `LICENSE`, 21/12/2026), e os pacotes levam o texto da licença.
 - **Riscos:**
   - o suporte a iOS ainda é recente;
   - o Slint não tem uma área de desenho livre como o canvas do Iced. A ideia é desenhar a folha com o `tiny-skia`, que já usamos, e mostrá-la como imagem.
@@ -429,7 +429,7 @@ Levar o RustSimu para tablets e telemóveis Android e iOS, aproveitando o códig
 - cerca de 24 mil são interface Iced, a refazer: `canvas_view.rs`, `ui/`, `app/` e `theme.rs`.
 
 **Passos:**
-1. **Separar o núcleo** numa biblioteca sem Iced (`rustsimu-core`), membro do workspace. É preciso em qualquer opção e não muda nada no programa de computador. Três peças precisam de uma alternativa no telemóvel:
+1. **Separar o núcleo** numa biblioteca sem Iced (`rustsimu-core`), membro do workspace. **Feito em 21/12/2026:** `crates/rustsimu-core` tem tudo menos `app/`, `ui/`, `canvas_view.rs`, `theme.rs`, `icons.rs`, `layout.rs`, `app_icon.rs` e `wire_ink.rs` (as cores dos fios para o Iced, que saíram de `wires.rs`). O `item_bounds` passou do canvas para `transform.rs`. O núcleo não depende de `iced` nem de `rfd`; `paths.rs` e `recovery.rs` ficaram nele e ainda precisam da versão para telemóvel. É preciso em qualquer opção e não muda nada no programa de computador. Três peças precisam de uma alternativa no telemóvel:
    - as janelas de abrir e guardar ficheiros (`rfd`);
    - as pastas do sistema (`paths.rs`);
    - o bloqueio de ficheiros da recuperação (`File::try_lock`, em `recovery.rs`).
@@ -444,7 +444,6 @@ Levar o RustSimu para tablets e telemóveis Android e iOS, aproveitando o códig
   - A Google anunciou que, a partir de 2026, o Brasil é um dos primeiros países onde um APK instalado fora da Play Store tem de vir de um programador verificado.
 
 Por decidir:
-- a licença do projeto: ainda não há ficheiro `LICENSE`, e as lojas pedem termos claros;
 - se o telemóvel também edita ou só simula.
 
 ## Decisões em aberto

@@ -66,7 +66,7 @@ jobs:
           cp target/release/cade-simu-rs.exe dist/RustSimu/RustSimu.exe
           cp -r symbols_qet dist/RustSimu/
           cp -r Projetos dist/RustSimu/
-          cp README.md dist/RustSimu/
+          cp README.md LICENSE dist/RustSimu/
           cp packaging/windows/LEIA-ME-PORTATIL.txt dist/RustSimu/
           (cd dist && 7z a -tzip -mx=9 RustSimu-windows-x86_64-portable.zip RustSimu)
 
@@ -140,7 +140,7 @@ jobs:
           chmod 0755 dist/RustSimu/RustSimu
           cp -r symbols_qet dist/RustSimu/
           cp -r Projetos dist/RustSimu/
-          cp README.md dist/RustSimu/
+          cp README.md LICENSE dist/RustSimu/
           tar -czf dist/RustSimu-linux-x86_64.tar.gz -C dist RustSimu
 
       - name: Build Debian (.deb), RPM (.rpm) and AppImage (.AppImage)

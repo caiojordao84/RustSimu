@@ -748,7 +748,7 @@ fn ancora_encaixada(
 fn catalogo_pic() -> &'static [Registro] {
     static PIC: OnceLock<Vec<Registro>> = OnceLock::new();
     PIC.get_or_init(|| {
-        let bytes = include_bytes!("../../../src/pneu/PIC.BIN");
+        let bytes = include_bytes!("../../rustsimu-core/src/pneu/PIC.BIN");
         parse_pic_bin(bytes).expect("PIC.BIN embutido deve decodificar")
     })
 }

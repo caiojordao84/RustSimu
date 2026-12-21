@@ -50,3 +50,4 @@ fi
 /usr/share/metainfo/io.github.caiojordao84.RustSimu.metainfo.xml
 %dir /usr/share/doc/rustsimu
 %doc /usr/share/doc/rustsimu/README.md
+%license /usr/share/licenses/rustsimu/LICENSE

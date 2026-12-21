@@ -22,7 +22,8 @@ Não informe um número fixo de testes: a suíte cresceu além dos 78/86 citados
 * **Linux**: `pkg-config libxkbcommon-dev libfontconfig1-dev` (README lista por distro). CI instala também `desktop-file-utils` para validar scripts de empacotamento.
 * **Iced 0.13 exatamente**: não "modernizar" para APIs de outras versões (`iced::application`, `Element<'_, Message>`, `Stack`, `canvas::Program`).
 * **`build.rs`**: embute manifesto/ícone/versão do Windows apenas no target `x86_64-pc-windows-msvc`. Em outros alvos emite apenas avisos.
-* **Workspace**: `crates/ct-parser` é membro (`[workspace] members = [".", "crates/ct-parser"]`).
+* **Workspace**: membros `.`, `crates/ct-parser` e `crates/rustsimu-core`; os membros por omissão são `.` e `crates/rustsimu-core`, por isso `cargo test --all-targets` corre também os testes do núcleo.
+* **Núcleo sem Iced** (`crates/rustsimu-core`): modelo, símbolos, simulação, i18n, ficheiros e exportação. Nunca lhe juntar `iced`, `rfd` nem nada de janelas. O crate principal reexporta os módulos com os mesmos nomes (`crate::model`, `cade_simu_rs::sim`). Um item que a interface usa tem de ser `pub`, não `pub(crate)`. Cores do Iced ficam em `src/wire_ink.rs`.
 * **Windows CI**: ativa `git config --system core.longpaths true` antes do checkout (caminhos longos do QET).
 
 ## Regras inegociáveis
@@ -32,7 +33,7 @@ Não informe um número fixo de testes: a suíte cresceu além dos 78/86 citados
 * Commits: Conventional Commits em Português do Brasil (`feat(ui):`, `fix(sim):`, `refactor(core):`, `test(integration):`).
 * Preservar comentários de engenharia reversa `// RE: 0x...` (mapeiam o binário original do CADe_SIMU).
 * Zero emojis na UI: somente ícones SVG (`crate::icons`).
-* Não alterar structs/enums de `model.rs` sem sincronizar atômico em `sim/`, `canonical.rs`, `symbols.rs` e `io.rs`.
+* Não alterar structs/enums de `model.rs` sem sincronizar atômico em `sim/`, `canonical.rs`, `symbols.rs` e `io.rs` (todos em `crates/rustsimu-core/src/`).
 
 ## Formato de projeto
 

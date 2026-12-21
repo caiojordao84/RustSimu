@@ -1,0 +1,25 @@
+[package]
+name = "rustsimu-core"
+version = "0.4.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Núcleo do RustSimu sem interface: modelo, símbolos, simulação, ficheiros e exportação"
+
+[lib]
+name = "rustsimu_core"
+path = "src/lib.rs"
+
+# Sem Iced nem janelas do sistema: este crate serve tanto o programa de computador
+# como a futura interface para telemóvel (Fase 11).
+[dependencies]
+flate2 = "1.0"
+image = { version = "0.25", default-features = false, features = ["jpeg", "bmp", "png"] }
+pdf-writer = "0.10"
+resvg = "0.42"
+roxmltree = "0.20"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+svg2pdf = "0.11"
+tiny-skia = "0.11"
+toml = "0.8"
+ct-parser = { path = "../ct-parser" }

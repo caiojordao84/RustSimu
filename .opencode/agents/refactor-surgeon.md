@@ -23,7 +23,7 @@ Todas as metas fundamentais de dívida técnica P0 e P1 foram **concluídas com 
 - Mover testes de integração para `tests/integration_tests.rs` (46 testes).
 - Extrair estado transitório `sim_*` de `SchematicItem` para `SimState`.
 - Memoizar `symbol_catalog()` via `LazyLock` e catálogo canônico via `CanonicalDictionary::global()`.
-- Modularizar `src/sim/` em 5 submódulos (`graph.rs`, `solver.rs`, `rules.rs`, `cache.rs`, `timers.rs`) com cache topológico.
+- Modularizar `crates/rustsimu-core/src/sim/` em 5 submódulos (`graph.rs`, `solver.rs`, `rules.rs`, `cache.rs`, `timers.rs`) com cache topológico.
 
 Próximos alvos de engenharia e produto:
 - **P2-#15**: Numeração global de bornes e referência cruzada inter-folhas.

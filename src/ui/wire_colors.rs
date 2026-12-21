@@ -5,7 +5,8 @@ use iced::{Alignment, Element, Length, Padding};
 
 use crate::app::{CadeSimuApp, Message};
 use crate::theme::{self, tokens, MONO, UI};
-use crate::wires::{hex, rgb_color, Conductor};
+use crate::wire_ink::rgb_color;
+use crate::wires::{hex, Conductor};
 
 /// Cores para escolher com um clique (as habituais dos condutores e mais algumas).
 pub const SWATCHES: [(u32, &str); 12] = [

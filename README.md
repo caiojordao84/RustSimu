@@ -130,30 +130,45 @@ O CI repete os testes em Linux, Windows e macOS. As regras de desenvolvimento es
 
 ## Estrutura do repositório
 
+O código está dividido em duas partes: o **núcleo** (`crates/rustsimu-core`), que não depende de nenhuma interface gráfica, e o **programa de computador** (`src/`), feito com o Iced. A separação prepara a versão para Android e iOS (Fase 11 do plano).
+
 ```text
-├── src/
-│   ├── main.rs, app.rs     # Entrada do programa e estado da aplicação
-│   ├── app/                # Ações: arquivo, edição, folhas, fios, simulação, atalhos
-│   ├── ui/                 # Menus, biblioteca, propriedades, janelas
-│   ├── canvas_view.rs      # Desenho da folha
-│   ├── model.rs            # Dados dos esquemas e dos projetos
-│   ├── sim/                # Simulação elétrica e ligação com os fluidos
-│   ├── pneu/               # Peças pneumáticas e hidráulicas, válvula configurável
-│   ├── symbols*.rs         # Catálogo de peças elétricas
-│   ├── io.rs, qet.rs, ct/  # Leitura e gravação de arquivos
-│   ├── export.rs           # PDF, SVG, DXF, imagens e .cad
-│   ├── parts.rs            # Lista de peças
-│   ├── i18n.rs, i18n/      # Textos nos quatro idiomas
-│   └── failure.rs          # Mensagens de erro traduzíveis
-├── crates/ct-parser/       # Leitor do FluidSIM e cálculo de ar e óleo
-├── vendor/iced_tiny_skia/  # Renderizador por software do Iced, com correções
-├── symbols_qet/            # Símbolos SVG e catálogo
-├── Projetos/               # Exemplos
-├── packaging/              # Pacotes para Windows, Linux e macOS
-├── tests/                  # Testes de integração
-└── Docs/                   # Documentação
+├── src/                        # Programa de computador (Iced)
+│   ├── main.rs, app.rs         # Entrada do programa e estado da aplicação
+│   ├── app/                    # Ações: arquivo, edição, folhas, fios, simulação, atalhos
+│   ├── ui/                     # Menus, biblioteca, propriedades, janelas
+│   ├── canvas_view.rs          # Desenho da folha
+│   ├── theme.rs, icons.rs      # Cores, fontes e ícones da interface
+│   └── wire_ink.rs             # Cores dos fios na tela
+├── crates/rustsimu-core/src/   # Núcleo, sem interface
+│   ├── model.rs                # Dados dos esquemas e dos projetos
+│   ├── sim/                    # Simulação elétrica e ligação com os fluidos
+│   ├── pneu/                   # Peças pneumáticas e hidráulicas, válvula configurável
+│   ├── symbols*.rs             # Catálogo de peças elétricas
+│   ├── io.rs, qet.rs, ct/      # Leitura e gravação de arquivos
+│   ├── export.rs               # PDF, SVG, DXF, imagens e .cad
+│   ├── parts.rs                # Lista de peças
+│   ├── i18n.rs, i18n/          # Textos nos quatro idiomas
+│   └── failure.rs              # Mensagens de erro traduzíveis
+├── crates/ct-parser/           # Leitor do FluidSIM e cálculo de ar e óleo
+├── vendor/iced_tiny_skia/      # Renderizador por software do Iced, com correções
+├── symbols_qet/                # Símbolos SVG e catálogo
+├── Projetos/                   # Exemplos
+├── packaging/                  # Pacotes para Windows, Linux e macOS
+├── tests/                      # Testes de integração
+└── Docs/                       # Documentação
 ```
 
 ## Licença
 
-Este projeto é desenvolvido para estudo, projeto e ensino de comandos elétricos e automação industrial. Parte dos símbolos vem da coleção do [QElectroTech](https://qelectrotech.org).
+O RustSimu é software livre, distribuído sob a **GNU General Public License, versão 3 ou posterior** (GPL-3.0-or-later). O texto completo está em [LICENSE](LICENSE).
+
+Em resumo, qualquer pessoa pode usar, estudar, copiar, modificar e redistribuir o programa, inclusive para fins comerciais. Quem distribuir o programa, modificado ou não, tem de manter a mesma licença e disponibilizar o código-fonte. O programa vem sem garantia de qualquer tipo.
+
+O projeto é desenvolvido para estudo, projeto e ensino de comandos elétricos e automação industrial.
+
+Partes de terceiros, com licenças próprias compatíveis:
+
+- símbolos da coleção do [QElectroTech](https://qelectrotech.org), que mantêm a licença da coleção original;
+- `vendor/iced_tiny_skia`: cópia corrigida do renderizador do [Iced](https://github.com/iced-rs/iced), licença MIT;
+- fonte Inter (`assets/fonts`), licença SIL Open Font License 1.1.
