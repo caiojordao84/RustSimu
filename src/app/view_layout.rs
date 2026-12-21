@@ -12,6 +12,7 @@ impl CadeSimuApp {
         let prefs = crate::prefs::Preferences {
             language: self.language,
             wire_colors: self.wire_colors,
+            plain_wires: self.plain_wires,
         };
         if let Err(e) = prefs.save() {
             self.status_msg = self.language.format(
@@ -282,80 +283,16 @@ impl CadeSimuApp {
                     self.last_placed_sym = Some(tipo);
                     self.dragging_symbol = None;
                     self.tool = EditorTool::Select;
-                    if let Some(sym) = find_symbol(tipo) {
-                        self.push_undo();
-                        let new_id = self.doc.next_id();
-                        let mut item = sym.instantiate(new_id, x, y, self.placement_orientation);
-                        let role = classify_apparatus_role(item.tipo);
-
-                        if role.is_independent_apparatus() {
-                            // Aparelhos primários (bobinas, disjuntores, botões, motores, sinaleiros...)
-                            // recebem tag sequencial automática entre elementos do mesmo tipo: -KM1, -KM2, -S1, -S2, etc.
-                            let prefix = if sym.default_tag.is_empty() {
-                                "-K"
-                            } else {
-                                sym.default_tag
-                            };
-                            item.tag = next_sequential_tag_for_role(&self.doc.items, role, prefix);
-                        } else if role.is_subordinate_contact() {
-                            // Contatos subordinados (contatores de força, contatos auxiliares NA/NF, temporizados, térmicos)
-                            // Devem se vincular ao aparelho pai correspondente existente no esquema, se houver
-                            if let Some(parent_role) = role.required_parent_role() {
-                                let parent_item = self.doc.items.iter().rfind(|i| {
-                                    classify_apparatus_role(i.tipo) == parent_role
-                                        && !i.tag.trim().is_empty()
-                                });
-                                if let Some(parent) = parent_item {
-                                    item.tag = parent.tag.clone();
-                                } else if !sym.default_tag.is_empty() {
-                                    item.tag = format!("{}1", sym.default_tag.trim());
-                                }
-                            }
-
-                            // Para contatos auxiliares NA/NF com numeração sequencial de bornes IEC:
-                            if let Some(kind) = detect_contact_kind(item.tipo, &sym.pins) {
-                                let occupied = find_occupied_sequences_for_tag(
-                                    &self.doc.items,
-                                    &item.tag,
-                                    None,
-                                );
-                                if !occupied.is_empty() {
-                                    let next_seq =
-                                        (1..=9).find(|d| !occupied.contains(d)).unwrap_or(1);
-                                    let new_pins = kind.generate_pins(next_seq);
-                                    for (idx, p_val) in new_pins.into_iter().enumerate() {
-                                        if idx < item.pins.len() {
-                                            item.pins[idx] = p_val;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Autoconectar terminais alinhados (padrão ativado)
-                        if self.auto_connect {
-                            let pins = sym.world_pins(&item);
-                            for (_, _, (px, py)) in pins {
-                                let hits_wire = self.doc.items.iter().any(|other| {
-                                    if other.is_wire() {
-                                        (other.x1 == px && other.y1 == py)
-                                            || (other.x2 == px && other.y2 == py)
-                                    } else {
-                                        false
-                                    }
-                                });
-                                if hits_wire {
-                                    let junc_id = self.doc.next_id();
-                                    self.doc
-                                        .items
-                                        .push(crate::model::SchematicItem::new_junction(
-                                            junc_id, px, py,
-                                        ));
-                                }
-                            }
-                        }
-
-                        self.doc.items.push(item);
+                    let before = self.doc.clone();
+                    let placed = crate::editing::place_native(
+                        &mut self.doc,
+                        tipo,
+                        (x, y),
+                        self.placement_orientation,
+                        self.auto_connect,
+                    );
+                    if let (Some(new_id), Some(sym)) = (placed, find_symbol(tipo)) {
+                        self.record_undo(before);
                         self.selected_id = Some(new_id);
                         self.is_modified = true;
                         self.status_msg = self.language.format(
@@ -365,153 +302,34 @@ impl CadeSimuApp {
                     }
                 }
                 CanvasMessage::PlaceCanonicalComponent { symbol_id, x, y } => {
+                    use crate::editing::Placed;
                     self.dragging_canonical_id = None;
                     self.tool = EditorTool::Select;
-                    // FluidSIM v1: symbol_id é a classe (PVWM8, PAL1, …).
-                    if crate::pneu::valvula::e_configuravel(&symbol_id) {
-                        self.place_configurable_valve(&symbol_id, x, y);
-                    } else if let Some(concept) = crate::dictionary::global_concept_dictionary()
-                        .get_by_fluidsim_class(&symbol_id)
-                    {
-                        crate::pneu::palette::ensure_svg_registrados();
-                        self.push_undo();
-                        let new_id = self.doc.next_id();
-                        let prefix = concept.default_tag_prefix.as_str();
-                        let count = self
-                            .doc
-                            .items
-                            .iter()
-                            .filter(|i| i.tag.starts_with(prefix))
-                            .count()
-                            + 1;
-                        let tag = format!("{prefix}{count}");
-                        let mut pins: [String; 9] = Default::default();
-                        for (idx, p) in concept.canonical_pins.iter().take(9).enumerate() {
-                            pins[idx] = p.clone();
-                        }
-                        // As peças de comando elétrico do FluidSIM têm equivalente nativo, que é
-                        // o que o simulador elétrico conhece.
-                        let native = concept.cade_tipo;
-                        let value = crate::pneu::valor_inicial(&symbol_id);
-                        let item = SchematicItem {
-                            id: new_id,
-                            tipo: native.unwrap_or(20000),
-                            tag,
-                            value: value.to_string(),
-                            pins,
-                            pin_visibility: [1; 9],
-                            x1: x,
-                            y1: y,
-                            x2: x,
-                            y2: y,
-                            aux_coords: [0; 4],
-                            color: 0,
-                            orientation: self.placement_orientation,
-                            subvariant: 0,
-                            show_tag: 1,
-                            show_value: 0,
-                            extra_int1: 0,
-                            extra_int2: 0,
-                            trailing_str: String::new(),
-                            qet_type: native.is_none().then(|| symbol_id.clone()),
-                            qet_uuid: None,
-                            symbol_id: native.is_none().then(|| symbol_id.clone()),
-                            symbol_state: Some('0'),
-                            group_id: None,
-                            function: None,
-                            concept_id: Some(concept.concept_id.clone()),
-                        };
-                        self.doc.items.push(item);
+                    let before = self.doc.clone();
+                    let placed = crate::editing::place_by_id(
+                        &mut self.doc,
+                        &symbol_id,
+                        (x, y),
+                        self.placement_orientation,
+                    );
+                    if let Some((new_id, what)) = placed {
+                        self.record_undo(before);
                         self.selected_id = Some(new_id);
                         self.is_modified = true;
-                        self.status_msg = self.language.format(
-                            "'{}' inserido em ({}, {}).",
-                            &[&self.language.tr(&concept.name_pt), &x, &y],
-                        );
-                    } else if let Some(dict) = crate::canonical::global_dictionary() {
-                        if let Some(el) = dict.get_by_id(&symbol_id) {
-                            self.push_undo();
-                            let new_id = self.doc.next_id();
-                            let native_tipo = if el.family == "cade_native" {
-                                el.slug
-                                    .split('_')
-                                    .next()
-                                    .and_then(|p| p.parse::<i32>().ok())
-                                    .unwrap_or(0)
-                            } else {
-                                0
-                            };
-
-                            let prefix = crate::pneu::qet_hidraulico::prefixo_tag(&el.slug)
-                                .unwrap_or_else(|| el.kind.default_tag_prefix());
-
-                            let count = self
-                                .doc
-                                .items
-                                .iter()
-                                .filter(|i| i.tag.starts_with(prefix))
-                                .count()
-                                + 1;
-                            let tag = format!("{}{}", prefix, count);
-
-                            let mut pins: [String; 9] = Default::default();
-                            for (idx, term) in el.terminals.iter().take(9).enumerate() {
-                                pins[idx] = term.name.clone();
-                            }
-
-                            let mut item = SchematicItem {
-                                id: new_id,
-                                tipo: native_tipo,
-                                tag,
-                                value: String::new(),
-                                pins,
-                                pin_visibility: [1; 9],
-                                x1: x,
-                                y1: y,
-                                x2: 0,
-                                y2: 0,
-                                aux_coords: [0, 0, 0, 0],
-                                color: 0,
-                                orientation: self.placement_orientation,
-                                subvariant: 0,
-                                show_tag: 1,
-                                show_value: 0,
-                                extra_int1: 0,
-                                extra_int2: 0,
-                                trailing_str: String::new(),
-                                qet_type: Some(el.slug.clone()),
-                                qet_uuid: None,
-                                symbol_id: Some(el.id.clone()),
-                                symbol_state: Some('0'),
-                                group_id: None,
-                                function: None,
-                                concept_id: None,
-                            };
-                            if let Some(part) = crate::sim::fluids::fluidsim_class_of(&item)
-                                .and_then(|c| crate::pneu::hidraulica::peca_da_classe(&c))
-                            {
-                                item.value = part.valor_inicial.into();
-                            }
-                            let dict = crate::dictionary::global_concept_dictionary();
-                            item.concept_id = dict
-                                .resolve_item(&item)
-                                .or_else(|| {
-                                    dict.resolve_external_qet(
-                                        &el.slug,
-                                        Some(&el.name_en),
-                                        &item.pins,
-                                    )
-                                })
-                                .map(|r| r.concept.concept_id.clone());
-
-                            self.doc.items.push(item);
-                            self.selected_id = Some(new_id);
-                            self.is_modified = true;
-                            self.status_msg = self.language.format(
+                        self.status_msg = match what {
+                            Placed::Valve(cfg) => self.language.format(
+                                "'{}' inserida em ({}, {}). Configure-a no painel de propriedades.",
+                                &[&cfg.descricao_in(self.language), &x, &y],
+                            ),
+                            Placed::Fluid(concept) => self.language.format(
+                                "'{}' inserido em ({}, {}).",
+                                &[&self.language.tr(&concept.name_pt), &x, &y],
+                            ),
+                            Placed::Qet(el) => self.language.format(
                                 "Símbolo '{}' ({}) inserido em ({}, {}).",
                                 &[&self.language.qet_name(el), &el.id, &x, &y],
-                            );
-                        }
+                            ),
+                        };
                     }
                 }
                 CanvasMessage::WireClick { tipo, x, y } => {
@@ -1044,6 +862,10 @@ impl CadeSimuApp {
                 let w = &mut self.wire_colors;
                 std::mem::swap(&mut w.pe, &mut w.pe_stripe);
                 self.wire_color_drafts.remove(&crate::wires::Conductor::PE);
+                self.save_preferences();
+            }
+            Message::TogglePlainWires => {
+                self.plain_wires = !self.plain_wires;
                 self.save_preferences();
             }
             Message::ResetWireColors => {

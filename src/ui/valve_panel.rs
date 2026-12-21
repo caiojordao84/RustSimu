@@ -71,12 +71,12 @@ pub fn editor<'a>(
     .text_size(11.5);
     let c2 = cfg.clone();
     let ways = pick_list(VIAS.to_vec(), Some(cfg.vias), move |v| {
-        send(&with_ways(&c2, v))
+        send(&c2.with_ways(v))
     })
     .text_size(11.5);
     let c3 = cfg.clone();
     let positions = pick_list(vec![2usize, 3, 4], Some(cfg.casas.len()), move |n| {
-        send(&with_positions(&c3, n))
+        send(&c3.with_positions(n))
     })
     .text_size(11.5);
     let body_head = row![
@@ -352,46 +352,6 @@ fn side_mut(c: &mut ConfigValvula, l: LadoId) -> &mut Lado {
     }
 }
 
-/// Muda o número de vias: as casas passam às mais comuns desse corpo.
-fn with_ways(c: &ConfigValvula, vias: u8) -> ConfigValvula {
-    let mut c = c.clone();
-    if c.vias == vias {
-        return c;
-    }
-    c.vias = vias;
-    let options = casas_disponiveis(vias);
-    let first = options.get(1).map(|o| o.1.clone()).unwrap_or_default();
-    let last = options.get(2).map(|o| o.1.clone()).unwrap_or_default();
-    let n = c.casas.len();
-    c.casas = (0..n)
-        .map(|i| match i {
-            0 => first.clone(),
-            i if i + 1 == n => last.clone(),
-            _ => Vec::new(),
-        })
-        .collect();
-    c
-}
-
-/// Muda o número de posições: ficam as casas das pontas, e as do meio fechadas.
-fn with_positions(c: &ConfigValvula, n: usize) -> ConfigValvula {
-    let mut c = c.clone();
-    if c.casas.len() == n {
-        return c;
-    }
-    let first = c.casas.first().cloned().unwrap_or_default();
-    let last = c.casas.last().cloned().unwrap_or_default();
-    c.casas = (0..n)
-        .map(|i| match i {
-            0 => first.clone(),
-            i if i + 1 == n => last.clone(),
-            _ => Vec::new(),
-        })
-        .collect();
-    c.inicial = if n == 3 { 1 } else { n - 1 };
-    c
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -401,12 +361,12 @@ mod tests {
         let base = ConfigValvula::predefinida_5_2();
         for v in VIAS {
             for n in [2, 3, 4] {
-                let c = with_positions(&with_ways(&base, *v), n);
+                let c = base.with_ways(*v).with_positions(n);
                 assert!(c.valida(), "{v} vias, {n} posições");
                 assert!(ConfigValvula::de_codigo(&c.codigo()).is_some());
             }
         }
-        let c = with_positions(&base, 3);
+        let c = base.with_positions(3);
         assert_eq!(c.inicial, 1, "três posições: repousa no centro");
         assert!(c.casas[1].is_empty());
     }

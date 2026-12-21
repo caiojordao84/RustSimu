@@ -630,6 +630,8 @@ pub fn view_print_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         include_cajetin: app.print_include_cajetin,
         show_terminals: false,
         monochrome: app.print_monochrome,
+        simulation: false,
+        wires: Default::default(),
     };
     let preview_svg = crate::export::export_to_svg(preview_doc, None, preview_opts);
     let preview_handle = svg::Handle::from_memory(preview_svg.into_bytes());

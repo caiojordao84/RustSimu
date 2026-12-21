@@ -5,7 +5,10 @@ use iced::{Alignment, Element, Length, Padding};
 
 use crate::app::{CadeSimuApp, Message};
 use crate::canvas_view::EditorTool;
-use crate::i18n::AppLanguage;
+use crate::library::{
+    fluid_entries, fluid_group, matches_fluid, matches_symbol, native_in_domain, part_svg,
+    LibraryPart, DOMAINS, FLUID_GROUPS,
+};
 use crate::theme::{self, tokens, MONO, UI};
 
 /// Campo de procura de peças (`/` põe aqui o cursor).
@@ -81,109 +84,10 @@ pub fn get_subdivisions_for_family(
     }
 }
 
-/// Domínios da biblioteca, pela ordem dos separadores.
-pub const DOMAINS: [&str; 3] = ["Elétrico", "Pneumática", "Hidráulica"];
-
-/// Famílias do dicionário QElectroTech de cada domínio.
-fn domain_family(domain: u8) -> &'static str {
-    match domain {
-        1 => "pneumatic",
-        2 => "hydraulic",
-        _ => "electric",
-    }
-}
-
-fn native_in_domain(cat: crate::symbols::SymbolCategory, domain: u8) -> bool {
-    use crate::symbols::SymbolCategory as C;
-    match domain {
-        0 => !matches!(cat, C::PneumaticActuators | C::Retired),
-        1 => cat == C::PneumaticActuators,
-        _ => false,
-    }
-}
-
-fn fluidsim_in_domain(entry_domain: &str, domain: u8) -> bool {
-    match domain {
-        1 => matches!(entry_domain, "pneumatic" | "electropneumatic"),
-        2 => entry_domain == "hydraulic",
-        _ => false,
-    }
-}
-
-/// Grupos da paleta de fluidos, pela ordem em que aparecem.
-const FLUID_GROUPS: &[&str] = &[
-    "Ar comprimido",
-    "Bombas e reservatório",
-    "Válvulas direcionais",
-    "Outras válvulas",
-    "Cilindros e motores",
-    "Sensores e medição",
-];
-
-/// Grupo de uma peça de fluidos, pela função (uma eletroválvula é uma válvula).
-fn fluid_group(classe: &str) -> &'static str {
-    match classe {
-        "PPE1" | "PRV" | "PVP1" | "PAV1" => "Ar comprimido",
-        "HTANQ" | "HBOMB" | "HACUM" => "Bombas e reservatório",
-        c if c.starts_with("PVW")
-            || c.starts_with("HV4")
-            || crate::pneu::valvula::e_configuravel(c) =>
-        {
-            "Válvulas direcionais"
-        }
-        "PAL1" | "PAL2" | "PAR2" | "HCILD" | "HCILS" | "HMOTO" => "Cilindros e motores",
-        "PSG1" | "PSW1" | "PEW" | "HMANO" | "HPRES" => "Sensores e medição",
-        _ => "Outras válvulas",
-    }
-}
-
 fn section_label<'a>(label: &'a str, color: iced::Color) -> Element<'a, Message> {
     container(text(label.to_uppercase()).size(10.5).font(UI).color(color))
         .padding(Padding::from([10.0, 12.0]).bottom(4.0))
         .into()
-}
-
-/// SVG guardado por chave: a paleta de fluidos descodifica o desenho, não se refaz a cada frame.
-fn cached_svg(key: String, make: impl FnOnce() -> Option<String>) -> Option<String> {
-    use std::cell::RefCell;
-    use std::collections::HashMap;
-    thread_local! {
-        static CACHE: RefCell<HashMap<String, Option<String>>> = RefCell::new(HashMap::new());
-    }
-    if let Some(hit) = CACHE.with(|c| c.borrow().get(&key).cloned()) {
-        return hit;
-    }
-    let made = make();
-    CACHE.with(|c| c.borrow_mut().insert(key, made.clone()));
-    made
-}
-
-/// Desenho da peça para a biblioteca: `dark` põe os traços claros.
-pub fn part_svg(part: &LibraryPart, dark: bool) -> Option<String> {
-    match part {
-        LibraryPart::Native(tipo) => crate::symbols::find_symbol(*tipo)
-            .map(|s| crate::symbols::get_themed_symbol_svg_string(&s, dark)),
-        LibraryPart::Fluid(classe) => {
-            let raw = cached_svg(format!("fluid:{classe}"), || {
-                crate::pneu::symbols::svg_v1_classe(classe, false).map(|(s, _)| s)
-            })?;
-            Some(crate::symbols::adapt_svg_colors(&raw, dark))
-        }
-        LibraryPart::Qet(id) => {
-            let raw = cached_svg(format!("qet:{id}"), || {
-                let dict = crate::canonical::global_dictionary()?;
-                std::fs::read_to_string(dict.resolve_svg_path(id, None)?).ok()
-            })?;
-            Some(crate::symbols::adapt_svg_colors(&raw, dark))
-        }
-    }
-}
-
-/// Uma peça da biblioteca, venha de onde vier.
-pub enum LibraryPart {
-    Native(i32),
-    Fluid(String),
-    Qet(String),
 }
 
 /// Pré-visualização ao passar o rato: quadrado branco de 240 px, cantos arredondados,
@@ -250,8 +154,6 @@ fn part_row<'a>(
 
 /// Peças já usadas no projeto (todas as folhas), as mais frequentes primeiro.
 fn used_in_project(app: &CadeSimuApp) -> Vec<(String, Message)> {
-    use std::collections::HashMap;
-    let mut count: HashMap<String, (usize, String, Message)> = HashMap::new();
     let docs = std::iter::once(&app.doc).chain(
         app.pages
             .iter()
@@ -259,29 +161,18 @@ fn used_in_project(app: &CadeSimuApp) -> Vec<(String, Message)> {
             .filter(|(i, _)| *i != app.active_page_index)
             .map(|(_, p)| &p.doc),
     );
-    for doc in docs {
-        for item in &doc.items {
-            if !crate::parts::is_part(item) {
-                continue;
-            }
-            let (key, msg) = match item.symbol_id.as_deref() {
-                Some(id) if !id.is_empty() => (
-                    format!("c:{id}"),
-                    Message::SelectTool(EditorTool::PlaceCanonicalSymbol(id.to_string())),
-                ),
-                _ if crate::symbols::find_symbol(item.tipo).is_some() => (
-                    format!("n:{}", item.tipo),
-                    Message::SelectTool(EditorTool::PlaceSymbol(item.tipo)),
-                ),
-                _ => continue,
+    crate::library::used_in_project(app.language, docs)
+        .into_iter()
+        .map(|(name, part)| {
+            let tool = match part {
+                LibraryPart::Native(tipo) => EditorTool::PlaceSymbol(tipo),
+                LibraryPart::Fluid(id) | LibraryPart::Qet(id) => {
+                    EditorTool::PlaceCanonicalSymbol(id)
+                }
             };
-            let name = app.language.part_name(item);
-            count.entry(key).or_insert((0, name, msg)).0 += 1;
-        }
-    }
-    let mut v: Vec<_> = count.into_values().collect();
-    v.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-    v.into_iter().take(6).map(|(_, n, m)| (n, m)).collect()
+            (name, Message::SelectTool(tool))
+        })
+        .collect()
 }
 
 pub fn view_collections_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
@@ -310,38 +201,6 @@ pub fn view_collections_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
     }
 
     view_unified_library_panel(app)
-}
-
-/// Uma sigla isolada identifica a função do contacto. Procurá-la como
-/// substring também devolveria "potência" e toda a categoria "NA/NF".
-fn contact_codes(query: &str) -> Option<[&'static str; 2]> {
-    match query {
-        "na" | "no" => Some(["NA", "NO"]),
-        "nf" | "nc" => Some(["NF", "NC"]),
-        _ => None,
-    }
-}
-
-fn has_contact_code(name: &str, codes: [&str; 2]) -> bool {
-    name.split(|c: char| !c.is_alphanumeric())
-        .any(|word| codes.contains(&word))
-}
-
-/// O formador pode mudar o idioma com uma pesquisa ainda escrita no idioma anterior.
-fn matches_part(name: &str, query: &str) -> bool {
-    name.to_lowercase().contains(query)
-        || AppLanguage::ALL
-            .iter()
-            .any(|lang| lang.tr(name).to_lowercase().contains(query))
-}
-
-fn matches_symbol(sym: &crate::symbols::SymbolDef, query: &str) -> bool {
-    if let Some(codes) = contact_codes(query) {
-        return has_contact_code(AppLanguage::Pt.tr(sym.name), codes);
-    }
-    matches_part(sym.name, query)
-        || matches_part(sym.category.title(), query)
-        || sym.short_label.to_lowercase().contains(query)
 }
 
 pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
@@ -417,23 +276,7 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
             t.text2,
         )
     };
-    let fluid_entries: Vec<crate::pneu::palette::EntradaPaleta> = if domain > 0 {
-        crate::pneu::palette::ensure_svg_registrados();
-        let dict = crate::dictionary::global_concept_dictionary();
-        crate::pneu::palette::entradas_v1()
-            .into_iter()
-            .filter(|e| fluidsim_in_domain(&e.domain, domain))
-            // Bobina, botão e seletor do FluidSIM são as nossas peças elétricas: estão no
-            // separador Elétrico, não aqui.
-            .filter(|e| {
-                dict.get_by_fluidsim_class(e.classe)
-                    .and_then(|c| c.cade_tipo)
-                    .is_none()
-            })
-            .collect()
-    } else {
-        Vec::new()
-    };
+    let fluid_entries = fluid_entries(domain);
     let fluid_row = |e: &crate::pneu::palette::EntradaPaleta| {
         part_row(
             LibraryPart::Fluid(e.classe.to_string()),
@@ -461,65 +304,48 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
             list = list.push(native_row(sym));
             found += 1;
         }
-        for e in fluid_entries.iter().filter(|e| {
-            if let Some(codes) = contact_codes(&q) {
-                return has_contact_code(app.language.tr(&e.name_pt), codes);
-            }
-            matches_part(&e.name_pt, &q) || e.classe.to_lowercase().contains(&q)
-        }) {
+        for e in fluid_entries
+            .iter()
+            .filter(|e| matches_fluid(e, app.language, &q))
+        {
             list = list.push(fluid_row(e));
             found += 1;
         }
         if q.chars().count() >= 2 {
-            if let Some(dict) = crate::canonical::global_dictionary() {
-                // Um elemento do QElectroTech com peça nossa equivalente não aparece: a nossa
-                // já está na lista.
-                let codes = contact_codes(&q);
-                let extra: Vec<_> = dict
-                    .filter_elements_with(
-                        if codes.is_some() { "" } else { &q },
-                        Some(domain_family(domain)),
-                        None,
-                        |el, query| app.language.qet_name(el).to_lowercase().contains(query),
-                    )
-                    .into_iter()
-                    .filter(|el| {
-                        codes.is_none_or(|codes| has_contact_code(app.language.qet_name(el), codes))
-                    })
-                    .filter(|el| !crate::sovereign::qet_slug_has_native(&el.slug))
-                    .collect();
-                if !extra.is_empty() {
-                    list = list.push(section_label("QElectroTech", t.text2));
-                    for el in extra.iter().take(40) {
-                        found += 1;
-                        list = list.push(part_row(
-                            LibraryPart::Qet(el.id.clone()),
-                            is_dark,
-                            app.language.qet_name(el).to_owned(),
-                            if el.is_wireable() {
-                                String::new()
-                            } else {
-                                app.language.tr("desenho").to_string()
-                            },
-                            app.selected_canonical_id.as_deref() == Some(el.id.as_str()),
-                            Message::StartCanonicalSymbolDrag(el.id.clone()),
-                            Message::SelectCanonicalSymbol(el.id.clone()),
-                            t.text2,
-                        ));
-                    }
-                    if extra.len() > 40 {
-                        list = list.push(
-                            container(
-                                text(app.language.format(
-                                    "Mais {} · Digite mais para filtrar",
-                                    &[&(extra.len() - 40)],
-                                ))
-                                .size(11.5)
-                                .color(t.text2),
-                            )
-                            .padding(Padding::from([6.0, 8.0])),
-                        );
-                    }
+            // Um elemento do QElectroTech com peça nossa equivalente não aparece: a nossa
+            // já está na lista.
+            let extra = crate::library::search_qet(app.language, &q, domain);
+            if !extra.is_empty() {
+                list = list.push(section_label("QElectroTech", t.text2));
+                for el in extra.iter().take(40) {
+                    found += 1;
+                    list = list.push(part_row(
+                        LibraryPart::Qet(el.id.clone()),
+                        is_dark,
+                        app.language.qet_name(el).to_owned(),
+                        if el.is_wireable() {
+                            String::new()
+                        } else {
+                            app.language.tr("desenho").to_string()
+                        },
+                        app.selected_canonical_id.as_deref() == Some(el.id.as_str()),
+                        Message::StartCanonicalSymbolDrag(el.id.clone()),
+                        Message::SelectCanonicalSymbol(el.id.clone()),
+                        t.text2,
+                    ));
+                }
+                if extra.len() > 40 {
+                    list = list.push(
+                        container(
+                            text(app.language.format(
+                                "Mais {} · Digite mais para filtrar",
+                                &[&(extra.len() - 40)],
+                            ))
+                            .size(11.5)
+                            .color(t.text2),
+                        )
+                        .padding(Padding::from([6.0, 8.0])),
+                    );
                 }
             }
         }
@@ -675,50 +501,4 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
     ]
     .height(Length::Fill)
     .into()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sigla_do_contato_nao_se_confunde_com_a_categoria_ou_parte_de_uma_palavra() {
-        let open = crate::symbols::find_symbol_ref(7000).unwrap();
-        let closed = crate::symbols::find_symbol_ref(7001).unwrap();
-        for query in ["nc", "nf", "contacto auxiliar nc", "auxiliary contact nc"] {
-            assert!(matches_symbol(closed, query), "{query}");
-            assert!(!matches_symbol(open, query), "{query}");
-        }
-        for query in ["na", "no", "contacto auxiliar na", "auxiliary contact no"] {
-            assert!(matches_symbol(open, query), "{query}");
-            assert!(!matches_symbol(closed, query), "{query}");
-        }
-        assert!(!has_contact_code("Contator de potência", ["NF", "NC"]));
-        assert!(has_contact_code("Pushbutton NO+NC", ["NF", "NC"]));
-    }
-
-    #[test]
-    fn eletrovalvulas_ficam_com_as_valvulas() {
-        for c in [
-            "PVWE1", "PVWE3", "PVWE4", "PVWE5", "PVWE5E", "PVWM1", "PVWP3", "HV42E",
-        ] {
-            assert_eq!(fluid_group(c), "Válvulas direcionais", "{c}");
-        }
-        assert_eq!(fluid_group("PSW1"), "Sensores e medição");
-        assert_eq!(fluid_group("PAL2"), "Cilindros e motores");
-        assert_eq!(fluid_group("PVS1"), "Outras válvulas");
-    }
-
-    #[test]
-    fn pecas_eletricas_do_fluidsim_nao_se_repetem_na_paleta() {
-        let dict = crate::dictionary::global_concept_dictionary();
-        for c in ["E_Y001", "E_S011", "E_S031"] {
-            assert!(
-                dict.get_by_fluidsim_class(c)
-                    .and_then(|k| k.cade_tipo)
-                    .is_some(),
-                "{c}"
-            );
-        }
-    }
 }

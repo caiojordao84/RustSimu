@@ -1812,10 +1812,11 @@ fn test_canvas_theme_adaptation_light_dark_system() {
         dragging_canonical_symbol: None,
         is_blocked: false,
         wire_colors: &cade_simu_rs::wires::DEFAULT_WIRE_COLORS,
+        plain_wires: false,
         wire_anchor: None,
     };
 
-    let canvas_dark = SchematicCanvas {
+    let mut canvas_dark = SchematicCanvas {
         language: Default::default(),
         doc: &app.doc,
         tool: app.tool.clone(),
@@ -1846,6 +1847,7 @@ fn test_canvas_theme_adaptation_light_dark_system() {
         dragging_canonical_symbol: None,
         is_blocked: false,
         wire_colors: &cade_simu_rs::wires::DEFAULT_WIRE_COLORS,
+        plain_wires: false,
         wire_anchor: None,
     };
 
@@ -1879,11 +1881,20 @@ fn test_canvas_theme_adaptation_light_dark_system() {
         .wire_paint(&wire_dneg)
         .halo
         .expect("contorno no escuro");
-    assert!(cade_simu_rs::wire_ink::luminance(halo) > 0.5);
+    assert!(halo.r + halo.g + halo.b > 1.5);
     assert!(canvas_light.wire_paint(&wire_dneg).halo.is_none());
 
     let (col_d_generic, _) = canvas_dark.wire_color(&wire_generic);
     assert_eq!(col_d_generic, canvas_dark.tokens().ink);
+
+    // Com as cores desligadas em "Ver", todos os fios levam a tinta do desenho.
+    canvas_dark.plain_wires = true;
+    for wire in [&wire_neutral, &wire_dneg] {
+        let paint = canvas_dark.wire_paint(wire);
+        assert_eq!(paint.color, canvas_dark.tokens().ink);
+        assert!(paint.halo.is_none());
+    }
+    canvas_dark.plain_wires = false;
 
     // 3. Conectores com cor personalizada definida pelo usuário (item.color != 0)
     // NUNCA são sobrescritos pelo tema
@@ -3044,6 +3055,7 @@ fn test_canvas_selection_prioritizes_symbols_over_wires() {
         dragging_canonical_symbol: None,
         is_blocked: false,
         wire_colors: &cade_simu_rs::wires::DEFAULT_WIRE_COLORS,
+        plain_wires: false,
         wire_anchor: None,
     };
 
@@ -3488,6 +3500,7 @@ fn test_menu_overlay_stays_open_over_canvas() {
         dragging_canonical_symbol: None,
         is_blocked: app.open_menu.is_some(),
         wire_colors: &cade_simu_rs::wires::DEFAULT_WIRE_COLORS,
+        plain_wires: false,
         wire_anchor: None,
     };
 
@@ -3802,7 +3815,7 @@ fn test_decision_d1_native_save_and_cad_export_with_sheet_selector() {
 
     // 3. Validação do Estado da Aplicação e UX
     let (mut app, _) = CadeSimuApp::new();
-    assert_eq!(app.save_format, SaveFormat::Json, "Padrão deve ser JSON");
+    assert_eq!(app.save_format, SaveFormat::Toml, "Padrão deve ser TOML");
     assert!(!app.show_export_modal);
 
     // Rota legada SaveAsCad redireciona automaticamente para OpenExportModal
@@ -5375,6 +5388,8 @@ fn test_rigid_grid_module_and_terminal_spacing_standard() {
         include_cajetin: false,
         show_terminals: true,
         monochrome: false,
+        simulation: false,
+        wires: Default::default(),
     };
     let svg_out = export_to_svg(&doc, None, opts);
     assert!(
@@ -6681,6 +6696,8 @@ fn test_colored_element_export_to_svg() {
     let opts = ExportOptions {
         language: Default::default(),
         monochrome: false,
+        simulation: false,
+        wires: Default::default(),
         show_terminals: false,
         include_cajetin: false,
     };
@@ -6692,6 +6709,8 @@ fn test_colored_element_export_to_svg() {
     let mono_opts = ExportOptions {
         language: Default::default(),
         monochrome: true,
+        simulation: false,
+        wires: Default::default(),
         show_terminals: false,
         include_cajetin: false,
     };
@@ -7511,6 +7530,7 @@ fn test_section1_editar_graphic_primitives_grid_rows_cols_and_page_properties() 
         dragging_canonical_symbol: None,
         is_blocked: false,
         wire_colors: &cade_simu_rs::wires::DEFAULT_WIRE_COLORS,
+        plain_wires: false,
         wire_anchor: None,
     };
     assert_eq!(canvas.hit_test(112, 55), Some(rect_id));
@@ -7840,6 +7860,7 @@ fn test_section5_canvas_themes_light_dark_system_and_connector_colors() {
         dragging_canonical_symbol: None,
         is_blocked: false,
         wire_colors: &cade_simu_rs::wires::DEFAULT_WIRE_COLORS,
+        plain_wires: false,
         wire_anchor: None,
     };
 
@@ -8212,6 +8233,7 @@ fn test_vector_z_order_under_elements_and_alt_click_cycling() {
         dragging_canonical_symbol: None,
         is_blocked: false,
         wire_colors: &cade_simu_rs::wires::DEFAULT_WIRE_COLORS,
+        plain_wires: false,
         wire_anchor: None,
     };
 

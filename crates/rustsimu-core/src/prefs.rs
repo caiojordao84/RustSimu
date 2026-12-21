@@ -9,6 +9,8 @@ pub struct Preferences {
     pub language: crate::i18n::AppLanguage,
     /// Cores dos condutores (L1, L2, L3, N, PE, CC).
     pub wire_colors: crate::wires::WireColors,
+    /// Fios todos com a tinta do desenho, sem as cores dos condutores.
+    pub plain_wires: bool,
 }
 
 fn path() -> std::path::PathBuf {

@@ -43,6 +43,7 @@ pub fn view_sheet_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         dragging_symbol: app.dragging_symbol,
         dragging_canonical_symbol: app.dragging_canonical_id.as_deref(),
         wire_colors: &app.wire_colors,
+        plain_wires: app.plain_wires,
         wire_anchor: if matches!(app.tool, crate::canvas_view::EditorTool::DrawWire(_)) {
             app.wire_anchor
         } else {

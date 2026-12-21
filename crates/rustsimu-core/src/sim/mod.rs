@@ -1,5 +1,6 @@
 pub mod actuators;
 pub mod cache;
+pub mod commands;
 pub mod drives;
 pub mod fluids;
 pub mod graph;

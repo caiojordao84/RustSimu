@@ -188,6 +188,8 @@ pub struct SchematicCanvas<'a> {
     pub is_blocked: bool,
     /// Cores dos condutores escolhidas pelo utilizador.
     pub wire_colors: &'a crate::wires::WireColors,
+    /// Fios todos com a tinta do desenho; na simulação só os que têm tensão ganham cor.
+    pub plain_wires: bool,
     /// Ponto onde o fio em curso continua.
     pub wire_anchor: Option<(i32, i32)>,
 }
@@ -225,9 +227,7 @@ impl<'a> SchematicCanvas<'a> {
     }
 
     fn snap_to_grid(wx: f32, wy: f32) -> (i32, i32) {
-        let sx = ((wx / 3.0).round() as i32) * 3;
-        let sy = ((wy / 3.0).round() as i32) * 3;
-        (sx, sy)
+        crate::editing::snap_to_grid(wx, wy)
     }
 
     fn snap_world(&self, wx: f32, wy: f32) -> (i32, i32) {
@@ -246,29 +246,7 @@ impl<'a> SchematicCanvas<'a> {
         } else {
             2.2
         };
-        let (cx, cy) = (wx.round() as i32, wy.round() as i32);
-        let margin = 6;
-        let mut points = Vec::new();
-        for item in self.doc.items.iter().filter(|i| !i.is_graphic()) {
-            if item.is_wire() {
-                points.extend([(item.x1, item.y1), (item.x2, item.y2)]);
-            } else if item.is_junction() {
-                points.push((item.x1, item.y1));
-            } else {
-                let (x1, y1, x2, y2) = Self::item_bounds(item);
-                if (x1 - margin..=x2 + margin).contains(&cx)
-                    && (y1 - margin..=y2 + margin).contains(&cy)
-                {
-                    points.extend(crate::sim::graph::item_pin_points(item));
-                }
-            }
-        }
-        points
-            .into_iter()
-            .map(|p| ((p.0 as f32 - wx).hypot(p.1 as f32 - wy), p))
-            .filter(|(distance, _)| *distance <= reach)
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, p)| p)
+        crate::editing::nearest_connection(&self.doc.items, wx, wy, reach)
     }
 
     /// Posição do cursor para a ferramenta atual: os cabos e os nós agarram-se aos bornes.
@@ -433,100 +411,9 @@ impl<'a> SchematicCanvas<'a> {
         crate::transform::item_bounds(item)
     }
 
-    #[inline]
-    fn is_background_vector(item: &SchematicItem) -> bool {
-        item.is_graphic_object()
-    }
-
-    fn point_near_segment(x1: i32, y1: i32, x2: i32, y2: i32, wx: i32, wy: i32, tol: f32) -> bool {
-        let dx = (x2 - x1) as f32;
-        let dy = (y2 - y1) as f32;
-        let len_sq = dx * dx + dy * dy;
-        if len_sq >= 1.0 {
-            let t = (((wx - x1) as f32) * dx + ((wy - y1) as f32) * dy) / len_sq;
-            if (0.0..=1.0).contains(&t) {
-                let px = x1 as f32 + t * dx;
-                let py = y1 as f32 + t * dy;
-                return ((wx as f32 - px).powi(2) + (wy as f32 - py).powi(2)).sqrt() <= tol;
-            }
-            false
-        } else {
-            (wx - x1).abs() <= tol as i32 && (wy - y1).abs() <= tol as i32
-        }
-    }
-
-    fn item_hits_point(item: &SchematicItem, wx: i32, wy: i32) -> bool {
-        if item.is_wire() || item.tipo == 1 {
-            return Self::point_near_segment(item.x1, item.y1, item.x2, item.y2, wx, wy, 3.0);
-        }
-        if let Some(sym) = find_symbol_ref(item.tipo) {
-            let (bx1, by1, bx2, by2) = (
-                sym.bounds.0 / 5,
-                sym.bounds.1 / 5,
-                sym.bounds.2 / 5,
-                sym.bounds.3 / 5,
-            );
-            let (p1x, p1y) = transform_offset(bx1, by1, item.orientation);
-            let (p2x, p2y) = transform_offset(bx2, by2, item.orientation);
-            let min_x = (item.x1 + p1x.min(p2x)) - 3;
-            let max_x = (item.x1 + p1x.max(p2x)) + 3;
-            let min_y = (item.y1 + p1y.min(p2y)) - 3;
-            let max_y = (item.y1 + p1y.max(p2y)) + 3;
-            return wx >= min_x && wx <= max_x && wy >= min_y && wy <= max_y;
-        }
-        if let Some(qet_type) = item.symbol_id_or_slug() {
-            crate::pneu::palette::ensure_svg_registrados();
-            if let Some(parsed) = crate::svg_symbol::get_parsed_svg(qet_type) {
-                let (vx, vy, vw, vh) = parsed.view_box;
-                let s = parsed.scale_factor();
-                let (scale_vx, scale_vy, scale_vw, scale_vh) = (vx * s, vy * s, vw * s, vh * s);
-                let (p1x, p1y) = transform_offset_f32(scale_vx, scale_vy, item.orientation);
-                let (p2x, p2y) = transform_offset_f32(
-                    scale_vx + scale_vw,
-                    scale_vy + scale_vh,
-                    item.orientation,
-                );
-                let min_x = item.x1 + p1x.min(p2x).round() as i32 - 4;
-                let max_x = item.x1 + p1x.max(p2x).round() as i32 + 4;
-                let min_y = item.y1 + p1y.min(p2y).round() as i32 - 4;
-                let max_y = item.y1 + p1y.max(p2y).round() as i32 + 4;
-                return wx >= min_x && wx <= max_x && wy >= min_y && wy <= max_y;
-            }
-            return (wx - item.x1).abs() <= 6 && (wy - item.y1).abs() <= 6;
-        }
-        if item.is_junction() {
-            return (wx - item.x1).abs() <= 3 && (wy - item.y1).abs() <= 3;
-        }
-        if item.is_graphic_object() || item.tipo == 8 {
-            let (min_x, min_y, max_x, max_y) = Self::item_bounds(item);
-            return wx >= min_x && wx <= max_x && wy >= min_y && wy <= max_y;
-        }
-        (wx - item.x1).abs() <= 6 && (wy - item.y1).abs() <= 6
-    }
-
-    /// Lista todos os itens sob `(wx, wy)` na ordem visual de cima para baixo:
-    /// elementos/textos -> cabos -> objetos vetoriais de fundo.
+    /// Lista todos os itens sob `(wx, wy)`, de cima para baixo.
     pub fn hit_test_all(&self, wx: i32, wy: i32) -> Vec<i32> {
-        let mut hits = Vec::new();
-        for item in self.doc.items.iter().rev() {
-            if !item.is_wire()
-                && !Self::is_background_vector(item)
-                && Self::item_hits_point(item, wx, wy)
-            {
-                hits.push(item.id);
-            }
-        }
-        for item in self.doc.items.iter().rev() {
-            if item.is_wire() && Self::item_hits_point(item, wx, wy) {
-                hits.push(item.id);
-            }
-        }
-        for item in self.doc.items.iter().rev() {
-            if Self::is_background_vector(item) && Self::item_hits_point(item, wx, wy) {
-                hits.push(item.id);
-            }
-        }
-        hits
+        crate::editing::hit_test_all(&self.doc.items, wx, wy)
     }
 
     /// Seleciona o próximo objeto sob `(wx, wy)` abaixo do item atualmente selecionado (Alt + Clique).
@@ -548,25 +435,7 @@ impl<'a> SchematicCanvas<'a> {
 
     /// Encontra o elemento, cabo ou objeto vetorial mais acima sob `(wx, wy)`.
     pub fn hit_test(&self, wx: i32, wy: i32) -> Option<i32> {
-        for item in self.doc.items.iter().rev() {
-            if !item.is_wire()
-                && !Self::is_background_vector(item)
-                && Self::item_hits_point(item, wx, wy)
-            {
-                return Some(item.id);
-            }
-        }
-        for item in self.doc.items.iter().rev() {
-            if item.is_wire() && Self::item_hits_point(item, wx, wy) {
-                return Some(item.id);
-            }
-        }
-        for item in self.doc.items.iter().rev() {
-            if Self::is_background_vector(item) && Self::item_hits_point(item, wx, wy) {
-                return Some(item.id);
-            }
-        }
-        None
+        crate::editing::hit_test(&self.doc.items, wx, wy)
     }
 
     fn draw_sheet_and_cajetin(&self, frame: &mut Frame) {
@@ -930,7 +799,7 @@ impl<'a> SchematicCanvas<'a> {
             };
             // O tubo de óleo distingue-se do de ar por um castanho escuro (o tracejado é das
             // linhas de pilotagem, pela ISO 1219).
-            let ink = if item.is_oil_tube() {
+            let ink = if item.is_oil_tube() && !self.plain_wires {
                 crate::wire_ink::OIL_TUBE_INK
             } else {
                 tok.ink
@@ -941,6 +810,9 @@ impl<'a> SchematicCanvas<'a> {
         let role = crate::wires::role_of(item, &roles);
         let base = self.wire_base_width(item);
 
+        if self.plain_wires && !self.sim_running {
+            return finish(tok.ink, base, None, false);
+        }
         if !self.sim_running {
             let (color, stripe) = self.conductor_paint(item, role);
             return finish(color, base, stripe, false);
@@ -968,7 +840,11 @@ impl<'a> SchematicCanvas<'a> {
                 finish(color, base + 1.2, stripe, live != Conductor::PE)
             }
             None => {
-                let (color, stripe) = self.conductor_paint(item, role);
+                let (color, stripe) = if self.plain_wires {
+                    (tok.ink, None)
+                } else {
+                    self.conductor_paint(item, role)
+                };
                 let dim = |c: Color| Color { a: 0.4, ..c };
                 WirePaint {
                     halo: None,
@@ -3226,7 +3102,7 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
 
         // Camada 0 (base): objetos vetoriais e imagens sempre abaixo dos cabos e elementos
         for item in &self.doc.items {
-            if Self::is_background_vector(item) {
+            if item.is_graphic_object() {
                 self.draw_item(&mut frame, item);
             }
         }
@@ -3238,7 +3114,7 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
         }
         // Camada 2 (topo): elementos elétricos, junções e anotações de texto
         for item in &self.doc.items {
-            if !item.is_wire() && !Self::is_background_vector(item) {
+            if !item.is_wire() && !item.is_graphic_object() {
                 self.draw_item(&mut frame, item);
             }
         }

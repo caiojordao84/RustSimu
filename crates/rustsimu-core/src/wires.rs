@@ -147,6 +147,56 @@ impl WireColors {
     }
 }
 
+/// Cores para escolher com um clique (as habituais dos condutores e mais algumas).
+pub const SWATCHES: [(u32, &str); 12] = [
+    (0x8B5A2B, "Marrom"),
+    (0x262B31, "Preto"),
+    (0x808890, "Cinza"),
+    (0x2B95D6, "Azul-claro"),
+    (0x1E4FA3, "Azul"),
+    (0xC62828, "Vermelho"),
+    (0xEF6C00, "Laranja"),
+    (0xF2C900, "Amarelo"),
+    (0x2E9E44, "Verde"),
+    (0x7B3FA0, "Violeta"),
+    (0xE91E8C, "Rosa"),
+    (0xFFFFFF, "Branco"),
+];
+
+/// Luminância relativa (WCAG) de `0xRRGGBB`.
+pub fn luminance(rgb: u32) -> f32 {
+    let channel = |shift: u32| {
+        let c = ((rgb >> shift) & 0xFF) as f32 / 255.0;
+        if c <= 0.03928 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+}
+
+/// Contraste entre duas cores (1 a 21, WCAG).
+pub fn contrast(a: u32, b: u32) -> f32 {
+    let (la, lb) = (luminance(a), luminance(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+/// Contraste mínimo de um fio com a folha; abaixo disto ganha contorno.
+pub const MIN_CONTRAST: f32 = 3.0;
+
+/// Contorno para um fio que se confunde com o fundo, ou `None` se se vê bem.
+pub fn halo_for(wire: u32, sheet: u32) -> Option<u32> {
+    if contrast(wire, sheet) >= MIN_CONTRAST {
+        return None;
+    }
+    Some(if luminance(sheet) < 0.2 {
+        0xCBD5E1
+    } else {
+        0x121417
+    })
+}
+
 pub fn hex(rgb: u32) -> String {
     format!("#{:06X}", rgb & 0xFF_FFFF)
 }
@@ -323,9 +373,12 @@ pub fn role_of(item: &SchematicItem, roles: &HashMap<i32, Conductor>) -> Option<
         .or_else(|| Conductor::from_wire_tipo(item.tipo))
 }
 
+/// Troço a direito, de um ponto a outro.
+pub type Segment = ((i32, i32), (i32, i32));
+
 /// Caminho a 90° entre dois pontos: um segmento, ou dois com um canto.
 /// O primeiro troço segue a direção em que o cursor andou mais.
-pub fn orthogonal_route(from: (i32, i32), to: (i32, i32)) -> Vec<((i32, i32), (i32, i32))> {
+pub fn orthogonal_route(from: (i32, i32), to: (i32, i32)) -> Vec<Segment> {
     if from == to {
         return Vec::new();
     }
@@ -423,6 +476,16 @@ pub fn needs_junction(items: &[SchematicItem], x: i32, y: i32) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn contraste_e_contorno() {
+        let (white, dark) = (0xFFFFFF, 0x121417);
+        // L2 preto: lê-se no claro, precisa de contorno no escuro.
+        assert!(halo_for(0x262B31, white).is_none());
+        assert!(halo_for(0x262B31, dark).is_some());
+        // Um fio branco no tema claro ganha contorno escuro.
+        assert!(luminance(halo_for(white, white).unwrap()) < 0.1);
+    }
 
     #[test]
     fn contactos_e_bornes_deixam_passar() {

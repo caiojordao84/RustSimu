@@ -930,6 +930,14 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                     "",
                     Message::SetThemeMode(ThemeMode::System),
                 ))
+                .push(rule())
+                .push(toggle_item_btn(
+                    !app.plain_wires,
+                    None,
+                    lang.tr("Mostrar as cores dos condutores"),
+                    "",
+                    Message::TogglePlainWires,
+                ))
                 .push(menu_item_btn(
                     None,
                     lang.tr("Cores dos condutores…"),

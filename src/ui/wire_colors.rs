@@ -6,23 +6,8 @@ use iced::{Alignment, Element, Length, Padding};
 use crate::app::{CadeSimuApp, Message};
 use crate::theme::{self, tokens, MONO, UI};
 use crate::wire_ink::rgb_color;
+pub use crate::wires::SWATCHES;
 use crate::wires::{hex, Conductor};
-
-/// Cores para escolher com um clique (as habituais dos condutores e mais algumas).
-pub const SWATCHES: [(u32, &str); 12] = [
-    (0x8B5A2B, "Marrom"),
-    (0x262B31, "Preto"),
-    (0x808890, "Cinza"),
-    (0x2B95D6, "Azul-claro"),
-    (0x1E4FA3, "Azul"),
-    (0xC62828, "Vermelho"),
-    (0xEF6C00, "Laranja"),
-    (0xF2C900, "Amarelo"),
-    (0x2E9E44, "Verde"),
-    (0x7B3FA0, "Violeta"),
-    (0xE91E8C, "Rosa"),
-    (0xFFFFFF, "Branco"),
-];
 
 pub fn swatch<'a>(rgb: u32, size: f32, selected: bool) -> Element<'a, Message> {
     container(Space::new(size, size))

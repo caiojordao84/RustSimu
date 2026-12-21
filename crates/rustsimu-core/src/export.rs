@@ -164,6 +164,22 @@ impl fmt::Display for ExportScope {
     }
 }
 
+/// Com que cores se desenham os fios.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum WireInk {
+    /// Pelo tipo do fio (exportações).
+    #[default]
+    ByType,
+    /// Todos com a tinta do desenho; na simulação só os que têm tensão ganham cor.
+    Plain,
+    /// Cada fio com a cor do seu condutor, sobre uma folha da cor `sheet` (`0xRRGGBB`).
+    /// Estes elementos levam a classe `fio`: a cor já é a final.
+    Conductors {
+        colors: crate::wires::WireColors,
+        sheet: u32,
+    },
+}
+
 /// Opções completas de exportação gráfica (SVG, PNG, PDF).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExportOptions {
@@ -176,6 +192,12 @@ pub struct ExportOptions {
     pub show_terminals: bool,
     /// Se true, exporta em modo monocromático / alto contraste para impressão.
     pub monochrome: bool,
+    /// Se true, desenha o estado da simulação: fios com tensão coloridos e mais grossos,
+    /// contactos e aparelhos acionados, avarias a vermelho. Serve as interfaces que
+    /// mostram a folha como imagem (a do telemóvel).
+    pub simulation: bool,
+    /// Cores dos fios.
+    pub wires: WireInk,
 }
 
 impl Default for ExportOptions {
@@ -185,6 +207,8 @@ impl Default for ExportOptions {
             include_cajetin: true,
             show_terminals: false,
             monochrome: false,
+            simulation: false,
+            wires: WireInk::ByType,
         }
     }
 }
@@ -196,6 +220,8 @@ impl From<bool> for ExportOptions {
             include_cajetin,
             show_terminals: false,
             monochrome: false,
+            simulation: false,
+            wires: WireInk::ByType,
         }
     }
 }
@@ -359,7 +385,7 @@ fn resolve_item_stroke_color(color: i32, monochrome: bool, default_hex: &str) ->
 }
 
 /// Retorna as dimensões da folha em unidades CADe_SIMU (`sheet_w`, `sheet_h`).
-pub(crate) fn sheet_dimensions_cad(doc: &SchematicDocument) -> (f32, f32) {
+pub fn sheet_dimensions_cad(doc: &SchematicDocument) -> (f32, f32) {
     let fmt = doc.settings.page_format();
     let (w_mm, h_mm) = match fmt {
         PageFormat::A4Horizontal => {
@@ -1078,6 +1104,169 @@ fn render_symbol_primitives_to_svg(
     }
 }
 
+/// Cor e espessura de um fio com tensão na simulação; `None` se está sem tensão.
+/// As cores são as dos condutores por omissão (`wires::DEFAULT_WIRE_COLORS`).
+fn sim_wire_paint(potential: crate::model::Potential) -> Option<(String, f32)> {
+    use crate::model::Potential;
+    let c = crate::wires::DEFAULT_WIRE_COLORS;
+    let rgb = match potential {
+        Potential::None => return None,
+        Potential::ShortCircuit => return Some(("#d32f2f".to_string(), 3.2)),
+        Potential::L1 => c.l1,
+        Potential::L2 => c.l2,
+        Potential::L3 => c.l3,
+        Potential::N => c.n,
+        Potential::PE => c.pe,
+        Potential::DcPos => c.dc_pos,
+        Potential::DcNeg => c.dc_neg,
+    };
+    Some((crate::wires::hex(rgb), 2.8))
+}
+
+/// Condutor que a tensão de um fio indica.
+fn live_conductor(potential: crate::model::Potential) -> Option<crate::wires::Conductor> {
+    use crate::model::Potential;
+    use crate::wires::Conductor;
+    match potential {
+        Potential::None | Potential::ShortCircuit => None,
+        Potential::L1 => Some(Conductor::L1),
+        Potential::L2 => Some(Conductor::L2),
+        Potential::L3 => Some(Conductor::L3),
+        Potential::N => Some(Conductor::N),
+        Potential::PE => Some(Conductor::PE),
+        Potential::DcPos => Some(Conductor::DcPos),
+        Potential::DcNeg => Some(Conductor::DcNeg),
+    }
+}
+
+/// Fios e nós com as cores dos condutores, pelas mesmas regras da folha do computador: a
+/// cor própria do fio, senão a da sua linha; a terra às riscas; contorno se se confunde
+/// com a folha. Na simulação, com tensão é mais grosso e brilha; sem tensão fica esbatido.
+fn conductor_wires_svg(
+    doc: &SchematicDocument,
+    items_filter: Option<&[i32]>,
+    simulation: bool,
+    colors: &crate::wires::WireColors,
+    sheet: u32,
+    scale: f32,
+) -> String {
+    use crate::wires::{self, Conductor};
+    use std::fmt::Write;
+    let roles = wires::roles(&doc.items);
+    // Os contornos ficam por baixo de todos os fios, para não cortarem os vizinhos.
+    let (mut under, mut over) = (String::new(), String::new());
+    for item in &doc.items {
+        let wire = item.is_wire() && !item.is_tube() && !item.is_hose_trunk();
+        if !(wire || item.is_junction()) || items_filter.is_some_and(|f| !f.contains(&item.id)) {
+            continue;
+        }
+        let potential = doc.sim_potential(item.id);
+        let live = live_conductor(potential).filter(|_| simulation);
+        let short = simulation && potential == crate::model::Potential::ShortCircuit;
+        let role = wires::role_of(item, &roles).or(live);
+        let color = match role {
+            _ if short => 0xD32F2F,
+            _ if item.color != 0 => item.color as u32 & 0xFF_FFFF,
+            Some(role) => colors.get(role),
+            None if wires::luminance(sheet) < 0.2 => 0xD2CFC8,
+            None => 0x1B2230,
+        };
+        let dim = if simulation && wire && live.is_none() && !short {
+            " opacity=\"0.45\""
+        } else {
+            ""
+        };
+        let halo = wires::halo_for(color, sheet);
+        let hex = wires::hex(color);
+        let (x, y) = (item.x1 as f32 * scale, item.y1 as f32 * scale);
+        if !wire {
+            let r = 0.9 * scale;
+            if let Some(halo) = halo {
+                let (halo, r) = (wires::hex(halo), r + 0.7);
+                let _ = writeln!(
+                    under,
+                    r#"  <circle class="fio" cx="{x:.1}" cy="{y:.1}" r="{r:.1}" fill="{halo}"/>"#
+                );
+            }
+            let _ = writeln!(
+                over,
+                r#"  <circle class="fio" cx="{x:.1}" cy="{y:.1}" r="{r:.1}" fill="{hex}"/>"#
+            );
+            continue;
+        }
+        // Mais grossos do que nas exportações: num ecrã pequeno um traço fino perde a cor.
+        let width = if live.is_some() || short { 3.8 } else { 2.6 };
+        let (x2, y2) = (item.x2 as f32 * scale, item.y2 as f32 * scale);
+        let line = |out: &mut String, color: &str, width: f32, more: &str| {
+            let _ = writeln!(
+                out,
+                r#"  <line class="fio" x1="{x:.1}" y1="{y:.1}" x2="{x2:.1}" y2="{y2:.1}" stroke="{color}" stroke-width="{width:.1}"{more}/>"#
+            );
+        };
+        if short || live.is_some_and(|l| l != Conductor::PE) {
+            let more = " stroke-linecap=\"round\" opacity=\"0.28\"";
+            // Um fio que se confunde com a folha brilha com a cor do contorno.
+            let glow = wires::hex(halo.unwrap_or(color));
+            line(&mut under, &glow, width + 5.0, more);
+        }
+        if let Some(halo) = halo {
+            let halo = wires::hex(halo);
+            // Discreto, para não desbotar a cor do fio.
+            let opacity = if dim.is_empty() { 0.55 } else { 0.25 };
+            let more = format!(" stroke-linecap=\"round\" opacity=\"{opacity}\"");
+            line(&mut under, &halo, width + 1.4, &more);
+        }
+        line(&mut over, &hex, width, dim);
+        if role == Some(Conductor::PE) && item.color == 0 && !short {
+            let stripe = wires::hex(colors.pe_stripe);
+            let more = format!(" stroke-dasharray=\"8 8\"{dim}");
+            line(&mut over, &stripe, width, &more);
+        }
+    }
+    under + &over
+}
+
+/// Peça acionada na simulação, pelas mesmas regras da folha do computador.
+fn sim_item_active(item: &SchematicItem, st: &crate::model::ItemSimState) -> bool {
+    let motor = matches!(item.tipo, 1000..=1012)
+        && (st.motor_dir != 0 || st.motor_mode != crate::model::MotorMode::Off);
+    st.active
+        || st.manual_latched
+        || motor
+        || (matches!(item.tipo, 7500..=7600) && st.sensor_triggered)
+}
+
+/// Traço de uma peça durante a simulação: avaria a vermelho, lâmpada acesa na sua cor,
+/// peça acionada a verde. `None` fora da simulação ou em repouso.
+fn sim_item_stroke(
+    item: &SchematicItem,
+    st: &crate::model::ItemSimState,
+    opts: &ExportOptions,
+) -> Option<String> {
+    if !opts.simulation || opts.monochrome {
+        return None;
+    }
+    if st.fault {
+        return Some("#d32f2f".to_string());
+    }
+    if !sim_item_active(item, st) {
+        return None;
+    }
+    let hex = if item.is_lamp_or_signaling() {
+        match item.color {
+            2 => "#e5484d",
+            3 => "#e0a23f",
+            4 => "#2563eb",
+            5 => "#e07a3f",
+            0 => "#94a3b8",
+            _ => "#16a34a",
+        }
+    } else {
+        "#16a34a"
+    };
+    Some(hex.to_string())
+}
+
 /// Gera uma representação SVG pura a partir de um `SchematicDocument`.
 ///
 /// - `items_filter`: Se `Some(ids)`, exporta apenas os itens com esses IDs (modo Seleção)
@@ -1569,6 +1758,20 @@ pub fn export_to_svg(
 
     let sim_has_pneu = !doc.sim.fluids.sem_pecas();
 
+    let conductors = match opts.wires {
+        WireInk::Conductors { colors, sheet } if !opts.monochrome => Some((colors, sheet)),
+        _ => None,
+    };
+    if let Some((colors, sheet)) = &conductors {
+        out.push_str(&conductor_wires_svg(
+            doc,
+            items_filter,
+            opts.simulation,
+            colors,
+            *sheet,
+            scale,
+        ));
+    }
     // 1. Cabos (fios)
     for item in &doc.items {
         if let Some(filter) = items_filter {
@@ -1576,7 +1779,7 @@ pub fn export_to_svg(
                 continue;
             }
         }
-        if !item.is_wire() {
+        if !item.is_wire() || (conductors.is_some() && !item.is_tube() && !item.is_hose_trunk()) {
             continue;
         }
 
@@ -1585,8 +1788,14 @@ pub fn export_to_svg(
         let bx = item.x2 as f32 * scale;
         let by = item.y2 as f32 * scale;
 
+        let live = opts
+            .simulation
+            .then(|| sim_wire_paint(doc.sim_potential(item.id)))
+            .flatten();
         let (stroke_color, stroke_w) = if opts.monochrome {
             ("#000000".to_string(), 1.4)
+        } else if let Some(paint) = live.filter(|_| !item.is_tube()) {
+            paint
         } else if let Some(reading) = sim_has_pneu
             .then(|| doc.sim.tube_reading(item.id))
             .flatten()
@@ -1599,6 +1808,8 @@ pub fn export_to_svg(
                 Pintura::Normal if item.is_oil_tube() => ("#7a4a12".to_string(), 1.6),
                 Pintura::Normal => ("#1b2230".to_string(), 1.6),
             }
+        } else if opts.wires == WireInk::Plain {
+            ("#1b2230".to_string(), 1.6)
         } else if sim_has_pneu && item.tipo == 4003 {
             match doc.sim_potential(item.id) {
                 crate::model::Potential::DcPos | crate::model::Potential::L1 => {
@@ -1643,12 +1854,14 @@ pub fn export_to_svg(
                 continue;
             }
         }
-        if item.is_junction() {
+        if item.is_junction() && conductors.is_none() {
             let cx = item.x1 as f32 * scale;
             let cy = item.y1 as f32 * scale;
             let r = 0.9 * scale;
             let dot_col = if opts.monochrome {
                 "#000000".to_string()
+            } else if opts.wires == WireInk::Plain {
+                "#1b2230".to_string()
             } else if item.color != 0 {
                 let r_col = ((item.color >> 16) & 0xFF) as u8;
                 let g_col = ((item.color >> 8) & 0xFF) as u8;
@@ -1764,7 +1977,11 @@ pub fn export_to_svg(
                 key
             } else {
                 let active_key = format!("{qet_type}_active");
-                let use_active = if sim_has_pneu {
+                let use_active = if opts.simulation {
+                    sim_st.active
+                        || sim_st.manual_latched
+                        || crate::pneu::symbols::classe_manometro(qet_type)
+                } else if sim_has_pneu {
                     sim_st.active || crate::pneu::symbols::classe_manometro(qet_type)
                 } else {
                     item.symbol_state == Some('1')
@@ -1776,7 +1993,9 @@ pub fn export_to_svg(
                 }
             };
             let effective_key = effective_key_owned.as_str();
-            let stroke_col = resolve_item_stroke_color(item.color, opts.monochrome, "#111827");
+            let stroke_col = sim_item_stroke(item, &sim_st, &opts).unwrap_or_else(|| {
+                resolve_item_stroke_color(item.color, opts.monochrome, "#111827")
+            });
             render_svg_symbol_to_svg(
                 &mut out,
                 item.x1,
@@ -1874,17 +2093,22 @@ pub fn export_to_svg(
             continue;
         };
 
-        let stroke_color = resolve_item_stroke_color(
-            if item.is_lamp_or_signaling() {
-                0
-            } else {
-                item.color
-            },
-            opts.monochrome,
-            "#111827",
-        );
+        let sim_st = doc.sim.get(item.id);
+        let active_in_sim = opts.simulation && sim_item_active(item, &sim_st);
+        let stroke_color = sim_item_stroke(item, &sim_st, &opts).unwrap_or_else(|| {
+            resolve_item_stroke_color(
+                if item.is_lamp_or_signaling() {
+                    0
+                } else {
+                    item.color
+                },
+                opts.monochrome,
+                "#111827",
+            )
+        });
         let mut drew_svg = false;
-        if let Some((svg_idle, _)) = sym.svg_paths() {
+        if let Some((svg_idle, svg_active)) = sym.svg_paths() {
+            let svg_idle = if active_in_sim { svg_active } else { svg_idle };
             let max_pin_y = sym.pins.iter().map(|p| p.conn_pos.1).fold(0, i32::max) as f32;
             let target_span = if max_pin_y > 0.0 { max_pin_y } else { 12.0 };
             drew_svg = render_svg_symbol_to_svg(
@@ -1906,7 +2130,11 @@ pub fn export_to_svg(
                 item.x1,
                 item.y1,
                 item.orientation,
-                sym.idle_cmds,
+                if active_in_sim {
+                    sym.active_cmds
+                } else {
+                    sym.idle_cmds
+                },
                 &stroke_color,
                 None,
                 1.6,
@@ -2986,6 +3214,91 @@ mod tests {
     }
 
     #[test]
+    fn exportar_com_simulacao_mostra_tensao_e_pecas_acionadas() {
+        let mut doc = build_dol_starter_preset();
+        let tag_id = |doc: &SchematicDocument, tag: &str| {
+            doc.items
+                .iter()
+                .find(|i| i.tag.trim() == tag)
+                .map(|i| i.id)
+                .unwrap()
+        };
+        let (q1, s1) = (tag_id(&doc, "-Q1"), tag_id(&doc, "-S1"));
+        crate::sim::step_simulation(&mut doc, 0);
+        crate::sim::press_component_on_sim(&mut doc, q1);
+        crate::sim::press_component_on_sim(&mut doc, s1);
+        crate::sim::step_simulation(&mut doc, 40);
+        crate::sim::release_component_on_sim(&mut doc, s1);
+        crate::sim::step_simulation(&mut doc, 40);
+
+        let quiet = export_to_svg(&doc, None, ExportOptions::default());
+        let live = export_to_svg(
+            &doc,
+            None,
+            ExportOptions {
+                simulation: true,
+                ..Default::default()
+            },
+        );
+        assert_ne!(quiet, live, "a simulação muda o desenho");
+        let l1 = crate::wires::hex(crate::wires::DEFAULT_WIRE_COLORS.l1);
+        assert!(
+            live.contains(&format!("stroke=\"{l1}\"")),
+            "fio L1 com tensão"
+        );
+        assert!(live.contains("#16a34a"), "peça acionada a verde");
+        assert!(!quiet.contains("#16a34a"));
+    }
+
+    #[test]
+    fn os_fios_levam_a_cor_do_condutor() {
+        let mut doc = build_dol_starter_preset();
+        let colors = crate::wires::DEFAULT_WIRE_COLORS;
+        let draw = |doc: &SchematicDocument, wires, simulation| {
+            let options = ExportOptions {
+                wires,
+                simulation,
+                ..Default::default()
+            };
+            export_to_svg(doc, None, options)
+        };
+        let on = |sheet| WireInk::Conductors { colors, sheet };
+        let svg = draw(&doc, on(0xFFFFFF), false);
+        for rgb in [
+            colors.l1,
+            colors.l2,
+            colors.l3,
+            colors.n,
+            colors.pe,
+            colors.pe_stripe,
+        ] {
+            let stroke = format!("stroke=\"{}\"", crate::wires::hex(rgb));
+            assert!(svg.contains(&stroke), "falta {stroke}");
+        }
+        assert_eq!(
+            svg.matches("<line class=\"fio\"").count(),
+            doc.items.iter().filter(|i| i.is_wire()).count()
+                + svg.matches("stroke-dasharray=\"8 8\"").count(),
+            "cada fio uma vez, sem contorno numa folha branca"
+        );
+        assert!(
+            draw(&doc, on(0x1C1D21), false).contains("#CBD5E1"),
+            "o preto do L2 ganha contorno numa folha escura"
+        );
+
+        // Desligadas: nem o tipo nem a cor própria aparecem.
+        let wire = doc.items.iter_mut().find(|i| i.is_wire()).unwrap();
+        wire.color = 0x12AB34;
+        assert!(draw(&doc, on(0xFFFFFF), false).contains("#12AB34"));
+        let plain = draw(&doc, WireInk::Plain, false);
+        assert!(!plain.contains("fio") && !plain.to_uppercase().contains("#12AB34"));
+
+        // Na simulação, sem tensão os fios ficam esbatidos.
+        crate::sim::step_simulation(&mut doc, 0);
+        assert!(draw(&doc, on(0xFFFFFF), true).contains("opacity=\"0.45\""));
+    }
+
+    #[test]
     fn test_export_to_svg_with_terminals_and_monochrome() {
         let doc = build_dol_starter_preset();
         let options = ExportOptions {
@@ -2993,6 +3306,8 @@ mod tests {
             include_cajetin: true,
             show_terminals: true,
             monochrome: true,
+            simulation: false,
+            wires: WireInk::ByType,
         };
         let svg = export_to_svg(&doc, None, options);
 

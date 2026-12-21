@@ -4,10 +4,15 @@ use super::*;
 
 impl CadeSimuApp {
     pub(super) fn push_undo(&mut self) {
+        self.record_undo(self.doc.clone());
+    }
+
+    /// Guarda no histórico a folha como estava antes de uma alteração já feita.
+    pub(super) fn record_undo(&mut self, before: SchematicDocument) {
         if self.undo_stack.len() >= 50 {
             self.undo_stack.remove(0);
         }
-        self.undo_stack.push(self.doc.clone());
+        self.undo_stack.push(before);
         self.redo_stack.clear();
     }
 

@@ -9,7 +9,7 @@
 
 use crate::canonical::CanonicalKind;
 use crate::dictionary::global_concept_dictionary;
-use crate::model::{Potential, SchematicItem, SimState};
+use crate::model::{ItemSimState, Potential, SchematicItem, SimState};
 use crate::pneu::ar::centro_53;
 use crate::pneu::contrato::{
     Acionamento, CursoCilindro, EstadoCarretel, EstadoPistao, NoFluido, Valvula, CURSO_LIMIAR_PM,
@@ -288,6 +288,14 @@ fn is_cylinder_class(classe: &str) -> bool {
 
 fn is_pressure_switch_class(classe: &str) -> bool {
     matches!(classe, "PSW1" | "PEW" | hidraulica::PRESSOSTATO)
+}
+
+/// Posição da haste, em milésimos do curso, se a peça for um cilindro do motor de fluidos
+/// (que a guarda em `timer_elapsed_ms`).
+pub fn cylinder_position(item: &SchematicItem, state: &ItemSimState) -> Option<u64> {
+    fluidsim_class_of(item)
+        .is_some_and(|c| is_cylinder_class(&c))
+        .then_some(state.timer_elapsed_ms)
 }
 
 /// Cilindros da folha, com a posição do último passo.

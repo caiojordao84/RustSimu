@@ -227,6 +227,7 @@ fn mouse(app: &mut CadeSimuApp, st: &mut CanvasInteraction, event: Event, wx: i3
             dragging_canonical_symbol: None,
             is_blocked: false,
             wire_colors: &cade_simu_rs::wires::DEFAULT_WIRE_COLORS,
+            plain_wires: false,
             wire_anchor: None,
         };
         let at = Point::new(wx as f32 * ZOOM, wy as f32 * ZOOM);

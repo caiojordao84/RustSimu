@@ -188,6 +188,8 @@ impl CadeSimuApp {
             include_cajetin: self.print_include_cajetin,
             show_terminals: false,
             monochrome: self.print_monochrome,
+            simulation: false,
+            wires: Default::default(),
         };
         if self.print_scope == ExportScope::Project || self.pages.len() == 1 {
             let mut snapshot = self.pages.clone();
@@ -505,7 +507,7 @@ impl CadeSimuApp {
                         return iced::Task::none();
                     }
                 }
-                // Se for a primeira vez salvando ou se for um arquivo .cad importado, solicita nome e formato (JSON padrão)
+                // Se for a primeira vez salvando ou se for um arquivo .cad importado, solicita nome e formato (TOML padrão)
                 return self.update(Message::SaveFileDialog);
             }
             Message::SaveFileDialog => {
@@ -580,6 +582,8 @@ impl CadeSimuApp {
                     include_cajetin: self.export_include_cajetin,
                     show_terminals: self.export_show_terminals,
                     monochrome: self.export_monochrome,
+                    simulation: false,
+                    wires: Default::default(),
                 };
                 let selected_id = self.selected_id;
 

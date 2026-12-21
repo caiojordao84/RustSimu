@@ -45,57 +45,9 @@ impl std::fmt::Display for PinSequenceOption {
     }
 }
 
-/// Padrão funcional de bobinas e temporizadores (IEC 60947 / EN 50012).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CoilPattern {
-    Standard, // Instantânea (Contator / Relé auxiliar) - tipo 9000
-    OnDelay,  // Temporizador ao Trabalho (TON) - tipo 9004
-    OffDelay, // Temporizador ao Repouso (TOF) - tipo 9005
-    Cyclic,   // Temporizador Cíclico / Intermitente - subvariant 2
-    Latching, // Bobina com Retenção (Biestável / Latch) - subvariant 1
-}
+pub use crate::properties::CoilPattern;
 
-impl CoilPattern {
-    pub const ALL: [CoilPattern; 5] = [
-        CoilPattern::Standard,
-        CoilPattern::OnDelay,
-        CoilPattern::OffDelay,
-        CoilPattern::Cyclic,
-        CoilPattern::Latching,
-    ];
-
-    pub fn from_item(item: &crate::model::SchematicItem) -> Self {
-        if item.subvariant == 1 {
-            CoilPattern::Latching
-        } else if item.subvariant == 2 {
-            CoilPattern::Cyclic
-        } else if item.tipo == 9004 {
-            CoilPattern::OnDelay
-        } else if item.tipo == 9005 {
-            CoilPattern::OffDelay
-        } else {
-            CoilPattern::Standard
-        }
-    }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            CoilPattern::Standard => "Padrão Instantânea (Contator)",
-            CoilPattern::OnDelay => "Ao Trabalho (TON / On-Delay)",
-            CoilPattern::OffDelay => "Ao Repouso (TOF / Off-Delay)",
-            CoilPattern::Cyclic => "Cíclico / Pulso Intermitente",
-            CoilPattern::Latching => "Retenção / Biestável (Latching)",
-        }
-    }
-}
-
-impl std::fmt::Display for CoilPattern {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.label())
-    }
-}
-
-/// Formato de arquivo para salvamento nativo do projeto (Decisão D1: JSON padrão, TOML ou QET).
+/// Formato de arquivo para salvamento nativo do projeto (TOML padrão, JSON ou QET).
 /// O formato legado `.cad` é monofolha e foi reclassificado exclusivamente para Exportação e Importação.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SaveFormat {
@@ -105,7 +57,7 @@ pub enum SaveFormat {
 }
 
 impl SaveFormat {
-    pub const ALL: [SaveFormat; 3] = [SaveFormat::Json, SaveFormat::Toml, SaveFormat::Qet];
+    pub const ALL: [SaveFormat; 3] = [SaveFormat::Toml, SaveFormat::Json, SaveFormat::Qet];
 
     pub fn extension(self) -> &'static str {
         match self {
@@ -137,8 +89,8 @@ impl SaveFormat {
 impl std::fmt::Display for SaveFormat {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            SaveFormat::Json => write!(f, "Formato .JSON (Padrão)"),
-            SaveFormat::Toml => write!(f, "Formato .TOML"),
+            SaveFormat::Json => write!(f, "Formato .JSON"),
+            SaveFormat::Toml => write!(f, "Formato .TOML (Padrão)"),
             SaveFormat::Qet => write!(f, "Formato .QET (QElectroTech)"),
         }
     }
@@ -492,6 +444,8 @@ pub enum Message {
     /// Troca as duas cores do tracejado da terra.
     SwapPeStripe,
     ResetWireColors,
+    /// Mostra ou esconde as cores dos condutores na folha.
+    TogglePlainWires,
     CloseShortcutsModal,
     ToggleFocusCanvas,
     ExitApplication,
@@ -716,6 +670,8 @@ pub struct CadeSimuApp {
     pub wire_run: Vec<(i32, i32)>,
     /// Cores dos condutores (preferência do utilizador, vale para todos os projetos).
     pub wire_colors: crate::wires::WireColors,
+    /// Fios todos com a tinta do desenho.
+    pub plain_wires: bool,
     /// Texto a meio de ser escrito nos campos de cor.
     pub wire_color_drafts: std::collections::HashMap<crate::wires::Conductor, String>,
     pub show_text_editor_modal: bool,
@@ -875,7 +831,7 @@ impl CadeSimuApp {
                 current_file: Some(default_file),
                 recent_files,
                 last_dir,
-                save_format: SaveFormat::Json,
+                save_format: SaveFormat::Toml,
                 status_msg: prefs.language.tr("Pronto - RustSimu ativo").to_owned(),
                 theme_mode: ThemeMode::Dark,
                 system_is_dark: crate::theme::detect_system_dark(),
@@ -952,6 +908,7 @@ impl CadeSimuApp {
                 wire_anchor: None,
                 wire_run: Vec::new(),
                 wire_colors: prefs.wire_colors,
+                plain_wires: prefs.plain_wires,
                 wire_color_drafts: Default::default(),
                 show_text_editor_modal: false,
                 text_editor_item_id: None,
@@ -1421,6 +1378,7 @@ impl CadeSimuApp {
             | Message::PickWireColor(..)
             | Message::SwapPeStripe
             | Message::ResetWireColors
+            | Message::TogglePlainWires
             | Message::ShowAbout
             | Message::CloseAbout
             | Message::ExitApplication

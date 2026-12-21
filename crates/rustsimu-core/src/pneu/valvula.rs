@@ -262,7 +262,47 @@ impl Default for ConfigValvula {
     }
 }
 
+/// `n` casas fechadas, menos a primeira e a última.
+fn ends_only<T>(n: usize, first: Vec<T>, last: Vec<T>) -> Vec<Vec<T>> {
+    let mut casas: Vec<Vec<T>> = (0..n).map(|_| Vec::new()).collect();
+    if let Some(casa) = casas.last_mut() {
+        *casa = last;
+    }
+    if let Some(casa) = casas.first_mut() {
+        *casa = first;
+    }
+    casas
+}
+
 impl ConfigValvula {
+    /// Muda o número de vias: as casas passam às mais comuns desse corpo.
+    pub fn with_ways(&self, vias: u8) -> ConfigValvula {
+        if self.vias == vias {
+            return self.clone();
+        }
+        let options = casas_disponiveis(vias);
+        let option = |i: usize| options.get(i).map(|o| o.1.clone()).unwrap_or_default();
+        ConfigValvula {
+            vias,
+            casas: ends_only(self.casas.len(), option(1), option(2)),
+            ..self.clone()
+        }
+    }
+
+    /// Muda o número de posições: ficam as casas das pontas, e as do meio fechadas.
+    pub fn with_positions(&self, n: usize) -> ConfigValvula {
+        if self.casas.len() == n {
+            return self.clone();
+        }
+        let first = self.casas.first().cloned().unwrap_or_default();
+        let last = self.casas.last().cloned().unwrap_or_default();
+        ConfigValvula {
+            casas: ends_only(n, first, last),
+            inicial: if n == 3 { 1 } else { n - 1 },
+            ..self.clone()
+        }
+    }
+
     /// 5/2 com solenoide e retorno por mola.
     pub fn predefinida_5_2() -> Self {
         Self {

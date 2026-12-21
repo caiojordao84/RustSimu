@@ -217,6 +217,8 @@ fn diag_demo_09() {
         include_cajetin: false,
         show_terminals: false,
         monochrome: false,
+        simulation: false,
+        wires: Default::default(),
     };
     if let Ok(bytes) = cade_simu_rs::export::export_to_png(&doc, None, opts, 2.0) {
         let _ = std::fs::write(artifact_png, bytes);
@@ -392,6 +394,8 @@ fn test_demo_01_routing_speed_and_manometer() {
         include_cajetin: false,
         show_terminals: true,
         monochrome: false,
+        simulation: false,
+        wires: Default::default(),
     };
     if let Ok(bytes) = cade_simu_rs::export::export_to_png(&doc, None, opts, 2.0) {
         let _ = std::fs::write(
@@ -421,6 +425,8 @@ fn test_demo_01_routing_speed_and_manometer() {
         include_cajetin: false,
         show_terminals: false,
         monochrome: false,
+        simulation: false,
+        wires: Default::default(),
     };
     if let Ok(bytes) = cade_simu_rs::export::export_to_png(&doc, None, opts_sim, 2.0) {
         let _ = std::fs::write(
@@ -489,6 +495,8 @@ fn test_tp101_01_simulation() {
         include_cajetin: false,
         show_terminals: false,
         monochrome: false,
+        simulation: false,
+        wires: Default::default(),
     };
     if let Ok(bytes) = cade_simu_rs::export::export_to_png(&doc, None, opts, 2.0) {
         let _ = std::fs::write(
