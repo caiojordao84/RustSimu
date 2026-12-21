@@ -1,0 +1,602 @@
+<!DOCTYPE html><html lang="pt" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RustSimu — CAD Workspace (Tablet)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'dark-bg-canvas': '#121316',
+        'dark-workspace': '#121316',
+        'dark-grid': '#2A2C31',
+        'dark-surface-1': '#1B1C20',
+        'dark-surface-2': '#1E2024',
+        'dark-surface-3': '#2A2D33',
+        'dark-border': '#2A2C31',
+        'dark-border-strong': '#4A4E57',
+        'dark-field-bg': '#121316',
+        'dark-field-border': '#3A3D44',
+        'dark-text': '#E7E5E0',
+        'dark-text-secondary': '#A3A09A',
+        'dark-primary': '#6E9BEA',
+        'dark-primary-solid': '#5B8FE8',
+        'dark-on-primary': '#121316',
+        'dark-accent': '#E07A3F',
+        'dark-on-accent': '#16171A',
+        'dark-danger': '#E5484D',
+        'dark-on-danger': '#181818',
+        'dark-amber': '#E0A23F',
+        'dark-success': '#22C55E',
+        'dark-sel-bg': '#1F2B40',
+        'dark-sel-text': '#C9DAF8',
+        'dark-sel-border': '#5B8FE8',
+        'dark-ink': '#C9C6BF',
+        'dark-sheet': '#1C1D21',
+        'light-bg-canvas': '#FFFFFF',
+        'light-workspace': '#E6E4DE',
+        'light-grid': '#DDDBD4',
+        'light-surface-1': '#F7F6F3',
+        'light-surface-2': '#FFFFFF',
+        'light-surface-3': '#E8E6E0',
+        'light-border': '#DAD8D1',
+        'light-border-strong': '#C9C7BF',
+        'light-field-bg': '#FFFFFF',
+        'light-field-border': '#D2D0C8',
+        'light-text': '#1C1C1A',
+        'light-text-secondary': '#5E5C55',
+        'light-primary': '#1D5FD1',
+        'light-on-primary': '#FFFFFF',
+        'light-accent': '#B4410F',
+        'light-on-accent': '#FFFFFF',
+        'light-danger': '#B42318',
+        'light-on-danger': '#FFFFFF',
+        'light-amber': '#A15C00',
+        'light-success': '#16A34A',
+        'light-sel-bg': '#E3ECFB',
+        'light-sel-text': '#143F8C',
+        'light-sel-border': '#1D5FD1',
+        'light-ink': '#1C1C1A',
+        'light-sheet': '#FFFFFF',
+        'lamp-green': '#16A34A',
+        'lamp-red': '#DC2626',
+        'lamp-yellow': '#CA8A04',
+        'lamp-blue': '#2563EB',
+        'lamp-white-dark': '#F1F5F9',
+        'lamp-white-light': '#E2E8F0',
+        'lamp-orange': '#EA580C',
+        'primary': '#6E9BEA',
+        'on-primary': '#121316',
+        'accent': '#E07A3F',
+        'on-accent': '#16171A',
+        'neutral': '#121316',
+        'surface': '#1B1C20',
+        'on-surface': '#E7E5E0',
+        'error': '#E5484D',
+        'on-error': '#181818',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'lg': '8px',
+        'pill': '999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'dock-width': '288px',
+        'menubar-height': '40px',
+        'toolbar-height': '46px',
+        'statusbar-height': '28px',
+        'touch-target': '36px',
+      },
+      fontFamily: {
+        'ui': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'ui-default': ['13px', { lineHeight: '1.4', fontWeight: '400' }],
+        'ui-label': ['12px', { lineHeight: '1.33', fontWeight: '500' }],
+        'ui-heading': ['14px', { lineHeight: '1.3', fontWeight: '600' }],
+        'mono-technical': ['12px', { lineHeight: '1.2', letterSpacing: '0.5px', fontWeight: '500' }],
+        'mono-shortcut': ['12px', { lineHeight: '1.2', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '80ms',
+        'surface-enter': '140ms',
+        'surface-exit': '100ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-bg-canvas text-dark-text font-ui antialiased selection:bg-dark-sel-bg selection:text-dark-sel-text">
+  <div class="min-h-[1024px] flex flex-col bg-dark-bg-canvas text-dark-text" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Menubar (40px) -->
+    <header class="min-h-menubar-height bg-dark-surface-1 border-b border-dark-border px-sm flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-md min-w-0">
+        <span class="font-ui text-ui-heading text-dark-text shrink-0" data-design-text-token="ui-heading">RustSimu</span>
+        <nav aria-label="Menu principal" class="flex items-center gap-xs overflow-x-auto">
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Ficheiro</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Editar</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Inserir</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Folha</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Simular</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Ver</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Ajuda</span>
+          </button>
+        </nav>
+      </div>
+      <span class="font-mono text-mono-shortcut text-dark-text-secondary shrink-0" data-design-text-token="mono-shortcut">partida_direta.cad</span>
+    </header>
+
+    <!-- CAD Toolbar (46px) -->
+    <div role="toolbar" aria-label="Ferramentas de desenho" class="min-h-toolbar-height bg-dark-surface-1 border-b border-dark-border px-sm py-xs flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-xs min-w-0">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Desfazer" class="inline-flex items-center justify-center w-touch-target h-touch-target bg-transparent text-dark-text rounded-sm transition-colors duration-state-change ease-state-change hover:bg-dark-surface-3 shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">undo</span>
+        </button>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Refazer" class="inline-flex items-center justify-center w-touch-target h-touch-target bg-transparent text-dark-text-secondary rounded-sm transition-colors duration-state-change ease-state-change hover:bg-dark-surface-3 shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">redo</span>
+        </button>
+
+        <div class="w-px h-5 bg-dark-border mx-xs shrink-0" aria-hidden="true"></div>
+
+        <!-- Active Tool -->
+        <button data-tool="select" data-component-id="button-tool-active" data-component-type="button" data-component-variant="with-icon" type="button" aria-pressed="true" class="tool-btn inline-flex items-center gap-xs px-sm py-xs bg-dark-surface-2 text-dark-text border border-dark-text rounded-sm font-label text-ui-label transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_selector_tool</span>
+          <span data-design-text-token="ui-label">Selecionar</span>
+        </button>
+
+        <button data-tool="wire" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" aria-pressed="false" class="tool-btn inline-flex items-center gap-xs px-sm py-xs bg-transparent text-dark-text border border-transparent rounded-sm font-label text-ui-label transition-colors duration-state-change ease-state-change hover:bg-dark-surface-3 shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span>
+          <span data-design-text-token="ui-label">Fio</span>
+        </button>
+
+        <button data-tool="tube" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" aria-pressed="false" class="tool-btn inline-flex items-center gap-xs px-sm py-xs bg-transparent text-dark-text border border-transparent rounded-sm font-label text-ui-label transition-colors duration-state-change ease-state-change hover:bg-dark-surface-3 shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">route</span>
+          <span data-design-text-token="ui-label">Tubo</span>
+        </button>
+
+        <button data-tool="text" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" aria-pressed="false" class="tool-btn inline-flex items-center gap-xs px-sm py-xs bg-transparent text-dark-text border border-transparent rounded-sm font-label text-ui-label transition-colors duration-state-change ease-state-change hover:bg-dark-surface-3 shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">title</span>
+          <span data-design-text-token="ui-label">Texto</span>
+        </button>
+
+        <button data-tool="part" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" aria-pressed="false" class="tool-btn inline-flex items-center gap-xs px-sm py-xs bg-transparent text-dark-text border border-transparent rounded-sm font-label text-ui-label transition-colors duration-state-change ease-state-change hover:bg-dark-surface-3 shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">search</span>
+          <span data-design-text-token="ui-label">Peça</span>
+        </button>
+
+        <div class="w-px h-5 bg-dark-border mx-xs shrink-0" aria-hidden="true"></div>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Rodar seleção" class="inline-flex items-center justify-center w-touch-target h-touch-target bg-transparent text-dark-text rounded-sm transition-colors duration-state-change ease-state-change hover:bg-dark-surface-3 shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">rotate_right</span>
+        </button>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Espelhar seleção" class="inline-flex items-center justify-center w-touch-target h-touch-target bg-transparent text-dark-text rounded-sm transition-colors duration-state-change ease-state-change hover:bg-dark-surface-3 shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+        </button>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Eliminar seleção" class="inline-flex items-center justify-center w-touch-target h-touch-target bg-transparent text-dark-text rounded-sm transition-colors duration-state-change ease-state-change hover:bg-dark-surface-3 shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+        </button>
+      </div>
+
+      <!-- Right Zoom + Simulate Accent CTA -->
+      <div class="flex items-center gap-xs shrink-0">
+        <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums" data-design-text-token="mono-shortcut">112 %</span>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Ajustar folha ao ecrã" class="inline-flex items-center justify-center w-touch-target h-touch-target bg-transparent text-dark-text rounded-sm transition-colors duration-state-change ease-state-change hover:bg-dark-surface-3">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fullscreen</span>
+        </button>
+        <button id="simulate-btn" data-component-id="button-simulate" data-component-type="button" data-component-variant="simulate" type="button" class="inline-flex items-center gap-xs px-sm py-xs bg-accent text-on-accent rounded-sm font-label text-ui-label transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">play_arrow</span>
+          <span id="simulate-label" data-design-text-token="ui-label">Simular</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main IDE Body: Compact Tablet Dock (232px) + Center Schematic Canvas -->
+    <div class="flex-1 grid grid-cols-[232px_1fr] min-h-0">
+
+      <!-- Left Library Dock -->
+      <aside aria-label="Biblioteca de componentes" class="w-[232px] bg-dark-surface-1 border-r border-dark-border flex flex-col justify-between p-sm gap-md min-w-0">
+        <div class="flex flex-col gap-md min-w-0">
+          <!-- Dock Search Input -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="search" class="flex items-center gap-sm w-full px-sm py-xs bg-dark-field-bg border border-dark-field-border rounded-sm focus-within:border-dark-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[16px] text-dark-text-secondary" aria-hidden="true">search</span>
+            <input id="part-search" type="search" placeholder="Procurar peça" aria-label="Procurar peça" class="w-full min-w-0 bg-transparent border-none p-0 font-ui text-ui-label text-dark-text placeholder:text-dark-text-secondary focus:ring-0">
+            <span class="font-mono text-mono-shortcut px-xs bg-dark-surface-3 border border-dark-border rounded-sm text-dark-text-secondary shrink-0" data-design-text-token="mono-shortcut">/</span>
+          </label>
+
+          <!-- Discipline Tabs -->
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full">
+            <div role="tablist" aria-label="Disciplinas" class="flex items-center gap-sm border-b border-dark-border">
+              <button role="tab" aria-selected="true" tabindex="0" class="discipline-tab pb-sm border-b-2 border-dark-text font-label text-ui-label text-dark-text transition-colors duration-state-change ease-state-change shrink-0">
+                <span data-design-text-token="ui-label">Elétrico</span>
+              </button>
+              <button role="tab" aria-selected="false" tabindex="-1" class="discipline-tab pb-sm border-b-2 border-transparent font-label text-ui-label text-dark-text-secondary hover:text-dark-text transition-colors duration-state-change ease-state-change shrink-0">
+                <span data-design-text-token="ui-label">Pneumática</span>
+              </button>
+              <button role="tab" aria-selected="false" tabindex="-1" class="discipline-tab pb-sm border-b-2 border-transparent font-label text-ui-label text-dark-text-secondary hover:text-dark-text transition-colors duration-state-change ease-state-change shrink-0">
+                <span data-design-text-token="ui-label">Hidráulica</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Used In This Project Chips -->
+          <section class="flex flex-col gap-xs">
+            <h2 class="font-mono text-mono-technical uppercase text-dark-text-secondary" data-design-text-token="mono-technical">USADAS NESTE PROJETO</h2>
+            <div class="flex flex-wrap gap-xs">
+              <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-xs py-xs bg-dark-field-bg border border-dark-field-border rounded-sm font-label text-ui-label text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="ui-label">Botão de pressão NA</span>
+              </button>
+              <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-xs py-xs bg-dark-field-bg border border-dark-field-border rounded-sm font-label text-ui-label text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="ui-label">Botão de pressão NF</span>
+              </button>
+              <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-xs py-xs bg-dark-field-bg border border-dark-field-border rounded-sm font-label text-ui-label text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="ui-label">Contacto auxiliar NA</span>
+              </button>
+              <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-xs py-xs bg-dark-field-bg border border-dark-field-border rounded-sm font-label text-ui-label text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="ui-label">Contacto relé térmico</span>
+              </button>
+              <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-xs py-xs bg-dark-field-bg border border-dark-field-border rounded-sm font-label text-ui-label text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="ui-label">Contactor / relé</span>
+              </button>
+              <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-xs py-xs bg-dark-field-bg border border-dark-field-border rounded-sm font-label text-ui-label text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="ui-label">Contactor trifásico 3P</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Component Category Tree -->
+          <nav aria-label="Categorias de componentes" class="flex flex-col gap-0.5 min-w-0">
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-dark-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Alimentações</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">21</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-dark-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Fusíveis</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">10</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-dark-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Disjuntores e relés térmicos</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">15</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-dark-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Contactores e interruptores</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">10</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-dark-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Motores</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">13</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-dark-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Potência e variadores</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">17</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-dark-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Relés eletrónicos</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">13</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-dark-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Contactos NA/NF e temporizados</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">18</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-dark-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Botões e comandos</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">27</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-dark-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Detetores e sensores</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">16</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-dark-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Bobinas e sinalização</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">17</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-dark-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Cabos e ligações</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">5</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Dock Footer Guidance -->
+        <div class="flex flex-col gap-xs pt-sm border-t border-dark-border">
+          <p class="font-ui text-ui-label text-dark-text-secondary text-pretty" data-design-text-token="ui-label">
+            Toque numa peça e depois na folha para a colocar.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Center Canvas & Sheet Tabs -->
+      <main class="flex flex-col bg-dark-workspace min-w-0">
+        <!-- Schematic Canvas Viewport -->
+        <div class="flex-1 p-md flex items-center justify-center overflow-auto">
+          <div class="w-full bg-dark-sheet border border-dark-border-strong p-xs">
+            <!-- CAD Drawing Sheet with Coordinate Frame & DOL 3-Phase Schematic -->
+            <svg viewBox="0 0 900 620" class="w-full h-auto block" role="img" aria-label="Esquema elétrico Arranque direto trifásico - Potência e Comando">
+              <defs>
+                <pattern id="cad-grid-tab" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#2A2C31" stroke-width="0.75"></path>
+                </pattern>
+              </defs>
+
+              <rect x="24" y="24" width="852" height="572" fill="url(#cad-grid-tab)" stroke="#C9C6BF" stroke-width="1.2"></rect>
+              <rect x="2" y="2" width="896" height="616" fill="none" stroke="#C9C6BF" stroke-width="1"></rect>
+
+              <g fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="middle">
+                <text x="77" y="17">1</text>
+                <text x="184" y="17">2</text>
+                <text x="290" y="17">3</text>
+                <text x="397" y="17">4</text>
+                <text x="503" y="17">5</text>
+                <text x="610" y="17">6</text>
+                <text x="716" y="17">7</text>
+                <text x="823" y="17">8</text>
+              </g>
+
+              <g fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="middle">
+                <text x="13" y="74">A</text>
+                <text x="13" y="169">B</text>
+                <text x="13" y="264">C</text>
+                <text x="13" y="360">D</text>
+                <text x="13" y="455">E</text>
+                <text x="13" y="550">F</text>
+              </g>
+
+              <g font-family="JetBrains Mono, monospace" font-size="10">
+                <text x="58" y="48" fill="#F09480">-X1</text>
+                <text x="76" y="46" fill="#C9C6BF">L1</text>
+                <text x="96" y="46" fill="#C9C6BF">L2</text>
+                <text x="116" y="46" fill="#C9C6BF">L3</text>
+                <text x="136" y="46" fill="#59E673">PE</text>
+              </g>
+              <g stroke="#C9C6BF" stroke-width="1.4" fill="none">
+                <circle cx="80" cy="54" r="3"></circle>
+                <circle cx="100" cy="54" r="3"></circle>
+                <circle cx="120" cy="54" r="3"></circle>
+                <circle cx="140" cy="54" r="3" stroke="#59E673"></circle>
+              </g>
+
+              <g stroke="#F09480" stroke-width="1.8" fill="none">
+                <line x1="80" y1="57" x2="80" y2="108"></line>
+                <line x1="100" y1="57" x2="100" y2="108"></line>
+                <line x1="120" y1="57" x2="120" y2="108"></line>
+                <line x1="80" y1="132" x2="80" y2="178"></line>
+                <line x1="100" y1="132" x2="100" y2="178"></line>
+                <line x1="120" y1="132" x2="120" y2="178"></line>
+                <line x1="80" y1="202" x2="80" y2="248"></line>
+                <line x1="100" y1="202" x2="100" y2="248"></line>
+                <line x1="120" y1="202" x2="120" y2="248"></line>
+                <line x1="80" y1="276" x2="80" y2="306"></line>
+                <line x1="100" y1="276" x2="100" y2="302"></line>
+                <line x1="120" y1="276" x2="120" y2="306"></line>
+              </g>
+              <line x1="140" y1="57" x2="140" y2="318" stroke="#59E673" stroke-width="1.8" stroke-dasharray="6 3"></line>
+
+              <text x="54" y="124" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-Q1</text>
+              <g stroke="#E7E5E0" stroke-width="1.6" fill="none">
+                <line x1="74" y1="108" x2="80" y2="132"></line>
+                <line x1="94" y1="108" x2="100" y2="132"></line>
+                <line x1="114" y1="108" x2="120" y2="132"></line>
+                <line x1="68" y1="120" x2="117" y2="120" stroke-dasharray="3 2" stroke-width="1"></line>
+              </g>
+
+              <text x="50" y="194" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-KM1</text>
+              <g stroke="#E7E5E0" stroke-width="1.6" fill="none">
+                <line x1="74" y1="178" x2="80" y2="202"></line>
+                <line x1="94" y1="178" x2="100" y2="202"></line>
+                <line x1="114" y1="178" x2="120" y2="202"></line>
+                <line x1="68" y1="190" x2="117" y2="190" stroke-dasharray="3 2" stroke-width="1"></line>
+              </g>
+
+              <text x="54" y="264" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-F1</text>
+              <g stroke="#E7E5E0" stroke-width="1.5" fill="none">
+                <polyline points="80,248 80,255 74,255 74,265 80,265 80,276"></polyline>
+                <polyline points="100,248 100,255 94,255 94,265 100,265 100,276"></polyline>
+                <polyline points="120,248 120,255 114,255 114,265 120,265 120,276"></polyline>
+              </g>
+
+              <text x="46" y="330" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-M1</text>
+              <circle cx="100" cy="330" r="28" fill="#1C1D21" stroke="#E7E5E0" stroke-width="1.8"></circle>
+              <text x="100" y="328" fill="#E7E5E0" font-family="Inter, sans-serif" font-size="13" font-weight="600" text-anchor="middle">M</text>
+              <text x="100" y="343" fill="#E7E5E0" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="middle">3~</text>
+              <line x1="140" y1="318" x2="128" y2="330" stroke="#59E673" stroke-width="1.5"></line>
+
+              <text x="208" y="48" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-X2</text>
+              <circle cx="230" cy="46" r="3" fill="none" stroke="#C9C6BF" stroke-width="1.4"></circle>
+              <line x1="230" y1="49" x2="230" y2="68" stroke="#F09480" stroke-width="1.8"></line>
+
+              <text x="206" y="82" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-F2</text>
+              <rect x="225" y="68" width="10" height="22" fill="none" stroke="#E7E5E0" stroke-width="1.4"></rect>
+              <line x1="230" y1="68" x2="230" y2="90" stroke="#E7E5E0" stroke-width="1.2"></line>
+              <line x1="230" y1="90" x2="230" y2="112" stroke="#F09480" stroke-width="1.8"></line>
+
+              <text x="202" y="124" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-F1</text>
+              <text x="234" y="112" fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="9">95</text>
+              <text x="234" y="138" fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="9">96</text>
+              <line x1="230" y1="112" x2="236" y2="134" stroke="#E7E5E0" stroke-width="1.6"></line>
+              <line x1="230" y1="134" x2="230" y2="158" stroke="#F09480" stroke-width="1.8"></line>
+
+              <text x="202" y="172" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-S0</text>
+              <text x="234" y="158" fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="9">11</text>
+              <text x="234" y="186" fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="9">12</text>
+              <line x1="230" y1="158" x2="236" y2="180" stroke="#E7E5E0" stroke-width="1.6"></line>
+              <line x1="216" y1="169" x2="233" y2="169" stroke="#E7E5E0" stroke-width="1.2" stroke-dasharray="3 2"></line>
+              <line x1="230" y1="180" x2="230" y2="206" stroke="#F09480" stroke-width="1.8"></line>
+
+              <text x="202" y="220" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-S1</text>
+              <line x1="230" y1="196" x2="266" y2="196" stroke="#F09480" stroke-width="1.6"></line>
+              <line x1="266" y1="196" x2="266" y2="206" stroke="#F09480" stroke-width="1.6"></line>
+              <line x1="224" y1="206" x2="230" y2="228" stroke="#E7E5E0" stroke-width="1.6"></line>
+              <line x1="260" y1="206" x2="266" y2="228" stroke="#E7E5E0" stroke-width="1.6"></line>
+              <text x="242" y="218" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-KM1</text>
+              <line x1="230" y1="228" x2="230" y2="266" stroke="#F09480" stroke-width="1.8"></line>
+              <line x1="266" y1="228" x2="266" y2="246" stroke="#F09480" stroke-width="1.6"></line>
+              <line x1="230" y1="246" x2="300" y2="246" stroke="#F09480" stroke-width="1.6"></line>
+              <line x1="300" y1="246" x2="300" y2="266" stroke="#F09480" stroke-width="1.6"></line>
+
+              <text x="200" y="280" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-KM1</text>
+              <rect x="218" y="266" width="24" height="16" fill="#1C1D21" stroke="#E7E5E0" stroke-width="1.6"></rect>
+
+              <text x="274" y="280" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-H1</text>
+              <circle cx="300" cy="274" r="9" fill="#16A34A" fill-opacity="0.25" stroke="#22C55E" stroke-width="1.6"></circle>
+              <line x1="294" y1="268" x2="306" y2="280" stroke="#22C55E" stroke-width="1.4"></line>
+              <line x1="306" y1="268" x2="294" y2="280" stroke="#22C55E" stroke-width="1.4"></line>
+
+              <line x1="230" y1="282" x2="230" y2="320" stroke="#73BFFF" stroke-width="1.8"></line>
+              <line x1="300" y1="283" x2="300" y2="302" stroke="#E0A23F" stroke-width="1.6"></line>
+              <line x1="230" y1="302" x2="300" y2="302" stroke="#E0A23F" stroke-width="1.6"></line>
+              <circle cx="230" cy="323" r="3" fill="none" stroke="#C9C6BF" stroke-width="1.4"></circle>
+              <text x="210" y="314" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-X3</text>
+              <text x="230" y="338" fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle">N</text>
+
+              <g transform="translate(556, 520)">
+                <rect x="0" y="0" width="320" height="76" fill="#1B1C20" stroke="#C9C6BF" stroke-width="1.2"></rect>
+                <text x="12" y="20" fill="#A3A09A" font-family="Inter, sans-serif" font-size="10">Entidade: RustSimu · Data: 31/10/2026</text>
+                <text x="12" y="42" fill="#E7E5E0" font-family="Inter, sans-serif" font-size="11" font-weight="600">Título: Arranque direto trifásico - Potência e Comando</text>
+                <text x="12" y="62" fill="#A3A09A" font-family="Inter, sans-serif" font-size="10">Autor: CADe_SIMU RS · Ficheiro: DOL_3F.cad · Folha: 1 / 1</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Sheet Tabs Strip -->
+        <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="bg-dark-surface-1 border-t border-dark-border px-sm py-xs flex items-center gap-xs">
+          <div role="tablist" aria-label="Folhas do projeto" class="flex items-center gap-xs">
+            <button role="tab" aria-selected="true" tabindex="0" class="inline-flex items-center gap-xs px-md py-xs bg-dark-surface-2 border border-dark-border rounded-sm font-label text-ui-label text-dark-text">
+              <span data-design-text-token="ui-label">1 · Potência e Comando</span>
+            </button>
+            <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-xs px-md py-xs bg-transparent border border-transparent rounded-sm font-label text-ui-label text-dark-text-secondary hover:bg-dark-surface-3 hover:text-dark-text transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">format_list_bulleted</span>
+              <span data-design-text-token="ui-label">Lista de peças</span>
+            </button>
+            <button type="button" aria-label="Nova folha" class="inline-flex items-center justify-center px-sm py-xs bg-transparent rounded-sm text-dark-text-secondary hover:bg-dark-surface-3 hover:text-dark-text transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Bottom Statusbar (28px) -->
+    <footer class="min-h-statusbar-height bg-dark-surface-1 border-t border-dark-border px-sm flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-md min-w-0">
+        <span class="font-ui text-ui-label text-dark-text-secondary truncate" data-design-text-token="ui-label">Toque para selecionar · Arraste para mover</span>
+        <span id="status-mode" class="font-ui text-ui-label text-dark-text-secondary shrink-0" data-design-text-token="ui-label">Tema: Escuro</span>
+      </div>
+      <div class="flex items-center gap-md shrink-0">
+        <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums" data-design-text-token="mono-shortcut">X 60 · Y 117</span>
+        <span class="font-ui text-ui-label text-dark-text-secondary" data-design-text-token="ui-label">Encaixe ativo</span>
+        <span class="font-mono text-mono-shortcut text-dark-text-secondary tabular-nums" data-design-text-token="mono-shortcut">112 %</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    const toolButtons = document.querySelectorAll('.tool-btn');
+    toolButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        toolButtons.forEach((b) => {
+          b.setAttribute('aria-pressed', 'false');
+          b.classList.remove('bg-dark-surface-2', 'border-dark-text');
+          b.classList.add('bg-transparent', 'border-transparent');
+        });
+        btn.setAttribute('aria-pressed', 'true');
+        btn.classList.remove('bg-transparent', 'border-transparent');
+        btn.classList.add('bg-dark-surface-2', 'border-dark-text');
+      });
+    });
+
+    const simBtn = document.getElementById('simulate-btn');
+    const simLabel = document.getElementById('simulate-label');
+    const statusMode = document.getElementById('status-mode');
+    let simulating = false;
+    simBtn.addEventListener('click', () => {
+      simulating = !simulating;
+      simLabel.textContent = simulating ? 'A simular' : 'Simular';
+      statusMode.textContent = simulating ? 'Simulação ativa' : 'Tema: Escuro';
+    });
+  </script>
+
+
+</body></html>

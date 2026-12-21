@@ -1,0 +1,543 @@
+<!DOCTYPE html><html lang="pt" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RustSimu — Simulação Ativa (Tablet)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'dark-bg-canvas': '#121316',
+        'dark-workspace': '#121316',
+        'dark-grid': '#2A2C31',
+        'dark-surface-1': '#1B1C20',
+        'dark-surface-2': '#1E2024',
+        'dark-surface-3': '#2A2D33',
+        'dark-border': '#2A2C31',
+        'dark-border-strong': '#4A4E57',
+        'dark-field-bg': '#121316',
+        'dark-field-border': '#3A3D44',
+        'dark-text': '#E7E5E0',
+        'dark-text-secondary': '#A3A09A',
+        'dark-primary': '#6E9BEA',
+        'dark-primary-solid': '#5B8FE8',
+        'dark-on-primary': '#121316',
+        'dark-accent': '#E07A3F',
+        'dark-on-accent': '#16171A',
+        'dark-danger': '#E5484D',
+        'dark-on-danger': '#181818',
+        'dark-amber': '#E0A23F',
+        'dark-success': '#22C55E',
+        'dark-sel-bg': '#1F2B40',
+        'dark-sel-text': '#C9DAF8',
+        'dark-sel-border': '#5B8FE8',
+        'dark-ink': '#C9C6BF',
+        'dark-sheet': '#1C1D21',
+        'light-bg-canvas': '#FFFFFF',
+        'light-workspace': '#E6E4DE',
+        'light-grid': '#DDDBD4',
+        'light-surface-1': '#F7F6F3',
+        'light-surface-2': '#FFFFFF',
+        'light-surface-3': '#E8E6E0',
+        'light-border': '#DAD8D1',
+        'light-border-strong': '#C9C7BF',
+        'light-field-bg': '#FFFFFF',
+        'light-field-border': '#D2D0C8',
+        'light-text': '#1C1C1A',
+        'light-text-secondary': '#5E5C55',
+        'light-primary': '#1D5FD1',
+        'light-on-primary': '#FFFFFF',
+        'light-accent': '#B4410F',
+        'light-on-accent': '#FFFFFF',
+        'light-danger': '#B42318',
+        'light-on-danger': '#FFFFFF',
+        'light-amber': '#A15C00',
+        'light-success': '#16A34A',
+        'light-sel-bg': '#E3ECFB',
+        'light-sel-text': '#143F8C',
+        'light-sel-border': '#1D5FD1',
+        'light-ink': '#1C1C1A',
+        'light-sheet': '#FFFFFF',
+        'lamp-green': '#16A34A',
+        'lamp-red': '#DC2626',
+        'lamp-yellow': '#CA8A04',
+        'lamp-blue': '#2563EB',
+        'lamp-white-dark': '#F1F5F9',
+        'lamp-white-light': '#E2E8F0',
+        'lamp-orange': '#EA580C',
+        'primary': '#6E9BEA',
+        'on-primary': '#121316',
+        'accent': '#E07A3F',
+        'on-accent': '#16171A',
+        'neutral': '#121316',
+        'surface': '#1B1C20',
+        'on-surface': '#E7E5E0',
+        'error': '#E5484D',
+        'on-error': '#181818',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'lg': '8px',
+        'pill': '999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'dock-width': '288px',
+        'menubar-height': '40px',
+        'toolbar-height': '46px',
+        'statusbar-height': '28px',
+        'touch-target': '36px',
+      },
+      fontFamily: {
+        'ui': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'ui-default': ['13px', { lineHeight: '1.4', fontWeight: '400' }],
+        'ui-label': ['12px', { lineHeight: '1.33', fontWeight: '500' }],
+        'ui-heading': ['14px', { lineHeight: '1.3', fontWeight: '600' }],
+        'mono-technical': ['12px', { lineHeight: '1.2', letterSpacing: '0.5px', fontWeight: '500' }],
+        'mono-shortcut': ['12px', { lineHeight: '1.2', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '80ms',
+        'surface-enter': '140ms',
+        'surface-exit': '100ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-bg-canvas text-dark-text font-ui antialiased selection:bg-dark-sel-bg selection:text-dark-sel-text">
+  <div class="min-h-[1024px] flex flex-col bg-dark-bg-canvas text-dark-text" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Menubar (40px) -->
+    <header class="min-h-menubar-height bg-dark-surface-1 border-b border-dark-border px-sm flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-md min-w-0">
+        <span class="font-ui text-ui-heading text-dark-text shrink-0" data-design-text-token="ui-heading">RustSimu</span>
+        <nav aria-label="Menu principal" class="flex items-center gap-xs overflow-x-auto">
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Ficheiro</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Editar</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Inserir</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Folha</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Simular</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Ver</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-dark-text hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Ajuda</span>
+          </button>
+        </nav>
+      </div>
+      <span class="font-mono text-mono-shortcut text-dark-text-secondary shrink-0" data-design-text-token="mono-shortcut">partida_direta.cad</span>
+    </header>
+
+    <!-- Simulation Transport Toolbar (46px) -->
+    <div role="toolbar" aria-label="Controlos de simulação" class="min-h-toolbar-height bg-dark-surface-1 border-b border-dark-border px-sm py-xs flex items-center justify-between gap-sm">
+      <span class="font-ui text-ui-label text-dark-text-secondary truncate" data-design-text-token="ui-label">Edição bloqueada durante a simulação</span>
+
+      <!-- Right Simulation Transport Controls -->
+      <div class="flex items-center gap-xs shrink-0">
+        <button id="pause-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" aria-pressed="false" class="inline-flex items-center gap-xs px-sm py-xs bg-transparent text-dark-text border border-dark-border rounded-sm font-label text-ui-label hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">pause</span>
+          <span data-design-text-token="ui-label">Pausa</span>
+        </button>
+
+        <button id="step-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-xs px-sm py-xs bg-transparent text-dark-text border border-dark-border rounded-sm font-label text-ui-label hover:bg-dark-surface-3 transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">skip_next</span>
+          <span data-design-text-token="ui-label">Passo</span>
+        </button>
+
+        <button id="stop-btn" data-component-id="button-simulate" data-component-type="button" data-component-variant="simulate" type="button" class="inline-flex items-center gap-xs px-sm py-xs bg-accent text-on-accent rounded-sm font-label text-ui-label transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">stop</span>
+          <span data-design-text-token="ui-label">Parar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main IDE Body: Compact Simulation Controls Dock (232px) + Center Schematic Canvas -->
+    <div class="flex-1 grid grid-cols-[232px_1fr] min-h-0">
+
+      <!-- Left Simulation Dock -->
+      <aside aria-label="Controlos da simulação" class="w-[232px] bg-dark-surface-1 border-r border-dark-border flex flex-col justify-between p-sm gap-md min-w-0">
+        <div class="flex flex-col gap-md">
+
+          <!-- COMANDOS -->
+          <section class="flex flex-col gap-xs">
+            <h2 class="font-mono text-mono-technical uppercase text-dark-text-secondary" data-design-text-token="mono-technical">COMANDOS</h2>
+
+            <div class="flex items-center justify-between gap-xs p-sm bg-dark-surface-2 border border-dark-border rounded-sm">
+              <div class="flex flex-col min-w-0">
+                <span class="font-mono text-mono-shortcut text-dark-text" data-design-text-token="mono-shortcut">-Q1</span>
+                <span class="font-ui text-ui-label text-dark-text-secondary truncate" data-design-text-token="ui-label">Disjuntor 3P</span>
+              </div>
+              <button id="toggle-q1" type="button" aria-pressed="false" class="px-xs py-xs bg-dark-surface-3 border border-dark-border-strong rounded-sm font-label text-ui-label text-dark-text hover:bg-dark-sel-bg hover:border-dark-sel-border transition-colors duration-state-change ease-state-change shrink-0">
+                <span data-design-text-token="ui-label">Desligado</span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-xs p-sm bg-dark-surface-2 border border-dark-border rounded-sm">
+              <div class="flex flex-col min-w-0">
+                <span class="font-mono text-mono-shortcut text-dark-text" data-design-text-token="mono-shortcut">-S0</span>
+                <span class="font-ui text-ui-label text-dark-text-secondary truncate" data-design-text-token="ui-label">Botão NF</span>
+              </div>
+              <button id="press-s0" type="button" class="px-xs py-xs bg-dark-surface-3 border border-dark-border-strong rounded-sm font-label text-ui-label text-dark-text hover:bg-dark-sel-bg hover:border-dark-sel-border transition-colors duration-state-change ease-state-change shrink-0">
+                <span data-design-text-token="ui-label">Premir</span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-xs p-sm bg-dark-surface-2 border border-dark-border rounded-sm">
+              <div class="flex flex-col min-w-0">
+                <span class="font-mono text-mono-shortcut text-dark-text" data-design-text-token="mono-shortcut">-S1</span>
+                <span class="font-ui text-ui-label text-dark-text-secondary truncate" data-design-text-token="ui-label">Botão NA</span>
+              </div>
+              <button id="press-s1" type="button" class="px-xs py-xs bg-dark-surface-3 border border-dark-border-strong rounded-sm font-label text-ui-label text-dark-text hover:bg-dark-sel-bg hover:border-dark-sel-border transition-colors duration-state-change ease-state-change shrink-0">
+                <span data-design-text-token="ui-label">Premir</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- PROTEÇÕES -->
+          <section class="flex flex-col gap-xs">
+            <h2 class="font-mono text-mono-technical uppercase text-dark-text-secondary" data-design-text-token="mono-technical">PROTEÇÕES</h2>
+
+            <div class="flex items-center justify-between gap-xs p-sm bg-dark-surface-2 border border-dark-border rounded-sm">
+              <div class="flex flex-col min-w-0">
+                <span class="font-mono text-mono-shortcut text-dark-text" data-design-text-token="mono-shortcut">-F1</span>
+                <span class="font-ui text-ui-label text-dark-text-secondary truncate" data-design-text-token="ui-label">Relé Térmico</span>
+              </div>
+              <button id="toggle-f1" type="button" aria-pressed="true" class="px-xs py-xs bg-dark-surface-3 border border-dark-border-strong rounded-sm font-label text-ui-label text-dark-text hover:bg-dark-sel-bg hover:border-dark-sel-border transition-colors duration-state-change ease-state-change shrink-0">
+                <span data-design-text-token="ui-label">Armado</span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-xs p-sm bg-dark-surface-2 border border-dark-border rounded-sm">
+              <div class="flex flex-col min-w-0">
+                <span class="font-mono text-mono-shortcut text-dark-text" data-design-text-token="mono-shortcut">-F2</span>
+                <span class="font-ui text-ui-label text-dark-text-secondary truncate" data-design-text-token="ui-label">Fusível 1P</span>
+              </div>
+              <button id="toggle-f2" type="button" aria-pressed="true" class="px-xs py-xs bg-dark-surface-3 border border-dark-border-strong rounded-sm font-label text-ui-label text-dark-text hover:bg-dark-sel-bg hover:border-dark-sel-border transition-colors duration-state-change ease-state-change shrink-0">
+                <span data-design-text-token="ui-label">Bom</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- ESTADO -->
+          <section class="flex flex-col gap-xs">
+            <h2 class="font-mono text-mono-technical uppercase text-dark-text-secondary" data-design-text-token="mono-technical">ESTADO</h2>
+
+            <div class="flex items-center justify-between px-xs py-xs">
+              <span class="font-mono text-mono-shortcut text-dark-text" data-design-text-token="mono-shortcut">-M1</span>
+              <span id="state-m1" class="font-mono text-mono-shortcut text-dark-accent" data-design-text-token="mono-shortcut">parado</span>
+            </div>
+
+            <div class="flex items-center justify-between px-xs py-xs">
+              <span class="font-mono text-mono-shortcut text-dark-text" data-design-text-token="mono-shortcut">-H1</span>
+              <span id="state-h1" class="font-mono text-mono-shortcut text-dark-accent" data-design-text-token="mono-shortcut">apagada</span>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- Dock Footer Guidance -->
+        <div class="pt-sm border-t border-dark-border">
+          <p class="font-ui text-ui-label text-dark-text-secondary text-pretty" data-design-text-token="ui-label">
+            Também pode tocar nos botões diretamente na folha.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Center Canvas & Sheet Tabs -->
+      <main class="flex flex-col bg-dark-workspace min-w-0">
+        <!-- Schematic Canvas Viewport -->
+        <div class="flex-1 p-md flex items-center justify-center overflow-auto">
+          <div class="w-full bg-dark-sheet border border-dark-border-strong p-xs">
+            <!-- CAD Drawing Sheet with Energized Potentials -->
+            <svg viewBox="0 0 900 620" class="w-full h-auto block" role="img" aria-label="Simulação ativa do esquema elétrico Arranque direto trifásico">
+              <defs>
+                <pattern id="cad-grid-sim-tab" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#2A2C31" stroke-width="0.75"></path>
+                </pattern>
+              </defs>
+
+              <rect x="24" y="24" width="852" height="572" fill="url(#cad-grid-sim-tab)" stroke="#C9C6BF" stroke-width="1.2"></rect>
+              <rect x="2" y="2" width="896" height="616" fill="none" stroke="#C9C6BF" stroke-width="1"></rect>
+
+              <g fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="middle">
+                <text x="77" y="17">1</text>
+                <text x="184" y="17">2</text>
+                <text x="290" y="17">3</text>
+                <text x="397" y="17">4</text>
+                <text x="503" y="17">5</text>
+                <text x="610" y="17">6</text>
+                <text x="716" y="17">7</text>
+                <text x="823" y="17">8</text>
+              </g>
+
+              <g fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="middle">
+                <text x="13" y="74">A</text>
+                <text x="13" y="169">B</text>
+                <text x="13" y="264">C</text>
+                <text x="13" y="360">D</text>
+                <text x="13" y="455">E</text>
+                <text x="13" y="550">F</text>
+              </g>
+
+              <g font-family="JetBrains Mono, monospace" font-size="10">
+                <text x="58" y="48" fill="#F09480">-X1</text>
+                <text x="76" y="46" fill="#C9C6BF">L1</text>
+                <text x="96" y="46" fill="#C9C6BF">L2</text>
+                <text x="116" y="46" fill="#C9C6BF">L3</text>
+                <text x="136" y="46" fill="#59E673">PE</text>
+              </g>
+              <g stroke="#C9C6BF" stroke-width="1.4" fill="none">
+                <circle cx="80" cy="54" r="3"></circle>
+                <circle cx="100" cy="54" r="3"></circle>
+                <circle cx="120" cy="54" r="3"></circle>
+                <circle cx="140" cy="54" r="3" stroke="#59E673"></circle>
+              </g>
+
+              <line x1="80" y1="57" x2="80" y2="108" stroke="#E07A3F" stroke-width="3"></line>
+              <line x1="100" y1="57" x2="100" y2="108" stroke="#8C94A8" stroke-width="3"></line>
+              <line x1="120" y1="57" x2="120" y2="108" stroke="#6E9BEA" stroke-width="3"></line>
+
+              <g id="power-downstream" stroke="#8C94A8" stroke-width="1.8" fill="none">
+                <line x1="80" y1="132" x2="80" y2="178"></line>
+                <line x1="100" y1="132" x2="100" y2="178"></line>
+                <line x1="120" y1="132" x2="120" y2="178"></line>
+                <line x1="80" y1="202" x2="80" y2="248"></line>
+                <line x1="100" y1="202" x2="100" y2="248"></line>
+                <line x1="120" y1="202" x2="120" y2="248"></line>
+                <line x1="80" y1="276" x2="80" y2="306"></line>
+                <line x1="100" y1="276" x2="100" y2="302"></line>
+                <line x1="120" y1="276" x2="120" y2="306"></line>
+              </g>
+              <line x1="140" y1="57" x2="140" y2="318" stroke="#59E673" stroke-width="2" stroke-dasharray="6 3"></line>
+
+              <text x="54" y="124" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-Q1</text>
+              <g id="svg-q1" stroke="#E7E5E0" stroke-width="1.6" fill="none">
+                <line x1="74" y1="108" x2="80" y2="132"></line>
+                <line x1="94" y1="108" x2="100" y2="132"></line>
+                <line x1="114" y1="108" x2="120" y2="132"></line>
+                <line x1="68" y1="120" x2="117" y2="120" stroke-dasharray="3 2" stroke-width="1"></line>
+              </g>
+
+              <text x="50" y="194" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-KM1</text>
+              <g stroke="#E7E5E0" stroke-width="1.6" fill="none">
+                <line x1="74" y1="178" x2="80" y2="202"></line>
+                <line x1="94" y1="178" x2="100" y2="202"></line>
+                <line x1="114" y1="178" x2="120" y2="202"></line>
+                <line x1="68" y1="190" x2="117" y2="190" stroke-dasharray="3 2" stroke-width="1"></line>
+              </g>
+
+              <text x="54" y="264" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-F1</text>
+              <g stroke="#E7E5E0" stroke-width="1.5" fill="none">
+                <polyline points="80,248 80,255 74,255 74,265 80,265 80,276"></polyline>
+                <polyline points="100,248 100,255 94,255 94,265 100,265 100,276"></polyline>
+                <polyline points="120,248 120,255 114,255 114,265 120,265 120,276"></polyline>
+              </g>
+
+              <text x="46" y="330" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-M1</text>
+              <circle id="svg-m1-ring" cx="100" cy="330" r="28" fill="#1C1D21" stroke="#E7E5E0" stroke-width="1.8"></circle>
+              <text x="100" y="328" fill="#E7E5E0" font-family="Inter, sans-serif" font-size="13" font-weight="600" text-anchor="middle">M</text>
+              <text x="100" y="343" fill="#E7E5E0" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="middle">3~</text>
+              <line x1="140" y1="318" x2="128" y2="330" stroke="#59E673" stroke-width="1.5"></line>
+
+              <text x="208" y="48" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-X2</text>
+              <circle cx="230" cy="46" r="3" fill="none" stroke="#C9C6BF" stroke-width="1.4"></circle>
+              <line x1="230" y1="49" x2="230" y2="68" stroke="#EB261F" stroke-width="2.6"></line>
+
+              <text x="206" y="82" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-F2</text>
+              <rect x="225" y="68" width="10" height="22" fill="none" stroke="#EB261F" stroke-width="1.6"></rect>
+              <line x1="230" y1="68" x2="230" y2="90" stroke="#EB261F" stroke-width="1.6"></line>
+              <line x1="230" y1="90" x2="230" y2="112" stroke="#EB261F" stroke-width="2.6"></line>
+
+              <text x="202" y="124" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-F1</text>
+              <text x="234" y="112" fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="9">95</text>
+              <text x="234" y="138" fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="9">96</text>
+              <line x1="230" y1="112" x2="236" y2="134" stroke="#E7E5E0" stroke-width="1.6"></line>
+              <line x1="230" y1="134" x2="230" y2="158" stroke="#E07A3F" stroke-width="2.6"></line>
+
+              <text x="202" y="172" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-S0</text>
+              <text x="234" y="158" fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="9">11</text>
+              <text x="234" y="186" fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="9">12</text>
+              <line x1="230" y1="158" x2="236" y2="180" stroke="#E7E5E0" stroke-width="1.6"></line>
+              <line x1="216" y1="169" x2="233" y2="169" stroke="#E7E5E0" stroke-width="1.2" stroke-dasharray="3 2"></line>
+              <line x1="230" y1="180" x2="230" y2="206" stroke="#E07A3F" stroke-width="2.6"></line>
+
+              <text x="202" y="220" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-S1</text>
+              <line x1="230" y1="196" x2="266" y2="196" stroke="#E07A3F" stroke-width="2.6"></line>
+              <line x1="266" y1="196" x2="266" y2="206" stroke="#E07A3F" stroke-width="2.6"></line>
+              <line x1="224" y1="206" x2="230" y2="228" stroke="#E7E5E0" stroke-width="1.6"></line>
+              <line x1="260" y1="206" x2="266" y2="228" stroke="#E7E5E0" stroke-width="1.6"></line>
+              <text x="242" y="218" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-KM1</text>
+              <line id="ctrl-coil-feed" x1="230" y1="228" x2="230" y2="266" stroke="#8C94A8" stroke-width="1.8"></line>
+              <line x1="266" y1="228" x2="266" y2="246" stroke="#8C94A8" stroke-width="1.6"></line>
+              <line x1="230" y1="246" x2="300" y2="246" stroke="#8C94A8" stroke-width="1.6"></line>
+              <line x1="300" y1="246" x2="300" y2="266" stroke="#8C94A8" stroke-width="1.6"></line>
+
+              <text x="200" y="280" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-KM1</text>
+              <rect x="218" y="266" width="24" height="16" fill="#1C1D21" stroke="#E7E5E0" stroke-width="1.6"></rect>
+
+              <text x="274" y="280" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-H1</text>
+              <circle id="svg-h1-lamp" cx="300" cy="274" r="9" fill="#16A34A" fill-opacity="0.18" stroke="#22C55E" stroke-width="1.6"></circle>
+              <line x1="294" y1="268" x2="306" y2="280" stroke="#22C55E" stroke-width="1.4"></line>
+              <line x1="306" y1="268" x2="294" y2="280" stroke="#22C55E" stroke-width="1.4"></line>
+
+              <line x1="230" y1="282" x2="230" y2="320" stroke="#147AF2" stroke-width="2.6"></line>
+              <line x1="300" y1="283" x2="300" y2="302" stroke="#CA8A04" stroke-width="2.4"></line>
+              <line x1="230" y1="302" x2="300" y2="302" stroke="#CA8A04" stroke-width="2.4"></line>
+              <circle cx="230" cy="323" r="3" fill="none" stroke="#C9C6BF" stroke-width="1.4"></circle>
+              <text x="210" y="314" fill="#F09480" font-family="JetBrains Mono, monospace" font-size="10">-X3</text>
+              <text x="230" y="338" fill="#A3A09A" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle">N</text>
+
+              <g transform="translate(556, 520)">
+                <rect x="0" y="0" width="320" height="76" fill="#1B1C20" stroke="#C9C6BF" stroke-width="1.2"></rect>
+                <text x="12" y="20" fill="#A3A09A" font-family="Inter, sans-serif" font-size="10">Entidade: RustSimu · Data: 31/10/2026</text>
+                <text x="12" y="42" fill="#E7E5E0" font-family="Inter, sans-serif" font-size="11" font-weight="600">Título: Arranque direto trifásico - Potência e Comando</text>
+                <text x="12" y="62" fill="#A3A09A" font-family="Inter, sans-serif" font-size="10">Autor: CADe_SIMU RS · Ficheiro: DOL_3F.cad · Folha: 1 / 1</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Sheet Tabs Strip -->
+        <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="bg-dark-surface-1 border-t border-dark-border px-sm py-xs flex items-center gap-xs">
+          <div role="tablist" aria-label="Folhas do projeto" class="flex items-center gap-xs">
+            <button role="tab" aria-selected="true" tabindex="0" class="inline-flex items-center gap-xs px-md py-xs bg-dark-surface-2 border border-dark-border rounded-sm font-label text-ui-label text-dark-text">
+              <span data-design-text-token="ui-label">1 · Potência e Comando</span>
+            </button>
+            <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-xs px-md py-xs bg-transparent border border-transparent rounded-sm font-label text-ui-label text-dark-text-secondary hover:bg-dark-surface-3 hover:text-dark-text transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">format_list_bulleted</span>
+              <span data-design-text-token="ui-label">Lista de peças</span>
+            </button>
+            <button type="button" aria-label="Nova folha" class="inline-flex items-center justify-center px-sm py-xs bg-transparent rounded-sm text-dark-text-secondary hover:bg-dark-surface-3 hover:text-dark-text transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Active Simulation Status Band (28px, Accent Orange) -->
+    <footer class="min-h-statusbar-height bg-accent text-on-accent px-sm flex items-center justify-between gap-sm">
+      <span class="font-ui text-ui-label truncate" data-design-text-token="ui-label">Toque nos botões para os premir</span>
+      <div class="flex items-center gap-md shrink-0">
+        <span class="font-mono text-mono-shortcut tabular-nums" data-design-text-token="mono-shortcut">X 351 · Y 96</span>
+        <span class="font-ui text-ui-label" data-design-text-token="ui-label">Encaixe ativo</span>
+        <span class="font-mono text-mono-shortcut tabular-nums" data-design-text-token="mono-shortcut">112 %</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    let q1Closed = false;
+    let km1Latched = false;
+    let f1Armed = true;
+    let f2Good = true;
+
+    const toggleQ1 = document.getElementById('toggle-q1');
+    const pressS0 = document.getElementById('press-s0');
+    const pressS1 = document.getElementById('press-s1');
+    const toggleF1 = document.getElementById('toggle-f1');
+    const toggleF2 = document.getElementById('toggle-f2');
+    const stateM1 = document.getElementById('state-m1');
+    const stateH1 = document.getElementById('state-h1');
+    const h1Lamp = document.getElementById('svg-h1-lamp');
+
+    function updateStates() {
+      const coilPowered = km1Latched && f1Armed && f2Good;
+      const motorRunning = coilPowered && q1Closed;
+
+      stateM1.textContent = motorRunning ? 'em marcha' : 'parado';
+      stateM1.className = motorRunning
+        ? 'font-mono text-mono-shortcut text-dark-success'
+        : 'font-mono text-mono-shortcut text-dark-accent';
+
+      stateH1.textContent = coilPowered ? 'acesa' : 'apagada';
+      stateH1.className = coilPowered
+        ? 'font-mono text-mono-shortcut text-dark-success'
+        : 'font-mono text-mono-shortcut text-dark-accent';
+
+      h1Lamp.setAttribute('fill-opacity', coilPowered ? '0.85' : '0.18');
+    }
+
+    toggleQ1.addEventListener('click', () => {
+      q1Closed = !q1Closed;
+      toggleQ1.setAttribute('aria-pressed', String(q1Closed));
+      toggleQ1.querySelector('span').textContent = q1Closed ? 'Ligado' : 'Desligado';
+      updateStates();
+    });
+
+    pressS1.addEventListener('click', () => {
+      if (f1Armed && f2Good) {
+        km1Latched = true;
+        updateStates();
+      }
+    });
+
+    pressS0.addEventListener('click', () => {
+      km1Latched = false;
+      updateStates();
+    });
+
+    toggleF1.addEventListener('click', () => {
+      f1Armed = !f1Armed;
+      if (!f1Armed) km1Latched = false;
+      toggleF1.setAttribute('aria-pressed', String(f1Armed));
+      toggleF1.querySelector('span').textContent = f1Armed ? 'Armado' : 'Disparado';
+      updateStates();
+    });
+
+    toggleF2.addEventListener('click', () => {
+      f2Good = !f2Good;
+      if (!f2Good) km1Latched = false;
+      toggleF2.setAttribute('aria-pressed', String(f2Good));
+      toggleF2.querySelector('span').textContent = f2Good ? 'Bom' : 'Fundido';
+      updateStates();
+    });
+  </script>
+
+
+</body></html>

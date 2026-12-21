@@ -1,0 +1,622 @@
+<!DOCTYPE html><html lang="pt"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RustSimu — Lista de Peças (Tablet Light)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'dark-bg-canvas': '#121316',
+        'dark-workspace': '#121316',
+        'dark-grid': '#2A2C31',
+        'dark-surface-1': '#1B1C20',
+        'dark-surface-2': '#1E2024',
+        'dark-surface-3': '#2A2D33',
+        'dark-border': '#2A2C31',
+        'dark-border-strong': '#4A4E57',
+        'dark-field-bg': '#121316',
+        'dark-field-border': '#3A3D44',
+        'dark-text': '#E7E5E0',
+        'dark-text-secondary': '#A3A09A',
+        'dark-primary': '#6E9BEA',
+        'dark-primary-solid': '#5B8FE8',
+        'dark-on-primary': '#121316',
+        'dark-accent': '#E07A3F',
+        'dark-on-accent': '#16171A',
+        'dark-danger': '#E5484D',
+        'dark-on-danger': '#181818',
+        'dark-amber': '#E0A23F',
+        'dark-success': '#22C55E',
+        'dark-sel-bg': '#1F2B40',
+        'dark-sel-text': '#C9DAF8',
+        'dark-sel-border': '#5B8FE8',
+        'dark-ink': '#C9C6BF',
+        'dark-sheet': '#1C1D21',
+        'light-bg-canvas': '#FFFFFF',
+        'light-workspace': '#E6E4DE',
+        'light-grid': '#DDDBD4',
+        'light-surface-1': '#F7F6F3',
+        'light-surface-2': '#FFFFFF',
+        'light-surface-3': '#E8E6E0',
+        'light-border': '#DAD8D1',
+        'light-border-strong': '#C9C7BF',
+        'light-field-bg': '#FFFFFF',
+        'light-field-border': '#D2D0C8',
+        'light-text': '#1C1C1A',
+        'light-text-secondary': '#5E5C55',
+        'light-primary': '#1D5FD1',
+        'light-on-primary': '#FFFFFF',
+        'light-accent': '#B4410F',
+        'light-on-accent': '#FFFFFF',
+        'light-danger': '#B42318',
+        'light-on-danger': '#FFFFFF',
+        'light-amber': '#A15C00',
+        'light-success': '#16A34A',
+        'light-sel-bg': '#E3ECFB',
+        'light-sel-text': '#143F8C',
+        'light-sel-border': '#1D5FD1',
+        'light-ink': '#1C1C1A',
+        'light-sheet': '#FFFFFF',
+        'lamp-green': '#16A34A',
+        'lamp-red': '#DC2626',
+        'lamp-yellow': '#CA8A04',
+        'lamp-blue': '#2563EB',
+        'lamp-white-dark': '#F1F5F9',
+        'lamp-white-light': '#E2E8F0',
+        'lamp-orange': '#EA580C',
+        'primary': '#6E9BEA',
+        'on-primary': '#121316',
+        'accent': '#E07A3F',
+        'on-accent': '#16171A',
+        'neutral': '#121316',
+        'surface': '#1B1C20',
+        'on-surface': '#E7E5E0',
+        'error': '#E5484D',
+        'on-error': '#181818',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'lg': '8px',
+        'pill': '999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'dock-width': '288px',
+        'menubar-height': '40px',
+        'toolbar-height': '46px',
+        'statusbar-height': '28px',
+        'touch-target': '36px',
+      },
+      fontFamily: {
+        'ui': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'ui-default': ['13px', { lineHeight: '1.4', fontWeight: '400' }],
+        'ui-label': ['12px', { lineHeight: '1.33', fontWeight: '500' }],
+        'ui-heading': ['14px', { lineHeight: '1.3', fontWeight: '600' }],
+        'mono-technical': ['12px', { lineHeight: '1.2', letterSpacing: '0.5px', fontWeight: '500' }],
+        'mono-shortcut': ['12px', { lineHeight: '1.2', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '80ms',
+        'surface-enter': '140ms',
+        'surface-exit': '100ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-bg-canvas text-light-text font-ui antialiased selection:bg-light-sel-bg selection:text-light-sel-text">
+  <div class="min-h-[1024px] flex flex-col bg-light-bg-canvas text-light-text" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Menubar (40px) -->
+    <header class="min-h-menubar-height bg-light-surface-1 border-b border-light-border px-sm flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-md min-w-0">
+        <span class="font-ui text-ui-heading text-light-text shrink-0" data-design-text-token="ui-heading">RustSimu</span>
+        <nav aria-label="Menu principal" class="flex items-center gap-xs overflow-x-auto">
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Ficheiro</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Editar</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Inserir</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Folha</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Simular</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Ver</span>
+          </button>
+          <button type="button" class="px-xs py-xs rounded-sm font-ui text-ui-default text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="ui-default">Ajuda</span>
+          </button>
+        </nav>
+      </div>
+      <span class="font-mono text-mono-shortcut text-light-text-secondary shrink-0" data-design-text-token="mono-shortcut">partida_direta.cad</span>
+    </header>
+
+    <!-- CAD Toolbar (46px) -->
+    <div role="toolbar" aria-label="Ferramentas de desenho" class="min-h-toolbar-height bg-light-surface-1 border-b border-light-border px-sm py-xs flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-xs min-w-0">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Desfazer" class="inline-flex items-center justify-center w-touch-target h-touch-target bg-transparent text-light-text rounded-sm transition-colors duration-state-change ease-state-change hover:bg-light-surface-3 shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">undo</span>
+        </button>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Refazer" class="inline-flex items-center justify-center w-touch-target h-touch-target bg-transparent text-light-text-secondary rounded-sm transition-colors duration-state-change ease-state-change hover:bg-light-surface-3 shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">redo</span>
+        </button>
+
+        <div class="w-px h-5 bg-light-border mx-xs shrink-0" aria-hidden="true"></div>
+
+        <button data-component-id="button-tool-active" data-component-type="button" data-component-variant="with-icon" type="button" aria-pressed="true" class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-2 text-light-text border border-light-text rounded-sm font-label text-ui-label shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_selector_tool</span>
+          <span data-design-text-token="ui-label">Selecionar</span>
+        </button>
+
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" aria-pressed="false" class="inline-flex items-center gap-xs px-sm py-xs bg-transparent text-light-text border border-transparent rounded-sm font-label text-ui-label hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span>
+          <span data-design-text-token="ui-label">Fio</span>
+        </button>
+
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" aria-pressed="false" class="inline-flex items-center gap-xs px-sm py-xs bg-transparent text-light-text border border-transparent rounded-sm font-label text-ui-label hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">route</span>
+          <span data-design-text-token="ui-label">Tubo</span>
+        </button>
+
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" aria-pressed="false" class="inline-flex items-center gap-xs px-sm py-xs bg-transparent text-light-text border border-transparent rounded-sm font-label text-ui-label hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">title</span>
+          <span data-design-text-token="ui-label">Texto</span>
+        </button>
+
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" aria-pressed="false" class="inline-flex items-center gap-xs px-sm py-xs bg-transparent text-light-text border border-transparent rounded-sm font-label text-ui-label hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">search</span>
+          <span data-design-text-token="ui-label">Peça</span>
+        </button>
+
+        <div class="w-px h-5 bg-light-border mx-xs shrink-0" aria-hidden="true"></div>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Rodar seleção" class="inline-flex items-center justify-center w-touch-target h-touch-target bg-transparent text-light-text rounded-sm hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">rotate_right</span>
+        </button>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Espelhar seleção" class="inline-flex items-center justify-center w-touch-target h-touch-target bg-transparent text-light-text rounded-sm hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+        </button>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Eliminar seleção" class="inline-flex items-center justify-center w-touch-target h-touch-target bg-transparent text-light-text rounded-sm hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-xs shrink-0">
+        <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums" data-design-text-token="mono-shortcut">112 %</span>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Ajustar folha ao ecrã" class="inline-flex items-center justify-center w-touch-target h-touch-target bg-transparent text-light-text rounded-sm hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fullscreen</span>
+        </button>
+        <button data-component-id="button-simulate" data-component-type="button" data-component-variant="simulate" type="button" class="inline-flex items-center gap-xs px-sm py-xs bg-light-accent text-light-on-accent rounded-sm font-label text-ui-label hover:opacity-90 transition-opacity duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">play_arrow</span>
+          <span data-design-text-token="ui-label">Simular</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main IDE Body: Compact Tablet Dock (232px) + Center Bill of Materials -->
+    <div class="flex-1 grid grid-cols-[232px_1fr] min-h-0">
+
+      <!-- Left Library Dock -->
+      <aside aria-label="Biblioteca de componentes" class="w-[232px] bg-light-surface-1 border-r border-light-border flex flex-col justify-between p-sm gap-md min-w-0">
+        <div class="flex flex-col gap-md min-w-0">
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="search" class="flex items-center gap-sm w-full px-sm py-xs bg-light-field-bg border border-light-field-border rounded-sm focus-within:border-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[16px] text-light-text-secondary" aria-hidden="true">search</span>
+            <input type="search" placeholder="Procurar peça" aria-label="Procurar peça" class="w-full min-w-0 bg-transparent border-none p-0 font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:ring-0">
+            <span class="font-mono text-mono-shortcut px-xs bg-light-surface-3 border border-light-border rounded-sm text-light-text-secondary shrink-0" data-design-text-token="mono-shortcut">/</span>
+          </label>
+
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full">
+            <div role="tablist" aria-label="Disciplinas" class="flex items-center gap-sm border-b border-light-border">
+              <button role="tab" aria-selected="true" tabindex="0" class="pb-sm border-b-2 border-light-text font-label text-ui-label text-light-text shrink-0">
+                <span data-design-text-token="ui-label">Elétrico</span>
+              </button>
+              <button role="tab" aria-selected="false" tabindex="-1" class="pb-sm border-b-2 border-transparent font-label text-ui-label text-light-text-secondary hover:text-light-text transition-colors duration-state-change ease-state-change shrink-0">
+                <span data-design-text-token="ui-label">Pneumática</span>
+              </button>
+              <button role="tab" aria-selected="false" tabindex="-1" class="pb-sm border-b-2 border-transparent font-label text-ui-label text-light-text-secondary hover:text-light-text transition-colors duration-state-change ease-state-change shrink-0">
+                <span data-design-text-token="ui-label">Hidráulica</span>
+              </button>
+            </div>
+          </div>
+
+          <section class="flex flex-col gap-xs">
+            <h2 class="font-mono text-mono-technical uppercase text-light-text-secondary" data-design-text-token="mono-technical">USADAS NESTE PROJETO</h2>
+            <div class="flex flex-wrap gap-xs">
+              <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-label text-ui-label text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="ui-label">Botão de pressão NA</span>
+              </button>
+              <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-label text-ui-label text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="ui-label">Botão de pressão NF</span>
+              </button>
+              <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-label text-ui-label text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="ui-label">Contacto auxiliar NA</span>
+              </button>
+              <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-label text-ui-label text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="ui-label">Contacto relé térmico</span>
+              </button>
+              <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-label text-ui-label text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="ui-label">Contactor / relé</span>
+              </button>
+              <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-label text-ui-label text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="ui-label">Contactor trifásico 3P</span>
+              </button>
+            </div>
+          </section>
+
+          <nav aria-label="Categorias de componentes" class="flex flex-col gap-0.5 min-w-0">
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-light-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Alimentações</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">21</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-light-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Fusíveis</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">10</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-light-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Disjuntores e relés térmicos</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">15</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-light-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Contactores e interruptores</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">10</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-light-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Motores</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">13</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-light-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Potência e variadores</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">17</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-light-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Relés eletrónicos</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">13</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-light-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Contactos NA/NF e temporizados</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">18</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-light-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Botões e comandos</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">27</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-light-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Detetores e sensores</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">16</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-light-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Bobinas e sinalização</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">17</span>
+            </button>
+            <button type="button" class="flex items-center justify-between gap-xs px-xs py-xs rounded-sm text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change min-w-0">
+              <span class="flex items-center gap-xs font-ui text-ui-label min-w-0">
+                <span class="material-symbols-outlined text-[15px] text-light-text-secondary shrink-0" aria-hidden="true">chevron_right</span>
+                <span class="truncate" data-design-text-token="ui-label">Cabos e ligações</span>
+              </span>
+              <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums shrink-0" data-design-text-token="mono-shortcut">5</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="flex flex-col gap-xs pt-sm border-t border-light-border">
+          <p class="font-ui text-ui-label text-light-text-secondary text-pretty" data-design-text-token="ui-label">
+            Toque numa peça e depois na folha para a colocar.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Center Bill of Materials & Sheet Tabs -->
+      <main class="flex flex-col bg-light-workspace min-w-0">
+        <div class="flex-1 p-md flex flex-col justify-between gap-lg overflow-auto min-w-0">
+
+          <!-- BOM Header + Data Table -->
+          <div class="flex flex-col gap-md min-w-0">
+            <div class="flex flex-wrap items-start justify-between gap-md">
+              <div class="flex flex-col gap-xs min-w-0">
+                <h1 class="font-ui text-ui-heading text-light-text" data-design-text-token="ui-heading">Lista de peças</h1>
+                <p class="font-ui text-ui-label text-light-text-secondary text-pretty" data-design-text-token="ui-label">
+                  Inclui todas as folhas. Uma TAG identifica um só aparelho.
+                </p>
+              </div>
+
+              <div class="flex items-center gap-sm shrink-0">
+                <label class="flex items-center gap-xs">
+                  <span class="font-ui text-ui-label text-light-text-secondary" data-design-text-token="ui-label">Moeda</span>
+                  <input id="currency-input" type="text" value="€" aria-label="Moeda" class="w-10 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text text-center focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </label>
+
+                <button id="add-manual-row" type="button" class="inline-flex items-center gap-xs px-sm py-xs bg-transparent rounded-sm font-label text-ui-label text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                  <span data-design-text-token="ui-label">Linha manual</span>
+                </button>
+
+                <button type="button" class="inline-flex items-center gap-xs px-sm py-xs bg-transparent rounded-sm font-label text-ui-label text-light-text hover:bg-light-surface-3 transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">description</span>
+                  <span data-design-text-token="ui-label">Exportar CSV</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- BOM Table -->
+            <div class="overflow-x-auto w-full bg-light-surface-2 border border-light-border rounded-sm p-sm">
+              <table class="w-full min-w-[540px] border-collapse text-left">
+                <thead>
+                  <tr class="border-b border-light-border">
+                    <th class="w-8 py-xs pr-sm" scope="col"><span class="sr-only">Incluir</span></th>
+                    <th class="py-xs px-xs font-label text-ui-label text-light-text-secondary" scope="col"><span data-design-text-token="ui-label">TAG</span></th>
+                    <th class="py-xs px-xs font-label text-ui-label text-light-text-secondary" scope="col"><span data-design-text-token="ui-label">Descrição</span></th>
+                    <th class="py-xs px-xs font-label text-ui-label text-light-text-secondary text-right" scope="col"><span data-design-text-token="ui-label">Qtd.</span></th>
+                    <th class="py-xs px-xs font-label text-ui-label text-light-text-secondary" scope="col"><span data-design-text-token="ui-label">Modelo</span></th>
+                    <th class="py-xs px-xs font-label text-ui-label text-light-text-secondary" scope="col"><span data-design-text-token="ui-label">Marca</span></th>
+                    <th class="py-xs px-xs font-label text-ui-label text-light-text-secondary" scope="col"><span data-design-text-token="ui-label">Preço unit.</span></th>
+                    <th class="py-xs pl-xs font-label text-ui-label text-light-text-secondary text-right" scope="col"><span data-design-text-token="ui-label">Subtotal</span></th>
+                  </tr>
+                </thead>
+                <tbody id="bom-rows" class="divide-y divide-light-border/60">
+                  <tr class="bom-row">
+                    <td class="py-xs pr-sm"><input type="checkbox" checked aria-label="Incluir -F1" class="bom-check rounded-sm bg-light-field-bg border-light-field-border text-light-primary focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text" data-design-text-token="mono-shortcut">-F1</td>
+                    <td class="py-xs px-xs font-ui text-ui-default text-light-text"><span data-design-text-token="ui-default">Relé Térmico 3P</span></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text text-right tabular-nums" data-design-text-token="mono-shortcut">1</td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Modelo" aria-label="Modelo -F1" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Marca" aria-label="Marca -F1" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" value="0,00" aria-label="Preço unitário -F1" class="bom-price w-20 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-mono text-mono-shortcut text-light-text tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="bom-subtotal py-xs pl-xs font-mono text-mono-shortcut text-light-text-secondary text-right tabular-nums"></td>
+                  </tr>
+                  <tr class="bom-row">
+                    <td class="py-xs pr-sm"><input type="checkbox" checked aria-label="Incluir -F2" class="bom-check rounded-sm bg-light-field-bg border-light-field-border text-light-primary focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text" data-design-text-token="mono-shortcut">-F2</td>
+                    <td class="py-xs px-xs font-ui text-ui-default text-light-text"><span data-design-text-token="ui-default">Fusível 1P</span></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text text-right tabular-nums" data-design-text-token="mono-shortcut">1</td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Modelo" aria-label="Modelo -F2" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Marca" aria-label="Marca -F2" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" value="0,00" aria-label="Preço unitário -F2" class="bom-price w-20 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-mono text-mono-shortcut text-light-text tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="bom-subtotal py-xs pl-xs font-mono text-mono-shortcut text-light-text-secondary text-right tabular-nums"></td>
+                  </tr>
+                  <tr class="bom-row">
+                    <td class="py-xs pr-sm"><input type="checkbox" checked aria-label="Incluir -H1" class="bom-check rounded-sm bg-light-field-bg border-light-field-border text-light-primary focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text" data-design-text-token="mono-shortcut">-H1</td>
+                    <td class="py-xs px-xs font-ui text-ui-default text-light-text"><span data-design-text-token="ui-default">Sinalizador luminoso</span></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text text-right tabular-nums" data-design-text-token="mono-shortcut">1</td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Modelo" aria-label="Modelo -H1" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Marca" aria-label="Marca -H1" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" value="0,00" aria-label="Preço unitário -H1" class="bom-price w-20 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-mono text-mono-shortcut text-light-text tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="bom-subtotal py-xs pl-xs font-mono text-mono-shortcut text-light-text-secondary text-right tabular-nums"></td>
+                  </tr>
+                  <tr class="bom-row">
+                    <td class="py-xs pr-sm"><input type="checkbox" checked aria-label="Incluir -KM1" class="bom-check rounded-sm bg-light-field-bg border-light-field-border text-light-primary focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text" data-design-text-token="mono-shortcut">-KM1</td>
+                    <td class="py-xs px-xs font-ui text-ui-default text-light-text"><span data-design-text-token="ui-default">Contactor trifásico 3P</span></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text text-right tabular-nums" data-design-text-token="mono-shortcut">1</td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Modelo" aria-label="Modelo -KM1" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Marca" aria-label="Marca -KM1" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" value="0,00" aria-label="Preço unitário -KM1" class="bom-price w-20 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-mono text-mono-shortcut text-light-text tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="bom-subtotal py-xs pl-xs font-mono text-mono-shortcut text-light-text-secondary text-right tabular-nums"></td>
+                  </tr>
+                  <tr class="bom-row">
+                    <td class="py-xs pr-sm"><input type="checkbox" checked aria-label="Incluir -M1" class="bom-check rounded-sm bg-light-field-bg border-light-field-border text-light-primary focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text" data-design-text-token="mono-shortcut">-M1</td>
+                    <td class="py-xs px-xs font-ui text-ui-default text-light-text"><span data-design-text-token="ui-default">Motor Assíncrono 3~</span></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text text-right tabular-nums" data-design-text-token="mono-shortcut">1</td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Modelo" aria-label="Modelo -M1" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Marca" aria-label="Marca -M1" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" value="0,00" aria-label="Preço unitário -M1" class="bom-price w-20 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-mono text-mono-shortcut text-light-text tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="bom-subtotal py-xs pl-xs font-mono text-mono-shortcut text-light-text-secondary text-right tabular-nums"></td>
+                  </tr>
+                  <tr class="bom-row">
+                    <td class="py-xs pr-sm"><input type="checkbox" checked aria-label="Incluir -Q1" class="bom-check rounded-sm bg-light-field-bg border-light-field-border text-light-primary focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text" data-design-text-token="mono-shortcut">-Q1</td>
+                    <td class="py-xs px-xs font-ui text-ui-default text-light-text"><span data-design-text-token="ui-default">Disjuntor de motor 3P</span></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text text-right tabular-nums" data-design-text-token="mono-shortcut">1</td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Modelo" aria-label="Modelo -Q1" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Marca" aria-label="Marca -Q1" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" value="0,00" aria-label="Preço unitário -Q1" class="bom-price w-20 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-mono text-mono-shortcut text-light-text tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="bom-subtotal py-xs pl-xs font-mono text-mono-shortcut text-light-text-secondary text-right tabular-nums"></td>
+                  </tr>
+                  <tr class="bom-row">
+                    <td class="py-xs pr-sm"><input type="checkbox" checked aria-label="Incluir -S0" class="bom-check rounded-sm bg-light-field-bg border-light-field-border text-light-primary focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text" data-design-text-token="mono-shortcut">-S0</td>
+                    <td class="py-xs px-xs font-ui text-ui-default text-light-text"><span data-design-text-token="ui-default">Botão de pressão NF</span></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text text-right tabular-nums" data-design-text-token="mono-shortcut">1</td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Modelo" aria-label="Modelo -S0" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Marca" aria-label="Marca -S0" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" value="0,00" aria-label="Preço unitário -S0" class="bom-price w-20 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-mono text-mono-shortcut text-light-text tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="bom-subtotal py-xs pl-xs font-mono text-mono-shortcut text-light-text-secondary text-right tabular-nums"></td>
+                  </tr>
+                  <tr class="bom-row">
+                    <td class="py-xs pr-sm"><input type="checkbox" checked aria-label="Incluir -S1" class="bom-check rounded-sm bg-light-field-bg border-light-field-border text-light-primary focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text" data-design-text-token="mono-shortcut">-S1</td>
+                    <td class="py-xs px-xs font-ui text-ui-default text-light-text"><span data-design-text-token="ui-default">Botão de pressão NA</span></td>
+                    <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text text-right tabular-nums" data-design-text-token="mono-shortcut">1</td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Modelo" aria-label="Modelo -S1" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" placeholder="Marca" aria-label="Marca -S1" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="py-xs px-xs"><input type="text" value="0,00" aria-label="Preço unitário -S1" class="bom-price w-20 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-mono text-mono-shortcut text-light-text tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary"></td>
+                    <td class="bom-subtotal py-xs pl-xs font-mono text-mono-shortcut text-light-text-secondary text-right tabular-nums"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- BOM Summary Footer -->
+          <div class="flex items-center justify-between px-sm py-xs bg-light-surface-1 border border-light-border rounded-sm gap-sm">
+            <span id="bom-unpriced" class="font-ui text-ui-label text-light-amber" data-design-text-token="ui-label">Linhas sem preço excluídas do total: 8</span>
+            <div class="flex items-center gap-sm shrink-0">
+              <span class="font-ui text-ui-label text-light-text-secondary" data-design-text-token="ui-label">Total</span>
+              <span id="bom-total" class="font-mono text-ui-heading text-light-text tabular-nums" data-design-text-token="ui-heading">0,00 €</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Sheet Tabs Strip (Lista de peças Active) -->
+        <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="bg-light-surface-1 border-t border-light-border px-sm py-xs flex items-center gap-xs">
+          <div role="tablist" aria-label="Folhas do projeto" class="flex items-center gap-xs">
+            <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-xs px-md py-xs bg-transparent border border-transparent rounded-sm font-label text-ui-label text-light-text-secondary hover:bg-light-surface-3 hover:text-light-text transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="ui-label">1 · Potência e Comando</span>
+            </button>
+            <button role="tab" aria-selected="true" tabindex="0" class="inline-flex items-center gap-xs px-md py-xs bg-light-surface-2 border border-light-border rounded-sm font-label text-ui-label text-light-text">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">format_list_bulleted</span>
+              <span data-design-text-token="ui-label">Lista de peças</span>
+            </button>
+            <button type="button" aria-label="Nova folha" class="inline-flex items-center justify-center px-sm py-xs bg-transparent rounded-sm text-light-text-secondary hover:bg-light-surface-3 hover:text-light-text transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Bottom Statusbar (28px) -->
+    <footer class="min-h-statusbar-height bg-light-surface-1 border-t border-light-border px-sm flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-md min-w-0">
+        <span class="font-ui text-ui-label text-light-text-secondary truncate" data-design-text-token="ui-label">Toque para selecionar · Arraste para mover</span>
+        <span class="font-ui text-ui-label text-light-text-secondary shrink-0" data-design-text-token="ui-label">Tema: Claro</span>
+      </div>
+      <div class="flex items-center gap-md shrink-0">
+        <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums" data-design-text-token="mono-shortcut">X 60 · Y 117</span>
+        <span class="font-ui text-ui-label text-light-text-secondary" data-design-text-token="ui-label">Encaixe ativo</span>
+        <span class="font-mono text-mono-shortcut text-light-text-secondary tabular-nums" data-design-text-token="mono-shortcut">112 %</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    const currencyInput = document.getElementById('currency-input');
+    const bomTotal = document.getElementById('bom-total');
+    const bomUnpriced = document.getElementById('bom-unpriced');
+    const bomRowsContainer = document.getElementById('bom-rows');
+    const addManualBtn = document.getElementById('add-manual-row');
+
+    function recalcBom() {
+      const currency = currencyInput.value.trim() || '€';
+      const rows = bomRowsContainer.querySelectorAll('.bom-row');
+      let total = 0;
+      let unpriced = 0;
+
+      rows.forEach((row) => {
+        const checked = row.querySelector('.bom-check').checked;
+        const priceStr = row.querySelector('.bom-price').value.replace(',', '.');
+        const price = parseFloat(priceStr) || 0;
+        const subtotalCell = row.querySelector('.bom-subtotal');
+
+        if (!checked) {
+          subtotalCell.textContent = '';
+          return;
+        }
+        if (price <= 0) {
+          unpriced += 1;
+          subtotalCell.textContent = '';
+        } else {
+          total += price;
+          subtotalCell.textContent = price.toFixed(2).replace('.', ',') + ' ' + currency;
+        }
+      });
+
+      bomTotal.textContent = total.toFixed(2).replace('.', ',') + ' ' + currency;
+      bomUnpriced.textContent = 'Linhas sem preço excluídas do total: ' + unpriced;
+    }
+
+    bomRowsContainer.addEventListener('input', recalcBom);
+    bomRowsContainer.addEventListener('change', recalcBom);
+    currencyInput.addEventListener('input', recalcBom);
+
+    let manualCount = 1;
+    addManualBtn.addEventListener('click', () => {
+      const tr = document.createElement('tr');
+      tr.className = 'bom-row';
+      tr.innerHTML = `
+        <td class="py-xs pr-sm"><input type="checkbox" checked aria-label="Incluir -X${manualCount}" class="bom-check rounded-sm bg-light-field-bg border-light-field-border text-light-primary focus:ring-light-primary"></td>
+        <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text">-X${manualCount}</td>
+        <td class="py-xs px-xs font-ui text-ui-default text-light-text">Item manual ${manualCount}</td>
+        <td class="py-xs px-xs font-mono text-mono-shortcut text-light-text text-right tabular-nums">1</td>
+        <td class="py-xs px-xs"><input type="text" placeholder="Modelo" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary"></td>
+        <td class="py-xs px-xs"><input type="text" placeholder="Marca" class="w-24 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-ui text-ui-label text-light-text placeholder:text-light-text-secondary"></td>
+        <td class="py-xs px-xs"><input type="text" value="0,00" class="bom-price w-20 px-xs py-xs bg-light-field-bg border border-light-field-border rounded-sm font-mono text-mono-shortcut text-light-text tabular-nums"></td>
+        <td class="bom-subtotal py-xs pl-xs font-mono text-mono-shortcut text-light-text-secondary text-right tabular-nums"></td>
+      `;
+      manualCount += 1;
+      bomRowsContainer.appendChild(tr);
+      recalcBom();
+    });
+
+    recalcBom();
+  </script>
+
+
+</body></html>
