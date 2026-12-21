@@ -1,0 +1,219 @@
+// Cores e peças comuns a todos os ecrãs.
+import { Palette } from "std-widgets.slint";
+
+// As cores dos mockups. O tema segue o do aparelho até o utilizador o trocar.
+export global Theme {
+    in-out property <bool> dark: Palette.color-scheme != ColorScheme.light;
+    out property <color> canvas: self.dark ? #121316 : #E6E4DE;
+    out property <color> surface-1: self.dark ? #1B1C20 : #F7F6F3;
+    out property <color> surface-2: self.dark ? #1E2024 : #FFFFFF;
+    out property <color> surface-3: self.dark ? #2A2D33 : #E8E6E0;
+    out property <color> border: self.dark ? #2A2C31 : #DAD8D1;
+    out property <color> border-strong: self.dark ? #4A4E57 : #C9C7BF;
+    out property <color> text: self.dark ? #E7E5E0 : #1C1C1A;
+    out property <color> text-2: self.dark ? #A3A09A : #5E5C55;
+    out property <color> accent: self.dark ? #E07A3F : #B4410F;
+    out property <color> on-accent: self.dark ? #16171A : #FFFFFF;
+    out property <color> primary: self.dark ? #5B8FE8 : #1D5FD1;
+    out property <color> amber: self.dark ? #E0A23F : #A15C00;
+    out property <color> danger: self.dark ? #E5484D : #B42318;
+}
+
+export component ToolButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary;
+    // Ferramenta ou separador escolhido; `flat` tira a moldura aos outros.
+    in property <bool> active;
+    in property <bool> flat;
+    in property <bool> enabled: true;
+    in property <image> icon;
+    callback clicked();
+    height: 34px;
+    border-radius: 6px;
+    opacity: root.enabled ? 1 : 0.4;
+    background: root.primary ? (touch.pressed ? Theme.accent.darker(0.2) : Theme.accent)
+        : touch.pressed ? Theme.surface-3
+        : root.flat && !root.active ? transparent : Theme.surface-2;
+    border-width: root.primary || (root.flat && !root.active) ? 0 : 1px;
+    border-color: root.active ? Theme.text : Theme.border-strong;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: root.flat ? 9px : 12px;
+        padding-right: self.padding-left;
+        spacing: 6px;
+        alignment: center;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Image {
+                width: 16px;
+                height: 16px;
+                source: root.icon;
+                colorize: root.primary ? Theme.on-accent : Theme.text;
+            }
+        }
+        if root.text != "": Text {
+            text: root.text;
+            color: root.primary ? Theme.on-accent : Theme.text;
+            font-size: 14px;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Botão só com ícone, com área de toque de 40 px.
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> enabled: true;
+    callback clicked();
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    background: touch.pressed ? Theme.surface-3 : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        width: 20px;
+        height: 20px;
+        source: root.icon;
+        colorize: Theme.text;
+    }
+    opacity: root.enabled ? 1 : 0.4;
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Uma linha do menu de projetos.
+export component MenuRow inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+    height: 44px;
+    border-radius: 6px;
+    background: touch.pressed ? Theme.surface-3 : Theme.surface-2;
+    border-width: 1px;
+    border-color: Theme.border;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: 14px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Heading inherits Text {
+    color: Theme.text-2;
+    font-size: 12px;
+    letter-spacing: 1.2px;
+}
+
+// Campo de texto. `edited` dá o texto a cada letra.
+export component Field inherits Rectangle {
+    // Nome para quem usa um leitor de ecrã.
+    in property <string> label;
+    in property <string> placeholder;
+    in property <bool> multiline;
+    in-out property <string> text <=> input.text;
+    callback edited(string);
+    callback accepted();
+    forward-focus: input;
+    // Começa a escrever por cima do que lá está.
+    public function replace() {
+        input.focus();
+        input.select-all();
+    }
+    height: root.multiline ? 96px : 42px;
+    border-radius: 6px;
+    background: Theme.surface-2;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.primary : Theme.border-strong;
+    clip: true;
+    Text {
+        x: 10px;
+        width: parent.width - 20px;
+        height: 40px;
+        vertical-alignment: center;
+        text: root.placeholder;
+        visible: input.text == "";
+        color: Theme.text-2;
+        font-size: 15px;
+        overflow: elide;
+    }
+    input := TextInput {
+        x: 10px;
+        y: root.multiline ? 10px : 0px;
+        width: parent.width - 20px;
+        height: parent.height - self.y;
+        accessible-label: root.label;
+        single-line: !root.multiline;
+        wrap: root.multiline ? word-wrap : no-wrap;
+        vertical-alignment: root.multiline ? top : center;
+        color: Theme.text;
+        selection-background-color: Theme.primary;
+        selection-foreground-color: #FFFFFF;
+        font-size: 15px;
+        edited => { root.edited(self.text); }
+        accepted => { root.accepted(); }
+    }
+}
+
+// Separador da barra de baixo (telemóvel).
+export component BottomTab inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> active;
+    callback clicked();
+    // Todos com a mesma largura, seja qual for o nome da folha.
+    min-width: 0;
+    preferred-width: 0;
+    horizontal-stretch: 1;
+    background: root.active ? Theme.surface-3 : transparent;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        y: 0;
+        height: 2px;
+        background: root.active ? Theme.text : transparent;
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 3px;
+        HorizontalLayout {
+            alignment: center;
+            Image {
+                width: 19px;
+                height: 19px;
+                source: root.icon;
+                colorize: root.active ? Theme.text : Theme.text-2;
+            }
+        }
+        Text {
+            text: root.text;
+            color: root.active ? Theme.text : Theme.text-2;
+            font-size: 13px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}

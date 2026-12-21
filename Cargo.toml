@@ -7,7 +7,7 @@ default-run = "cade-simu-rs"
 description = "Reescrita nativa em Rust (iced) do CADe_SIMU 4.0 — Editor CAD Eletrotécnico e Simulador de Comandos Elétricos"
 
 [workspace]
-members = [".", "crates/ct-parser", "crates/rustsimu-core"]
+members = [".", "crates/ct-parser", "crates/rustsimu-core", "crates/rustsimu-mobile"]
 default-members = [".", "crates/rustsimu-core"]
 exclude = ["vendor/iced_tiny_skia"]
 

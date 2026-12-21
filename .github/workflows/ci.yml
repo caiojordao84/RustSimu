@@ -35,7 +35,7 @@ jobs:
 
       - name: Validate packaging scripts and metadata
         run: |
-          bash -n packaging/linux/build-deb.sh packaging/linux/build-rpm.sh packaging/linux/build-appimage.sh packaging/macos/build-dmg.sh
+          bash -n packaging/linux/build-deb.sh packaging/linux/build-rpm.sh packaging/linux/build-appimage.sh packaging/macos/build-dmg.sh packaging/android/build-apk.sh
           desktop-file-validate packaging/linux/rustsimu.desktop
           python3 -c "import xml.etree.ElementTree as ET; [ET.parse(p) for p in ('packaging/windows/rustsimu.manifest', 'packaging/icons/rustsimu.svg', 'packaging/linux/io.github.caiojordao84.RustSimu.metainfo.xml')]; import plistlib; plistlib.load(open('packaging/macos/Info.plist', 'rb'))"
 
@@ -47,6 +47,12 @@ jobs:
 
       - name: Run test suite (cargo test)
         run: cargo test --all-targets
+
+      # Protótipo Slint da Fase 11: fora dos membros por omissão, verificado só aqui.
+      - name: Mobile prototype (Slint)
+        run: |
+          cargo clippy -p rustsimu-mobile --all-targets -- -D warnings
+          cargo test -p rustsimu-mobile
 
   ci-windows:
     name: Build & Test (Windows)

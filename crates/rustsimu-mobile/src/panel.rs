@@ -1,0 +1,328 @@
+//! O painel de propriedades aberto: abrir, escrever, escolher, fechar. O que ele mostra
+//! está em `properties`; aqui passa-se isso ao Slint e o que se muda ao projeto.
+
+use rustsimu_core::properties;
+use rustsimu_core::transform::item_bounds;
+use slint::{Color, Model, ModelRc, VecModel};
+
+use crate::properties::{self as content, Act, Input, Row};
+use crate::sheet::View;
+use crate::state::State;
+use crate::{edited, redraw, refresh_edit, show_page, show_view};
+use crate::{AppWindow, PropChoice, PropRow};
+
+/// Elemento com o painel aberto.
+pub struct Panel {
+    pub id: i32,
+    /// No separador "Contactos e ligações".
+    links: bool,
+    rows: Vec<Row>,
+    /// A vista mudou para o elemento não ficar tapado: como ficou e como estava.
+    shifted: Option<(View, View)>,
+}
+
+fn color(rgb: u32) -> Color {
+    Color::from_rgb_u8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8)
+}
+
+fn to_slint(row: &Row) -> PropRow {
+    let mut r = PropRow::default();
+    match row {
+        Row::Heading(text) => {
+            r.kind = 0;
+            r.label = text.into();
+        }
+        Row::Divider => r.kind = 1,
+        Row::Note(text) => {
+            r.kind = 2;
+            r.label = text.into();
+        }
+        Row::Text(field) => {
+            r.kind = 3;
+            r.label = field.label.as_str().into();
+            r.value = field.value.as_str().into();
+            r.hint = field.hint.as_str().into();
+            r.beside = field.beside;
+            r.multiline = field.input == Input::Text;
+        }
+        Row::Pair(first, second) => {
+            r.kind = 4;
+            r.label = first.label.as_str().into();
+            r.value = first.value.as_str().into();
+            r.hint = first.hint.as_str().into();
+            r.label_2 = second.label.as_str().into();
+            r.value_2 = second.value.as_str().into();
+            r.hint_2 = second.hint.as_str().into();
+        }
+        Row::Check { label, on, .. } => {
+            r.kind = 5;
+            r.label = label.into();
+            r.on = *on;
+        }
+        Row::Choices { label, choices } => {
+            r.kind = 6;
+            r.label = label.into();
+            let choices: Vec<PropChoice> = choices
+                .iter()
+                .map(|c| PropChoice {
+                    text: c.text.as_str().into(),
+                    on: c.on,
+                    swatch: c.color.is_some(),
+                    color: color(c.color.unwrap_or(0)),
+                })
+                .collect();
+            r.choices = ModelRc::new(VecModel::from(choices));
+        }
+        Row::Link { text, detail, .. } => {
+            r.kind = 7;
+            r.label = text.into();
+            r.value = detail.into();
+        }
+    }
+    r
+}
+
+/// Linhas do separador à vista.
+fn current_rows(s: &State, links: bool) -> Vec<Row> {
+    match s.editor.selected_item() {
+        Some(item) if links => content::links(s.lang, &s.editor, item),
+        Some(item) => content::rows(s.lang, &s.editor, item),
+        None => Vec::new(),
+    }
+}
+
+/// Abre o painel do elemento selecionado.
+pub fn open(ui: &AppWindow, s: &mut State) {
+    show(ui, s, false);
+}
+
+fn show(ui: &AppWindow, s: &mut State, links: bool) {
+    if s.running {
+        return;
+    }
+    let Some(item) = s.editor.selected_item() else {
+        return;
+    };
+    if !content::has_properties(item) {
+        ui.set_status("Este elemento não tem propriedades.".into());
+        return;
+    }
+    let (id, has_links) = (item.id, !item.is_wire() && item.tipo != 8);
+    ui.set_props_title(content::title(s.lang, item).into());
+    ui.set_props_has_links(has_links);
+    s.props = Some(Panel {
+        id,
+        links: links && has_links,
+        rows: Vec::new(),
+        shifted: None,
+    });
+    ui.set_props_top(0.0);
+    rebuild(ui, s);
+    ui.set_screen(0);
+    ui.set_props_open(true);
+    reveal(ui, s);
+}
+
+/// Volta a encher o painel.
+pub fn rebuild(ui: &AppWindow, s: &mut State) {
+    let Some(links) = s.props.as_ref().map(|p| p.links) else {
+        return;
+    };
+    let rows = current_rows(s, links);
+    ui.set_props_links(links);
+    ui.set_props_rows(ModelRc::new(VecModel::from(
+        rows.iter().map(to_slint).collect::<Vec<_>>(),
+    )));
+    header(ui, s);
+    if let Some(panel) = &mut s.props {
+        panel.rows = rows;
+    }
+}
+
+fn header(ui: &AppWindow, s: &State) {
+    if let Some(item) = s.editor.selected_item() {
+        ui.set_props_place(content::place(&s.editor, item).into());
+        ui.set_props_tag(item.tag.trim().into());
+    }
+}
+
+/// Anda com a folha, se o elemento estiver tapado pelo painel ou fora do ecrã.
+fn reveal(ui: &AppWindow, s: &mut State) {
+    const EDGE: f32 = 24.0;
+    let Some(item) = s.editor.selected_item() else {
+        return;
+    };
+    let (x1, y1, x2, y2) = item_bounds(item);
+    let before = s.view;
+    let x = (x1 + x2) as f32 / 2.0 * before.zoom + before.pan_x;
+    let y = (y1 + y2) as f32 / 2.0 * before.zoom + before.pan_y;
+    let half = (x2 - x1) as f32 / 2.0 * before.zoom;
+    let w = ui.get_sheet_width() - ui.get_props_cover();
+    let h = ui.get_sheet_height();
+    if w <= 2.0 * EDGE || h <= 2.0 * EDGE {
+        return;
+    }
+    let side = (half + EDGE).min(w / 2.0);
+    let dx = x.clamp(side, w - side) - x;
+    let dy = y.clamp(EDGE, h - EDGE) - y;
+    if dx == 0.0 && dy == 0.0 {
+        return;
+    }
+    s.view.pan_by(dx, dy);
+    if let Some(panel) = &mut s.props {
+        panel.shifted = Some((s.view, before));
+    }
+    show_view(ui, s.view);
+    redraw(ui, s, false);
+}
+
+/// Fecha o painel e, se foi ele que mexeu na folha, põe-na onde estava.
+pub fn close(ui: &AppWindow, s: &mut State) {
+    let Some(panel) = s.props.take() else {
+        return;
+    };
+    ui.set_props_open(false);
+    if let Some((after, before)) = panel.shifted {
+        if s.view == after {
+            s.view = before;
+            show_view(ui, s.view);
+            redraw(ui, s, false);
+        }
+    }
+    // Um texto vazio não se vê nem se consegue selecionar.
+    let empty =
+        |i: &rustsimu_core::model::SchematicItem| i.tipo == 8 && i.trailing_str.trim().is_empty();
+    if s.editor.item(panel.id).is_some_and(empty) {
+        s.editor
+            .edit(|doc| doc.items.retain(|i| i.id != panel.id || !empty(i)));
+        s.editor.selected = None;
+        edited(ui, s);
+    }
+}
+
+pub fn pick_tab(ui: &AppWindow, s: &mut State, links: bool) {
+    if let Some(panel) = &mut s.props {
+        panel.links = links;
+        ui.set_props_top(0.0);
+        rebuild(ui, s);
+    }
+}
+
+/// Escreveu-se num campo: muda logo na folha, e tudo o que se escreve seguido no mesmo
+/// campo desfaz-se de uma vez.
+pub fn typed(ui: &AppWindow, s: &mut State, index: usize, second: bool, text: String) {
+    let Some(panel) = &s.props else {
+        return;
+    };
+    let field = match panel.rows.get(index) {
+        Some(Row::Text(field)) => field,
+        Some(Row::Pair(_, field)) if second => field,
+        Some(Row::Pair(field, _)) => field,
+        _ => return,
+    };
+    let (id, input) = (panel.id, field.input);
+    let Some(item) = s.editor.item(id) else {
+        return;
+    };
+    if let Input::Part(column) = input {
+        if let Some(key) = content::part_key(&s.editor, item) {
+            let parts = &mut s.editor.parts;
+            parts.entry_mut(&key).set(column, text.trim().to_string());
+            parts.prune();
+            s.editor.modified = true;
+            refresh_edit(ui, s);
+        }
+        return;
+    }
+    let Some(change) = content::change_for(input, item, text) else {
+        return;
+    };
+    // O primeiro número que se dá a um fio mostra-se logo.
+    let first_number = input == Input::Tag && item.is_wire() && item.tag.trim().is_empty();
+    s.editor.edit_merged(&format!("{id} {input:?}"), |doc| {
+        if let Some(item) = doc.items.iter_mut().find(|i| i.id == id) {
+            properties::apply(item, change);
+            if first_number && !item.tag.trim().is_empty() {
+                item.show_tag = 1;
+            }
+        }
+    });
+    edited(ui, s);
+    update_others(ui, s, index);
+}
+
+/// Atualiza as linhas que mudaram, menos aquela onde se está a escrever: trocá-la tirava
+/// o teclado.
+fn update_others(ui: &AppWindow, s: &mut State, typing: usize) {
+    let Some(links) = s.props.as_ref().map(|p| p.links) else {
+        return;
+    };
+    let rows = current_rows(s, links);
+    header(ui, s);
+    let shown = ui.get_props_rows();
+    let Some(panel) = &mut s.props else {
+        return;
+    };
+    if rows.len() != panel.rows.len() {
+        return;
+    }
+    for (i, (new, old)) in rows.iter().zip(&panel.rows).enumerate() {
+        if i != typing && new != old {
+            shown.set_row_data(i, to_slint(new));
+        }
+    }
+    panel.rows = rows;
+}
+
+/// Tocou-se numa caixa, numa opção ou numa ligação.
+pub fn chosen(ui: &AppWindow, s: &mut State, index: usize, choice: usize) {
+    let Some(panel) = &s.props else {
+        return;
+    };
+    let act = match panel.rows.get(index) {
+        Some(Row::Check { change, .. }) => Act::Change(change.clone()),
+        Some(Row::Choices { choices, .. }) => match choices.get(choice) {
+            Some(choice) => Act::Change(choice.change.clone()),
+            None => return,
+        },
+        Some(Row::Link { page, id, .. }) => Act::Go(*page, *id),
+        _ => return,
+    };
+    let id = panel.id;
+    match act {
+        Act::Change(change) => {
+            s.editor.edit(|doc| {
+                if let Some(item) = doc.items.iter_mut().find(|i| i.id == id) {
+                    properties::apply(item, change);
+                }
+            });
+            edited(ui, s);
+            rebuild(ui, s);
+        }
+        Act::Go(page, id) => go(ui, s, page, id),
+    }
+}
+
+/// Mostra as ligações de outra peça, noutra folha se for preciso.
+fn go(ui: &AppWindow, s: &mut State, page: usize, id: i32) {
+    s.props = None;
+    if page != s.editor.active {
+        show_page(ui, s, page);
+    }
+    s.editor.selected = s.editor.item(id).map(|i| i.id);
+    refresh_edit(ui, s);
+    show(ui, s, true);
+    if s.props.is_none() {
+        ui.set_props_open(false);
+    }
+}
+
+/// Fecha o painel se já não é do que está selecionado.
+pub fn follow_selection(ui: &AppWindow, s: &mut State) {
+    if s.props
+        .as_ref()
+        .is_some_and(|p| s.editor.selected != Some(p.id))
+    {
+        close(ui, s);
+    }
+}

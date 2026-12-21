@@ -1,0 +1,1010 @@
+// RustSimu para tablet e telemóvel (Fase 11). Os ecrãs seguem Docs/mockups/RustSimu Mobile.
+import { Theme, ToolButton, IconButton, MenuRow, Heading, BottomTab } from "controls.slint";
+import { SimPanel, Command, Reading } from "simulation.slint";
+import { LibraryPanel, LibraryRow, Chip, ChipRow } from "library.slint";
+import { PartsScreen, PartLine } from "parts.slint";
+import { PropertiesPanel, PropRow, PropChoice } from "properties.slint";
+import { FormDialog, FormField, UnsavedDialog } from "dialogs.slint";
+export { Command, Reading, LibraryRow, Chip, PartLine, FormField, PropRow, PropChoice }
+
+// Troço do fio a meio, em unidades da folha.
+export struct WirePiece {
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+}
+
+export component AppWindow inherits Window {
+    title: "RustSimu";
+    preferred-width: 1024px;
+    preferred-height: 1366px;
+    min-width: 320px;
+    min-height: 320px;
+    background: Theme.canvas;
+
+    in property <string> file-name;
+    in property <bool> running;
+    in property <bool> paused;
+    in property <string> status;
+    in property <string> zoom-text;
+    in property <string> render-text;
+    // Tamanho da folha e vista atual: `ecrã = mundo * view-zoom + (view-x, view-y)`.
+    in property <float> page-width;
+    in property <float> page-height;
+    in property <float> view-zoom: 1;
+    in property <length> view-x;
+    in property <length> view-y;
+    // A folha inteira, menos nítida, e a parte visível nítida com a vista em que foi
+    // desenhada. Durante um gesto só mudam de sítio e de tamanho, sem redesenhar.
+    in property <image> overview;
+    in property <image> sheet;
+    in property <float> drawn-zoom: 1;
+    in property <length> drawn-x;
+    in property <length> drawn-y;
+    in property <length> drawn-width;
+    in property <length> drawn-height;
+    property <float> stretch: root.view-zoom / root.drawn-zoom;
+    in property <[Command]> commands;
+    in property <[Reading]> readings;
+    in property <string> hint;
+    // Folhas do projeto e projetos do menu.
+    in property <[string]> pages;
+    in property <int> active-page;
+    in property <[string]> projects;
+    // Há seletor de ficheiros (Android).
+    in property <bool> can-pick;
+    property <bool> menu-open;
+    // O mesmo programa serve ao telemóvel e ao tablet: decide o espaço da janela, não o
+    // aparelho. Estreita, os comandos ficam por baixo da folha; estreita ou baixa (o
+    // telemóvel deitado), as duas barras de cima juntam-se numa.
+    property <bool> narrow: root.width < 600px;
+    out property <bool> compact: root.narrow || root.height < 500px;
+
+    // Tamanho da área da folha, em píxeis lógicos.
+    out property <length> sheet-width: sheet-area.width;
+    out property <length> sheet-height: sheet-area.height;
+
+    callback sheet-resized();
+    callback toggle-sim();
+    callback pause-sim();
+    callback step-sim();
+    // Folha e peça: os comandos podem ser de uma folha que não está à vista.
+    callback command-pressed(int, int);
+    callback command-released(int, int);
+    // Um dedo na folha. O que faz (premir um comando, tocar, arrastar uma peça ou a
+    // folha, traçar um fio) decide-se do lado do Rust.
+    callback sheet-down(length, length);
+    callback sheet-moved(length, length);
+    callback sheet-up(length, length);
+    callback sheet-cancelled();
+    callback zoom-at(float, length, length);
+    callback pinch-started();
+    callback pinch-updated(float, length, length);
+    callback fit();
+
+    // Ecrã: 0 folha, 1 peças (só no telemóvel), 2 lista.
+    in-out property <int> screen;
+    in-out property <bool> dark <=> Theme.dark;
+    in property <bool> modified;
+    changed screen => { root.screen-changed(); }
+    changed dark => { root.theme-changed(); }
+    callback screen-changed();
+    callback theme-changed();
+    // O utilizador trocou o tema: fica guardado.
+    callback theme-picked();
+    in property <bool> wire-colors: true;
+    callback wire-colors-toggled();
+
+    // Edição. Ferramenta: 0 selecionar, 1 fio, 2 tubo, 3 texto, 4 a colocar uma peça.
+    in property <int> tool;
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in property <bool> has-selection;
+    // Em unidades da folha, para acompanharem o zoom.
+    in property <float> selection-x;
+    in property <float> selection-y;
+    in property <float> selection-width;
+    in property <float> selection-height;
+    in property <[WirePiece]> wire-preview;
+    // Tipos de fio ou de tubo, ou as peças já usadas.
+    in property <string> chips-title;
+    in property <[Chip]> chips;
+    callback pick-tool(int);
+    callback pick-chip(int);
+    callback undo();
+    callback redo();
+    callback rotate();
+    callback mirror();
+    callback delete-selected();
+    callback edit-selected();
+
+    // Painel de propriedades do elemento selecionado.
+    in property <bool> props-open;
+    in property <string> props-title;
+    in property <string> props-place;
+    in property <string> props-tag;
+    in property <bool> props-has-links;
+    in property <bool> props-links;
+    in property <[PropRow]> props-rows;
+    in-out property <length> props-top;
+    // No tablet deitado fica à direita, por cima da folha; na vertical, sobre a biblioteca.
+    property <bool> props-right: root.width >= 1000px;
+    out property <length> props-cover: root.props-right ? 320px : 0px;
+    callback props-close();
+    callback props-tab(bool);
+    // Linha, se é o segundo campo dela, e o texto.
+    callback props-typed(int, bool, string);
+    callback props-accepted();
+    callback props-chosen(int, int);
+
+    // Biblioteca
+    in property <int> library-domain;
+    in property <[Chip]> used-parts;
+    in property <[LibraryRow]> library-rows;
+    callback library-pick-domain(int);
+    callback library-search(string);
+    callback library-row(int);
+    callback library-used(int);
+
+    // Lista de peças
+    in property <[PartLine]> part-lines;
+    in property <string> currency;
+    in property <string> total;
+    in property <int> missing-prices;
+    callback part-toggled(int);
+    callback part-clicked(int);
+    callback edit-currency();
+    callback add-line();
+    callback export-csv();
+
+    // Projeto
+    callback save();
+    callback new-project();
+    callback add-page();
+    callback save-outside();
+    // Dá ao utilizador uma cópia de um ficheiro: caminho e nome (Android).
+    callback export-file(string, string);
+
+    // Diálogos
+    in-out property <bool> form-open;
+    in property <string> form-title;
+    in property <string> form-extra;
+    in property <[FormField]> form-fields;
+    callback form-accept();
+    callback form-extra-clicked();
+    in-out property <bool> unsaved-open;
+    callback unsaved-save();
+    callback unsaved-discard();
+
+    property <string> shown-name: root.file-name + (root.modified ? " · por salvar" : "");
+    callback show-page(int);
+    // Índice na lista de projetos; -1 é o exemplo.
+    callback open-project(int);
+    callback pick-file();
+    // Ficheiro que o seletor devolveu: caminho ou erro.
+    callback received(string, string);
+
+    // As barras do sistema (Android, iOS) ficam por cima da janela: o fundo vai até à
+    // borda, mas o texto e os botões ficam dentro da área segura.
+    // Com posição própria, para o tamanho da janela não depender do layout escolhido.
+    VerticalLayout {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        padding-left: root.safe-area-insets.left;
+        padding-right: root.safe-area-insets.right;
+        // Janela estreita ou baixa: uma só barra.
+        if root.compact: Rectangle {
+            height: 52px + root.safe-area-insets.top;
+            background: Theme.surface-1;
+            HorizontalLayout {
+                padding-top: root.safe-area-insets.top;
+                padding-left: 12px;
+                padding-right: 10px;
+                spacing: 4px;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: "RustSimu";
+                        color: Theme.text;
+                        font-size: 15px;
+                        font-weight: 700;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: root.running && root.narrow ? "Edição bloqueada" : root.shown-name;
+                        color: Theme.text-2;
+                        font-size: 13px;
+                        overflow: elide;
+                    }
+                }
+                if !root.running: VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: @image-url("icons/save.svg");
+                        label: "Salvar";
+                        enabled: root.modified;
+                        clicked => { root.save(); }
+                    }
+                }
+                if !root.running || !root.narrow: VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: @image-url("icons/menu.svg");
+                        label: "Projetos";
+                        clicked => { root.menu-open = true; }
+                    }
+                }
+                if root.running: VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: root.paused ? @image-url("icons/play.svg") : @image-url("icons/pause.svg");
+                        label: root.paused ? "Retomar" : "Pausa";
+                        clicked => { root.pause-sim(); }
+                    }
+                }
+                if root.running: VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: @image-url("icons/step.svg");
+                        label: "Passo";
+                        clicked => { root.step-sim(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    ToolButton {
+                        height: 40px;
+                        icon: root.running ? @image-url("icons/stop.svg") : @image-url("icons/play.svg");
+                        text: root.running ? "Parar" : "Simular";
+                        primary: true;
+                        clicked => { root.toggle-sim(); }
+                    }
+                }
+            }
+        }
+
+        // Barra de título
+        if !root.compact: Rectangle {
+            height: 48px + root.safe-area-insets.top;
+            background: Theme.surface-1;
+            HorizontalLayout {
+                padding-top: root.safe-area-insets.top;
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 14px;
+                Text {
+                    text: "RustSimu";
+                    color: Theme.text;
+                    font-size: 17px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    ToolButton {
+                        text: "Projetos";
+                        clicked => { root.menu-open = true; }
+                    }
+                }
+                if !root.running: VerticalLayout {
+                    alignment: center;
+                    ToolButton {
+                        text: "Salvar";
+                        enabled: root.modified;
+                        clicked => { root.save(); }
+                    }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    horizontal-alignment: right;
+                    overflow: elide;
+                    text: root.shown-name;
+                    color: Theme.text-2;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        // Barra da simulação
+        if !root.compact && root.running: Rectangle {
+            height: 50px;
+            background: Theme.surface-1;
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 10px;
+                spacing: 8px;
+                Text {
+                    text: "Edição bloqueada durante a simulação";
+                    color: Theme.text-2;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    ToolButton {
+                        text: "Ajustar";
+                        clicked => { root.fit(); }
+                    }
+                }
+                if root.running: VerticalLayout {
+                    alignment: center;
+                    ToolButton {
+                        text: root.paused ? "Retomar" : "Pausa";
+                        clicked => { root.pause-sim(); }
+                    }
+                }
+                if root.running: VerticalLayout {
+                    alignment: center;
+                    ToolButton {
+                        text: "Passo";
+                        clicked => { root.step-sim(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    ToolButton {
+                        text: root.running ? "Parar" : "Simular";
+                        primary: true;
+                        clicked => { root.toggle-sim(); }
+                    }
+                }
+            }
+        }
+
+        // Ferramentas
+        if !root.running && (!root.narrow || (root.screen == 0 && !root.props-open)): Rectangle {
+            height: 50px;
+            background: Theme.surface-1;
+            HorizontalLayout {
+                padding-right: root.compact ? 0px : 14px;
+                spacing: 8px;
+                Flickable {
+                    horizontal-stretch: 1;
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        spacing: 2px;
+                        alignment: start;
+                        if !root.narrow: HorizontalLayout {
+                            for entry[i] in [
+                                { label: "Desfazer", icon: @image-url("icons/undo.svg"), on: root.can-undo },
+                                { label: "Refazer", icon: @image-url("icons/redo.svg"), on: root.can-redo },
+                            ]: VerticalLayout {
+                                alignment: center;
+                                IconButton {
+                                    icon: entry.icon;
+                                    label: entry.label;
+                                    enabled: entry.on;
+                                    clicked => {
+                                        if i == 0 {
+                                            root.undo();
+                                        } else {
+                                            root.redo();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        for tool[i] in [
+                            { text: "Selecionar", icon: @image-url("icons/select.svg") },
+                            { text: "Fio", icon: @image-url("icons/wire.svg") },
+                            { text: "Tubo", icon: @image-url("icons/tube.svg") },
+                            { text: "Texto", icon: @image-url("icons/text.svg") },
+                        ]: VerticalLayout {
+                            alignment: center;
+                            ToolButton {
+                                height: 40px;
+                                flat: true;
+                                text: tool.text;
+                                icon: tool.icon;
+                                active: root.tool == i && root.screen == 0;
+                                clicked => {
+                                    root.screen = 0;
+                                    root.pick-tool(i);
+                                }
+                            }
+                        }
+                        if root.narrow: HorizontalLayout {
+                            for entry[i] in [
+                                { label: "Desfazer", icon: @image-url("icons/undo.svg"), on: root.can-undo },
+                                { label: "Refazer", icon: @image-url("icons/redo.svg"), on: root.can-redo },
+                            ]: VerticalLayout {
+                                alignment: center;
+                                IconButton {
+                                    icon: entry.icon;
+                                    label: entry.label;
+                                    enabled: entry.on;
+                                    clicked => {
+                                        if i == 0 {
+                                            root.undo();
+                                        } else {
+                                            root.redo();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if !root.narrow: HorizontalLayout {
+                            for entry[i] in [
+                                { label: "Rodar", icon: @image-url("icons/rotate.svg") },
+                                { label: "Espelhar", icon: @image-url("icons/mirror.svg") },
+                                { label: "Editar", icon: @image-url("icons/edit.svg") },
+                                { label: "Apagar", icon: @image-url("icons/delete.svg") },
+                            ]: VerticalLayout {
+                                alignment: center;
+                                IconButton {
+                                    icon: entry.icon;
+                                    label: entry.label;
+                                    enabled: root.has-selection;
+                                    clicked => {
+                                        if i == 0 {
+                                            root.rotate();
+                                        } else if i == 1 {
+                                            root.mirror();
+                                        } else if i == 2 {
+                                            root.edit-selected();
+                                        } else {
+                                            root.delete-selected();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if !root.compact: VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                icon: @image-url("icons/fit.svg");
+                                label: "Ajustar";
+                                clicked => { root.fit(); }
+                            }
+                        }
+                    }
+                }
+                if !root.compact: VerticalLayout {
+                    alignment: center;
+                    ToolButton {
+                        text: "Simular";
+                        icon: @image-url("icons/play.svg");
+                        primary: true;
+                        clicked => { root.toggle-sim(); }
+                    }
+                }
+            }
+        }
+
+        // Peças usadas, ou os tipos de fio e de tubo (telemóvel)
+        if root.narrow && !root.running && root.screen == 0 && !root.props-open && root.chips.length > 0: ChipRow {
+            background: Theme.surface-1;
+            title: root.chips-title;
+            chips: root.chips;
+            clicked(i) => { root.pick-chip(i); }
+        }
+
+        // Folhas do projeto (no tablet ficam em baixo)
+        if root.narrow && root.pages.length > 1 && (root.running || (root.screen == 0 && !root.props-open)): Rectangle {
+            height: 44px;
+            background: Theme.surface-1;
+            Flickable {
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 6px;
+                    alignment: start;
+                    for page[i] in root.pages: VerticalLayout {
+                        alignment: center;
+                        ToolButton {
+                            flat: true;
+                            text: page;
+                            active: i == root.active-page && (root.running || root.screen != 2);
+                            clicked => {
+                                root.screen = 0;
+                                root.show-page(i);
+                            }
+                        }
+                    }
+                    if !root.narrow && !root.running: VerticalLayout {
+                        alignment: center;
+                        ToolButton {
+                            flat: true;
+                            icon: @image-url("icons/list.svg");
+                            text: "Lista de peças";
+                            active: root.screen == 2;
+                            clicked => { root.screen = 2; }
+                        }
+                    }
+                    if !root.running: VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: @image-url("icons/add.svg");
+                            label: "Nova folha";
+                            clicked => {
+                                root.screen = 0;
+                                root.add-page();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+
+        body := Rectangle {
+            vertical-stretch: 1;
+            property <length> panel-width: 281px;
+
+            if root.running: SimPanel {
+                x: 0;
+                y: root.narrow ? sheet-area.height + 1px : 0px;
+                width: root.narrow ? parent.width : body.panel-width - 1px;
+                height: parent.height - self.y;
+                narrow: root.narrow;
+                running: root.running;
+                commands: root.commands;
+                readings: root.readings;
+                // Em pouco espaço, os comandos valem mais do que a dica.
+                hint: root.compact ? "" : root.hint;
+                command-pressed(page, id) => { root.command-pressed(page, id); }
+                command-released(page, id) => { root.command-released(page, id); }
+            }
+
+            // Separador entre o painel e a folha.
+            Rectangle {
+                x: root.narrow ? 0px : body.panel-width - 1px;
+                y: root.narrow ? sheet-area.height : 0px;
+                width: root.narrow ? parent.width : 1px;
+                height: root.narrow ? 1px : parent.height;
+                background: Theme.border;
+            }
+
+            // A folha, desenhada pelo núcleo e mostrada como imagem.
+            sheet-area := Rectangle {
+                x: root.narrow ? 0px : body.panel-width;
+                y: 0;
+                width: parent.width - self.x;
+                height: root.narrow && root.running ? parent.height * 0.42 : parent.height;
+                background: Theme.canvas;
+                clip: true;
+
+                changed width => { root.sheet-resized(); }
+                changed height => { root.sheet-resized(); }
+
+                Image {
+                    x: root.view-x;
+                    y: root.view-y;
+                    width: root.page-width * root.view-zoom * 1px;
+                    height: root.page-height * root.view-zoom * 1px;
+                    source: root.overview;
+                    image-fit: fill;
+                }
+
+                Image {
+                    x: root.view-x - root.drawn-x * root.stretch;
+                    y: root.view-y - root.drawn-y * root.stretch;
+                    width: root.drawn-width * root.stretch;
+                    height: root.drawn-height * root.stretch;
+                    source: root.sheet;
+                    image-fit: fill;
+                }
+
+                // Seleção e fio a meio, por cima da imagem.
+                if root.has-selection && !root.running: Rectangle {
+                    x: root.view-x + root.selection-x * root.view-zoom * 1px - 5px;
+                    y: root.view-y + root.selection-y * root.view-zoom * 1px - 5px;
+                    width: root.selection-width * root.view-zoom * 1px + 10px;
+                    height: root.selection-height * root.view-zoom * 1px + 10px;
+                    border-width: 2px;
+                    border-radius: 4px;
+                    border-color: Theme.primary;
+                    background: Theme.primary.with-alpha(0.10);
+                }
+                for piece in root.wire-preview: Rectangle {
+                    property <float> left: min(piece.x1, piece.x2);
+                    property <float> top: min(piece.y1, piece.y2);
+                    // Sem comprimento é a ponta de onde o fio sai.
+                    property <length> thick: piece.x1 == piece.x2 && piece.y1 == piece.y2 ? 12px : 3px;
+                    x: root.view-x + self.left * root.view-zoom * 1px - self.thick / 2;
+                    y: root.view-y + self.top * root.view-zoom * 1px - self.thick / 2;
+                    width: abs(piece.x2 - piece.x1) * root.view-zoom * 1px + self.thick;
+                    height: abs(piece.y2 - piece.y1) * root.view-zoom * 1px + self.thick;
+                    border-radius: self.thick / 2;
+                    background: Theme.primary;
+                }
+
+                pinch := ScaleRotateGestureHandler {
+                    started => { root.pinch-started(); }
+                    updated => { root.pinch-updated(self.scale, self.center.x, self.center.y); }
+
+                    touch := TouchArea {
+                        pointer-event(event) => {
+                            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                                root.sheet-down(self.mouse-x, self.mouse-y);
+                            } else if event.kind == PointerEventKind.up {
+                                root.sheet-up(self.mouse-x, self.mouse-y);
+                            } else if event.kind == PointerEventKind.cancel {
+                                root.sheet-cancelled();
+                            }
+                        }
+                        moved => {
+                            if !pinch.active {
+                                root.sheet-moved(self.mouse-x, self.mouse-y);
+                            }
+                        }
+                        scroll-event(event) => {
+                            root.zoom-at(event.delta-y / 1px, self.mouse-x, self.mouse-y);
+                            accept
+                        }
+                    }
+                }
+
+                if root.compact: IconButton {
+                    x: parent.width - self.width - 8px;
+                    y: parent.height - self.height - 8px;
+                    background: Theme.surface-1;
+                    border-width: 1px;
+                    border-color: Theme.border-strong;
+                    icon: @image-url("icons/fit.svg");
+                    label: "Ajustar";
+                    clicked => { root.fit(); }
+                }
+
+                // Num ecrã estreito, o que se faz à peça aparece junto dela.
+                if root.narrow && root.has-selection && !root.running: Rectangle {
+                    x: 8px;
+                    y: parent.height - self.height - 8px;
+                    width: actions.preferred-width;
+                    height: 44px;
+                    border-radius: 8px;
+                    background: Theme.surface-1;
+                    border-width: 1px;
+                    border-color: Theme.border-strong;
+                    actions := HorizontalLayout {
+                        padding-left: 4px;
+                        padding-right: 4px;
+                        for entry[i] in [
+                            { label: "Rodar", icon: @image-url("icons/rotate.svg") },
+                            { label: "Espelhar", icon: @image-url("icons/mirror.svg") },
+                            { label: "Editar", icon: @image-url("icons/edit.svg") },
+                            { label: "Apagar", icon: @image-url("icons/delete.svg") },
+                        ]: VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                icon: entry.icon;
+                                label: entry.label;
+                                enabled: root.has-selection;
+                                clicked => {
+                                    if i == 0 {
+                                        root.rotate();
+                                    } else if i == 1 {
+                                        root.mirror();
+                                    } else if i == 2 {
+                                        root.edit-selected();
+                                    } else {
+                                        root.delete-selected();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // No tablet as peças usadas estão no painel: aqui só os tipos de fio.
+                if !root.narrow && !root.running && (root.tool == 1 || root.tool == 2): Rectangle {
+                    x: 8px;
+                    y: 8px;
+                    width: min(kinds.preferred-width, parent.width - 16px);
+                    height: 46px;
+                    border-radius: 8px;
+                    background: Theme.surface-1;
+                    border-width: 1px;
+                    border-color: Theme.border-strong;
+                    clip: true;
+                    kinds := HorizontalLayout {
+                        padding-left: 6px;
+                        padding-right: 6px;
+                        spacing: 6px;
+                        for chip[i] in root.chips: VerticalLayout {
+                            alignment: center;
+                            ToolButton {
+                                text: chip.text;
+                                active: chip.on;
+                                clicked => { root.pick-chip(i); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if !root.running && (!root.narrow || root.screen == 1): LibraryPanel {
+                x: 0;
+                y: 0;
+                width: root.narrow ? parent.width : body.panel-width - 1px;
+                height: parent.height;
+                short: root.compact && !root.narrow;
+                domain: root.library-domain;
+                used: root.used-parts;
+                rows: root.library-rows;
+                pick-domain(i) => { root.library-pick-domain(i); }
+                search(t) => { root.library-search(t); }
+                row-clicked(i) => { root.library-row(i); }
+                used-clicked(i) => { root.library-used(i); }
+            }
+
+            if !root.running && root.screen == 2: PartsScreen {
+                x: sheet-area.x;
+                y: 0;
+                width: parent.width - self.x;
+                height: parent.height;
+                wide: self.width > 620px;
+                lines: root.part-lines;
+                currency: root.currency;
+                total: root.total;
+                missing: root.missing-prices;
+                toggled(i) => { root.part-toggled(i); }
+                clicked(i) => { root.part-clicked(i); }
+                edit-currency => { root.edit-currency(); }
+                add-line => { root.add-line(); }
+                export-csv => { root.export-csv(); }
+            }
+
+            if root.props-open && !root.running: PropertiesPanel {
+                x: root.props-right ? parent.width - self.width : 0px;
+                y: 0;
+                width: root.narrow ? parent.width : root.props-right ? root.props-cover : body.panel-width - 1px;
+                height: parent.height;
+                edge: root.props-right;
+                title: root.props-title;
+                place: root.props-place;
+                tag: root.props-tag;
+                has-links: root.props-has-links;
+                links: root.props-links;
+                rows: root.props-rows;
+                top <=> root.props-top;
+                close => { root.props-close(); }
+                pick-tab(links) => { root.props-tab(links); }
+                typed(i, second, t) => { root.props-typed(i, second, t); }
+                accepted => { root.props-accepted(); }
+                chosen(i, c) => { root.props-chosen(i, c); }
+            }
+        }
+
+        if !root.narrow: Rectangle {
+            height: 44px;
+            background: Theme.surface-1;
+            Flickable {
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 6px;
+                    alignment: start;
+                    for page[i] in root.pages: VerticalLayout {
+                        alignment: center;
+                        ToolButton {
+                            flat: true;
+                            text: page;
+                            active: i == root.active-page && (root.running || root.screen != 2);
+                            clicked => {
+                                root.screen = 0;
+                                root.show-page(i);
+                            }
+                        }
+                    }
+                    if !root.narrow && !root.running: VerticalLayout {
+                        alignment: center;
+                        ToolButton {
+                            flat: true;
+                            icon: @image-url("icons/list.svg");
+                            text: "Lista de peças";
+                            active: root.screen == 2;
+                            clicked => { root.screen = 2; }
+                        }
+                    }
+                    if !root.running: VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: @image-url("icons/add.svg");
+                            label: "Nova folha";
+                            clicked => {
+                                root.screen = 0;
+                                root.add-page();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Barra de estado; o telemóvel deitado não tem altura para ela.
+        if root.narrow || !root.compact: Rectangle {
+            property <length> bottom: root.narrow && !root.running ? 0px : root.safe-area-insets.bottom;
+            height: 30px + self.bottom;
+            background: root.running ? Theme.accent : Theme.surface-1;
+            HorizontalLayout {
+                padding-bottom: parent.bottom;
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 16px;
+                Text {
+                    text: root.status;
+                    color: root.running ? Theme.on-accent : Theme.text-2;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                if !root.narrow: Text {
+                    text: root.render-text;
+                    color: root.running ? Theme.on-accent : Theme.text-2;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.zoom-text;
+                    color: root.running ? Theme.on-accent : Theme.text-2;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        // Folha, peças e lista (telemóvel)
+        if root.narrow && !root.running: Rectangle {
+            height: 58px + root.safe-area-insets.bottom;
+            background: Theme.surface-1;
+            HorizontalLayout {
+                padding-bottom: root.safe-area-insets.bottom;
+                BottomTab {
+                    text: root.pages.length > 1 ? root.pages[root.active-page] : "Folha";
+                    icon: @image-url("icons/sheet.svg");
+                    active: root.screen == 0;
+                    clicked => {
+                        root.props-close();
+                        root.screen = 0;
+                    }
+                }
+                BottomTab {
+                    text: "Peças";
+                    icon: @image-url("icons/parts.svg");
+                    active: root.screen == 1;
+                    clicked => { root.screen = 1; }
+                }
+                BottomTab {
+                    text: "Lista";
+                    icon: @image-url("icons/list.svg");
+                    active: root.screen == 2;
+                    clicked => { root.screen = 2; }
+                }
+            }
+        }
+    }
+
+    // Menu dos projetos, por cima de tudo; tocar fora fecha-o.
+    if root.menu-open: Rectangle {
+        background: #000000A0;
+        TouchArea {
+            clicked => { root.menu-open = false; }
+        }
+        Rectangle {
+            x: root.safe-area-insets.left;
+            y: 0;
+            width: min(380px, parent.width - self.x);
+            height: parent.height;
+            background: Theme.surface-1;
+            TouchArea { }
+            VerticalLayout {
+                padding: 14px;
+                padding-top: 10px + root.safe-area-insets.top;
+                padding-bottom: 14px + root.safe-area-insets.bottom;
+                spacing: 10px;
+                HorizontalLayout {
+                    Text {
+                        text: "Projetos";
+                        color: Theme.text;
+                        font-size: 17px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    ToolButton {
+                        text: "Fechar";
+                        clicked => { root.menu-open = false; }
+                    }
+                }
+                if root.can-pick: ToolButton {
+                    text: "Abrir do aparelho";
+                    height: 44px;
+                    primary: true;
+                    clicked => {
+                        root.menu-open = false;
+                        root.pick-file();
+                    }
+                }
+                Flickable {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        Heading { text: "ESTE PROJETO"; }
+                        for entry[i] in [
+                            { text: "Nova folha", shown: true },
+                            { text: "Salvar no aparelho…", shown: root.can-pick },
+                            { text: "Projeto novo", shown: true },
+                            { text: root.wire-colors ? "Esconder as cores dos condutores" : "Mostrar as cores dos condutores", shown: true },
+                            { text: root.dark ? "Tema claro" : "Tema escuro", shown: true },
+                        ]: VerticalLayout {
+                            if entry.shown: MenuRow {
+                                text: entry.text;
+                                clicked => {
+                                    root.menu-open = false;
+                                    if i == 0 {
+                                        root.screen = 0;
+                                        root.add-page();
+                                    } else if i == 1 {
+                                        root.save-outside();
+                                    } else if i == 2 {
+                                        root.new-project();
+                                    } else if i == 3 {
+                                        root.wire-colors-toggled();
+                                    } else {
+                                        root.dark = !root.dark;
+                                        root.theme-picked();
+                                    }
+                                }
+                            }
+                        }
+                        if root.projects.length > 0: Heading { text: "PROJETOS SALVOS"; }
+                        for name[i] in root.projects: MenuRow {
+                            text: name;
+                            clicked => {
+                                root.menu-open = false;
+                                root.open-project(i);
+                            }
+                        }
+                        Heading { text: "EXEMPLO"; }
+                        MenuRow {
+                            text: "Partida direta";
+                            clicked => {
+                                root.menu-open = false;
+                                root.open-project(-1);
+                            }
+                        }
+                    }
+                }
+                if root.can-pick: Text {
+                    text: "Abre .json, .toml, .qet, .cad e .ct. A aplicação fica com uma cópia; o ficheiro original não é alterado. Um projeto novo salva-se em .toml.";
+                    color: Theme.text-2;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+
+    if root.form-open: FormDialog {
+        top: root.safe-area-insets.top;
+        title: root.form-title;
+        fields: root.form-fields;
+        extra: root.form-extra;
+        accept => { root.form-accept(); }
+        cancel => { root.form-open = false; }
+        extra-clicked => { root.form-extra-clicked(); }
+    }
+
+    if root.unsaved-open: UnsavedDialog {
+        top: root.safe-area-insets.top;
+        file-name: root.file-name;
+        save => { root.unsaved-save(); }
+        discard => { root.unsaved-discard(); }
+        cancel => { root.unsaved-open = false; }
+    }
+}

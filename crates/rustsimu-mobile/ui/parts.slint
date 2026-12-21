@@ -1,0 +1,292 @@
+import { Theme, ToolButton } from "controls.slint";
+
+export struct PartLine {
+    tags: string,
+    description: string,
+    quantity: string,
+    model: string,
+    brand: string,
+    price: string,
+    included: bool,
+    // O preço escrito não se consegue ler.
+    bad-price: bool,
+}
+
+export component CheckBox inherits Rectangle {
+    in property <bool> checked;
+    in property <string> label;
+    callback clicked();
+    width: 40px;
+    accessible-role: checkbox;
+    accessible-label: root.label;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+        background: root.checked ? Theme.primary : Theme.surface-2;
+        border-width: root.checked ? 0 : 1px;
+        border-color: Theme.border-strong;
+        Image {
+            visible: root.checked;
+            width: 16px;
+            height: 16px;
+            source: @image-url("icons/check.svg");
+            colorize: #FFFFFF;
+        }
+    }
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+// Um valor que se edita ao tocar na linha; vazio, mostra o nome do campo.
+component Value inherits Rectangle {
+    in property <string> name;
+    in property <string> text;
+    in property <bool> problem;
+    height: 34px;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: root.problem ? Theme.danger : Theme.border-strong;
+    background: Theme.surface-2;
+    Text {
+        x: 8px;
+        width: parent.width - 16px;
+        text: root.text == "" ? root.name : root.text;
+        color: root.text == "" ? Theme.text-2 : Theme.text;
+        font-size: 13px;
+        overflow: elide;
+    }
+}
+
+component Line inherits Rectangle {
+    in property <PartLine> line;
+    callback toggled();
+    callback clicked();
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: touch.pressed ? Theme.surface-3 : Theme.surface-1;
+    accessible-role: button;
+    accessible-label: root.line.tags + " " + root.line.description;
+    accessible-action-default => { root.clicked(); }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    @children
+}
+
+// Cartão, para ecrãs estreitos.
+component NarrowLine inherits Line {
+    VerticalLayout {
+        padding: 10px;
+        padding-left: 0;
+        spacing: 6px;
+        HorizontalLayout {
+            CheckBox {
+                height: 26px;
+                checked: root.line.included;
+                label: "Incluir " + root.line.tags;
+                clicked => { root.toggled(); }
+            }
+            Text {
+                text: root.line.tags == "" ? "Linha manual" : root.line.tags;
+                color: Theme.text;
+                font-size: 14px;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+            Text {
+                text: "Qtd. " + root.line.quantity;
+                color: Theme.text-2;
+                font-size: 14px;
+                vertical-alignment: center;
+            }
+        }
+        VerticalLayout {
+            padding-left: 10px;
+            spacing: 8px;
+            Text {
+                text: root.line.description == "" ? "Sem descrição" : root.line.description;
+                color: Theme.text;
+                font-size: 14px;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                Value { name: "Modelo"; text: root.line.model; horizontal-stretch: 1; }
+                Value { name: "Marca"; text: root.line.brand; horizontal-stretch: 1; }
+                Value { name: "Preço"; text: root.line.price; problem: root.line.bad-price; horizontal-stretch: 1; }
+            }
+        }
+    }
+}
+
+// Uma linha de tabela.
+component WideLine inherits Line {
+    HorizontalLayout {
+        padding-right: 10px;
+        spacing: 8px;
+        height: 52px;
+        CheckBox {
+            checked: root.line.included;
+            label: "Incluir " + root.line.tags;
+            clicked => { root.toggled(); }
+        }
+        Text {
+            width: 90px;
+            text: root.line.tags;
+            color: Theme.text;
+            font-size: 14px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: root.line.description == "" ? "Sem descrição" : root.line.description;
+            color: Theme.text;
+            font-size: 14px;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            overflow: elide;
+            min-width: 60px;
+            horizontal-stretch: 1;
+        }
+        Text {
+            width: 34px;
+            text: root.line.quantity;
+            color: Theme.text;
+            font-size: 14px;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+        }
+        for field in [
+            { name: "Modelo", text: root.line.model, problem: false },
+            { name: "Marca", text: root.line.brand, problem: false },
+            { name: "Preço", text: root.line.price, problem: root.line.bad-price },
+        ]: VerticalLayout {
+            alignment: center;
+            Value {
+                width: 92px;
+                name: field.name;
+                text: field.text;
+                problem: field.problem;
+            }
+        }
+    }
+}
+
+// Lista de peças de todas as folhas.
+export component PartsScreen inherits Rectangle {
+    in property <bool> wide;
+    in property <[PartLine]> lines;
+    in property <string> currency;
+    in property <string> total;
+    in property <int> missing;
+    callback toggled(int);
+    callback clicked(int);
+    callback edit-currency();
+    callback add-line();
+    callback export-csv();
+    background: Theme.canvas;
+    TouchArea { }
+    VerticalLayout {
+        padding: 12px;
+        padding-bottom: 0;
+        spacing: 8px;
+        Text {
+            text: "Lista de peças";
+            color: Theme.text;
+            font-size: 16px;
+            font-weight: 700;
+        }
+        Text {
+            text: "Inclui todas as folhas. Uma TAG identifica um só aparelho.";
+            color: Theme.text-2;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: "Moeda";
+                color: Theme.text-2;
+                font-size: 14px;
+                vertical-alignment: center;
+            }
+            ToolButton {
+                height: 38px;
+                text: root.currency == "" ? "–" : root.currency;
+                clicked => { root.edit-currency(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            ToolButton {
+                height: 38px;
+                icon: @image-url("icons/add.svg");
+                text: root.wide ? "Linha manual" : "Manual";
+                clicked => { root.add-line(); }
+            }
+            ToolButton {
+                height: 38px;
+                icon: @image-url("icons/sheet.svg");
+                text: root.wide ? "Exportar CSV" : "CSV";
+                clicked => { root.export-csv(); }
+            }
+        }
+        Flickable {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                spacing: 8px;
+                if root.lines.length == 0: Text {
+                    text: "O projeto ainda não tem peças.";
+                    color: Theme.text-2;
+                    font-size: 14px;
+                }
+                for line[i] in root.wide ? [] : root.lines: NarrowLine {
+                    line: line;
+                    toggled => { root.toggled(i); }
+                    clicked => { root.clicked(i); }
+                }
+                for line[i] in root.wide ? root.lines : []: WideLine {
+                    line: line;
+                    toggled => { root.toggled(i); }
+                    clicked => { root.clicked(i); }
+                }
+            }
+        }
+        Rectangle {
+            height: 48px;
+            Rectangle {
+                y: 0;
+                height: 1px;
+                background: Theme.border;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.missing > 0 ? "Sem preço: " + root.missing : "";
+                    color: Theme.amber;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                Text {
+                    text: "Total";
+                    color: Theme.text-2;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.total;
+                    color: Theme.text;
+                    font-size: 17px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}

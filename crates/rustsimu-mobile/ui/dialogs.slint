@@ -1,0 +1,117 @@
+import { Theme, Field, ToolButton } from "controls.slint";
+
+export struct FormField {
+    label: string,
+    value: string,
+    multiline: bool,
+}
+
+component Card inherits Rectangle {
+    in property <length> top;
+    // Escurece o que está por trás e não deixa passar os toques.
+    background: #000000A0;
+    TouchArea { }
+    Rectangle {
+        y: root.top + 16px;
+        width: min(420px, root.width - 24px);
+        height: inner.preferred-height;
+        border-radius: 10px;
+        background: Theme.surface-1;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        inner := VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            @children
+        }
+    }
+}
+
+// Formulário com um campo por linha. Fica no topo, por causa do teclado do aparelho.
+export component FormDialog inherits Card {
+    in property <string> title;
+    in-out property <[FormField]> fields;
+    in property <string> extra;
+    callback accept();
+    callback cancel();
+    callback extra-clicked();
+    Text {
+        text: root.title;
+        color: Theme.text;
+        font-size: 16px;
+        font-weight: 700;
+        wrap: word-wrap;
+    }
+    for field[i] in root.fields: VerticalLayout {
+        spacing: 4px;
+        Text {
+            text: field.label;
+            color: Theme.text-2;
+            font-size: 13px;
+        }
+        input := Field {
+            text: field.value;
+            multiline: field.multiline;
+            edited(t) => { field.value = t; }
+            accepted => { root.accept(); }
+        }
+        // O teclado abre logo quando só há um campo a preencher.
+        init => { if root.fields.length == 1 { input.replace(); } }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        if root.extra != "": ToolButton {
+            height: 42px;
+            text: root.extra;
+            clicked => { root.extra-clicked(); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        ToolButton {
+            height: 42px;
+            text: "Cancelar";
+            clicked => { root.cancel(); }
+        }
+        ToolButton {
+            height: 42px;
+            text: "Aceitar";
+            primary: true;
+            clicked => { root.accept(); }
+        }
+    }
+}
+
+// O projeto aberto tem alterações e vai ser trocado por outro.
+export component UnsavedDialog inherits Card {
+    in property <string> file-name;
+    callback save();
+    callback discard();
+    callback cancel();
+    Text {
+        text: "Salvar as alterações?";
+        color: Theme.text;
+        font-size: 16px;
+        font-weight: 700;
+    }
+    Text {
+        text: root.file-name + " tem alterações que ainda não foram salvas.";
+        color: Theme.text-2;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+    ToolButton {
+        height: 44px;
+        text: "Salvar";
+        primary: true;
+        clicked => { root.save(); }
+    }
+    ToolButton {
+        height: 44px;
+        text: "Não salvar";
+        clicked => { root.discard(); }
+    }
+    ToolButton {
+        height: 44px;
+        text: "Cancelar";
+        clicked => { root.cancel(); }
+    }
+}

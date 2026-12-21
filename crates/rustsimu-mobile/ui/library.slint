@@ -1,0 +1,183 @@
+import { Theme, Field, Heading, ToolButton } from "controls.slint";
+
+// kind: 0 grupo, 1 peça, 2 nota.
+export struct LibraryRow {
+    kind: int,
+    name: string,
+    count: int,
+    open: bool,
+    icon: image,
+}
+
+export struct Chip {
+    text: string,
+    on: bool,
+}
+
+// Pastilhas numa linha que desliza.
+export component ChipRow inherits Rectangle {
+    in property <string> title;
+    in property <[Chip]> chips;
+    in property <length> side: 12px;
+    callback clicked(int);
+    height: 46px;
+    Flickable {
+        HorizontalLayout {
+            padding-left: root.side;
+            padding-right: root.side;
+            spacing: 6px;
+            alignment: start;
+            if root.title != "": Heading {
+                text: root.title;
+                vertical-alignment: center;
+            }
+            for chip[i] in root.chips: VerticalLayout {
+                alignment: center;
+                ToolButton {
+                    text: chip.text;
+                    active: chip.on;
+                    clicked => { root.clicked(i); }
+                }
+            }
+        }
+    }
+}
+
+component DomainTab inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+    height: 40px;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    Text {
+        text: root.text;
+        color: root.active ? Theme.text : Theme.text-2;
+        font-size: 14px;
+    }
+    Rectangle {
+        y: parent.height - self.height;
+        height: 2px;
+        background: root.active ? Theme.text : transparent;
+    }
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component EntryRow inherits Rectangle {
+    in property <LibraryRow> entry;
+    callback clicked();
+    height: root.entry.kind == 1 ? 52px : 44px;
+    background: touch.pressed && root.entry.kind != 2 ? Theme.surface-3 : root.entry.kind == 1 ? Theme.surface-2 : transparent;
+    accessible-role: button;
+    accessible-label: root.entry.name;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+        if root.entry.kind == 0: VerticalLayout {
+            alignment: center;
+            Image {
+                width: 16px;
+                height: 16px;
+                source: @image-url("icons/chevron.svg");
+                colorize: Theme.text-2;
+                transform-rotation: root.entry.open ? 90deg : 0deg;
+            }
+        }
+        if root.entry.kind == 1: VerticalLayout {
+            alignment: center;
+            Image {
+                width: 44px;
+                height: 40px;
+                source: root.entry.icon;
+                image-fit: contain;
+            }
+        }
+        Text {
+            text: root.entry.name;
+            color: root.entry.kind == 2 ? Theme.text-2 : Theme.text;
+            font-size: 14px;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if root.entry.kind == 0: Text {
+            text: root.entry.count;
+            color: Theme.text-2;
+            font-size: 14px;
+            vertical-alignment: center;
+        }
+    }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.border;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+// Biblioteca: ecrã inteiro no telemóvel, painel à esquerda no tablet.
+export component LibraryPanel inherits Rectangle {
+    in property <int> domain;
+    // Pouca altura (telemóvel deitado): só a procura e as peças.
+    in property <bool> short;
+    in property <[Chip]> used;
+    in property <[LibraryRow]> rows;
+    callback pick-domain(int);
+    callback search(string);
+    callback row-clicked(int);
+    callback used-clicked(int);
+    background: Theme.surface-1;
+    // Não deixa passar os toques para a folha que está por baixo.
+    TouchArea { }
+    VerticalLayout {
+        VerticalLayout {
+            padding: 12px;
+            padding-bottom: 4px;
+            spacing: 4px;
+            field := Field {
+                placeholder: "Procurar peça";
+                edited(t) => { root.search(t); }
+            }
+            HorizontalLayout {
+                for name[i] in ["Elétrico", "Pneumática", "Hidráulica"]: DomainTab {
+                    text: name;
+                    active: i == root.domain;
+                    clicked => { root.pick-domain(i); }
+                }
+            }
+        }
+        if !root.short && root.used.length > 0 && field.text == "": ChipRow {
+            title: "USADAS";
+            chips: root.used;
+            clicked(i) => { root.used-clicked(i); }
+        }
+        flick := Flickable {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                for r[i] in root.rows: EntryRow {
+                    entry: r;
+                    clicked => { root.row-clicked(i); }
+                }
+            }
+        }
+        if !root.short: VerticalLayout {
+            padding: 12px;
+            Text {
+                text: "Toque numa peça e depois na folha para a colocar.";
+                color: Theme.text-2;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+    }
+    changed domain => { flick.content-y = 0; }
+}

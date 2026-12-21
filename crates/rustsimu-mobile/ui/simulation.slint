@@ -1,0 +1,178 @@
+import { Theme, Heading } from "controls.slint";
+
+// Um comando de qualquer folha. `heading` vem na primeira de cada folha ou secção.
+export struct Command {
+    page: int,
+    id: int,
+    heading: string,
+    tag: string,
+    name: string,
+    label: string,
+    on: bool,
+}
+
+export struct Reading {
+    tag: string,
+    value: string,
+}
+
+// Um comando: TAG, nome da peça e o botão que se mantém premido.
+component CommandCard inherits Rectangle {
+    in property <Command> command;
+    in property <bool> enabled;
+    in property <length> touch-height: 34px;
+    callback pressed();
+    callback released();
+    height: root.touch-height + 16px;
+    border-radius: 6px;
+    background: Theme.surface-2;
+    border-width: 1px;
+    border-color: Theme.border;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 8px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.command.tag;
+                color: Theme.text;
+                font-size: 14px;
+            }
+            Text {
+                text: root.command.name;
+                color: Theme.text-2;
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+        Rectangle {
+            width: 88px;
+            height: root.touch-height;
+            y: (parent.height - self.height) / 2;
+            border-radius: 6px;
+            background: root.command.on ? Theme.accent : (touch.pressed ? Theme.surface-3 : Theme.surface-1);
+            border-width: root.command.on ? 0 : 1px;
+            border-color: Theme.border-strong;
+            opacity: root.enabled ? 1 : 0.45;
+            Text {
+                text: root.command.label;
+                color: root.command.on ? Theme.on-accent : Theme.text;
+                font-size: 13px;
+            }
+            touch := TouchArea {
+                enabled: root.enabled;
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down {
+                        root.pressed();
+                    } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                        root.released();
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Comandos, proteções e estado dos aparelhos. Estreito (telemóvel), o estado passa para
+// uma linha no topo, que desliza para o lado.
+export component SimPanel inherits Rectangle {
+    in property <bool> narrow;
+    in property <bool> running;
+    in property <[Command]> commands;
+    in property <[Reading]> readings;
+    in property <string> hint;
+    callback command-pressed(int, int);
+    callback command-released(int, int);
+    background: root.narrow ? Theme.canvas : Theme.surface-1;
+    VerticalLayout {
+        if root.narrow && root.readings.length > 0: Rectangle {
+            height: 38px;
+            background: Theme.surface-1;
+            Flickable {
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 20px;
+                    alignment: start;
+                    for r in root.readings: HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: r.tag;
+                            color: Theme.text;
+                            font-size: 14px;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            text: r.value;
+                            color: Theme.accent;
+                            font-size: 14px;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+        Flickable {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding: 10px;
+                spacing: 6px;
+                alignment: start;
+                if root.commands.length == 0: Text {
+                    text: "O projeto não tem botões nem interruptores.";
+                    color: Theme.text-2;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                for c in root.commands: VerticalLayout {
+                    spacing: 6px;
+                    if c.heading != "": Heading {
+                        text: c.heading;
+                        overflow: elide;
+                    }
+                    CommandCard {
+                        command: c;
+                        enabled: root.running;
+                        touch-height: root.narrow ? 40px : 34px;
+                        pressed => { root.command-pressed(c.page, c.id); }
+                        released => { root.command-released(c.page, c.id); }
+                    }
+                }
+                if !root.narrow && root.readings.length > 0: Heading {
+                    text: "ESTADO";
+                }
+                for r in root.narrow ? [] : root.readings: HorizontalLayout {
+                    padding-left: 4px;
+                    padding-right: 4px;
+                    Text {
+                        text: r.tag;
+                        color: Theme.text;
+                        font-size: 14px;
+                        horizontal-stretch: 1;
+                    }
+                    Text {
+                        text: r.value;
+                        color: Theme.accent;
+                        font-size: 14px;
+                    }
+                }
+            }
+        }
+        if root.hint != "": Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        if root.hint != "": HorizontalLayout {
+            padding: 10px;
+            Text {
+                text: root.hint;
+                color: Theme.text-2;
+                font-size: 13px;
+                wrap: word-wrap;
+                min-height: 36px;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
