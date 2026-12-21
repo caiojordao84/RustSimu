@@ -23,7 +23,9 @@ Não informe um número fixo de testes: a suíte cresceu além dos 78/86 citados
 * **Iced 0.13 exatamente**: não "modernizar" para APIs de outras versões (`iced::application`, `Element<'_, Message>`, `Stack`, `canvas::Program`).
 * **`build.rs`**: embute manifesto/ícone/versão do Windows apenas no target `x86_64-pc-windows-msvc`. Em outros alvos emite apenas avisos.
 * **Workspace**: membros `.`, `crates/ct-parser` e `crates/rustsimu-core`; os membros por omissão são `.` e `crates/rustsimu-core`, por isso `cargo test --all-targets` corre também os testes do núcleo.
+* **Tablet e telemóvel, em Slint** (`crates/rustsimu-mobile`, Fase 11): membro do workspace mas fora dos membros por omissão; verificar com `cargo clippy -p rustsimu-mobile --all-targets -- -D warnings` e `cargo test -p rustsimu-mobile` (o CI Linux faz isso). Correr no computador: `cargo run -p rustsimu-mobile -- projeto.json` (ou uma pasta, para o menu); `RUSTSIMU_JANELA=390x844` abre com o tamanho de um telemóvel. Slint sob GPLv3. APK de testes: `packaging/android/build-apk.sh` (JDK, SDK 35, NDK r30 em `~/Android/Sdk`); o código `cfg(target_os = "android")` só é compilado aí, não no CI.
 * **Núcleo sem Iced** (`crates/rustsimu-core`): modelo, símbolos, simulação, i18n, ficheiros e exportação. Nunca lhe juntar `iced`, `rfd` nem nada de janelas. O crate principal reexporta os módulos com os mesmos nomes (`crate::model`, `cade_simu_rs::sim`). Um item que a interface usa tem de ser `pub`, não `pub(crate)`. Cores do Iced ficam em `src/wire_ink.rs`.
+* **Regras de edição e biblioteca** (o que está sob o cursor, encaixe, colocar peças, traçar fios, grupos e procura): ficam em `rustsimu_core::{editing, library}`, e o que cada propriedade altera numa peça em `rustsimu_core::properties`, usadas pelo Iced e pelo Slint. Não as repetir numa das interfaces.
 * **Windows CI**: ativa `git config --system core.longpaths true` antes do checkout (caminhos longos do QET).
 
 ## Regras inegociáveis
@@ -37,7 +39,7 @@ Não informe um número fixo de testes: a suíte cresceu além dos 78/86 citados
 
 ## Formato de projeto
 
-* Salvar nativo (multipágina): `.json` (padrão), `.toml` ou `.qet`.
+* Salvar nativo (multipágina): `.toml` (padrão), `.json` ou `.qet`.
 * `.cad` (legado, monofolha) é **somente importação/exportação** — nunca rota de salvamento nativo (perderia páginas adicionais).
 
 ## CI

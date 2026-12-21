@@ -434,17 +434,43 @@ Levar o RustSimu para tablets e telemóveis Android e iOS, aproveitando o códig
    - as pastas do sistema (`paths.rs`);
    - o bloqueio de ficheiros da recuperação (`File::try_lock`, em `recovery.rs`).
 2. **Protótipo Slint**, de uma a duas semanas: abrir um `.json`, ver a folha, ampliar com dois dedos, simular e carregar num botão. Primeiro em Android, depois em iPad.
+   **Feito no computador em 21/12/2026** (`crates/rustsimu-mobile`, layout do mockup "Simulação Ativa" do tablet, em `Docs/mockups/`):
+   - a folha é exportada pelo núcleo para SVG e desenhada com o `resvg`/`tiny-skia` só na parte visível, à resolução do ecrã; em release, no computador, exportar e desenhar leva 3 a 9 ms por imagem de 1488 × 2474 píxeis, com projetos até 250 peças (`--example tempo_de_desenho`); em depuração chega a 250 ms;
+   - a nova opção `ExportOptions::simulation` do núcleo mostra os fios com tensão, os contactos e aparelhos acionados e as avarias;
+   - zoom com dois dedos (`ScaleRotateGestureHandler`) ou com a roda, arrastar com um dedo, premir comandos na folha ou no painel;
+   - a lista de comandos e proteções e a leitura do estado passaram para `sim::commands`, partilhada com o painel do computador.
+   **APK compilado em 21/12/2026** com `packaging/android/build-apk.sh` (arm64, Android 8 ou mais recente, 23 MB, assinado com uma chave de testes). Leva `symbols_qet/`, copiado para a área privada da aplicação no primeiro arranque.
+   **Testado num tablet Android 16 (1440 × 2200) em 21/12/2026:** arranca em 2,5 s na primeira vez e em 0,9 s depois; arrastar, tocar num botão da folha e simular funcionam; cada imagem da partida direta levou 25 a 76 ms (três leituras, com a bateria a 1 %), acima dos 40 ms de um passo em alguns casos.
+   **Atraso nos gestos:** o utilizador achou o arrastar e o zoom muito lentos no tablet e no telefone. A folha era redesenhada na thread da interface a cada movimento (20 a 22 imagens por segundo no tablet). Agora o gesto só move e estica as imagens que já existem, o desenho corre noutra thread (`worker.rs`) e os textos ficam guardados já interpretados: num passo da simulação, interpretar a folha passou de 58 para 7 ms (44 peças) e de 108 para 9 ms (250 peças), e desenhá-la leva 22 a 30 ms, tudo fora da interface.
+   O utilizador confirmou que ficou fluido: no tablet, o arrastar passou para 69 a 113 imagens por segundo.
+   **Abrir projetos:** o menu "Projetos" abre ficheiros do aparelho com o seletor do Android (`RustSimuActivity.java`, `picker.rs`), guarda uma cópia na área privada e lista os já abertos. Projetos com várias folhas têm separadores e simulam todas as folhas juntas. No computador, `cargo run -p rustsimu-mobile -- pasta/` mostra os projetos dessa pasta.
+   **Layout de telemóvel:** no mesmo APK; decide a largura da janela, não o aparelho. Abaixo de 600 px, os comandos ficam por baixo da folha durante a simulação; abaixo de 500 px de altura (telemóvel deitado), as barras de cima juntam-se numa. Em ecrãs pequenos a vista ajusta-se ao desenho, e o botão de ajustar alterna com a folha inteira. Para experimentar no computador: `RUSTSIMU_JANELA=390x844`. O utilizador confirmou-o no telefone em 21/12/2026: reage bem e os botões estão no tamanho certo.
+   **Edição, peças, lista e comandos de todas as folhas** (21/12/2026), testados no tablet; no tamanho de telemóvel, só no computador:
+   - **Comandos do projeto inteiro ao simular**, agrupados por folha, sem mudar a folha à vista. Caso de aceitação confirmado no tablet: na "Prensa Eletro-hidráulica", com a folha "Hidráulica" à vista, ligar o -Q1, premir o -S1 e o -S2 leva o cilindro a 100 %.
+   - **Edição:** Selecionar (um toque seleciona; arrastar o que está selecionado move-o com os fios), Fio e Tubo (arrastar de borne a borne ou tocar num e noutro, com escolha do tipo), Texto, desfazer e refazer (50 passos, em todas as folhas), rodar, espelhar, apagar, nova folha.
+   - **Peças:** a biblioteca por domínio e grupo, as peças usadas e a procura, também nos símbolos do QElectroTech.
+   - **Lista:** modelo, marca, preço, linhas manuais, moeda, total e exportação em CSV.
+   - **Gravação:** em `.json` ou `.toml`; um `.cad` ou `.qet` passa para um `.toml` novo, o formato base, para não perder nada. Trocar de projeto com alterações por salvar pergunta primeiro. No Android há uma cópia de recuperação a cada 3 s e "Salvar no aparelho…" põe um `.toml` na pasta que o utilizador escolher. Não há exportação para outros formatos: tornaria a aplicação mais pesada.
+   - **Folha escura e tema claro:** segue o tema do aparelho até o utilizador o trocar no menu "Projetos". As cores da folha são convertidas em `sheet.rs`.
+   - A lógica da edição e da biblioteca saiu da interface Iced para `rustsimu_core::editing` e `rustsimu_core::library`: os dois programas usam as mesmas regras.
+
+   **Primeiros testes do utilizador** (21/12/2026), o que mudou:
+   - **Formato base `.toml`**, também por omissão no programa do computador. Um `.json` aberto continua a ser gravado em `.json`.
+   - **Propriedades:** dois toques, o dedo parado meio segundo ou o lápis abrem o painel do elemento. No tablet deitado fica à direita; na vertical, sobre a biblioteca; no telefone, no lugar da folha. Fecha no X ou ao tocar na folha. Edita nome, função, valor, bornes e numerações normalizadas, temporizadores, sensores, atuadores, fontes de ar, válvulas configuráveis, lâmpadas, fios, textos e os dados da lista de peças. Um segundo separador mostra os contactos e as ligações, com "Ir". As regras estão em `rustsimu_core::properties`, usadas pelos dois programas.
+   - **Cores dos condutores** ligadas por omissão, iguais às do computador (`WireInk` em `export.rs`). Desligam-se no menu "Projetos" da aplicação e em "Ver" no computador (preferência `plain_wires`).
+   - **Exemplos:** os tubos da prensa passaram a tubos de óleo e o segundo motor de "Exemplo Desconexão" a M2. `tests/exemplos_tests.rs` não deixa repetir TAGs nos exemplos; fica de fora "Ligação três motores", com três relés térmicos F7 para um só contacto.
+
+   **Falta (depois):** apagar e mudar o nome de projetos e folhas; selecionar várias peças; traduzir os textos da interface; o iPad.
+
+   **TAGs repetidas entre folhas:** decidido em 21/12/2026 que são cuidado de quem desenha. O programa não avisa nem corrige, até os testadores o pedirem.
 3. **Decidir** entre Slint e Flutter com base no protótipo.
-4. **Primeira versão para tablet.** Num telemóvel, editar um esquema é muito apertado; ali, a primeira versão pode só abrir e simular projetos.
+4. **Primeira versão para tablet.** O telemóvel também edita, com o mesmo programa e os ecrãs dos mockups.
 
 **Requisitos das lojas** (vêm do conhecimento de 2025 e não foram verificados; confirmar antes de criar as contas):
 - iOS: conta Apple Developer, 99 USD por ano. Assinar e publicar exige um Mac ou o runner macOS do GitHub, que o CI já usa.
 - Android: conta Google Play, 25 USD pagos uma vez.
   - As contas pessoais novas fazem um teste fechado com 12 pessoas durante 14 dias antes de publicar.
   - A Google anunciou que, a partir de 2026, o Brasil é um dos primeiros países onde um APK instalado fora da Play Store tem de vir de um programador verificado.
-
-Por decidir:
-- se o telemóvel também edita ou só simula.
 
 ## Decisões em aberto
 

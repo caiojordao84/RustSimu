@@ -62,8 +62,8 @@ Os pacotes ficam na [página de versões](https://github.com/caiojordao84/RustSi
 
 | Formato | Abrir | Salvar ou exportar | Observações |
 | --- | --- | --- | --- |
-| `.json` | Sim | Sim | Formato padrão, com várias folhas |
-| `.toml` | Sim | Sim | Com várias folhas |
+| `.toml` | Sim | Sim | Formato padrão, com várias folhas |
+| `.json` | Sim | Sim | Com várias folhas |
 | `.qet` (QElectroTech) | Sim | Sim | Com várias folhas |
 | `.cad` (CADe_SIMU) | Sim | Só exportação | Leva uma folha, sem pneumática nem hidráulica |
 | `.ct` (FluidSIM Pneumática) | Sim | Não | Só importação |
@@ -150,6 +150,7 @@ O código está dividido em duas partes: o **núcleo** (`crates/rustsimu-core`),
 │   ├── parts.rs                # Lista de peças
 │   ├── i18n.rs, i18n/          # Textos nos quatro idiomas
 │   └── failure.rs              # Mensagens de erro traduzíveis
+├── crates/rustsimu-mobile/     # Versão para tablet e telemóvel (Slint)
 ├── crates/ct-parser/           # Leitor do FluidSIM e cálculo de ar e óleo
 ├── vendor/iced_tiny_skia/      # Renderizador por software do Iced, com correções
 ├── symbols_qet/                # Símbolos SVG e catálogo
