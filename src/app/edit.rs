@@ -99,21 +99,6 @@ impl CadeSimuApp {
         self.text_editor_is_new = false;
     }
 
-    pub(super) fn mutate_selected_graphic(&mut self, mut f: impl FnMut(&mut SchematicItem)) {
-        if let Some(id) = self.selected_id {
-            self.push_undo();
-            if let Some(item) = self
-                .doc
-                .items
-                .iter_mut()
-                .find(|i| i.id == id && i.is_graphic())
-            {
-                f(item);
-                self.is_modified = true;
-            }
-        }
-    }
-
     /// Desloca elementos levando os cabos ligados aos seus bornes, conforme "Desconectar ao mover".
     pub(super) fn translate_connected(&mut self, moved: HashSet<i32>, dx: i32, dy: i32) {
         let mut attachments = match self.drag_attachments.take() {
@@ -206,80 +191,30 @@ impl CadeSimuApp {
     /// Seleciona um único elemento exclusivamente. Se pertencer a um grupo,
     /// todos os membros do grupo são selecionados em conjunto.
     pub fn select_single(&mut self, id: Option<i32>) {
-        self.selected_ids.clear();
-        if let Some(i) = id {
-            if let Some(item) = self.doc.items.iter().find(|it| it.id == i) {
-                if let Some(gid) = item.group_id {
-                    for it in &self.doc.items {
-                        if it.group_id == Some(gid) {
-                            self.selected_ids.insert(it.id);
-                        }
-                    }
-                } else {
-                    self.selected_ids.insert(i);
-                }
-            } else {
-                self.selected_ids.insert(i);
-            }
-        }
+        self.selected_ids = match id {
+            Some(i) => crate::selection::group_of(&self.doc.items, i)
+                .into_iter()
+                .collect(),
+            None => HashSet::new(),
+        };
         self.selected_id = id;
     }
 
     /// Seleciona múltiplos elementos (substitui ou adiciona conforme `additive`).
     /// Se qualquer elemento pertencer a um grupo, expande para incluir todos os membros do grupo.
     pub fn select_multiple(&mut self, ids: impl IntoIterator<Item = i32>, additive: bool) {
+        let chosen = crate::selection::with_groups(&self.doc.items, ids);
         if !additive {
             self.selected_ids.clear();
         }
-        let input_ids: Vec<i32> = ids.into_iter().collect();
-        let mut group_ids = std::collections::HashSet::new();
-        for id in &input_ids {
-            self.selected_ids.insert(*id);
-            if let Some(item) = self.doc.items.iter().find(|i| i.id == *id) {
-                if let Some(gid) = item.group_id {
-                    group_ids.insert(gid);
-                }
-            }
-        }
-        if !group_ids.is_empty() {
-            for item in &self.doc.items {
-                if let Some(gid) = item.group_id {
-                    if group_ids.contains(&gid) {
-                        self.selected_ids.insert(item.id);
-                    }
-                }
-            }
-        }
+        self.selected_ids.extend(chosen);
         self.sync_primary_selected_id();
     }
 
     /// Alterna a presença de um item na seleção (Shift-click ou Ctrl-click).
     /// Se o item pertencer a um grupo, todos os elementos do grupo são alternados em conjunto.
     pub fn toggle_selection(&mut self, id: i32) {
-        let group_members: Vec<i32> = if let Some(item) = self.doc.items.iter().find(|i| i.id == id)
-        {
-            if let Some(gid) = item.group_id {
-                self.doc
-                    .items
-                    .iter()
-                    .filter(|i| i.group_id == Some(gid))
-                    .map(|i| i.id)
-                    .collect()
-            } else {
-                vec![id]
-            }
-        } else {
-            vec![id]
-        };
-
-        let should_remove = self.selected_ids.contains(&id);
-        for member_id in group_members {
-            if should_remove {
-                self.selected_ids.remove(&member_id);
-            } else {
-                self.selected_ids.insert(member_id);
-            }
-        }
+        crate::selection::toggle(&self.doc.items, &mut self.selected_ids, id);
         self.sync_primary_selected_id();
     }
 
@@ -300,86 +235,50 @@ impl CadeSimuApp {
         }
     }
 
+    /// A seleção, ou só a peça principal se o conjunto está vazio.
+    fn targets(&self) -> HashSet<i32> {
+        if self.selected_ids.is_empty() {
+            self.selected_id.into_iter().collect()
+        } else {
+            self.selected_ids.clone()
+        }
+    }
+
+    /// Cola `pieces` na folha e seleciona-as; devolve os números novos.
+    fn paste_pieces(
+        &mut self,
+        pieces: Vec<SchematicItem>,
+        how: crate::selection::Paste,
+    ) -> Vec<i32> {
+        if pieces.is_empty() {
+            return Vec::new();
+        }
+        self.push_undo();
+        let new_ids = crate::selection::paste(&mut self.doc, pieces, how);
+        self.selected_ids = new_ids.iter().copied().collect();
+        self.sync_primary_selected_id();
+        self.is_modified = true;
+        new_ids
+    }
+
     /// Duplica a seleção deslocada de `offset` e seleciona as cópias.
     /// Devolve os pares (original, cópia).
     pub(super) fn duplicate_selection(&mut self, offset: i32) -> Vec<(i32, i32)> {
-        let target_ids: Vec<i32> = if !self.selected_ids.is_empty() {
-            self.selected_ids.iter().copied().collect()
-        } else if let Some(id) = self.selected_id {
-            vec![id]
-        } else {
-            Vec::new()
-        };
+        let pieces = crate::selection::copy(&self.doc.items, &self.targets());
+        let old: Vec<i32> = pieces.iter().map(|i| i.id).collect();
+        let new = self.paste_pieces(pieces, crate::selection::Paste::Duplicate(offset));
+        old.into_iter().zip(new).collect()
+    }
 
-        if !target_ids.is_empty() {
-            self.push_undo();
-            let items_to_dup: Vec<SchematicItem> = self
-                .doc
-                .items
-                .iter()
-                .filter(|i| target_ids.contains(&i.id))
-                .cloned()
-                .collect();
-
-            let max_gid = self
-                .doc
-                .items
-                .iter()
-                .filter_map(|i| i.group_id)
-                .max()
-                .unwrap_or(0);
-            let mut gid_map: std::collections::HashMap<u32, u32> = std::collections::HashMap::new();
-            let mut next_gid = max_gid + 1;
-
-            let mut new_ids = Vec::new();
-            let mut pairs = Vec::new();
-            for (new_id, item) in (self.doc.next_id()..).zip(items_to_dup) {
-                let old_id = item.id;
-                let mut new_item = item;
-                new_item.id = new_id;
-                new_item.x1 += offset;
-                new_item.y1 += offset;
-                new_item.x2 += offset;
-                new_item.y2 += offset;
-
-                if let Some(old_gid) = new_item.group_id {
-                    let mapped_gid = *gid_map.entry(old_gid).or_insert_with(|| {
-                        let g = next_gid;
-                        next_gid += 1;
-                        g
-                    });
-                    new_item.group_id = Some(mapped_gid);
-                }
-
-                let role = classify_apparatus_role(new_item.tipo);
-                if role.is_independent_apparatus() {
-                    let prefix = extract_tag_prefix(&new_item.tag);
-                    new_item.tag = next_sequential_tag_for_role(&self.doc.items, role, prefix);
-                } else if let Some(sym) = find_symbol(new_item.tipo) {
-                    if let Some(kind) = detect_contact_kind(new_item.tipo, &sym.pins) {
-                        let occupied =
-                            find_occupied_sequences_for_tag(&self.doc.items, &new_item.tag, None);
-                        let next_seq = (1..=9).find(|d| !occupied.contains(d)).unwrap_or(1);
-                        let new_pins = kind.generate_pins(next_seq);
-                        for (idx, p_val) in new_pins.into_iter().enumerate() {
-                            if idx < new_item.pins.len() {
-                                new_item.pins[idx] = p_val;
-                            }
-                        }
-                    }
-                }
-
-                self.doc.items.push(new_item);
-                new_ids.push(new_id);
-                pairs.push((old_id, new_id));
-            }
-
-            self.selected_ids = new_ids.into_iter().collect();
-            self.sync_primary_selected_id();
+    /// Junta ou tira uma linha ou uma coluna da grelha de referências.
+    fn change_grid(&mut self, change: crate::pages::Grid) {
+        let before = self.doc.clone();
+        let result = crate::pages::change_grid(&mut self.doc.settings, change);
+        if matches!(result, crate::pages::GridChange::Now(_)) {
+            self.record_undo(before);
             self.is_modified = true;
-            return pairs;
         }
-        Vec::new()
+        self.status_msg = crate::pages::grid_text(change, result, self.language);
     }
 
     pub(super) fn clear_history(&mut self) {
@@ -548,26 +447,13 @@ impl CadeSimuApp {
                 }
             }
             Message::Cut => {
-                let target_ids: Vec<i32> = if !self.selected_ids.is_empty() {
-                    self.selected_ids.iter().copied().collect()
-                } else if let Some(id) = self.selected_id {
-                    vec![id]
-                } else {
-                    Vec::new()
-                };
-
-                if !target_ids.is_empty() {
-                    let cut_items: Vec<SchematicItem> = self
-                        .doc
-                        .items
-                        .iter()
-                        .filter(|i| target_ids.contains(&i.id))
-                        .cloned()
-                        .collect();
+                let targets = self.targets();
+                if !targets.is_empty() {
+                    let cut_items = crate::selection::copy(&self.doc.items, &targets);
                     let count = cut_items.len();
                     self.clipboard = Some(cut_items);
                     self.push_undo();
-                    self.doc.items.retain(|i| !target_ids.contains(&i.id));
+                    self.doc.items.retain(|i| !targets.contains(&i.id));
                     self.deselect_all();
                     self.is_modified = true;
                     self.status_msg = self
@@ -576,22 +462,9 @@ impl CadeSimuApp {
                 }
             }
             Message::Copy => {
-                let target_ids: Vec<i32> = if !self.selected_ids.is_empty() {
-                    self.selected_ids.iter().copied().collect()
-                } else if let Some(id) = self.selected_id {
-                    vec![id]
-                } else {
-                    Vec::new()
-                };
-
-                if !target_ids.is_empty() {
-                    let copied_items: Vec<SchematicItem> = self
-                        .doc
-                        .items
-                        .iter()
-                        .filter(|i| target_ids.contains(&i.id))
-                        .cloned()
-                        .collect();
+                let targets = self.targets();
+                if !targets.is_empty() {
+                    let copied_items = crate::selection::copy(&self.doc.items, &targets);
                     let count = copied_items.len();
                     self.clipboard = Some(copied_items);
                     self.status_msg = self
@@ -600,56 +473,14 @@ impl CadeSimuApp {
                 }
             }
             Message::Paste => {
-                if let Some(items) = self.clipboard.clone() {
-                    if !items.is_empty() {
-                        self.push_undo();
-                        let max_gid = self
-                            .doc
-                            .items
-                            .iter()
-                            .filter_map(|i| i.group_id)
-                            .max()
-                            .unwrap_or(0);
-                        let mut gid_map: std::collections::HashMap<u32, u32> =
-                            std::collections::HashMap::new();
-                        let mut next_gid = max_gid + 1;
-
-                        let mut new_ids = Vec::new();
-                        for (new_id, item) in (self.doc.next_id()..).zip(items) {
-                            let mut new_item = item;
-                            new_item.id = new_id;
-                            new_item.x1 += 10;
-                            new_item.y1 += 10;
-                            new_item.x2 += 10;
-                            new_item.y2 += 10;
-
-                            if let Some(old_gid) = new_item.group_id {
-                                let mapped_gid = *gid_map.entry(old_gid).or_insert_with(|| {
-                                    let g = next_gid;
-                                    next_gid += 1;
-                                    g
-                                });
-                                new_item.group_id = Some(mapped_gid);
-                            }
-
-                            let role = classify_apparatus_role(new_item.tipo);
-                            if role.is_independent_apparatus() {
-                                let prefix = extract_tag_prefix(&new_item.tag);
-                                new_item.tag =
-                                    next_sequential_tag_for_role(&self.doc.items, role, prefix);
-                            }
-
-                            self.doc.items.push(new_item);
-                            new_ids.push(new_id);
-                        }
-
-                        self.selected_ids = new_ids.into_iter().collect();
-                        self.sync_primary_selected_id();
-                        self.is_modified = true;
-                        self.status_msg = self
-                            .language
-                            .format("{} elemento(s) colado(s).", &[&self.selected_ids.len()]);
-                    }
+                let pieces = self.clipboard.clone().unwrap_or_default();
+                if !self
+                    .paste_pieces(pieces, crate::selection::Paste::Shifted(10))
+                    .is_empty()
+                {
+                    self.status_msg = self
+                        .language
+                        .format("{} elemento(s) colado(s).", &[&self.selected_ids.len()]);
                 }
             }
             Message::Duplicate => {
@@ -666,20 +497,10 @@ impl CadeSimuApp {
             Message::MirrorHorizontal => self.transform_selected(crate::transform::Op::MirrorH),
             Message::MirrorVertical => self.transform_selected(crate::transform::Op::MirrorV),
             Message::AlignToGrid => {
-                let target_ids: HashSet<i32> = if !self.selected_ids.is_empty() {
-                    self.selected_ids.clone()
-                } else {
-                    self.selected_id.into_iter().collect()
-                };
+                let target_ids = self.targets();
                 let step = self.grid_density.step();
-                let snap = |v: i32| ((v as f32 / step as f32).round() as i32) * step;
                 // O conjunto desloca-se em bloco, alinhado pelo primeiro elemento.
-                let delta = self
-                    .doc
-                    .items
-                    .iter()
-                    .find(|i| target_ids.contains(&i.id))
-                    .map(|i| (snap(i.x1) - i.x1, snap(i.y1) - i.y1));
+                let delta = crate::selection::grid_offset(&self.doc.items, &target_ids, step);
                 match delta {
                     None => {}
                     Some((0, 0)) => {
@@ -712,53 +533,15 @@ impl CadeSimuApp {
                     .to_string();
             }
             Message::PasteAtOriginalPos => {
-                if let Some(items) = self.clipboard.clone() {
-                    if !items.is_empty() {
-                        self.push_undo();
-                        let max_gid = self
-                            .doc
-                            .items
-                            .iter()
-                            .filter_map(|i| i.group_id)
-                            .max()
-                            .unwrap_or(0);
-                        let mut gid_map: std::collections::HashMap<u32, u32> =
-                            std::collections::HashMap::new();
-                        let mut next_gid = max_gid + 1;
-
-                        let mut new_ids = Vec::new();
-                        for (new_id, item) in (self.doc.next_id()..).zip(items) {
-                            let mut new_item = item;
-                            new_item.id = new_id;
-
-                            if let Some(old_gid) = new_item.group_id {
-                                let mapped_gid = *gid_map.entry(old_gid).or_insert_with(|| {
-                                    let g = next_gid;
-                                    next_gid += 1;
-                                    g
-                                });
-                                new_item.group_id = Some(mapped_gid);
-                            }
-
-                            let role = classify_apparatus_role(new_item.tipo);
-                            if role.is_independent_apparatus() {
-                                let prefix = extract_tag_prefix(&new_item.tag);
-                                new_item.tag =
-                                    next_sequential_tag_for_role(&self.doc.items, role, prefix);
-                            }
-
-                            self.doc.items.push(new_item);
-                            new_ids.push(new_id);
-                        }
-
-                        self.selected_ids = new_ids.into_iter().collect();
-                        self.sync_primary_selected_id();
-                        self.is_modified = true;
-                        self.status_msg = self.language.format(
-                            "{} elemento(s) colado(s) na posição original.",
-                            &[&self.selected_ids.len()],
-                        );
-                    }
+                let pieces = self.clipboard.clone().unwrap_or_default();
+                if !self
+                    .paste_pieces(pieces, crate::selection::Paste::InPlace)
+                    .is_empty()
+                {
+                    self.status_msg = self.language.format(
+                        "{} elemento(s) colado(s) na posição original.",
+                        &[&self.selected_ids.len()],
+                    );
                 }
             }
             Message::SelectAll => {
@@ -791,52 +574,27 @@ impl CadeSimuApp {
                         .to_string();
                 } else {
                     self.push_undo();
-                    let max_gid = self
-                        .doc
-                        .items
-                        .iter()
-                        .filter_map(|i| i.group_id)
-                        .max()
-                        .unwrap_or(0);
-                    let new_gid = max_gid + 1;
-                    let mut count = 0;
-                    for item in &mut self.doc.items {
-                        if self.selected_ids.contains(&item.id) {
-                            item.group_id = Some(new_gid);
-                            count += 1;
-                        }
+                    let count = self.selected_ids.len();
+                    if let Some(new_gid) =
+                        crate::selection::group(&mut self.doc, &self.selected_ids)
+                    {
+                        self.is_modified = true;
+                        self.status_msg = self
+                            .language
+                            .format("{} elementos agrupados no Grupo #{}.", &[&count, &new_gid]);
                     }
-                    self.is_modified = true;
-                    self.status_msg = self
-                        .language
-                        .format("{} elementos agrupados no Grupo #{}.", &[&count, &new_gid]);
                 }
             }
             Message::UngroupSelected => {
-                let groups_to_dissolve: std::collections::HashSet<u32> = self
-                    .doc
-                    .items
-                    .iter()
-                    .filter(|i| self.selected_ids.contains(&i.id))
-                    .filter_map(|i| i.group_id)
-                    .collect();
-
-                if groups_to_dissolve.is_empty() {
+                let before = self.doc.clone();
+                let count = crate::selection::ungroup(&mut self.doc, &self.selected_ids);
+                if count == 0 {
                     self.status_msg = self
                         .language
                         .tr("Nenhum grupo encontrado na seleção atual (Ctrl+Shift+G).")
                         .to_string();
                 } else {
-                    self.push_undo();
-                    let mut count = 0;
-                    for item in &mut self.doc.items {
-                        if let Some(gid) = item.group_id {
-                            if groups_to_dissolve.contains(&gid) {
-                                item.group_id = None;
-                                count += 1;
-                            }
-                        }
-                    }
+                    self.record_undo(before);
                     self.is_modified = true;
                     self.status_msg = self.language.format(
                         "Grupo(s) desagrupado(s) ({} elementos tornaram-se independentes).",
@@ -1071,30 +829,15 @@ impl CadeSimuApp {
                     self.last_dir = parent.to_path_buf();
                 }
                 self.push_undo();
-                let new_id = self.doc.next_id();
-                let (cx, cy) = if self.cursor_world != (0, 0) {
+                let at = if self.cursor_world != (0, 0) {
                     self.cursor_world
                 } else {
                     (60, 48)
                 };
-                let (w_cad, h_cad) = if let Ok(bytes) = std::fs::read(&path) {
-                    if let Ok(dyn_img) = image::load_from_memory(&bytes) {
-                        let w = dyn_img.width().max(1) as f32;
-                        let h = dyn_img.height().max(1) as f32;
-                        let target_w = 48.0_f32;
-                        let target_h = (target_w * (h / w)).clamp(18.0, 96.0);
-                        (target_w.round() as i32, target_h.round() as i32)
-                    } else {
-                        (48, 36)
-                    }
-                } else {
-                    (48, 36)
-                };
-                let (nx, cy, nw, nh) =
-                    crate::grid_norm::normalize_image_bounds_to_grid(cx, cy, w_cad, h_cad);
-                let mut item = SchematicItem::new_graphic(new_id, 9, nx, cy, nx + nw, cy + nh);
-                item.trailing_str = path.to_string_lossy().to_string();
-                self.doc.items.push(item);
+                let size = std::fs::read(&path)
+                    .map(|bytes| crate::editing::image_size(&bytes))
+                    .unwrap_or((48, 36));
+                let new_id = crate::editing::place_image(&mut self.doc, &path, at, size);
                 self.select_single(Some(new_id));
                 self.tool = EditorTool::Select;
                 self.is_modified = true;
@@ -1102,74 +845,10 @@ impl CadeSimuApp {
                     .language
                     .format("Imagem '{}' inserida na folha.", &[&path.display()]);
             }
-            Message::AddGridRow => {
-                let cur = self.doc.settings.effective_grid_rows();
-                if cur < 16 {
-                    self.push_undo();
-                    self.doc.settings.grid_rows = cur + 1;
-                    self.is_modified = true;
-                    self.status_msg = self.language.format(
-                        "Linha adicionada à grade: {} linhas.",
-                        &[&self.doc.settings.grid_rows],
-                    );
-                } else {
-                    self.status_msg = self
-                        .language
-                        .tr("Limite máximo de 16 linhas (A-P) atingido.")
-                        .to_string();
-                }
-            }
-            Message::RemoveGridRow => {
-                let cur = self.doc.settings.effective_grid_rows();
-                if cur > 4 {
-                    self.push_undo();
-                    self.doc.settings.grid_rows = cur - 1;
-                    self.is_modified = true;
-                    self.status_msg = self.language.format(
-                        "Linha removida da grade: {} linhas.",
-                        &[&self.doc.settings.grid_rows],
-                    );
-                } else {
-                    self.status_msg = self
-                        .language
-                        .tr("Limite mínimo de 4 linhas na folha atingido.")
-                        .to_string();
-                }
-            }
-            Message::AddGridCol => {
-                let cur = self.doc.settings.effective_grid_cols();
-                if cur < 24 {
-                    self.push_undo();
-                    self.doc.settings.grid_cols = cur + 1;
-                    self.is_modified = true;
-                    self.status_msg = self.language.format(
-                        "Coluna adicionada à grade: {} colunas.",
-                        &[&self.doc.settings.grid_cols],
-                    );
-                } else {
-                    self.status_msg = self
-                        .language
-                        .tr("Limite máximo de 24 colunas atingido.")
-                        .to_string();
-                }
-            }
-            Message::RemoveGridCol => {
-                let cur = self.doc.settings.effective_grid_cols();
-                if cur > 4 {
-                    self.push_undo();
-                    self.doc.settings.grid_cols = cur - 1;
-                    self.is_modified = true;
-                    self.status_msg = self.language.format(
-                        "Coluna removida da grade: {} colunas.",
-                        &[&self.doc.settings.grid_cols],
-                    );
-                } else {
-                    self.status_msg = self
-                        .language
-                        .tr("Limite mínimo de 4 colunas na folha atingido.")
-                        .to_string();
-                }
-            }
+            Message::AddGridRow => self.change_grid(crate::pages::Grid::AddRow),
+            Message::RemoveGridRow => self.change_grid(crate::pages::Grid::RemoveRow),
+            Message::AddGridCol => self.change_grid(crate::pages::Grid::AddColumn),
+            Message::RemoveGridCol => self.change_grid(crate::pages::Grid::RemoveColumn),
             _ => {}
         }
         iced::Task::none()

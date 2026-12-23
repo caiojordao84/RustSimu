@@ -33,6 +33,28 @@ pub enum GridDensity {
 impl GridDensity {
     pub const ALL: [GridDensity; 3] = [GridDensity::Fine, GridDensity::Medium, GridDensity::Coarse];
 
+    /// Nome curto, para os menus.
+    pub fn short_label(self) -> &'static str {
+        match self {
+            GridDensity::Fine => "Fino (2 mm)",
+            GridDensity::Medium => "Médio (4 mm)",
+            GridDensity::Coarse => "Largo (8 mm)",
+        }
+    }
+
+    /// Código guardado nas preferências.
+    pub fn code(self) -> &'static str {
+        match self {
+            GridDensity::Fine => "fino",
+            GridDensity::Medium => "medio",
+            GridDensity::Coarse => "largo",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|d| d.code() == code)
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             GridDensity::Fine => "Fina (10 pts/cm - 2 mm)",
@@ -737,7 +759,10 @@ pub struct DocumentSettings {
     pub sim_speed: i32,
     pub auto_number: i32,
     pub displace_lines: i32,
+    /// Altura da folha no formato personalizado, em mm. Os outros formatos têm o seu tamanho.
     pub custom_height_mm: i32,
+    /// Largura da folha no formato personalizado, em mm. Projetos antigos podem trazer aqui
+    /// a altura de uma A4 deitada (210); como só conta no formato personalizado, não importa.
     pub custom_width_mm: i32,
     pub view_flags: [i32; 14],
     #[serde(default = "default_grid_cols")]
@@ -760,8 +785,8 @@ impl Default for DocumentSettings {
             sim_speed: 1,
             auto_number: 0,
             displace_lines: 0,
-            custom_height_mm: 279,
-            custom_width_mm: 210,
+            custom_height_mm: 210,
+            custom_width_mm: 279,
             view_flags: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
             grid_cols: default_grid_cols(),
             grid_rows: default_grid_rows(),

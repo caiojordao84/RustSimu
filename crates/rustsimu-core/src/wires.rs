@@ -145,6 +145,57 @@ impl WireColors {
             Conductor::DcNeg => self.dc_neg = rgb,
         }
     }
+
+    /// O que se escreveu no campo da cor: só muda quando o código tem os seis algarismos
+    /// (`#RRGGBB` ou `RRGGBB`), para não mudar a cada tecla. Diz se mudou.
+    pub fn set_hex(&mut self, c: Conductor, text: &str) -> bool {
+        if text.trim().trim_start_matches('#').len() != 6 {
+            return false;
+        }
+        match parse_hex(text) {
+            Some(rgb) => {
+                self.set(c, rgb);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Troca as duas cores do terra (a do fio e a da risca).
+    pub fn swap_pe_stripe(&mut self) {
+        std::mem::swap(&mut self.pe, &mut self.pe_stripe);
+    }
+
+    /// Uma linha por cor (`L1=#8B5A2B`; a risca do terra é `PE2`), para guardar num ficheiro.
+    pub fn to_text(&self) -> String {
+        let mut text: String = Conductor::ALL
+            .iter()
+            .map(|c| format!("{}={}\n", c.short(), hex(self.get(*c))))
+            .collect();
+        text.push_str(&format!("PE2={}\n", hex(self.pe_stripe)));
+        text
+    }
+
+    /// Lê o que [`to_text`](Self::to_text) escreveu; o que falta ou não se percebe fica
+    /// com a cor de partida.
+    pub fn from_text(text: &str) -> Self {
+        let mut colors = Self::default();
+        for line in text.lines() {
+            let Some((name, value)) = line.split_once('=') else {
+                continue;
+            };
+            let Some(rgb) = parse_hex(value) else {
+                continue;
+            };
+            let name = name.trim();
+            if name == "PE2" {
+                colors.pe_stripe = rgb;
+            } else if let Some(c) = Conductor::ALL.iter().find(|c| c.short() == name) {
+                colors.set(*c, rgb);
+            }
+        }
+        colors
+    }
 }
 
 /// Cores para escolher com um clique (as habituais dos condutores e mais algumas).
@@ -164,6 +215,30 @@ pub const SWATCHES: [(u32, &str); 12] = [
 ];
 
 /// Luminância relativa (WCAG) de `0xRRGGBB`.
+/// Espessuras dos fios que o menu Exibir oferece: o nível guardado no projeto
+/// (`settings.line_thickness`) e o nome. O 4 é o de um projeto novo.
+pub const WIRE_THICKNESSES: [(i32, &str); 3] = [(1, "Fino"), (2, "Médio"), (4, "Largo")];
+
+/// Largura do traço de um fio, em píxeis a 100 %: a do próprio fio (`extra_int1`, 1 a 4)
+/// se a tiver, senão a do projeto.
+pub fn base_width(project_level: i32, wire_level: i32) -> f32 {
+    if (1..=4).contains(&wire_level) {
+        match wire_level {
+            1 => 1.0,
+            2 => 1.4,
+            3 => 1.9,
+            _ => 2.6,
+        }
+    } else {
+        match project_level.clamp(1, 4) {
+            1 => 1.0,
+            2 => 1.3,
+            3 => 1.6,
+            _ => 1.8,
+        }
+    }
+}
+
 pub fn luminance(rgb: u32) -> f32 {
     let channel = |shift: u32| {
         let c = ((rgb >> shift) & 0xFF) as f32 / 255.0;
@@ -475,7 +550,35 @@ pub fn needs_junction(items: &[SchematicItem], x: i32, y: i32) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn cores_dos_condutores_pelo_campo_e_num_ficheiro() {
+        let mut colors = WireColors::default();
+        assert!(!colors.set_hex(Conductor::L1, "#12"), "por acabar não muda");
+        assert!(!colors.set_hex(Conductor::L1, "#12345G"));
+        assert_eq!(colors.l1, DEFAULT_WIRE_COLORS.l1);
+        assert!(colors.set_hex(Conductor::L1, " 123abc "));
+        assert_eq!(colors.l1, 0x123ABC);
+        colors.swap_pe_stripe();
+        assert_eq!(
+            (colors.pe, colors.pe_stripe),
+            (DEFAULT_WIRE_COLORS.pe_stripe, DEFAULT_WIRE_COLORS.pe)
+        );
+        let text = colors.to_text();
+        assert!(text.contains("L1=#123ABC\n"), "{text}");
+        assert_eq!(WireColors::from_text(&text), colors);
+        assert_eq!(WireColors::from_text("N=xyz\nlixo"), WireColors::default());
+    }
+
     use super::*;
+
+    #[test]
+    fn espessura_do_fio_ou_do_projeto() {
+        assert_eq!(base_width(4, 0), 1.8);
+        assert_eq!(base_width(1, 0), 1.0);
+        assert_eq!(base_width(1, 4), 2.6);
+        assert_eq!(base_width(9, -1), 1.8);
+        assert!(WIRE_THICKNESSES.iter().any(|(l, _)| *l == 4));
+    }
 
     #[test]
     fn contraste_e_contorno() {

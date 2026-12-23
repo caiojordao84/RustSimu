@@ -282,11 +282,7 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
             LibraryPart::Fluid(e.classe.to_string()),
             is_dark,
             app.language.tr(&e.name_pt).to_owned(),
-            if e.domain == "electropneumatic" {
-                app.language.tr("elétrica").to_string()
-            } else {
-                String::new()
-            },
+            crate::library::fluid_note(app.language, e).to_string(),
             app.selected_canonical_id.as_deref() == Some(e.classe),
             Message::SelectFluidsimClass(e.classe.to_string()),
             Message::PlaceFluidsimClass(e.classe.to_string()),
@@ -323,11 +319,7 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
                         LibraryPart::Qet(el.id.clone()),
                         is_dark,
                         app.language.qet_name(el).to_owned(),
-                        if el.is_wireable() {
-                            String::new()
-                        } else {
-                            app.language.tr("desenho").to_string()
-                        },
+                        crate::library::qet_note(app.language, el).to_string(),
                         app.selected_canonical_id.as_deref() == Some(el.id.as_str()),
                         Message::StartCanonicalSymbolDrag(el.id.clone()),
                         Message::SelectCanonicalSymbol(el.id.clone()),
@@ -465,16 +457,9 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
         }
         list = list.push(
             container(
-                text(app.language.format(
-                    "Busque mais símbolos {} do QElectroTech.",
-                    &[&match domain {
-                        1 => app.language.tr("pneumáticos"),
-                        2 => app.language.tr("hidráulicos"),
-                        _ => app.language.tr("elétricos"),
-                    }],
-                ))
-                .size(11.5)
-                .color(t.text2),
+                text(crate::library::more_in_qet(app.language, domain))
+                    .size(11.5)
+                    .color(t.text2),
             )
             .padding(Padding::from([10.0, 8.0])),
         );

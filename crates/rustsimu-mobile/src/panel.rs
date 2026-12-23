@@ -1,8 +1,8 @@
 //! O painel de propriedades aberto: abrir, escrever, escolher, fechar. O que ele mostra
 //! está em `properties`; aqui passa-se isso ao Slint e o que se muda ao projeto.
 
-use rustsimu_core::properties;
 use rustsimu_core::transform::item_bounds;
+use rustsimu_core::{properties, xref};
 use slint::{Color, Model, ModelRc, VecModel};
 
 use crate::properties::{self as content, Act, Input, Row};
@@ -73,6 +73,18 @@ fn to_slint(row: &Row) -> PropRow {
                 .collect();
             r.choices = ModelRc::new(VecModel::from(choices));
         }
+        Row::Actions { label, actions } => {
+            r.kind = 6;
+            r.label = label.into();
+            let choices: Vec<PropChoice> = actions
+                .iter()
+                .map(|(text, _)| PropChoice {
+                    text: text.as_str().into(),
+                    ..Default::default()
+                })
+                .collect();
+            r.choices = ModelRc::new(VecModel::from(choices));
+        }
         Row::Link { text, detail, .. } => {
             r.kind = 7;
             r.label = text.into();
@@ -108,7 +120,7 @@ fn show(ui: &AppWindow, s: &mut State, links: bool) {
         ui.set_status(text.into());
         return;
     }
-    let (id, has_links) = (item.id, !item.is_wire() && item.tipo != 8);
+    let (id, has_links) = (item.id, !item.is_wire() && !item.is_graphic());
     ui.set_props_title(content::title(s.lang, item).into());
     ui.set_props_has_links(has_links);
     s.props = Some(Panel {
@@ -196,7 +208,7 @@ pub fn close(ui: &AppWindow, s: &mut State) {
     if s.editor.item(panel.id).is_some_and(empty) {
         s.editor
             .edit(|doc| doc.items.retain(|i| i.id != panel.id || !empty(i)));
-        s.editor.selected = None;
+        s.editor.select(None);
         edited(ui, s);
     }
 }
@@ -286,12 +298,19 @@ pub fn chosen(ui: &AppWindow, s: &mut State, index: usize, choice: usize) {
             Some(choice) => Act::Change(choice.change.clone()),
             None => return,
         },
+        Some(Row::Actions { actions, .. }) => match actions.get(choice) {
+            Some((_, act)) => act.clone(),
+            None => return,
+        },
         Some(Row::Link { page, id, .. }) => Act::Go(*page, *id),
         _ => return,
     };
     let id = panel.id;
     match act {
         Act::Change(change) => {
+            if let properties::Change::Color(rgb @ 1..) = change {
+                s.editor.fill_color = rgb;
+            }
             s.editor.edit(|doc| {
                 if let Some(item) = doc.items.iter_mut().find(|i| i.id == id) {
                     properties::apply(item, change);
@@ -301,16 +320,37 @@ pub fn chosen(ui: &AppWindow, s: &mut State, index: usize, choice: usize) {
             rebuild(ui, s);
         }
         Act::Go(page, id) => go(ui, s, page, id),
+        Act::Renumber(strip) => {
+            let changed = s.editor.edit_pages(|pages| match &strip {
+                Some(tag) => xref::renumber_strip(tag, pages),
+                None => xref::renumber_all_strips(pages),
+            });
+            let lang = s.lang;
+            let text = match (&strip, changed) {
+                (_, false) => lang.tr("Os bornes já estavam numerados.").to_string(),
+                (Some(tag), true) => {
+                    lang.format("Régua de bornes '{}' renumerada sequencialmente.", &[tag])
+                }
+                (None, true) => lang
+                    .tr("Todas as réguas de bornes do projeto foram renumeradas sequencialmente.")
+                    .to_string(),
+            };
+            if changed {
+                edited(ui, s);
+                rebuild(ui, s);
+            }
+            ui.set_status(text.into());
+        }
     }
 }
 
 /// Mostra as ligações de outra peça, noutra folha se for preciso.
-fn go(ui: &AppWindow, s: &mut State, page: usize, id: i32) {
+pub fn go(ui: &AppWindow, s: &mut State, page: usize, id: i32) {
     s.props = None;
     if page != s.editor.active {
         show_page(ui, s, page);
     }
-    s.editor.selected = s.editor.item(id).map(|i| i.id);
+    s.editor.select(Some(id));
     refresh_edit(ui, s);
     show(ui, s, true);
     if s.props.is_none() {

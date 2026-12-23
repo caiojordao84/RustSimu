@@ -85,6 +85,15 @@ impl DragAttachments {
         }
     }
 
+    /// Só os elementos `moved`, sem levar cabos: uma cópia acabada de fazer (Ctrl +
+    /// arrastar) está por cima do original, e os cabos dele não são dela.
+    pub fn only(moved: HashSet<i32>) -> Self {
+        Self {
+            moved,
+            ..Self::default()
+        }
+    }
+
     /// Indica se este arraste pertence ao mesmo conjunto de elementos.
     pub fn is_for(&self, moved: &HashSet<i32>) -> bool {
         &self.moved == moved

@@ -35,6 +35,28 @@ pub enum Gesture {
     Pan(f32, f32),
     Item,
     Wire,
+    /// Retângulo de seleção com o rato, desde `(x, y)`.
+    Marquee(f32, f32),
+    /// Retângulo da área a ampliar, desde `(x, y)`, com o rato ou o dedo.
+    ZoomArea(f32, f32),
+    /// O dedo ficou parado em `(x, y)`: o menu da folha abre ao levantá-lo (aberto
+    /// antes, o Android fechá-lo-ia logo).
+    Held(f32, f32),
+}
+
+/// Com que se toca na folha.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Pointer {
+    /// Rato (ou caneta), não dedo: arrastar no vazio seleciona em vez de mover a folha.
+    pub mouse: bool,
+    /// Ctrl ou Shift: junta à seleção.
+    pub add: bool,
+    /// Ctrl (ou Cmd): arrastar uma peça leva uma cópia dela.
+    pub copy: bool,
+    /// Alt: o clique escolhe a peça de baixo.
+    pub alt: bool,
+    /// Shift: endireita a forma que se desenha.
+    pub shift: bool,
 }
 
 impl State {
@@ -44,25 +66,74 @@ impl State {
     }
 }
 
-fn down(ui: &AppWindow, s: &mut State, x: f32, y: f32) {
-    s.gesture = Gesture::Down(x, y);
-    if s.running {
+fn down(ui: &AppWindow, s: &mut State, x: f32, y: f32, pointer: Pointer, middle: bool) {
+    s.pointer = pointer;
+    s.editor.constrain = pointer.shift;
+    s.gesture = if middle {
+        // O botão do meio move a folha, como no Iced.
+        Gesture::Pan(x, y)
+    } else {
+        Gesture::Down(x, y)
+    };
+    if s.running && !middle {
         let (wx, wy) = s.view.to_world(x, y);
         if let Some(id) = commands::command_at(s.doc(), wx, wy) {
             s.gesture = Gesture::Command(id);
             s.press(s.editor.active, id);
             after_sim_change(ui, s);
+        } else if let Some(id) = commands::drive_at(s.doc(), wx, wy) {
+            crate::drive::open(ui, s, s.editor.active, id);
         }
     }
 }
 
-/// O dedo ficou parado: abre as propriedades do que está debaixo dele.
+/// O dedo ficou parado: escolhe o que está debaixo dele, e o menu abre ao levantá-lo.
 fn held(ui: &AppWindow, s: &mut State) {
     if let Gesture::Down(x, y) = s.gesture {
-        if open_properties(ui, s, x, y) {
-            // Levantar o dedo já não é um toque.
-            s.gesture = Gesture::Idle;
+        if prepare_menu(ui, s, x, y) {
+            s.gesture = Gesture::Held(x, y);
         }
+    }
+}
+
+/// Seleciona o que está em `(x, y)` (fica a seleção, se for dela) e prepara o menu da
+/// folha. Não há menu a simular nem com outra ferramenta.
+fn prepare_menu(ui: &AppWindow, s: &mut State, x: f32, y: f32) -> bool {
+    if s.running || s.editor.tool != Tool::Select {
+        return false;
+    }
+    panel::close(ui, s);
+    let (wx, wy) = s.view.to_world(x, y);
+    let hit = s.editor.hit(wx, wy, s.reach());
+    if hit.is_none_or(|id| !s.editor.chosen.contains(&id)) {
+        s.editor.select(hit);
+    }
+    refresh_edit(ui, s);
+    let item = hit.and_then(|id| s.editor.item(id));
+    let part = item.is_some_and(|i| !i.is_wire() && !i.is_junction());
+    let links = match item.map(|i| i.tag.trim()) {
+        Some(tag) if !tag.is_empty() && part => s.lang.format("Contatos e peças de {}", &[&tag]),
+        _ => String::new(),
+    };
+    ui.set_menu_item(item.is_some());
+    ui.set_menu_part(part);
+    ui.set_menu_links(links.into());
+    true
+}
+
+/// Botão direito do rato: o menu abre logo.
+fn context(ui: &AppWindow, s: &mut State, x: f32, y: f32) {
+    cancelled(ui, s);
+    if prepare_menu(ui, s, x, y) {
+        ui.invoke_show_sheet_menu(x, y);
+    }
+}
+
+/// Uma entrada do menu da folha que não é uma operação de Editar.
+pub fn menu_op(ui: &AppWindow, s: &mut State, op: i32) {
+    panel::open(ui, s);
+    if op == 1 {
+        panel::pick_tab(ui, s, true);
     }
 }
 
@@ -100,12 +171,21 @@ fn moved(ui: &AppWindow, s: &mut State, x: f32, y: f32) -> bool {
         }
         let (wx, wy) = s.view.to_world(x0, y0);
         let reach = s.reach();
-        s.gesture = if s.running {
+        let mouse = s.pointer.mouse;
+        s.gesture = if s.zoom_area {
+            Gesture::ZoomArea(x0, y0)
+        } else if s.running {
             Gesture::Pan(x0, y0)
-        } else if s.editor.start_drag(wx, wy, reach) {
+        } else if mouse && s.pointer.copy && s.editor.start_copy_drag(wx, wy, reach) {
+            let text = s.lang.tr("Solte a cópia no local desejado.");
+            ui.set_status(text.into());
+            Gesture::Item
+        } else if s.editor.start_drag(wx, wy, reach, mouse && !s.pointer.add) {
             Gesture::Item
         } else if s.editor.start_wire_drag(wx, wy, reach) {
             Gesture::Wire
+        } else if mouse && s.editor.tool == Tool::Select {
+            Gesture::Marquee(x0, y0)
         } else {
             Gesture::Pan(x0, y0)
         };
@@ -121,11 +201,24 @@ fn moved(ui: &AppWindow, s: &mut State, x: f32, y: f32) -> bool {
             if s.editor.drag_to(wx, wy) {
                 refresh_edit(ui, s);
                 redraw(ui, s, true);
+                // Guias a partir da peça arrastada, sem ela nem o resto da seleção.
+                if let Some((id, at)) = s.editor.dragged_anchor() {
+                    let mut skip = s.editor.chosen.clone();
+                    skip.insert(id);
+                    crate::view::show_guides(ui, s, Some(at), &skip);
+                }
             }
         }
         Gesture::Wire => {
             let route = s.editor.wire_preview(wx, wy, s.reach());
             show_wire(ui, s, route);
+        }
+        Gesture::Marquee(x0, y0) | Gesture::ZoomArea(x0, y0) => {
+            ui.set_marquee_shown(true);
+            ui.set_marquee_x(x0.min(x));
+            ui.set_marquee_y(y0.min(y));
+            ui.set_marquee_width((x - x0).abs());
+            ui.set_marquee_height((y - y0).abs());
         }
         _ => {}
     }
@@ -141,7 +234,31 @@ fn up(ui: &AppWindow, s: &mut State, x: f32, y: f32) {
         }
         Gesture::Item => {
             s.editor.end_drag();
+            crate::view::show_guides(ui, s, None, &Default::default());
             edited(ui, s);
+        }
+        Gesture::Held(x0, y0) => ui.invoke_show_sheet_menu(x0, y0),
+        Gesture::ZoomArea(x0, y0) => {
+            ui.set_marquee_shown(false);
+            crate::view::zoom_to_area(ui, s, (x0, y0), (x, y));
+        }
+        Gesture::Marquee(x0, y0) => {
+            ui.set_marquee_shown(false);
+            let a = s.view.to_world(x0, y0);
+            s.editor.select_rect(a, (wx, wy), s.pointer.add);
+            refresh_edit(ui, s);
+        }
+        Gesture::Down(..) if !s.running && s.pointer.alt && s.editor.tool == Tool::Select => {
+            panel::close(ui, s);
+            if s.editor.cycle_at(wx, wy) {
+                refresh_edit(ui, s);
+            }
+        }
+        Gesture::Down(..) if !s.running && s.pointer.add && s.editor.tool == Tool::Select => {
+            panel::close(ui, s);
+            if s.editor.toggle_at(wx, wy, s.reach()) {
+                refresh_edit(ui, s);
+            }
         }
         Gesture::Down(..) | Gesture::Wire if !s.running => {
             let double = is_double_tap(s, x, y);
@@ -182,18 +299,30 @@ fn cancelled(ui: &AppWindow, s: &mut State) {
             redraw(ui, s, true);
         }
         Gesture::Wire => refresh_edit(ui, s),
+        Gesture::Marquee(..) => ui.set_marquee_shown(false),
         _ => {}
     }
 }
 
 pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
     let (weak, st) = (ui.as_weak(), state.clone());
-    ui.on_sheet_down(move |x, y| {
+    ui.on_sheet_down(move |x, y, mouse, keys, middle| {
         let Some(ui) = weak.upgrade() else {
             return;
         };
         let mut s = st.borrow_mut();
-        down(&ui, &mut s, x, y);
+        let pointer = Pointer {
+            mouse,
+            add: keys.control || keys.shift,
+            copy: keys.control || keys.meta,
+            alt: keys.alt,
+            shift: keys.shift,
+        };
+        down(&ui, &mut s, x, y, pointer, middle);
+        if mouse {
+            // Com o rato, as propriedades abrem-se com um clique duplo, não a segurar.
+            return;
+        }
         let (weak, st) = (ui.as_weak(), Rc::downgrade(&st));
         s.hold.start(slint::TimerMode::SingleShot, HOLD, move || {
             if let (Some(ui), Some(st)) = (weak.upgrade(), st.upgrade()) {
@@ -205,6 +334,9 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
     let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_sheet_moved(move |x, y| {
         if let Some(ui) = weak.upgrade() {
+            if st.borrow().pointer.mouse {
+                crate::view::pointer_at(&ui, &mut st.borrow_mut(), x, y);
+            }
             let panned = moved(&ui, &mut st.borrow_mut(), x, y);
             if panned {
                 view_moved(&ui, &st);
@@ -216,6 +348,20 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
     ui.on_sheet_up(move |x, y| {
         if let Some(ui) = weak.upgrade() {
             up(&ui, &mut st.borrow_mut(), x, y);
+        }
+    });
+
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_sheet_context(move |x, y| {
+        if let Some(ui) = weak.upgrade() {
+            context(&ui, &mut st.borrow_mut(), x, y);
+        }
+    });
+
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_sheet_menu_op(move |op| {
+        if let Some(ui) = weak.upgrade() {
+            menu_op(&ui, &mut st.borrow_mut(), op);
         }
     });
 
@@ -235,6 +381,15 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
             let zoom = s.view.zoom * factor;
             s.view.zoom_around(zoom, x, y);
             drop(s);
+            view_moved(&ui, &st);
+        }
+    });
+
+    // Shift + roda: desloca a folha na horizontal.
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_sheet_pan(move |dx, dy| {
+        if let Some(ui) = weak.upgrade() {
+            st.borrow_mut().view.pan_by(dx, dy);
             view_moved(&ui, &st);
         }
     });

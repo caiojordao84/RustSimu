@@ -17,6 +17,11 @@ impl CadeSimuApp {
         Some(item)
     }
 
+    fn selected_graphic(&self) -> Option<&SchematicItem> {
+        let id = self.selected_id?;
+        self.doc.items.iter().find(|i| i.id == id && i.is_graphic())
+    }
+
     pub(super) fn update_properties(&mut self, message: Message) -> iced::Task<Message> {
         match message {
             Message::EditTag(tag) => {
@@ -204,9 +209,7 @@ impl CadeSimuApp {
                 self.change_selected(true, Change::TimerOffAdjust(delta));
             }
             Message::ResetTimerSimulation(item_id) => {
-                let s = self.doc.sim.get_mut(item_id);
-                s.timer_elapsed_ms = 0;
-                s.timer_phase = 0;
+                crate::sim::timers::reset_timer(self.doc.sim.get_mut(item_id));
                 self.status_msg = self
                     .language
                     .tr("Temporizador reiniciado para o início da contagem.")
@@ -359,56 +362,34 @@ impl CadeSimuApp {
                 }
             }
             Message::EditItemArcStart(val) => {
-                if let Some(id) = self.selected_id {
-                    if let Ok(deg) = val.trim().parse::<i32>() {
-                        if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
-                            item.aux_coords[0] = deg.clamp(-360, 360);
-                            self.is_modified = true;
-                        }
-                    }
-                }
+                self.change_selected(false, Change::ArcStart(val));
             }
             Message::EditItemArcSweep(val) => {
-                if let Some(id) = self.selected_id {
-                    if let Ok(deg) = val.trim().parse::<i32>() {
-                        if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
-                            item.aux_coords[1] = deg.clamp(-360, 360);
-                            self.is_modified = true;
-                        }
-                    }
-                }
+                self.change_selected(false, Change::ArcSweep(val));
             }
             Message::SetItemGraphicLineStyle(style) => {
-                self.mutate_selected_graphic(|item| item.set_graphic_line_style(style));
+                self.change_selected(true, Change::LineStyle(style));
             }
             Message::SetItemGraphicStrokeWidth(w) => {
-                self.mutate_selected_graphic(|item| item.set_graphic_stroke_width(w));
+                self.change_selected(true, Change::StrokeWidth(w));
             }
             Message::AdjustItemGraphicStrokeWidth(delta) => {
-                self.mutate_selected_graphic(|item| {
-                    let next_w = item.graphic_stroke_width() + delta;
-                    item.set_graphic_stroke_width(next_w);
-                });
+                self.change_selected(true, Change::StrokeAdjust(delta));
             }
             Message::ToggleItemGraphicFill => {
-                self.mutate_selected_graphic(|item| {
-                    let next = !item.graphic_has_fill();
-                    item.set_graphic_fill(next);
-                });
+                let filled = self
+                    .selected_graphic()
+                    .is_some_and(|i| i.graphic_has_fill());
+                self.change_selected(true, Change::Fill(!filled));
             }
             Message::ToggleItemRectRounded => {
-                self.mutate_selected_graphic(|item| {
-                    if matches!(item.tipo, 2 | 4) {
-                        item.subvariant = if item.subvariant == 1 { 0 } else { 1 };
-                    }
-                });
+                let round = self
+                    .selected_graphic()
+                    .is_some_and(|i| i.graphic_rounded_corners());
+                self.change_selected(true, Change::Rounded(!round));
             }
             Message::SetItemArcSweepPreset(deg) => {
-                self.mutate_selected_graphic(|item| {
-                    if item.tipo == 10 {
-                        item.aux_coords[1] = deg.clamp(-360, 360);
-                    }
-                });
+                self.change_selected(true, Change::ArcSweepDegrees(deg));
             }
             Message::SetPneuPressureUnit(unit) => {
                 if let Some(item) = self.change_selected(true, Change::PressureUnit(unit)) {

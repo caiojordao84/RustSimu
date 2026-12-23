@@ -22,8 +22,9 @@ pub use rules::{
     trigger_pop_overvoltage_state, trigger_rcd_test, trigger_rcd_test_state,
 };
 pub use solver::{
-    has_voltage_diff, resolve_cascade, step_simulation, step_simulation_pages,
-    step_simulation_state, step_simulation_state_with_context, ExternalSimContext,
+    has_voltage_diff, resolve_cascade, simulated_pages, step_project, step_simulation,
+    step_simulation_pages, step_simulation_state, step_simulation_state_with_context,
+    ExternalSimContext,
 };
 pub use timers::{
     advance_timers, collect_initial_timers, format_timer_seconds, timer_base_value,

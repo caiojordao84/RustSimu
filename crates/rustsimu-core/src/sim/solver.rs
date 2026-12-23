@@ -1879,6 +1879,27 @@ fn collect_page_sim_snapshot(page: &crate::model::ProjectPage) -> ExternalSimCon
     snap
 }
 
+/// As folhas que a simulação corre: todas, ou só a que está à vista (`all` desligado).
+pub fn simulated_pages(count: usize, active: usize, all: bool) -> std::ops::Range<usize> {
+    if all || count <= 1 {
+        0..count
+    } else {
+        let active = active.min(count - 1);
+        active..active + 1
+    }
+}
+
+/// Avança `dt_ms` nas folhas que se simulam ([`simulated_pages`]). Só com todas as
+/// folhas é que umas passam o estado às outras (bobinas e contactos entre folhas).
+pub fn step_project(pages: &mut [crate::model::ProjectPage], active: usize, all: bool, dt_ms: u64) {
+    let range = simulated_pages(pages.len(), active, all);
+    if range.len() == pages.len() {
+        step_simulation_pages(pages, dt_ms);
+    } else if let Some(page) = pages.get_mut(range.start) {
+        step_simulation(&mut page.doc, dt_ms);
+    }
+}
+
 /// Executa a simulação elétrica de forma sincronizada entre todas as folhas de um projeto multipágina.
 /// Propaga bobinas (`-KM`, `-Y`), temporizadores (`-KT`), falhas térmicas (`6007`) e referências de fio (`4013`/`4014`).
 pub fn step_simulation_pages(pages: &mut [crate::model::ProjectPage], dt_ms: u64) {
@@ -1944,6 +1965,27 @@ pub fn step_simulation_pages(pages: &mut [crate::model::ProjectPage], dt_ms: u64
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn simular_so_a_folha_a_vista() {
+        assert_eq!(simulated_pages(3, 1, true), 0..3);
+        assert_eq!(simulated_pages(3, 1, false), 1..2);
+        assert_eq!(simulated_pages(3, 9, false), 2..3);
+        assert_eq!(simulated_pages(1, 0, false), 0..1);
+        assert_eq!(simulated_pages(0, 0, false), 0..0);
+
+        let doc = crate::io::build_dol_starter_preset();
+        let page = |id| crate::model::ProjectPage::new(id, "folha", doc.clone());
+        let mut pages = vec![page(1), page(2)];
+        step_project(&mut pages, 1, false, 50);
+        assert!(
+            pages[0].doc.sim.network_cache.is_none(),
+            "a outra folha não corre"
+        );
+        assert!(pages[1].doc.sim.network_cache.is_some());
+        step_project(&mut pages, 1, true, 50);
+        assert!(pages[0].doc.sim.network_cache.is_some());
+    }
 
     #[test]
     fn test_has_voltage_diff_rules() {

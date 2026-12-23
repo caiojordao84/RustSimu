@@ -123,26 +123,38 @@ pub fn view_about_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         weight: iced::font::Weight::Bold,
                         ..UI
                     }),
-                    text(app.language.tr("Editor CAD e simulador de circuitos elétricos industriais em Rust"))
+                    text(app.language.tr(crate::help::ABOUT_TAGLINE))
                         .size(11.5)
                         .color(t.text2),
                 ]
                 .spacing(2),
                 horizontal_space(),
-                button(crate::icons::view_icon(crate::icons::Icon::Close, 13, t.text2))
-                    .style(theme::tool)
-                    .padding(Padding::from([4.0, 6.0]))
-                    .on_press(Message::CloseAbout),
+                button(crate::icons::view_icon(
+                    crate::icons::Icon::Close,
+                    13,
+                    t.text2
+                ))
+                .style(theme::tool)
+                .padding(Padding::from([4.0, 6.0]))
+                .on_press(Message::CloseAbout),
             ]
             .align_y(Alignment::Center),
             horizontal_rule(1),
-            text(app.language.tr("Recursos e normas técnicas")).size(12).font(Font {
-                weight: iced::font::Weight::Semibold,
-                ..UI
-            }),
-            text(app.language.tr("• Importação e exportação CADe_SIMU (.cad) e projetos com várias folhas em QElectroTech (.qet), JSON e TOML.\n• Numeração de bornes e identificação segundo a IEC 60947-1 e a IEC 81346.\n• Simulação em tempo real de circuitos de comando e potência trifásica, motores, inversores e soft starters.\n• Interface nativa em Rust com aceleração por GPU."))
+            text(app.language.tr(crate::help::ABOUT_HEADING))
+                .size(12)
+                .font(Font {
+                    weight: iced::font::Weight::Semibold,
+                    ..UI
+                }),
+            text(app.language.tr(crate::help::ABOUT_FEATURES))
                 .size(11.5)
                 .color(t.text),
+            text(crate::help::version_line(
+                app.language,
+                env!("CARGO_PKG_VERSION")
+            ))
+            .size(11.5)
+            .color(t.text2),
             horizontal_rule(1),
             row![
                 horizontal_space(),
@@ -1041,68 +1053,8 @@ pub fn view_color_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         .len()
         .max(if app.selected_id.is_some() { 1 } else { 0 });
 
-    let presets: [(i32, &'static str, &'static str); 12] = [
-        (
-            0x00000000,
-            app.language.tr("Padrão"),
-            app.language.tr("Dinâmico"),
-        ),
-        (
-            0x00E53935,
-            app.language.tr("Vermelho"),
-            app.language.tr("Comando"),
-        ),
-        (
-            0x001E88E5,
-            app.language.tr("Azul"),
-            app.language.tr("Neutro/CC"),
-        ),
-        (
-            0x0000ACC1,
-            app.language.tr("Ciano"),
-            app.language.tr("Instrumento"),
-        ),
-        (
-            0x0043A047,
-            app.language.tr("Verde"),
-            app.language.tr("Terra PE"),
-        ),
-        (
-            0x00FDD835,
-            app.language.tr("Amarelo"),
-            app.language.tr("Alerta"),
-        ),
-        (
-            0x00FB8C00,
-            app.language.tr("Laranja"),
-            app.language.tr("Força"),
-        ),
-        (
-            0x008E24AA,
-            app.language.tr("Violeta"),
-            app.language.tr("Controle"),
-        ),
-        (
-            0x006D4C41,
-            app.language.tr("Marrom"),
-            app.language.tr("Fase L1"),
-        ),
-        (
-            0x00212121,
-            app.language.tr("Preto"),
-            app.language.tr("Potência"),
-        ),
-        (
-            0x00757575,
-            app.language.tr("Cinza"),
-            app.language.tr("Fase L2"),
-        ),
-        (
-            0x00FFFFFF,
-            app.language.tr("Branco"),
-            app.language.tr("Sinal"),
-        ),
-    ];
+    let presets = crate::properties::ELEMENT_COLORS
+        .map(|(code, name, sub)| (code, app.language.tr(name), app.language.tr(sub)));
 
     let swatch_btn = |code: i32, name: &'static str, sub: &'static str| {
         let is_sel = app.pending_color_int == code;
@@ -1807,20 +1759,24 @@ pub fn view_settings_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 pub fn view_shortcuts_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
     let t = tokens(&app.theme());
 
+    let lang = app.language;
     let shortcut_row = |keys: &'static str, desc: &'static str| {
         row![
-            container(text(keys).size(11).font(MONO).color(t.text))
+            container(text(lang.tr(keys)).size(11).font(MONO).color(t.text))
                 .style(theme::tag_badge)
                 .padding(Padding::from([2.0, 6.0]))
                 .width(Length::Fixed(220.0)),
-            text(desc).size(12).color(t.text).width(Length::Fill),
+            text(lang.tr(desc))
+                .size(12)
+                .color(t.text)
+                .width(Length::Fill),
         ]
         .spacing(10)
         .align_y(Alignment::Center)
     };
 
-    let section = |title: &'static str, items: Vec<(&'static str, &'static str)>| {
-        let mut col = column![text(title)
+    let section = |sec: &crate::help::ShortcutSection| {
+        let mut col = column![text(lang.tr(sec.title))
             .size(12.5)
             .font(Font {
                 weight: iced::font::Weight::Bold,
@@ -1828,14 +1784,17 @@ pub fn view_shortcuts_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             })
             .color(t.text2)]
         .spacing(5);
-        for (k, d) in items {
-            col = col.push(shortcut_row(k, d));
+        for item in sec.items {
+            col = col.push(shortcut_row(item.keys, item.action));
         }
         container(col)
             .style(theme::card)
             .padding(Padding::from([8.0, 10.0]))
             .width(Length::Fill)
     };
+    let sections = crate::help::SHORTCUTS
+        .iter()
+        .fold(column![].spacing(8), |col, sec| col.push(section(sec)));
 
     let modal_content = column![
         row![
@@ -1859,141 +1818,7 @@ pub fn view_shortcuts_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         .spacing(8)
         .align_y(Alignment::Center),
         horizontal_rule(1),
-        scrollable(
-            column![
-                section(
-                    app.language.tr("Desenhar"),
-                    vec![
-                        (
-                            "Esc",
-                            app.language
-                                .tr("Selecionar ou cancelar a ação em andamento")
-                        ),
-                        ("W", app.language.tr("Fio (as variantes aparecem na barra)")),
-                        ("P", app.language.tr("Tubo de ar ou de óleo")),
-                        ("/", app.language.tr("Buscar e inserir peça")),
-                        ("Enter", app.language.tr("Repetir a última peça")),
-                        ("T", app.language.tr("Texto")),
-                        ("R / Shift + R", app.language.tr("Girar nos dois sentidos")),
-                        (
-                            "H / V",
-                            app.language.tr("Espelhar na horizontal / na vertical")
-                        ),
-                        (
-                            app.language.tr("Setas / Shift + setas"),
-                            app.language.tr("Mover a seleção 1 / 5 passos")
-                        ),
-                        (
-                            app.language.tr("Delete ou Backspace"),
-                            app.language.tr("Excluir")
-                        ),
-                        ("Ctrl + D", app.language.tr("Duplicar")),
-                        (
-                            "Ctrl + G / Ctrl + Shift + G",
-                            app.language.tr("Agrupar / desagrupar")
-                        ),
-                        (
-                            app.language.tr("Shift (ao desenhar formas)"),
-                            app.language.tr("Linha reta, quadrado ou círculo")
-                        ),
-                    ],
-                ),
-                section(
-                    app.language.tr("Simular, ver e folhas"),
-                    vec![
-                        ("F5", app.language.tr("Simular / parar")),
-                        ("F6", app.language.tr("Pausa / continuar")),
-                        ("F7", app.language.tr("Um passo")),
-                        (
-                            app.language.tr("F ou Ctrl + 9"),
-                            app.language.tr("Ajustar à folha")
-                        ),
-                        ("Ctrl + 0", "Zoom 100 %"),
-                        ("Ctrl + + / Ctrl + -", app.language.tr("Ampliar / reduzir")),
-                        (
-                            "Ctrl + PgDn / Ctrl + PgUp",
-                            app.language.tr("Próxima folha / anterior")
-                        ),
-                        ("Ctrl + T", app.language.tr("Nova folha")),
-                        ("F1", app.language.tr("Esta lista")),
-                    ],
-                ),
-                section(
-                    app.language.tr("Mouse"),
-                    vec![
-                        (
-                            app.language.tr("Botão direito"),
-                            app.language
-                                .tr("Menu de contexto ou cancelar a ação em andamento")
-                        ),
-                        (
-                            app.language.tr("Clique duplo em uma peça"),
-                            app.language.tr("Editar TAG e valor")
-                        ),
-                        (
-                            app.language.tr("Botão do meio ou Espaço + arrastar"),
-                            app.language.tr("Deslocar a folha")
-                        ),
-                        (
-                            app.language.tr("Roda / Shift + roda"),
-                            app.language.tr("Zoom no cursor / deslocar na horizontal")
-                        ),
-                        (
-                            app.language.tr("Arrastar no vazio"),
-                            app.language.tr("Seleção por caixa")
-                        ),
-                        (
-                            app.language.tr("Ctrl + clique"),
-                            app.language.tr("Adicionar ou remover da seleção")
-                        ),
-                        (
-                            app.language.tr("Ctrl + arrastar uma peça"),
-                            app.language.tr("Arrastar uma cópia")
-                        ),
-                        (
-                            app.language.tr("Alt + clique"),
-                            app.language
-                                .tr("Selecionar a peça de baixo em caso de sobreposição")
-                        ),
-                    ],
-                ),
-                section(
-                    app.language.tr("Arquivo e área de transferência"),
-                    vec![
-                        ("Ctrl + N / Ctrl + O", app.language.tr("Novo / abrir")),
-                        (
-                            "Ctrl + S / Ctrl + Shift + S",
-                            app.language.tr("Salvar / salvar como")
-                        ),
-                        ("Ctrl + Alt + S", app.language.tr("Salvar uma cópia")),
-                        (
-                            "Ctrl + P / Ctrl + E",
-                            app.language.tr("Imprimir / exportar")
-                        ),
-                        ("Ctrl + W", app.language.tr("Fechar")),
-                        ("Ctrl + Z / Ctrl + Y", app.language.tr("Desfazer / refazer")),
-                        (
-                            "Ctrl + X / C / V",
-                            app.language.tr("Recortar / copiar / colar")
-                        ),
-                        (
-                            "Ctrl + Shift + V",
-                            app.language.tr("Colar na mesma posição")
-                        ),
-                        (
-                            "Ctrl + A / Ctrl + Shift + A",
-                            app.language.tr("Selecionar tudo / nada")
-                        ),
-                        (
-                            "Ctrl + Alt + C / V",
-                            app.language.tr("Copiar / colar a TAG e os bornes")
-                        ),
-                    ],
-                ),
-            ]
-            .spacing(8)
-        )
-        .height(Length::Fixed(460.0)),
+        scrollable(sections).height(Length::Fixed(460.0)),
         horizontal_rule(1),
         row![
             horizontal_space(),
@@ -2225,7 +2050,9 @@ pub fn view_text_editor_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
                 button(text("-").size(11.5).font(MONO))
                     .style(theme::tool)
                     .padding(Padding::from([4.0, 8.0]))
-                    .on_press(Message::AdjustTextEditorSize(-0.4)),
+                    .on_press(Message::AdjustTextEditorSize(
+                        -crate::properties::TEXT_SIZE_STEP
+                    )),
                 text(format!("{:.1} u", app.text_editor_size_world))
                     .size(11.5)
                     .font(MONO)
@@ -2233,7 +2060,9 @@ pub fn view_text_editor_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
                 button(text("+").size(11.5).font(MONO))
                     .style(theme::tool)
                     .padding(Padding::from([4.0, 8.0]))
-                    .on_press(Message::AdjustTextEditorSize(0.4)),
+                    .on_press(Message::AdjustTextEditorSize(
+                        crate::properties::TEXT_SIZE_STEP
+                    )),
             ]
             .spacing(5)
             .align_y(Alignment::Center),
@@ -2335,34 +2164,10 @@ pub fn view_drive_popup_modal<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
         return container(Space::new(0, 0)).into();
     };
     let st = app.doc.sim.get(drive_id);
-    let is_dc = matches!(item.tipo, 1057..=1061);
-    let is_4q = matches!(item.tipo, 1058 | 1060);
-    let (min_val, max_val, unit, title) = if is_dc {
-        (
-            if is_4q { -240.0 } else { 0.0 },
-            240.0,
-            "V",
-            app.language.tr("Acionamento CC"),
-        )
-    } else {
-        (
-            0.0,
-            120.0,
-            "Hz",
-            app.language.tr("Inversor de frequência CA (VFD)"),
-        )
-    };
-    let cur_sp = if st.drive_setpoint_custom {
-        st.drive_setpoint_tenths as f32 / 10.0
-    } else {
-        item.value
-            .split([';', ','])
-            .next()
-            .and_then(|s| s.trim().parse::<f32>().ok())
-            .unwrap_or(if is_dc { 120.0 } else { 50.0 })
-            .clamp(min_val, max_val)
-    };
-    let live_val = st.drive_level_tenths as f32 / 10.0;
+    let drive = crate::sim::commands::DriveView::of(item, &st);
+    let (min_val, max_val, unit) = (drive.min, drive.max, drive.unit);
+    let title = app.language.tr(drive.title);
+    let (cur_sp, live_val) = (drive.setpoint, drive.output);
 
     let cmd_btn = |lbl: &'static str, mode: u8| {
         button(text(lbl).size(11.0).font(UI))

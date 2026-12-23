@@ -19,11 +19,18 @@ rustsimu-core = { path = "../rustsimu-core" }
 # As mesmas versões do núcleo, para desenhar a folha sem duplicar dependências.
 resvg = "0.42"
 tiny-skia = "0.11"
+# A folha na placa gráfica: as mesmas versões que o Slint usa por dentro.
+femtovg = { version = "0.28", default-features = false, features = ["textlayout"] }
+glow = "0.18"
 # Slint sob a GPLv3 (decisão de 21/12/2026). O backend Android pode ficar sempre ligado.
 slint = { version = "1.19", features = ["backend-android-activity-06"] }
 
 [build-dependencies]
 slint-build = "1.19"
+
+# Janelas de abrir e salvar do sistema, no computador (a mesma versão do programa Iced).
+[target.'cfg(not(target_os = "android"))'.dependencies]
+rfd = "0.15"
 
 # Para chamar o seletor de ficheiros da `RustSimuActivity`.
 [target.'cfg(target_os = "android")'.dependencies]

@@ -51,17 +51,26 @@ impl TerminalStripKind {
 }
 
 /// Dimensões da folha de trabalho para cálculo de coordenadas do Cajetín e grade de referência.
+///
+/// O tamanho vem do formato; `custom_width_mm` × `custom_height_mm` (largura × altura) só
+/// contam no formato personalizado. A A4 deitada fica com os 279 × 210 mm do CADe_SIMU.
 pub fn sheet_dimensions(doc: &SchematicDocument) -> (f32, f32) {
-    let sheet_w = if doc.settings.custom_height_mm > 420 {
-        doc.settings.custom_height_mm as f32 + 30.0
-    } else {
-        (doc.settings.custom_height_mm.clamp(279, 420) as f32) + 45.0
+    use crate::model::PageFormat;
+    let s = &doc.settings;
+    let (w_mm, h_mm) = match s.page_format() {
+        PageFormat::A4Horizontal => (279, 210),
+        PageFormat::Custom => (s.custom_width_mm, s.custom_height_mm),
+        other => {
+            let (w, h) = other.dimensions_mm(0, 0);
+            (w as i32, h as i32)
+        }
     };
-    let sheet_h = if doc.settings.custom_width_mm > 320 {
-        doc.settings.custom_width_mm as f32 + 30.0
+    let sheet_w = if w_mm > 420 {
+        w_mm as f32 + 30.0
     } else {
-        (doc.settings.custom_width_mm.clamp(210, 320) as f32) + 30.0
+        w_mm.max(100) as f32 + 45.0
     };
+    let sheet_h = h_mm.max(100) as f32 + 30.0;
     (sheet_w, sheet_h)
 }
 
@@ -229,6 +238,53 @@ pub struct ProjectXrefDirectory {
     pub total_pages: usize,
     pub total_tags: usize,
     pub total_terminals: usize,
+}
+
+impl ProjectXrefDirectory {
+    /// Os grupos cuja TAG contém `query`, sem ligar às maiúsculas nem ao hífen do início
+    /// (`km1` encontra `-KM1`). Sem nada escrito, todos.
+    pub fn find(&self, query: &str) -> Vec<&ApparatusXrefGroup> {
+        let norm = |t: &str| t.trim().trim_start_matches('-').to_uppercase();
+        let query = norm(query);
+        self.groups
+            .iter()
+            .filter(|g| query.is_empty() || norm(&g.tag).contains(&query))
+            .collect()
+    }
+}
+
+/// O papel de uma peça dentro do seu grupo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum XrefEntryKind {
+    /// A bobina ou o aparelho principal.
+    Apparatus,
+    Contact,
+    /// Outra peça com a mesma TAG.
+    Other,
+}
+
+impl XrefEntryKind {
+    /// Nome por traduzir.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Apparatus => "Aparelho",
+            Self::Contact => "Contato",
+            Self::Other => "Instância",
+        }
+    }
+}
+
+impl ApparatusXrefGroup {
+    /// Todas as peças do grupo: o aparelho, os contactos e as outras.
+    pub fn entries(&self) -> impl Iterator<Item = (XrefEntryKind, &XrefItemSummary)> {
+        let primary = self.primary.iter().map(|p| (XrefEntryKind::Apparatus, p));
+        let contacts = self.contacts.iter().map(|c| (XrefEntryKind::Contact, c));
+        let others = self
+            .other_instances
+            .iter()
+            .map(|o| (XrefEntryKind::Other, o));
+        primary.chain(contacts).chain(others)
+    }
 }
 
 /// Contexto de referência cruzada de um elemento selecionado.
@@ -722,49 +778,16 @@ pub fn analyze_pin_connections(
 }
 
 /// Renumera sequencialmente (1..N) todos os bornes de uma régua específica em todo o projeto.
+/// Para quem guarda a folha à vista fora de `pages` (o Iced); ver [`renumber_strip`].
 pub fn renumber_terminal_strip(
     strip_tag: &str,
     pages: &mut [ProjectPage],
     active_page_index: usize,
     active_doc: &mut SchematicDocument,
 ) {
-    if active_page_index < pages.len() {
-        pages[active_page_index].doc = active_doc.clone();
-    }
-    let norm_tag = strip_tag.trim().to_uppercase();
-
-    // Coleta todos os itens de borne da régua
-    let mut entries = Vec::new();
-    for (p_idx, page) in pages.iter().enumerate() {
-        for item in &page.doc.items {
-            if item.tag.trim().to_uppercase() == norm_tag {
-                entries.push((p_idx, item.id, item.y1, item.x1));
-            }
-        }
-    }
-
-    // Ordenação determinística: folha, depois Y (superior->inferior), depois X (esquerda->direita)
-    entries.sort_by_key(|&(p, _, y, x)| (p, y, x));
-
-    for (idx, &(p_idx, item_id, _, _)) in entries.iter().enumerate() {
-        let new_num = format!("{}", idx + 1);
-        if p_idx < pages.len() {
-            if let Some(item) = pages[p_idx].doc.items.iter_mut().find(|i| i.id == item_id) {
-                item.pins[0] = new_num.clone();
-                if item.value.trim().chars().all(|c| c.is_ascii_digit()) {
-                    item.value = new_num.clone();
-                }
-            }
-        }
-        if p_idx == active_page_index {
-            if let Some(item) = active_doc.items.iter_mut().find(|i| i.id == item_id) {
-                item.pins[0] = new_num.clone();
-                if item.value.trim().chars().all(|c| c.is_ascii_digit()) {
-                    item.value = new_num;
-                }
-            }
-        }
-    }
+    with_active(pages, active_page_index, active_doc, |pages| {
+        renumber_strip(strip_tag, pages);
+    });
 }
 
 /// Renumera sequencialmente (1..N) todas as réguas de bornes encontradas no projeto.
@@ -773,14 +796,129 @@ pub fn renumber_all_terminal_strips(
     active_page_index: usize,
     active_doc: &mut SchematicDocument,
 ) {
-    let directory = collect_project_xrefs(pages, active_page_index, active_doc);
-    let strip_tags: Vec<String> = directory
-        .terminal_strips
+    with_active(pages, active_page_index, active_doc, |pages| {
+        renumber_all_strips(pages);
+    });
+}
+
+/// Põe a folha à vista em `pages`, faz `change` e traz de volta o que mudou nela.
+fn with_active(
+    pages: &mut [ProjectPage],
+    active: usize,
+    active_doc: &mut SchematicDocument,
+    change: impl FnOnce(&mut [ProjectPage]),
+) {
+    if let Some(page) = pages.get_mut(active) {
+        page.doc = active_doc.clone();
+    }
+    change(pages);
+    if let Some(page) = pages.get(active) {
+        active_doc.items = page.doc.items.clone();
+    }
+}
+
+/// Renumera 1..N os bornes da régua `strip_tag`, pela ordem das folhas, de cima para baixo
+/// e da esquerda para a direita. O valor só muda se era o número. Diz se algo mudou.
+pub fn renumber_strip(strip_tag: &str, pages: &mut [ProjectPage]) -> bool {
+    let norm_tag = strip_tag.trim().to_uppercase();
+    let mut entries = Vec::new();
+    for (p_idx, page) in pages.iter().enumerate() {
+        for (i_idx, item) in page.doc.items.iter().enumerate() {
+            if crate::symbols::is_terminal_item(item) && item.tag.trim().to_uppercase() == norm_tag
+            {
+                entries.push((p_idx, item.y1, item.x1, i_idx));
+            }
+        }
+    }
+    entries.sort();
+    let mut changed = false;
+    for (n, &(p_idx, _, _, i_idx)) in entries.iter().enumerate() {
+        let number = (n + 1).to_string();
+        let item = &mut pages[p_idx].doc.items[i_idx];
+        // Os dois lados de um borne têm o mesmo número: mudam juntos.
+        let old = item.pins[0].clone();
+        for (i, pin) in item.pins.iter_mut().enumerate() {
+            if (i == 0 || (!old.is_empty() && *pin == old)) && *pin != number {
+                *pin = number.clone();
+                changed = true;
+            }
+        }
+        if item.value.trim().chars().all(|c| c.is_ascii_digit()) && item.value != number {
+            item.value = number;
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// As TAGs das réguas de bornes do projeto, por ordem.
+pub fn strip_tags(pages: &[ProjectPage]) -> Vec<String> {
+    let mut tags: Vec<String> = pages
         .iter()
-        .map(|s| s.strip_tag.clone())
+        .flat_map(|p| p.doc.items.iter())
+        .filter(|i| crate::symbols::is_terminal_item(i) && !i.tag.trim().is_empty())
+        .map(|i| i.tag.trim().to_uppercase())
         .collect();
-    for tag in strip_tags {
-        renumber_terminal_strip(&tag, pages, active_page_index, active_doc);
+    tags.sort();
+    tags.dedup();
+    tags
+}
+
+/// Renumera todas as réguas de bornes; diz se algo mudou.
+pub fn renumber_all_strips(pages: &mut [ProjectPage]) -> bool {
+    let mut changed = false;
+    for tag in strip_tags(pages) {
+        changed |= renumber_strip(&tag, pages);
+    }
+    changed
+}
+
+/// As células da folha (colunas 1..N, linhas A..): onde começam e onde está o meio de cada
+/// uma, em unidades da folha. A margem é de 6 u de cada lado.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CellGrid {
+    pub cols: usize,
+    pub rows: usize,
+    pub col_w: f32,
+    pub row_h: f32,
+}
+
+impl CellGrid {
+    pub fn of(doc: &SchematicDocument) -> Self {
+        let (w, h) = sheet_dimensions(doc);
+        let cols = doc.settings.effective_grid_cols() as usize;
+        let rows = doc.settings.effective_grid_rows() as usize;
+        Self {
+            cols,
+            rows,
+            col_w: (w - 12.0) / cols as f32,
+            row_h: (h - 12.0) / rows as f32,
+        }
+    }
+
+    /// Onde começa a coluna `c` (a `cols` é a margem direita).
+    pub fn col_edge(&self, c: usize) -> f32 {
+        6.0 + c as f32 * self.col_w
+    }
+
+    pub fn row_edge(&self, r: usize) -> f32 {
+        6.0 + r as f32 * self.row_h
+    }
+
+    pub fn col_center(&self, c: usize) -> f32 {
+        6.0 + (c as f32 + 0.5) * self.col_w
+    }
+
+    pub fn row_center(&self, r: usize) -> f32 {
+        6.0 + (r as f32 + 0.5) * self.row_h
+    }
+
+    pub fn col_label(c: usize) -> String {
+        (c + 1).to_string()
+    }
+
+    pub fn row_label(r: usize) -> String {
+        char::from(b'A' + r as u8).to_string()
     }
 }
 
@@ -788,6 +926,28 @@ pub fn renumber_all_terminal_strips(
 mod tests {
     use super::*;
     use crate::model::SchematicItem;
+
+    #[test]
+    fn procurar_pela_tag_sem_maiusculas_nem_hifen() {
+        let mut doc = SchematicDocument::default();
+        doc.items
+            .push(SchematicItem::new_symbol(1, 9000, 100, 100, "-KM1"));
+        doc.items
+            .push(SchematicItem::new_symbol(2, 9000, 200, 100, "-KM2"));
+        doc.items
+            .push(SchematicItem::new_symbol(3, 6000, 100, 200, "-S1"));
+        let pages = vec![ProjectPage::new(1, "1", doc.clone())];
+        let dir = collect_project_xrefs(&pages, 0, &doc);
+        let tags = |q: &str| -> Vec<String> { dir.find(q).iter().map(|g| g.tag.clone()).collect() };
+        assert_eq!(tags("km"), ["-KM1", "-KM2"]);
+        assert_eq!(tags("-km2"), ["-KM2"]);
+        assert_eq!(tags(" s1 "), ["-S1"]);
+        assert_eq!(tags("").len(), 3);
+        assert!(tags("Q9").is_empty());
+        let group = dir.find("KM1")[0];
+        let (kind, item) = group.entries().next().unwrap();
+        assert_eq!((kind, item.id), (XrefEntryKind::Apparatus, 1));
+    }
 
     #[test]
     fn test_terminal_strip_kind_classification() {
@@ -903,5 +1063,36 @@ mod tests {
         assert_eq!(strip.terminals[0].terminal_number, "1");
         assert_eq!(strip.terminals[1].terminal_number, "2");
         assert_eq!(strip.terminals[2].terminal_number, "3");
+        assert!(!renumber_all_strips(&mut pages), "já estava numerada");
+    }
+
+    #[test]
+    fn renumerar_todas_as_reguas_de_varias_folhas() {
+        let mut first = SchematicDocument::default();
+        let mut a = SchematicItem::new_symbol(1, 7001, 100, 200, "-X1");
+        a.pins[0] = "7".into();
+        first.items.push(a);
+        let mut b = SchematicItem::new_symbol(2, 7001, 100, 100, "-XC");
+        b.pins[0] = "4".into();
+        first.items.push(b);
+        // Um contactor não é borne e fica como estava.
+        let mut k = SchematicItem::new_symbol(3, 9000, 0, 0, "-K1");
+        k.pins[0] = "A1".into();
+        first.items.push(k);
+        let mut second = SchematicDocument::default();
+        let mut c = SchematicItem::new_symbol(4, 7001, 0, 0, "-X1");
+        c.pins[0] = "7".into();
+        c.pins[1] = "7".into();
+        second.items.push(c);
+        let mut pages = vec![
+            ProjectPage::new(1, "1", first),
+            ProjectPage::new(2, "2", second),
+        ];
+        assert_eq!(strip_tags(&pages), ["-X1", "-XC"]);
+        assert!(renumber_all_strips(&mut pages));
+        let pin = |p: usize, i: usize| pages[p].doc.items[i].pins[0].as_str();
+        assert_eq!((pin(0, 0), pin(1, 0), pin(0, 1)), ("1", "2", "1"));
+        assert_eq!(pin(0, 2), "A1");
+        assert_eq!(pages[1].doc.items[0].pins[1], "2", "o outro lado do borne");
     }
 }

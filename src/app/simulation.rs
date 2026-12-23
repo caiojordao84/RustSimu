@@ -4,18 +4,17 @@ use super::*;
 
 impl CadeSimuApp {
     pub(super) fn run_sim_step(&mut self, dt_ms: u64) {
-        if self.sim_all_pages && self.pages.len() > 1 {
-            if self.active_page_index < self.pages.len() {
-                self.pages[self.active_page_index].doc = self.doc.clone();
-            }
-            crate::sim::step_simulation_pages(&mut self.pages, dt_ms);
-            if let Some(active_page) = self.pages.get(self.active_page_index) {
-                self.doc.sim = active_page.doc.sim.clone();
-            }
+        let active = self.active_page_index;
+        let pages = crate::sim::simulated_pages(self.pages.len(), active, self.sim_all_pages);
+        if pages.len() > 1 {
+            // A folha à vista vive em `self.doc`; as outras, em `self.pages`.
+            self.pages[active].doc = self.doc.clone();
+            crate::sim::step_project(&mut self.pages, active, true, dt_ms);
+            self.doc.sim = self.pages[active].doc.sim.clone();
         } else {
             step_simulation(&mut self.doc, dt_ms);
-            if self.active_page_index < self.pages.len() {
-                self.pages[self.active_page_index].doc.sim = self.doc.sim.clone();
+            if let Some(page) = self.pages.get_mut(active) {
+                page.doc.sim = self.doc.sim.clone();
             }
         }
     }
@@ -23,11 +22,8 @@ impl CadeSimuApp {
     /// Folhas cujos comandos se podem acionar: todas, ou só a aberta quando a
     /// simulação está restrita a ela.
     pub fn sim_command_pages(&self) -> Vec<usize> {
-        if self.sim_all_pages && self.pages.len() > 1 {
-            (0..self.pages.len()).collect()
-        } else {
-            vec![self.active_page_index]
-        }
+        crate::sim::simulated_pages(self.pages.len(), self.active_page_index, self.sim_all_pages)
+            .collect()
     }
 
     /// Documento de uma folha. O da folha aberta é `self.doc`; a cópia em
@@ -64,25 +60,8 @@ impl CadeSimuApp {
     pub(super) fn sim_press(&mut self, page: usize, id: i32) {
         // A janela do variador só existe para as peças da folha aberta.
         if page == self.active_page_index {
-            if let Some(clicked) = self.doc.items.iter().find(|i| i.id == id) {
-                if matches!(clicked.tipo, 1054..=1061 | 1063) {
-                    let target_id = if matches!(clicked.tipo, 1056 | 1061 | 1063) {
-                        let t = clicked.tag.trim();
-                        self.doc
-                            .items
-                            .iter()
-                            .find(|o| {
-                                matches!(o.tipo, 1054 | 1055 | 1057..=1060)
-                                    && !t.is_empty()
-                                    && o.tag.trim().eq_ignore_ascii_case(t)
-                            })
-                            .map(|o| o.id)
-                            .unwrap_or(id)
-                    } else {
-                        id
-                    };
-                    self.active_drive_popup_id = Some(target_id);
-                }
+            if let Some(drive) = crate::sim::commands::drive_for(&self.doc, id) {
+                self.active_drive_popup_id = Some(drive);
             }
         }
         let Some(doc) = self.page_doc_mut(page) else {

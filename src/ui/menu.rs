@@ -717,9 +717,15 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                 ),
                 menu_item_btn(
                     Some(Icon::ZoomReset),
-                    "Zoom 100 %",
+                    lang.tr("Zoom 100 %"),
                     "Ctrl+0",
                     Message::ZoomReset
+                ),
+                menu_item_btn(
+                    None,
+                    lang.tr("Tamanho real da folha"),
+                    "",
+                    Message::ZoomRealSize
                 ),
                 menu_item_btn(
                     Some(Icon::ZoomIn),
@@ -751,6 +757,12 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
                     "",
                     Message::ZoomPrevious
                 ),
+                menu_item_btn(
+                    None,
+                    lang.tr("Centrar no cursor"),
+                    "",
+                    Message::CenterOnCursor
+                ),
                 rule(),
                 toggle_item_btn(
                     app.show_grid,
@@ -770,29 +782,39 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
             ];
             if app.open_submenu == Some("ver_passo") {
                 col = col.push(sub_box(
-                    column![
+                    iced::widget::Column::with_children(GridDensity::ALL.map(|d| {
                         toggle_item_btn(
-                            app.grid_density == GridDensity::Fine,
+                            app.grid_density == d,
                             None,
-                            lang.tr("Fino (2 mm)"),
+                            lang.tr(d.short_label()),
                             "",
-                            Message::SetGridDensity(GridDensity::Fine)
-                        ),
-                        toggle_item_btn(
-                            app.grid_density == GridDensity::Medium,
-                            None,
-                            lang.tr("Médio (4 mm)"),
-                            "",
-                            Message::SetGridDensity(GridDensity::Medium)
-                        ),
-                        toggle_item_btn(
-                            app.grid_density == GridDensity::Coarse,
-                            None,
-                            lang.tr("Largo (8 mm)"),
-                            "",
-                            Message::SetGridDensity(GridDensity::Coarse)
-                        ),
-                    ]
+                            Message::SetGridDensity(d),
+                        )
+                        .into()
+                    }))
+                    .spacing(1),
+                ));
+            }
+            col = col.push(submenu_trigger_btn(
+                None,
+                lang.tr("Espessura dos fios"),
+                "ver_espessura",
+            ));
+            if app.open_submenu == Some("ver_espessura") {
+                let level = app.doc.settings.line_thickness;
+                col = col.push(sub_box(
+                    iced::widget::Column::with_children(
+                        rustsimu_core::wires::WIRE_THICKNESSES.map(|(l, name)| {
+                            toggle_item_btn(
+                                level == l,
+                                None,
+                                lang.tr(name),
+                                "",
+                                Message::SetProjectWireThickness(l),
+                            )
+                            .into()
+                        }),
+                    )
                     .spacing(1),
                 ));
             }
@@ -874,36 +896,18 @@ pub fn view_dropdown_menu<'a>(app: &'a CadeSimuApp, menu: ActiveMenu) -> Element
             if app.open_submenu == Some("ver_fundo") {
                 let bg = app.doc.settings.sheet_bg_color;
                 col = col.push(sub_box(
-                    column![
-                        toggle_item_btn(
-                            bg.is_none(),
-                            None,
-                            lang.tr("Do tema"),
-                            "",
-                            Message::SetSheetBgPreset(None)
-                        ),
-                        toggle_item_btn(
-                            bg == Some(0xFFFFFF),
-                            None,
-                            lang.tr("Branco"),
-                            "",
-                            Message::SetSheetBgPreset(Some(0xFFFFFF))
-                        ),
-                        toggle_item_btn(
-                            bg == Some(0xFAF5E4),
-                            None,
-                            lang.tr("Creme"),
-                            "",
-                            Message::SetSheetBgPreset(Some(0xFAF5E4))
-                        ),
-                        toggle_item_btn(
-                            bg == Some(0xEAF2FA),
-                            None,
-                            lang.tr("Azul claro"),
-                            "",
-                            Message::SetSheetBgPreset(Some(0xEAF2FA))
-                        ),
-                    ]
+                    iced::widget::Column::with_children(crate::pages::SHEET_BACKGROUNDS.map(
+                        |(color, name)| {
+                            toggle_item_btn(
+                                bg == color,
+                                None,
+                                lang.tr(name),
+                                "",
+                                Message::SetSheetBgPreset(color),
+                            )
+                            .into()
+                        },
+                    ))
                     .spacing(1),
                 ));
             }

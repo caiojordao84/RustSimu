@@ -3,7 +3,9 @@ import { Palette } from "std-widgets.slint";
 
 // As cores dos mockups. O tema segue o do aparelho até o utilizador o trocar.
 export global Theme {
-    in-out property <bool> dark: Palette.color-scheme != ColorScheme.light;
+    // 0 o do sistema (muda com ele), 1 claro, 2 escuro.
+    in-out property <int> mode;
+    out property <bool> dark: self.mode == 0 ? Palette.color-scheme != ColorScheme.light : self.mode == 2;
     out property <color> canvas: self.dark ? #121316 : #E6E4DE;
     out property <color> surface-1: self.dark ? #1B1C20 : #F7F6F3;
     out property <color> surface-2: self.dark ? #1E2024 : #FFFFFF;
@@ -42,7 +44,13 @@ export component ToolButton inherits Rectangle {
     in property <bool> flat;
     in property <bool> enabled: true;
     in property <image> icon;
+    // Para quem quer saber se o dedo está pousado (um toque longo).
+    out property <bool> pressed: touch.pressed;
+    // Quanto o dedo ou o rato andou na horizontal desde que premiu.
+    out property <length> pulled: touch.pressed ? touch.mouse-x - touch.pressed-x : 0px;
     callback clicked();
+    // Soltou-se depois de puxar `dx` na horizontal (não se o sistema ficou com o gesto).
+    callback released(length);
     height: 34px;
     border-radius: 6px;
     opacity: root.enabled ? 1 : 0.4;
@@ -79,6 +87,11 @@ export component ToolButton inherits Rectangle {
     touch := TouchArea {
         enabled: root.enabled;
         clicked => { root.clicked(); }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.up {
+                root.released(self.mouse-x - self.pressed-x);
+            }
+        }
     }
 }
 

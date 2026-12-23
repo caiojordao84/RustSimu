@@ -191,25 +191,14 @@ impl CadeSimuApp {
             simulation: false,
             wires: Default::default(),
         };
-        if self.print_scope == ExportScope::Project || self.pages.len() == 1 {
-            let mut snapshot = self.pages.clone();
-            if self.active_page_index < snapshot.len() {
-                snapshot[self.active_page_index].doc = self.doc.clone();
-            }
-            crate::export::export_project_to_pdf_with(&snapshot, &self.parts_list_pdf_pages(), opts)
-        } else {
-            let page_idx = self
-                .print_page_index
-                .min(self.pages.len().saturating_sub(1));
-            let doc_ref = if page_idx == self.active_page_index {
-                &self.doc
-            } else if page_idx < self.pages.len() {
-                &self.pages[page_idx].doc
-            } else {
-                &self.doc
-            };
-            crate::export::export_doc_to_pdf(doc_ref, None, opts)
+        let mut pages = self.pages.clone();
+        if let Some(page) = pages.get_mut(self.active_page_index) {
+            page.doc = self.doc.clone();
         }
+        let parts = self.parts_list_pdf_pages();
+        let whole = self.print_scope == ExportScope::Project;
+        let page = self.print_page_index.min(pages.len().saturating_sub(1));
+        crate::export::ExportJob::print(&pages, page, whole, opts, &parts).render()
     }
 
     pub(super) fn update_file(&mut self, message: Message) -> iced::Task<Message> {
@@ -356,24 +345,11 @@ impl CadeSimuApp {
                                     .map(|n| n.to_string_lossy().to_string())
                                     .unwrap_or_else(|| path.display().to_string()), &total_pages, &(active_idx + 1), &total_pages, &page_title, &count]);
                             self.note_retired_items();
-                            let from_rustsimu = self.qet_project.as_ref().is_some_and(|p| {
-                                p.diagrams
-                                    .iter()
-                                    .any(|d| d.raw_attributes.contains_key("cade_scale"))
-                            });
-                            if !from_rustsimu {
-                                let dangling = self
-                                    .qet_project
-                                    .as_ref()
-                                    .map_or(0, crate::qet::dangling_conductors);
-                                let dropped = if dangling > 0 {
-                                    vec![self.language.format(
-                                        "{} conexão(ões) com uma ponta em um elemento inexistente",
-                                        &[&dangling],
-                                    )]
-                                } else {
-                                    Vec::new()
-                                };
+                            let dropped = self
+                                .qet_project
+                                .as_ref()
+                                .and_then(|p| crate::conversion::qet_dropped(self.language, p));
+                            if let Some(dropped) = dropped {
                                 self.show_import_report(&path, dropped);
                             }
                         }
@@ -431,18 +407,10 @@ impl CadeSimuApp {
                                 )
                             };
                             self.note_retired_items();
-                            let ext = path
-                                .extension()
-                                .and_then(|e| e.to_str())
-                                .unwrap_or_default()
-                                .to_ascii_lowercase();
-                            if ext == "ct" {
-                                let dropped = std::fs::read(&path)
-                                    .map(|b| crate::ct::dropped_objects(self.language, &b))
-                                    .unwrap_or_default();
+                            if let Some(dropped) =
+                                crate::conversion::import_dropped(self.language, &path)
+                            {
                                 self.show_import_report(&path, dropped);
-                            } else if ext == "cad" {
-                                self.show_import_report(&path, Vec::new());
                             }
                         }
                         Err(err) => {
@@ -620,41 +588,16 @@ impl CadeSimuApp {
                     .and_then(|s| s.to_str())
                     .unwrap_or(self.language.tr("projeto"));
 
-                let clean_title: String = page_title
-                    .chars()
-                    .map(|c| {
-                        if c.is_alphanumeric() || c == '_' || c == '-' {
-                            c
-                        } else {
-                            '_'
-                        }
-                    })
-                    .collect();
-
-                let default_name = match scope {
-                    ExportScope::Project => self
-                        .language
-                        .format("{}_completo.{}", &[&stem, &fmt.extension()]),
-                    ExportScope::Selection => self.language.format(
-                        "{}_{}_selecao.{}",
-                        &[&stem, &clean_title.trim_matches('_'), &fmt.extension()],
-                    ),
-                    ExportScope::DrawnRegion => self.language.format(
-                        "{}_{}_recorte.{}",
-                        &[&stem, &clean_title.trim_matches('_'), &fmt.extension()],
-                    ),
-                    ExportScope::Page => {
-                        if self.pages.len() > 1 {
-                            format!(
-                                "{stem}_{}.{}",
-                                clean_title.trim_matches('_'),
-                                fmt.extension()
-                            )
-                        } else {
-                            format!("{stem}.{}", fmt.extension())
-                        }
-                    }
-                };
+                let default_name = crate::export::ExportJob {
+                    pages: &self.pages,
+                    page: page_idx,
+                    format: fmt,
+                    scope,
+                    options: export_options,
+                    selection: &[],
+                    parts_pages: &[],
+                }
+                .file_name(self.language, stem);
 
                 let lang = self.language;
 
@@ -698,85 +641,32 @@ impl CadeSimuApp {
                     self.last_dir = parent.to_path_buf();
                 }
 
-                let filter_slice = if scope == ExportScope::Selection {
-                    selected_id.map(|id| vec![id])
-                } else if scope == ExportScope::DrawnRegion {
-                    Some(doc.items.iter().map(|i| i.id).collect::<Vec<_>>())
-                } else {
-                    None
-                };
-                let items_filter = filter_slice.as_deref();
-                let mut effective_options = export_options;
-                if scope == ExportScope::DrawnRegion {
-                    effective_options.include_cajetin = false;
+                let page_index = self
+                    .export_page_index
+                    .min(self.pages.len().saturating_sub(1));
+                // A folha como estava quando se pediu a exportação.
+                let mut pages = self.pages.clone();
+                if let Some(page) = pages.get_mut(page_index) {
+                    page.doc = *doc.clone();
                 }
-
-                let res: Result<(), crate::failure::Failure> = match fmt {
-                    ExportFormat::Cad => {
-                        let bytes =
-                            crate::export::export_to_cad(&doc, effective_options.include_cajetin);
-                        crate::io::atomic_write(&path, bytes)
-                    }
-                    ExportFormat::Svg => {
-                        if scope == ExportScope::DrawnRegion {
-                            crate::export::export_drawn_region_to_svg(&doc, effective_options)
-                                .and_then(|svg| crate::io::atomic_write(&path, svg.as_bytes()))
-                        } else {
-                            let svg =
-                                crate::export::export_to_svg(&doc, items_filter, effective_options);
-                            crate::io::atomic_write(&path, svg.as_bytes())
-                        }
-                    }
-                    ExportFormat::Dxf => {
-                        let dxf =
-                            crate::export::export_to_dxf(&doc, items_filter, effective_options);
-                        crate::io::atomic_write(&path, dxf)
-                    }
-                    ExportFormat::Png => {
-                        if scope == ExportScope::DrawnRegion {
-                            crate::export::export_drawn_region_to_png(&doc, effective_options, None)
-                                .and_then(|bytes| crate::io::atomic_write(&path, bytes))
-                        } else {
-                            crate::export::export_to_png(
-                                &doc,
-                                items_filter,
-                                effective_options,
-                                None,
-                            )
-                            .and_then(|bytes| crate::io::atomic_write(&path, bytes))
-                        }
-                    }
-                    ExportFormat::Jpg => {
-                        crate::export::export_to_jpg(&doc, items_filter, effective_options, None)
-                            .and_then(|bytes| crate::io::atomic_write(&path, bytes))
-                    }
-                    ExportFormat::Bmp => {
-                        if scope == ExportScope::DrawnRegion {
-                            crate::export::export_drawn_region_to_bmp(&doc, effective_options, None)
-                                .and_then(|bytes| crate::io::atomic_write(&path, bytes))
-                        } else {
-                            crate::export::export_to_bmp(
-                                &doc,
-                                items_filter,
-                                effective_options,
-                                None,
-                            )
-                            .and_then(|bytes| crate::io::atomic_write(&path, bytes))
-                        }
-                    }
-                    ExportFormat::Pdf => {
-                        let pdf_res = if scope == ExportScope::Project {
-                            crate::export::export_project_to_pdf_with(
-                                &self.pages,
-                                &self.parts_list_pdf_pages(),
-                                effective_options,
-                            )
-                        } else {
-                            crate::export::export_doc_to_pdf(&doc, items_filter, effective_options)
-                        };
-                        pdf_res.and_then(|bytes| crate::io::atomic_write(&path, bytes))
-                    }
+                let selection: Vec<i32> = selected_id.into_iter().collect();
+                let parts_pages = if scope == ExportScope::Project && fmt == ExportFormat::Pdf {
+                    self.parts_list_pdf_pages()
+                } else {
+                    Vec::new()
                 };
+                let job = crate::export::ExportJob {
+                    pages: &pages,
+                    page: page_index,
+                    format: fmt,
+                    scope,
+                    options: export_options,
+                    selection: &selection,
+                    parts_pages: &parts_pages,
+                };
+                let res = job
+                    .render()
+                    .and_then(|bytes| crate::io::atomic_write(&path, bytes));
 
                 match res {
                     Ok(()) => {

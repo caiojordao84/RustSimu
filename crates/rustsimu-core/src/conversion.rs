@@ -115,6 +115,70 @@ pub fn after_import_in(
     report
 }
 
+/// O que ficou de fora de um projeto do QElectroTech; `None` se foi feito pelo RustSimu
+/// (não há nada a relatar: são as nossas peças).
+pub fn qet_dropped(
+    lang: crate::i18n::AppLanguage,
+    project: &crate::qet::QetProject,
+) -> Option<Vec<String>> {
+    let ours = project
+        .diagrams
+        .iter()
+        .any(|d| d.raw_attributes.contains_key("cade_scale"));
+    if ours {
+        return None;
+    }
+    let dangling = crate::qet::dangling_conductors(project);
+    Some(if dangling > 0 {
+        vec![lang.format(
+            "{} conexão(ões) com uma ponta em um elemento inexistente",
+            &[&dangling],
+        )]
+    } else {
+        Vec::new()
+    })
+}
+
+/// O que ficou de fora ao abrir `path`, se veio de outro programa (`.cad`, `.ct`, `.qet`
+/// que não foi feito pelo RustSimu); `None` para os nossos formatos.
+pub fn import_dropped(
+    lang: crate::i18n::AppLanguage,
+    path: &std::path::Path,
+) -> Option<Vec<String>> {
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    match ext.as_str() {
+        "cad" => Some(Vec::new()),
+        "ct" => Some(
+            std::fs::read(path)
+                .map(|b| crate::ct::dropped_objects(lang, &b))
+                .unwrap_or_default(),
+        ),
+        "qet" => crate::qet::load_qet_file(path)
+            .ok()
+            .and_then(|p| qet_dropped(lang, &p)),
+        _ => None,
+    }
+}
+
+/// O relatório de abrir `path`, se veio de outro programa e alguma coisa não passou.
+pub fn after_opening(
+    lang: crate::i18n::AppLanguage,
+    path: &std::path::Path,
+    pages: &[ProjectPage],
+) -> Option<ConversionReport> {
+    let dropped = import_dropped(lang, path)?;
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let title = lang.format("Importação de {}", &[&name]);
+    Some(after_import_in(lang, title, pages, dropped))
+}
+
 /// O `.cad` do CADe_SIMU só conhece as peças com tipo próprio do programa.
 pub fn cad_representable(item: &SchematicItem) -> bool {
     if item.is_wire() || item.is_junction() || item.is_graphic() {

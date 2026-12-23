@@ -12,67 +12,15 @@ use resvg::usvg;
 use rustsimu_core::export::{
     create_usvg_options, export_to_svg, sheet_dimensions_cad, ExportOptions, WireInk, SVG_SCALE,
 };
-use rustsimu_core::model::{SchematicDocument, GRID_MODULE_UNITS};
-use rustsimu_core::wires::DEFAULT_WIRE_COLORS;
+use rustsimu_core::model::GridDensity;
+use rustsimu_core::model::SchematicDocument;
+use rustsimu_core::wires::WireColors;
 
-/// Zoom mínimo e máximo, em píxeis lógicos por unidade da folha.
-const MIN_ZOOM: f32 = 0.2;
-const MAX_ZOOM: f32 = 40.0;
+pub use rustsimu_core::viewport::{drawing_area, View};
+use rustsimu_core::viewport::{MAX_ZOOM, MIN_ZOOM};
 
 /// Núcleos usados para desenhar uma imagem; mais do que isto pouco ganha e aquece.
 const MAX_THREADS: usize = 4;
-
-/// Zoom e deslocamento: `ecrã = mundo * zoom + pan`, em píxeis lógicos.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct View {
-    pub zoom: f32,
-    pub pan_x: f32,
-    pub pan_y: f32,
-}
-
-impl Default for View {
-    fn default() -> Self {
-        Self {
-            zoom: 1.0,
-            pan_x: 0.0,
-            pan_y: 0.0,
-        }
-    }
-}
-
-impl View {
-    /// Folha inteira, centrada numa área `w` × `h`.
-    pub fn fit(sheet_w: f32, sheet_h: f32, w: f32, h: f32) -> Self {
-        Self::fit_area((0.0, 0.0, sheet_w, sheet_h), w, h)
-    }
-
-    /// Um retângulo `(x, y, largura, altura)` da folha, centrado numa área `w` × `h`.
-    pub fn fit_area((x, y, aw, ah): (f32, f32, f32, f32), w: f32, h: f32) -> Self {
-        let zoom = ((w / aw).min(h / ah) * 0.96).clamp(MIN_ZOOM, MAX_ZOOM);
-        Self {
-            zoom,
-            pan_x: (w - aw * zoom) / 2.0 - x * zoom,
-            pan_y: (h - ah * zoom) / 2.0 - y * zoom,
-        }
-    }
-
-    pub fn to_world(&self, x: f32, y: f32) -> (f32, f32) {
-        ((x - self.pan_x) / self.zoom, (y - self.pan_y) / self.zoom)
-    }
-
-    /// Muda o zoom mantendo parado o ponto do mundo que está em `(x, y)`.
-    pub fn zoom_around(&mut self, new_zoom: f32, x: f32, y: f32) {
-        let (wx, wy) = self.to_world(x, y);
-        self.zoom = new_zoom.clamp(MIN_ZOOM, MAX_ZOOM);
-        self.pan_x = x - wx * self.zoom;
-        self.pan_y = y - wy * self.zoom;
-    }
-
-    pub fn pan_by(&mut self, dx: f32, dy: f32) {
-        self.pan_x += dx;
-        self.pan_y += dy;
-    }
-}
 
 /// Gesto de dois dedos em curso: a vista no início e o ponto do mundo sob os dedos.
 #[derive(Debug, Clone, Copy)]
@@ -116,23 +64,6 @@ pub fn sheet_size(doc: &SchematicDocument) -> (f32, f32) {
     sheet_dimensions_cad(doc)
 }
 
-/// Retângulo `(x, y, largura, altura)` à volta das peças e dos fios, com margem para as
-/// TAGs, sem sair da folha. `None` numa folha vazia.
-pub fn drawing_area(doc: &SchematicDocument) -> Option<(f32, f32, f32, f32)> {
-    const MARGIN: f32 = 12.0;
-    let (sw, sh) = sheet_size(doc);
-    let (x1, y1, x2, y2) = doc
-        .items
-        .iter()
-        .map(rustsimu_core::transform::item_bounds)
-        .reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)))?;
-    let left = (x1 as f32 - MARGIN).clamp(0.0, sw);
-    let top = (y1 as f32 - MARGIN).clamp(0.0, sh);
-    let right = (x2 as f32 + MARGIN).clamp(0.0, sw);
-    let bottom = (y2 as f32 + MARGIN).clamp(0.0, sh);
-    (right > left && bottom > top).then_some((left, top, right - left, bottom - top))
-}
-
 /// Como a folha se mostra.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Look {
@@ -142,6 +73,50 @@ pub struct Look {
     pub dark: bool,
     /// Sem as cores dos condutores: fios todos com a tinta do desenho.
     pub plain_wires: bool,
+    /// As cores dos condutores que o utilizador escolheu.
+    pub colors: WireColors,
+    pub grid: GridView,
+}
+
+/// Exibir: grelha visível, espaçamento e a grade fina para alinhar textos.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GridView {
+    pub show: bool,
+    pub density: GridDensity,
+    pub text: bool,
+    /// Os limites das células da régua, a tracejado.
+    pub cells: bool,
+    /// Guias de alinhamento com os outros elementos.
+    pub guides: bool,
+    /// Mira em toda a folha (só com rato).
+    pub crosshair: bool,
+    /// Cabeçalhos das colunas e linhas sempre à vista.
+    pub headers: bool,
+    /// TAGs, valores e números dos bornes.
+    pub texts: bool,
+    pub pin_numbers: bool,
+    /// O carimbo da folha.
+    pub cajetin: bool,
+    /// A biblioteca à esquerda, no computador e no tablet.
+    pub library: bool,
+}
+
+impl Default for GridView {
+    fn default() -> Self {
+        Self {
+            show: true,
+            density: GridDensity::default(),
+            text: false,
+            cells: false,
+            guides: false,
+            crosshair: false,
+            headers: false,
+            texts: true,
+            pin_numbers: true,
+            cajetin: true,
+            library: true,
+        }
+    }
 }
 
 /// Exporta a folha para SVG.
@@ -150,12 +125,14 @@ pub fn export_sheet(doc: &SchematicDocument, look: Look) -> String {
         WireInk::Plain
     } else {
         WireInk::Conductors {
-            colors: DEFAULT_WIRE_COLORS,
+            colors: look.colors,
             sheet: if look.dark { DARK_SHEET } else { 0xFFFFFF },
         }
     };
+    let g = look.grid;
+    let shown = rustsimu_core::sheet_view::hide_for_view(doc, g.texts, g.pin_numbers, g.cajetin);
     let svg = export_to_svg(
-        doc,
+        &shown,
         None,
         ExportOptions {
             include_cajetin: true,
@@ -171,31 +148,88 @@ pub fn export_sheet(doc: &SchematicDocument, look: Look) -> String {
             .find("<rect")
             .and_then(|i| Some(i + svg[i..].find('\n')? + 1));
         if let Some(at) = paper {
-            svg.insert_str(at, &grid(sheet_size(doc), look.dark));
+            let mut lines = grid(sheet_size(doc), look.dark, look.grid);
+            if look.grid.cells {
+                lines.push_str(&cell_bounds(doc, look.dark));
+            }
+            svg.insert_str(at, &lines);
         }
     }
     svg
 }
 
-/// Quadrícula de um módulo, num só traço.
-fn grid((w, h): (f32, f32), dark: bool) -> String {
+/// Os limites das células, a tracejado, como no computador.
+fn cell_bounds(doc: &SchematicDocument, dark: bool) -> String {
+    use rustsimu_core::xref::CellGrid;
     use std::fmt::Write;
-    let module = GRID_MODULE_UNITS as usize;
-    let (right, bottom) = (w * SVG_SCALE, h * SVG_SCALE);
+    let cells = CellGrid::of(doc);
+    let (w, h) = sheet_size(doc);
     let mut d = String::new();
-    for x in (module..w as usize).step_by(module) {
-        let _ = write!(d, "M{} 0V{bottom:.0}", x as f32 * SVG_SCALE);
+    for c in 1..cells.cols {
+        let x = cells.col_edge(c) * SVG_SCALE;
+        let _ = write!(
+            d,
+            "M{x:.1} {:.1}V{:.1}",
+            6.0 * SVG_SCALE,
+            (h - 6.0) * SVG_SCALE
+        );
     }
-    for y in (module..h as usize).step_by(module) {
-        let _ = write!(d, "M0 {}H{right:.0}", y as f32 * SVG_SCALE);
+    for r in 1..cells.rows {
+        let y = cells.row_edge(r) * SVG_SCALE;
+        let _ = write!(
+            d,
+            "M{:.1} {y:.1}H{:.1}",
+            6.0 * SVG_SCALE,
+            (w - 6.0) * SVG_SCALE
+        );
     }
-    let color = if dark { "#26282d" } else { "#ecebe6" };
-    format!("<path d=\"{d}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"1\"/>\n")
+    let color = if dark { "#5a5e66" } else { "#9a978e" };
+    format!(
+        "<path d=\"{d}\" fill=\"none\" stroke=\"{color}\" stroke-opacity=\"0.75\" stroke-width=\"1\" stroke-dasharray=\"4 3\"/>\n"
+    )
+}
+
+/// A grelha com o espaçamento escolhido, num só traço, e a grade de texto por cima.
+fn grid((w, h): (f32, f32), dark: bool, view: GridView) -> String {
+    use std::fmt::Write;
+    let (right, bottom) = (w * SVG_SCALE, h * SVG_SCALE);
+    let lines = |from: f32, step: f32| {
+        let mut d = String::new();
+        let mut x = from;
+        while x < w {
+            let _ = write!(d, "M{:.1} 0V{bottom:.0}", x * SVG_SCALE);
+            x += step;
+        }
+        let mut y = from;
+        while y < h {
+            let _ = write!(d, "M0 {:.1}H{right:.0}", y * SVG_SCALE);
+            y += step;
+        }
+        d
+    };
+    let mut out = String::new();
+    if view.show {
+        let step = view.density.step() as f32;
+        let color = if dark { "#26282d" } else { "#ecebe6" };
+        let d = lines(step, step);
+        let _ = writeln!(
+            out,
+            "<path d=\"{d}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"1\"/>"
+        );
+    }
+    if view.text {
+        // Como no computador: de 2 em 2 unidades, a partir da margem, na cor de destaque.
+        let d = lines(8.0, 2.0);
+        let _ = writeln!(
+            out,
+            "<path d=\"{d}\" fill=\"none\" stroke=\"#3b82f6\" stroke-opacity=\"0.16\" stroke-width=\"0.6\"/>"
+        );
+    }
+    out
 }
 
 const DARK_SHEET: u32 = 0x1C1D21;
-const DARK_PAPER: [f32; 3] = [0x1c as f32, 0x1d as f32, 0x21 as f32];
-const LIGHT_INK: [f32; 3] = [0xd2 as f32, 0xcf as f32, 0xc8 as f32];
+use rustsimu_core::sheet_view::ink_on_dark as dark_color;
 
 /// Passa o desenho para papel escuro: os cinzentos invertem-se entre a tinta clara e o
 /// papel, e as cores aclaram sem mudar de tom. Os fios já trazem a cor certa.
@@ -255,29 +289,6 @@ fn color_at(s: &str) -> Option<([u8; 3], usize)> {
         _ => return None,
     };
     Some((rgb, digits + 1))
-}
-
-fn dark_color(rgb: [u8; 3]) -> [u8; 3] {
-    let c = rgb.map(f32::from);
-    let max = c.iter().copied().fold(0.0, f32::max);
-    let min = c.iter().copied().fold(255.0, f32::min);
-    let light = (max + min) / 510.0;
-    let result = if max - min < 48.0 {
-        std::array::from_fn(|i| LIGHT_INK[i] + (DARK_PAPER[i] - LIGHT_INK[i]) * light)
-    } else {
-        // Fundos claros ficam escuros; o resto fica com luz que chegue para se ler.
-        // As mais escuras continuam mais escuras: a cor de um tubo diz a pressão.
-        let target = if light > 0.8 {
-            0.22
-        } else {
-            0.46 + 0.42 * light
-        };
-        // Afasta cada componente do meio na mesma proporção: a luz muda, o tom fica.
-        let room = |l: f32| (1.0 - (2.0 * l - 1.0).abs()).max(0.01);
-        let scale = room(target) / room(light);
-        c.map(|v| target * 255.0 + (v - light * 255.0) * scale.min(1.0))
-    };
-    result.map(|v| v.round().clamp(0.0, 255.0) as u8)
 }
 
 /// Separa os textos do resto do SVG exportado. O exportador escreve cada texto numa

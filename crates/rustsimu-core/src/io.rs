@@ -96,8 +96,9 @@ pub fn serialize_cad_str(doc: &SchematicDocument) -> String {
         s.sim_speed,
         s.auto_number,
         s.displace_lines,
-        s.custom_height_mm,
+        // No `.cad` a largura vem primeiro (279 numa A4 deitada do CADe_SIMU).
         s.custom_width_mm,
+        s.custom_height_mm,
     ));
 
     // Cajetín (Bloco de legenda)
@@ -283,8 +284,9 @@ pub fn parse_cad_str(input: &str) -> Result<SchematicDocument, Failure> {
             settings.sim_speed = nums[6];
             settings.auto_number = nums[7];
             settings.displace_lines = nums[8];
-            settings.custom_height_mm = nums[9];
-            settings.custom_width_mm = nums[10];
+            // A largura vem primeiro: 279 × 210 numa A4 deitada do CADe_SIMU.
+            settings.custom_width_mm = nums[9];
+            settings.custom_height_mm = nums[10];
         }
 
         let caj_fields: Vec<&str> = cajetin_part.split('*').skip(1).collect();

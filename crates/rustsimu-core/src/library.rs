@@ -148,6 +148,34 @@ pub fn used_in_project<'a>(
         .collect()
 }
 
+/// Nota curta à direita de uma peça de fluidos: as do FluidSIM com comando elétrico.
+pub fn fluid_note(lang: AppLanguage, entry: &crate::pneu::palette::EntradaPaleta) -> &str {
+    if entry.domain == "electropneumatic" {
+        lang.tr("elétrica")
+    } else {
+        ""
+    }
+}
+
+/// Nota curta à direita de um símbolo do QElectroTech: os que não têm bornes são só desenho.
+pub fn qet_note(lang: AppLanguage, el: &crate::canonical::CanonicalElement) -> &str {
+    if el.is_wireable() {
+        ""
+    } else {
+        lang.tr("desenho")
+    }
+}
+
+/// Rodapé dos grupos: o resto está na procura do QElectroTech.
+pub fn more_in_qet(lang: AppLanguage, domain: u8) -> String {
+    let kind = match domain {
+        1 => lang.tr("pneumáticos"),
+        2 => lang.tr("hidráulicos"),
+        _ => lang.tr("elétricos"),
+    };
+    lang.format("Busque mais símbolos {} do QElectroTech.", &[&kind])
+}
+
 /// Símbolos do QElectroTech de um domínio que respondem à procura e não têm peça nossa.
 pub fn search_qet(
     lang: AppLanguage,

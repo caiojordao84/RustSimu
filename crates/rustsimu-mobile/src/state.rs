@@ -6,10 +6,13 @@ use std::time::{Duration, Instant};
 use rustsimu_core::failure::Failure;
 use rustsimu_core::i18n::AppLanguage;
 use rustsimu_core::library::LibraryPart;
+use rustsimu_core::model::GridDensity;
 use rustsimu_core::model::{ProjectDocument, SchematicDocument, FERRAMENTA_TUBO_OLEO, TUBO};
 use rustsimu_core::parts;
+use rustsimu_core::recents;
 use rustsimu_core::recovery::RecoverySession;
 use rustsimu_core::sim;
+use rustsimu_core::wires::WireColors;
 
 use crate::catalog::{self, Catalog};
 use crate::editor::{Editor, Tool};
@@ -22,13 +25,22 @@ use crate::PanelModels;
 
 /// O Android pode fechar a aplicação sem avisar: não se perde mais do que isto.
 pub const RECOVERY_PERIOD: Duration = Duration::from_secs(3);
+/// A gravação automática faz-se a cada tantas cópias de recuperação (30 s).
+pub const AUTO_SAVE_TICKS: u32 = 10;
 
-/// Pastas da aplicação. `private` só existe no Android: tema, recuperação e exportação.
+/// Pastas da aplicação. `private` guarda tema, língua, recentes, recuperação e exportação;
+/// sem ela (nos testes) nada disso fica guardado.
 #[derive(Debug, Default, Clone)]
 pub struct Folders {
     pub projects: PathBuf,
     pub private: Option<PathBuf>,
+    /// Os ficheiros passam pelo seletor do aparelho (Android), que entrega cópias. No
+    /// computador abrem-se e salvam-se no próprio sítio, com as janelas do sistema.
+    pub device: bool,
 }
+
+/// Quantos ficheiros recentes o menu mostra no computador.
+const RECENTS: usize = recents::MAX;
 
 /// Projeto a abrir depois de tratar das alterações por guardar.
 pub enum Pending {
@@ -36,6 +48,8 @@ pub enum Pending {
     Received(PathBuf),
     Example,
     New,
+    /// Fechar a janela do computador.
+    Quit,
 }
 
 pub fn is_tube(tipo: i32) -> bool {
@@ -54,11 +68,23 @@ pub struct State {
     pub pending: Option<Pending>,
 
     pub running: bool,
+    /// Simular todas as folhas (o normal) ou só a que está à vista, como no Iced.
+    pub sim_all_pages: bool,
+    /// O variador com a janela aberta: folha e peça.
+    pub drive: Option<(usize, i32)>,
     /// Já se simulou alguma vez (muda a frase da barra de estado).
     pub started_once: bool,
     pub paused: bool,
 
     pub view: View,
+    /// Vistas anteriores, para "Zoom anterior".
+    pub zoom_history: rustsimu_core::viewport::ZoomHistory,
+    /// O próximo arrasto na folha escolhe a área a ampliar.
+    pub zoom_area: bool,
+    /// A peça de cada linha da janela das referências cruzadas (`None` num título).
+    pub xref_targets: Vec<Option<(usize, i32)>>,
+    /// Último ponto da folha por onde o rato passou, para "Centrar no cursor".
+    pub cursor_world: Option<(f32, f32)>,
     pub fitted: bool,
     /// O utilizador já arrastou ou ampliou: mudar o tamanho da janela não mexe na vista.
     pub moved: bool,
@@ -66,10 +92,20 @@ pub struct State {
     pub whole_sheet: bool,
     pub pinch: Option<Pinch>,
     pub gesture: Gesture,
+    pub pointer: crate::touch::Pointer,
+    /// Peças copiadas ou recortadas, para colar neste projeto ou noutro.
+    pub clipboard: Vec<rustsimu_core::model::SchematicItem>,
+    pub copied_info: Option<crate::editor::ElementInfo>,
+    /// A seleção com que a folha foi desenhada na placa gráfica.
+    pub drawn_choice: std::collections::HashSet<i32>,
     pub look: Look,
     /// Último SVG pedido, para só redesenhar quando a folha muda.
     pub svg: String,
     pub worker: Worker,
+    /// A folha é desenhada na placa gráfica (`gpu.rs`), não pela thread do desenho.
+    pub gpu: bool,
+    /// A folha mudou desde a última textura.
+    pub gpu_dirty: bool,
     /// Pede o desenho nítido quando o gesto abranda.
     pub settle: slint::Timer,
     pub clock: slint::Timer,
@@ -84,6 +120,22 @@ pub struct State {
     pub used: Vec<(String, LibraryPart)>,
     pub part_rows: Vec<parts::Row>,
     pub form: Option<Form>,
+    /// Escolhas da janela Exportar.
+    pub export: crate::screens::ExportChoice,
+    /// Relatório de conversão à vista (ou o último).
+    pub report: Option<crate::report::Reported>,
+    /// Android: endereço a abrir quando o ficheiro entregue estiver salvo.
+    pub open_after: std::cell::RefCell<Option<String>>,
+    /// Salvar sozinho, de vez em quando, um projeto que já tem ficheiro.
+    pub auto_save: bool,
+    /// O seletor do Android foi aberto para pôr uma imagem na folha.
+    pub picking_sheet_image: bool,
+    /// Cópias de sessões anteriores à espera de "Recuperar", "Decidir depois" ou "Descartar".
+    pub left: Vec<rustsimu_core::recovery::PendingRecovery>,
+    /// A última peça escolhida na biblioteca, com o nome, para a repetir (Enter).
+    pub last_part: Option<(String, rustsimu_core::library::LibraryPart)>,
+    /// Escolhas da janela Imprimir.
+    pub print: crate::screens::PrintChoice,
     /// Painel de propriedades aberto.
     pub props: Option<Panel>,
     /// Conta o tempo do dedo parado na folha.
@@ -105,17 +157,29 @@ impl State {
             listed: Vec::new(),
             pending: None,
             running: false,
+            sim_all_pages: true,
+            drive: None,
             started_once: false,
             paused: false,
             view: View::default(),
+            zoom_history: Default::default(),
+            zoom_area: false,
+            xref_targets: Vec::new(),
+            cursor_world: None,
             fitted: false,
             moved: false,
             whole_sheet: false,
             pinch: None,
             gesture: Gesture::Idle,
+            pointer: Default::default(),
+            clipboard: Vec::new(),
+            copied_info: None,
+            drawn_choice: Default::default(),
             look: Look::default(),
             svg: String::new(),
             worker,
+            gpu: false,
+            gpu_dirty: true,
             settle: slint::Timer::default(),
             clock: slint::Timer::default(),
             recovery_clock: slint::Timer::default(),
@@ -127,6 +191,14 @@ impl State {
             used: Vec::new(),
             part_rows: Vec::new(),
             form: None,
+            export: Default::default(),
+            print: Default::default(),
+            auto_save: false,
+            picking_sheet_image: false,
+            left: Vec::new(),
+            last_part: None,
+            report: None,
+            open_after: Default::default(),
             props: None,
             hold: slint::Timer::default(),
             last_tap: None,
@@ -158,7 +230,8 @@ impl State {
 
     /// Avança todas as folhas: uma bobina numa delas aciona os contactos nas outras.
     pub fn step(&mut self, dt_ms: u64) {
-        sim::step_simulation_pages(&mut self.editor.pages, dt_ms);
+        let (active, all) = (self.editor.active, self.sim_all_pages);
+        sim::step_project(&mut self.editor.pages, active, all, dt_ms);
     }
 
     pub fn press(&mut self, page: usize, id: i32) {
@@ -167,6 +240,18 @@ impl State {
         }
         if let Some(page) = self.editor.pages.get_mut(page) {
             sim::press_component_on_sim(&mut page.doc, id);
+            self.step(0);
+        }
+    }
+
+    /// O temporizador `id` da folha à vista volta a contar do princípio.
+    pub fn reset_timer(&mut self, id: i32) {
+        if !self.running {
+            return;
+        }
+        let active = self.editor.active;
+        if let Some(page) = self.editor.pages.get_mut(active) {
+            sim::timers::reset_timer(page.doc.sim.get_mut(id));
             self.step(0);
         }
     }
@@ -228,6 +313,10 @@ impl State {
                 Tool::Wire(_) => "Arraste de borne a borne, ou toque em um e depois no outro.",
                 Tool::Text => "Toque na folha para pôr o texto.",
                 Tool::Place(_) => "Toque na folha para colocar a peça.",
+                Tool::Junction => "Toque na folha para pôr um nó de conexão.",
+                Tool::Fill => "Toque num retângulo ou numa elipse para os pintar.",
+                Tool::Shape(_) if e.wire_from().is_some() => "Toque onde a forma acaba.",
+                Tool::Shape(_) => "Arraste na folha, ou toque no início e depois no fim.",
             },
         };
         self.lang.tr(text).to_string()
@@ -236,9 +325,16 @@ impl State {
     /// O ficheiro onde o projeto se guarda sem perder nada. Um `.cad` só leva uma folha e
     /// um `.qet` traz coisas que aqui não se guardam: passam para um `.toml` novo, o formato base.
     pub fn own_file(&self) -> Option<PathBuf> {
+        // No computador o `.qet` também é um formato do projeto, como no programa Iced; no
+        // aparelho passa a um `.toml` novo, para não perder nada.
+        let own: &[&str] = if self.folders.device {
+            &["json", "toml"]
+        } else {
+            &["json", "toml", "qet"]
+        };
         self.file.clone().filter(|p| {
             let ext = p.extension().and_then(|e| e.to_str()).unwrap_or_default();
-            ["json", "toml"].contains(&ext.to_ascii_lowercase().as_str())
+            own.contains(&ext.to_ascii_lowercase().as_str())
         })
     }
 
@@ -255,25 +351,26 @@ impl State {
         self.store_recovery();
     }
 
-    /// Começa a guardar cópias e devolve o que a sessão anterior deixou por guardar.
-    pub fn start_recovery(&mut self) -> Option<(ProjectDocument, Option<PathBuf>)> {
-        let dir = self.folders.private.as_ref()?.join("recuperacao");
-        let (session, left) = match RecoverySession::start(&dir) {
-            Ok(started) => started,
-            Err(e) => {
-                eprintln!("Sem cópias de recuperação: {e}");
-                return None;
-            }
+    /// Começa a guardar cópias; o que a sessão anterior deixou por guardar fica em
+    /// `left`, da cópia mais recente para a mais antiga, até o utilizador escolher.
+    pub fn start_recovery(&mut self) {
+        let Some(dir) = self.folders.private.as_ref().map(|p| p.join("recuperacao")) else {
+            return;
         };
-        self.recovery = Some(session);
-        let last = left.into_iter().next()?;
-        let (project, file) = (last.copy.project.clone(), last.copy.original_path.clone());
-        // Só se apaga a cópia antiga depois de haver outra.
-        let kept = self.recovery.as_mut()?.store(project.clone(), file.clone());
-        if kept.is_ok() {
-            last.discard();
+        match RecoverySession::start(&dir) {
+            Ok((session, left)) => {
+                self.recovery = Some(session);
+                self.left = left;
+            }
+            Err(e) => eprintln!("Sem cópias de recuperação: {e}"),
         }
-        Some((project, file))
+    }
+
+    /// Já há uma cópia desta sessão em disco?
+    pub fn has_recovery_copy(&self) -> bool {
+        self.recovery
+            .as_ref()
+            .is_some_and(RecoverySession::has_copy)
     }
 
     /// Guarda uma cópia das alterações por guardar, ou apaga-a se já não as há.
@@ -308,12 +405,150 @@ impl State {
             .is_some_and(|text| text.trim() == "desligadas")
     }
 
+    fn conductor_colors_file(&self) -> Option<PathBuf> {
+        Some(self.folders.private.as_ref()?.join("cores-condutores"))
+    }
+
+    /// As cores dos condutores escolhidas (as de partida, se nunca se mudaram).
+    pub fn saved_wire_colors(&self) -> WireColors {
+        self.conductor_colors_file()
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .map_or_else(WireColors::default, |text| WireColors::from_text(&text))
+    }
+
+    pub fn set_wire_colors(&mut self, colors: WireColors) {
+        self.look.colors = colors;
+        self.svg.clear();
+        if let Some(path) = self.conductor_colors_file() {
+            let _ = std::fs::write(path, colors.to_text());
+        }
+    }
+
     pub fn set_plain_wires(&mut self, plain: bool) {
         self.look.plain_wires = plain;
         self.svg.clear();
         if let Some(path) = self.wire_ink_file() {
             let _ = std::fs::write(path, if plain { "desligadas" } else { "ligadas" });
         }
+    }
+
+    fn editing_file(&self) -> Option<PathBuf> {
+        Some(self.folders.private.as_ref()?.join("edicao"))
+    }
+
+    /// Lê as escolhas de "Propriedades do projeto" que valem para todos os projetos: fios
+    /// ao colocar e mover, e a gravação automática.
+    pub fn load_editing(&mut self) {
+        let Some(text) = self
+            .editing_file()
+            .and_then(|p| std::fs::read_to_string(p).ok())
+        else {
+            return;
+        };
+        for line in text.lines() {
+            let Some((key, value)) = line.split_once('=') else {
+                continue;
+            };
+            let on = value.trim() == "sim";
+            match key.trim() {
+                "ligar" => self.editor.wiring.connect = on,
+                "desligar" => self.editor.wiring.disconnect = on,
+                "gravar" => self.auto_save = on,
+                "grade" => self.look.grid.show = on,
+                "ajustar" => self.editor.grid_snap = on,
+                "texto" => self.look.grid.text = on,
+                "celulas" => self.look.grid.cells = on,
+                "guias" => self.look.grid.guides = on,
+                "mira" => self.look.grid.crosshair = on,
+                "cabecalhos" => self.look.grid.headers = on,
+                "textos" => self.look.grid.texts = on,
+                "bornes" => self.look.grid.pin_numbers = on,
+                "carimbo" => self.look.grid.cajetin = on,
+                "biblioteca" => self.look.grid.library = on,
+                "passo" => {
+                    let density = GridDensity::from_code(value.trim());
+                    self.look.grid.density = density.unwrap_or_default();
+                }
+                _ => {}
+            }
+        }
+    }
+
+    pub fn save_editing(&self) {
+        let yes = |on: bool| if on { "sim" } else { "nao" };
+        let w = self.editor.wiring;
+        let g = self.look.grid;
+        let text = format!(
+            "ligar={}\ndesligar={}\ngravar={}\ngrade={}\najustar={}\npasso={}\ntexto={}\n\
+             celulas={}\nguias={}\nmira={}\ncabecalhos={}\ntextos={}\nbornes={}\ncarimbo={}\nbiblioteca={}\n",
+            yes(w.connect),
+            yes(w.disconnect),
+            yes(self.auto_save),
+            yes(g.show),
+            yes(self.editor.grid_snap),
+            g.density.code(),
+            yes(g.text),
+            yes(g.cells),
+            yes(g.guides),
+            yes(g.crosshair),
+            yes(g.headers),
+            yes(g.texts),
+            yes(g.pin_numbers),
+            yes(g.cajetin),
+            yes(g.library),
+        );
+        if let Some(path) = self.editing_file() {
+            let _ = std::fs::write(path, text);
+        }
+    }
+
+    fn recents_file(&self) -> Option<PathBuf> {
+        Some(self.folders.private.as_ref()?.join("recentes"))
+    }
+
+    /// Os ficheiros abertos ou salvos há menos tempo, que ainda existem (no computador).
+    pub fn recents(&self) -> Vec<PathBuf> {
+        let mut list = self.saved_recents();
+        list.retain(|p| p.is_file());
+        list.truncate(RECENTS);
+        list
+    }
+
+    fn saved_recents(&self) -> Vec<PathBuf> {
+        self.recents_file()
+            .and_then(|p| std::fs::read_to_string(p).ok())
+            .map(|text| recents::parse(&text))
+            .unwrap_or_default()
+    }
+
+    fn save_recents(&self, list: &[PathBuf]) {
+        if let Some(file) = self.recents_file() {
+            let _ = std::fs::write(file, recents::to_text(list));
+        }
+    }
+
+    /// Põe um ficheiro no topo dos recentes.
+    pub fn remember(&self, path: &Path) {
+        if self.folders.device {
+            return;
+        }
+        let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let mut list = self.recents();
+        recents::remember(&mut list, &path);
+        self.save_recents(&list);
+    }
+
+    /// Tira um ficheiro dos recentes (o ficheiro fica); diz se estava lá.
+    pub fn forget(&self, path: &Path) -> bool {
+        let mut list = self.saved_recents();
+        let gone = recents::forget(&mut list, path);
+        self.save_recents(&list);
+        gone
+    }
+
+    /// Esvazia a lista dos recentes.
+    pub fn clear_recents(&self) {
+        self.save_recents(&[]);
     }
 
     fn language_file(&self) -> Option<PathBuf> {
@@ -348,9 +583,13 @@ impl State {
         self.svg.clear();
     }
 
-    pub fn save_theme(&self) {
+    /// Guarda o tema escolhido: `None` volta a seguir o do sistema.
+    pub fn save_theme(&self, dark: Option<bool>) {
         if let Some(path) = self.theme_file() {
-            let _ = std::fs::write(path, if self.look.dark { "escuro" } else { "claro" });
+            let _ = match dark {
+                Some(dark) => std::fs::write(path, if dark { "escuro" } else { "claro" }),
+                None => std::fs::remove_file(path),
+            };
         }
     }
 }

@@ -125,11 +125,11 @@ pub fn view_sim_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
         col = col
             .push(heading(lang.tr("Estado"), t.text2))
             .push_maybe(sheet_name(app.active_page_index));
-        for (tag, value) in readings {
+        for reading in readings {
             col = col.push(
                 row![
-                    text(tag).size(12.5).font(UI).width(Length::Fill),
-                    text(value).size(12.5).font(UI).color(t.accent),
+                    text(reading.tag).size(12.5).font(UI).width(Length::Fill),
+                    text(reading.value).size(12.5).font(UI).color(t.accent),
                 ]
                 .align_y(Alignment::Center),
             );

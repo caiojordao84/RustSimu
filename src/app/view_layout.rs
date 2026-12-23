@@ -112,6 +112,14 @@ impl CadeSimuApp {
                 };
                 self.pan = Vector::new(35.0, 20.0);
             }
+            Message::ZoomRealSize => {
+                self.push_zoom_history();
+                self.zoom = rustsimu_core::viewport::real_size_zoom().clamp(0.4, 8.0);
+                self.status_msg = self
+                    .language
+                    .tr("A folha no tamanho do papel (aproximado).")
+                    .to_string();
+            }
             Message::ZoomFit => {
                 self.push_zoom_history();
                 let (sheet_w, sheet_h) = crate::xref::sheet_dimensions(&self.doc);
@@ -267,6 +275,16 @@ impl CadeSimuApp {
                             } else {
                                 HashSet::from([id])
                             };
+                            // Uma cópia de Ctrl + arrastar anda sozinha: os cabos que estão
+                            // nos seus bornes são do original.
+                            let copying = !self.drag_copy_map.is_empty();
+                            if copying
+                                && !(self.drag_attachments.as_ref())
+                                    .is_some_and(|a| a.is_for(&moved))
+                            {
+                                self.drag_attachments =
+                                    Some(crate::drag::DragAttachments::only(moved.clone()));
+                            }
                             self.translate_connected(moved, dx, dy);
                         }
                     }
@@ -419,10 +437,7 @@ impl CadeSimuApp {
                 }
                 CanvasMessage::AddJunction { x, y } => {
                     self.push_undo();
-                    let new_id = self.doc.next_id();
-                    self.doc
-                        .items
-                        .push(SchematicItem::new_junction(new_id, x, y));
+                    crate::editing::place_junction(&mut self.doc, (x, y));
                     self.is_modified = true;
                     self.status_msg = self
                         .language
@@ -613,7 +628,7 @@ impl CadeSimuApp {
                     let fill_col = if self.active_fill_color != 0 {
                         self.active_fill_color
                     } else {
-                        0x0025_63EB
+                        crate::properties::DEFAULT_FILL_COLOR
                     };
                     if let Some(item) = self.doc.items.iter_mut().find(|i| i.id == id) {
                         if crate::model::apply_fill_bucket_to_item(item, fill_col) {
@@ -802,6 +817,19 @@ impl CadeSimuApp {
                     self.language.tr("Carimbo da folha oculto.").to_string()
                 };
             }
+            Message::SetProjectWireThickness(level) => {
+                self.push_undo();
+                self.doc.settings.line_thickness = level.clamp(1, 4);
+                self.sync_active_page();
+                self.is_modified = true;
+                let name = rustsimu_core::wires::WIRE_THICKNESSES
+                    .iter()
+                    .find(|(l, _)| *l == level)
+                    .map_or("", |(_, n)| n);
+                self.status_msg = self
+                    .language
+                    .format("Espessura dos fios: {}.", &[&self.language.tr(name)]);
+            }
             Message::SetSheetBgPreset(preset) => {
                 self.push_undo();
                 self.doc.settings.sheet_bg_color = preset;
@@ -845,11 +873,8 @@ impl CadeSimuApp {
                 self.wire_color_drafts.clear();
             }
             Message::SetWireColorHex(c, s) => {
-                if let Some(rgb) = crate::wires::parse_hex(&s) {
-                    if s.trim().trim_start_matches('#').len() == 6 {
-                        self.wire_colors.set(c, rgb);
-                        self.save_preferences();
-                    }
+                if self.wire_colors.set_hex(c, &s) {
+                    self.save_preferences();
                 }
                 self.wire_color_drafts.insert(c, s);
             }
@@ -859,8 +884,7 @@ impl CadeSimuApp {
                 self.save_preferences();
             }
             Message::SwapPeStripe => {
-                let w = &mut self.wire_colors;
-                std::mem::swap(&mut w.pe, &mut w.pe_stripe);
+                self.wire_colors.swap_pe_stripe();
                 self.wire_color_drafts.remove(&crate::wires::Conductor::PE);
                 self.save_preferences();
             }
@@ -889,11 +913,11 @@ impl CadeSimuApp {
                 self.text_editor_subvariant = sub;
             }
             Message::SetTextEditorSize(sz) => {
-                self.text_editor_size_world = sz.clamp(2.0, 16.0);
+                self.text_editor_size_world = crate::properties::text_height(sz);
             }
             Message::AdjustTextEditorSize(delta) => {
                 self.text_editor_size_world =
-                    (self.text_editor_size_world + delta).clamp(2.0, 16.0);
+                    crate::properties::text_height(self.text_editor_size_world + delta);
             }
             Message::ToggleTextEditorBold => {
                 self.text_editor_bold = !self.text_editor_bold;

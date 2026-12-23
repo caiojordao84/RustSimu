@@ -21,6 +21,8 @@ pub enum Row {
     Part {
         name: String,
         part: LibraryPart,
+        /// Nota curta à direita: "elétrica" ou "desenho".
+        note: String,
     },
     Note(String),
 }
@@ -54,6 +56,7 @@ impl Catalog {
                 let rows = parts.map(|s| Row::Part {
                     name: lang.tr(s.name).to_string(),
                     part: LibraryPart::Native(s.tipo),
+                    note: String::new(),
                 });
                 groups.push((lang.tr(category.title()).to_string(), rows.collect()));
             }
@@ -66,6 +69,7 @@ impl Catalog {
             let rows = parts.map(|e| Row::Part {
                 name: lang.tr(&e.name_pt).to_string(),
                 part: LibraryPart::Fluid(e.classe.to_string()),
+                note: library::fluid_note(lang, e).to_string(),
             });
             groups.push((lang.tr(group).to_string(), rows.collect()));
         }
@@ -81,6 +85,7 @@ impl Catalog {
                 rows.extend(parts);
             }
         }
+        rows.push(Row::Note(library::more_in_qet(lang, self.domain)));
         rows
     }
 
@@ -92,6 +97,7 @@ impl Catalog {
             .map(|s| Row::Part {
                 name: lang.tr(s.name).to_string(),
                 part: LibraryPart::Native(s.tipo),
+                note: String::new(),
             })
             .collect();
         rows.extend(
@@ -101,6 +107,7 @@ impl Catalog {
                 .map(|e| Row::Part {
                     name: lang.tr(&e.name_pt).to_string(),
                     part: LibraryPart::Fluid(e.classe.to_string()),
+                    note: library::fluid_note(lang, e).to_string(),
                 }),
         );
         if query.chars().count() >= 2 {
@@ -111,6 +118,7 @@ impl Catalog {
             rows.extend(extra.iter().take(MAX_QET).map(|el| Row::Part {
                 name: lang.qet_name(el).to_string(),
                 part: LibraryPart::Qet(el.id.clone()),
+                note: library::qet_note(lang, el).to_string(),
             }));
             if extra.len() > MAX_QET {
                 let more = extra.len() - MAX_QET;
@@ -152,7 +160,10 @@ mod tests {
             };
             let closed = c.rows(lang);
             assert!(closed.len() > 2);
-            assert!(closed.iter().all(|r| matches!(r, Row::Group { .. })));
+            let (groups, foot) = closed.split_at(closed.len() - 1);
+            assert!(groups.iter().all(|r| matches!(r, Row::Group { .. })));
+            // No fim, onde procurar mais.
+            assert!(matches!(&foot[0], Row::Note(t) if t.contains("QElectroTech")));
             let Row::Group { name, count, .. } = closed[1].clone() else {
                 unreachable!()
             };
@@ -172,6 +183,38 @@ mod tests {
         assert!(matches!(rows[0], Row::Part { .. }));
         c.query = "zzzzzz".into();
         assert!(matches!(c.rows(lang)[..], [Row::Note(_)]));
+    }
+
+    /// Como no computador: as peças do FluidSIM com comando elétrico têm uma nota à direita.
+    #[test]
+    fn nota_das_pecas_com_comando_eletrico() {
+        let lang = AppLanguage::default();
+        let notes = |c: &Catalog| -> Vec<String> {
+            c.rows(lang)
+                .into_iter()
+                .filter_map(|r| match r {
+                    Row::Part { note, .. } if !note.is_empty() => Some(note),
+                    _ => None,
+                })
+                .collect()
+        };
+        let mut c = Catalog {
+            domain: 1,
+            ..Default::default()
+        };
+        let groups: Vec<String> = c
+            .rows(lang)
+            .into_iter()
+            .filter_map(|r| match r {
+                Row::Group { name, .. } => Some(name),
+                _ => None,
+            })
+            .collect();
+        let electric = groups.into_iter().any(|g| {
+            c.open = Some(g);
+            notes(&c).iter().any(|n| n == "elétrica")
+        });
+        assert!(electric);
     }
 
     #[test]

@@ -5,17 +5,17 @@
 
 use rustsimu_core::i18n::AppLanguage;
 use rustsimu_core::io::{parse_native_actuator_config, NativeValveType};
-use rustsimu_core::model::{PneuFlowUnit, PneuPressureUnit, SchematicItem};
+use rustsimu_core::model::{GraphicLineStyle, PneuFlowUnit, PneuPressureUnit, SchematicItem};
 use rustsimu_core::parts::{self, Field};
 use rustsimu_core::pneu;
 use rustsimu_core::pneu::valvula::{
     casas_disponiveis, nome_da_casa, ConfigValvula, Eletro, Lado, LadoId, Manual, Mecanico, Meio,
     VIAS,
 };
-use rustsimu_core::properties::{is_actuator, ActuatorTag, Change, CoilPattern};
+use rustsimu_core::properties::{self, is_actuator, ActuatorTag, Change, CoilPattern};
 use rustsimu_core::sim::actuators::DetectorWiringMode;
 use rustsimu_core::sim::fluids;
-use rustsimu_core::sim::timers::{format_timer_seconds, TimerScaleMultiplier};
+use rustsimu_core::sim::timers::{self, format_timer_seconds, TimerScaleMultiplier};
 use rustsimu_core::symbols::{self, find_symbol};
 use rustsimu_core::{canonical, wires, xref};
 
@@ -36,6 +36,8 @@ pub enum Input {
     Text,
     ValveName,
     ValveFlow,
+    ArcStart,
+    ArcSweep,
     /// Coluna da lista de peças; vale para todas as peças iguais.
     Part(Field),
 }
@@ -46,6 +48,8 @@ pub enum Act {
     Change(Change),
     /// Mostra outra peça, noutra folha se for preciso.
     Go(usize, i32),
+    /// Renumera 1..N a régua com esta TAG, ou todas.
+    Renumber(Option<String>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -83,6 +87,11 @@ pub enum Row {
     Choices {
         label: String,
         choices: Vec<Choice>,
+    },
+    /// Botões que fazem alguma coisa ao projeto, e não só à peça.
+    Actions {
+        label: String,
+        actions: Vec<(String, Act)>,
     },
     /// Uma ligação ou um contacto; tocar leva até lá.
     Link {
@@ -137,7 +146,17 @@ fn swatch(rgb: u32, name: &str, on: bool, change: Change) -> Choice {
 
 /// Nome da peça, para o topo do painel.
 pub fn title(lang: AppLanguage, item: &SchematicItem) -> String {
-    if item.tipo == 8 {
+    let shape = match item.tipo {
+        1 => Some("Linha Gráfica"),
+        2 | 4 => Some("Retângulo"),
+        3 | 5 => Some("Círculo / Elipse"),
+        9 => Some("Imagem"),
+        10 => Some("Arco"),
+        _ => None,
+    };
+    if let Some(name) = shape {
+        lang.tr(name).to_string()
+    } else if item.tipo == 8 {
         lang.tr("Texto").to_string()
     } else if item.is_oil_tube() {
         lang.tr("Tubo de óleo").to_string()
@@ -158,7 +177,7 @@ pub fn place(e: &Editor, item: &SchematicItem) -> String {
 
 /// Há alguma coisa para mostrar deste elemento?
 pub fn has_properties(item: &SchematicItem) -> bool {
-    !item.is_junction() && (!item.is_graphic() || item.tipo == 8)
+    !item.is_junction()
 }
 
 /// Linhas do separador "Propriedades".
@@ -166,6 +185,9 @@ pub fn rows(lang: AppLanguage, e: &Editor, item: &SchematicItem) -> Vec<Row> {
     let mut rows = Vec::new();
     if item.tipo == 8 {
         text_rows(lang, item, &mut rows);
+        color_rows(lang, item, &mut rows);
+    } else if item.is_graphic() {
+        shape_rows(lang, item, &mut rows);
     } else if item.is_wire() {
         wire_rows(lang, e, item, &mut rows);
     } else {
@@ -178,15 +200,49 @@ pub fn rows(lang: AppLanguage, e: &Editor, item: &SchematicItem) -> Vec<Row> {
 }
 
 fn text_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
+    let modes = ["Texto em uma linha", "Caixa de texto"];
+    rows.push(Row::Choices {
+        label: tr(lang, "Modo:"),
+        choices: (0..2)
+            .map(|m| {
+                choice(
+                    lang.tr(modes[m]),
+                    item.subvariant == m as i32,
+                    Change::TextMode(m as i32),
+                )
+            })
+            .collect(),
+    });
     let label = lang.tr("Texto").to_string();
     rows.push(field(label, &item.trailing_str, "", Input::Text));
     let now = item.text_world_height();
-    let sizes = [("P", 2.4), ("M", 3.2), ("G", 4.8), ("GG", 6.4)];
+    let names = ["P", "M", "G", "GG"];
     rows.push(Row::Choices {
         label: tr(lang, "Tamanho:"),
-        choices: sizes
+        choices: names
+            .iter()
+            .zip(properties::TEXT_SIZES)
             .map(|(name, h)| choice(lang.tr(name), (now - h).abs() < 0.3, Change::TextSize(h)))
-            .into(),
+            .collect(),
+    });
+    rows.push(Row::Note(format!("{:.1} u", now)));
+    rows.push(adjust(
+        properties::TEXT_SIZE_STEP,
+        "u",
+        Change::TextSizeAdjust,
+    ));
+    let quarter = item.orientation.rem_euclid(4);
+    rows.push(Row::Choices {
+        label: tr(lang, "Orientação:"),
+        choices: (0..4)
+            .map(|q| {
+                choice(
+                    format!("{}°", q * 90),
+                    quarter == q,
+                    Change::TextOrientation(q),
+                )
+            })
+            .collect(),
     });
     let bold = item.text_is_bold();
     rows.push(Row::Check {
@@ -194,6 +250,104 @@ fn text_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
         on: bold,
         change: Change::TextBold(!bold),
     });
+}
+
+/// Cor própria do elemento; a escolhida passa também a ser a do balde.
+fn color_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
+    let choices = properties::ELEMENT_COLORS.iter().map(|&(code, name, _)| {
+        let on = item.color == code;
+        match code {
+            0 => choice(lang.tr(name), on, Change::Color(0)),
+            _ => swatch(code as u32, lang.tr(name), on, Change::Color(code)),
+        }
+    });
+    rows.push(Row::Choices {
+        label: tr(lang, "Cor:"),
+        choices: choices.collect(),
+    });
+}
+
+/// Linha, retângulo, círculo, arco e imagem.
+fn shape_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
+    if item.tipo == 9 {
+        let path = std::path::Path::new(&item.trailing_str);
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        rows.push(Row::Note(format!(
+            "{} {name}",
+            lang.tr("Arquivo da Imagem:")
+        )));
+        return;
+    }
+    color_rows(lang, item, rows);
+    let style = item.graphic_line_style();
+    rows.push(Row::Choices {
+        label: tr(lang, "Estilo do Traço:"),
+        choices: GraphicLineStyle::ALL
+            .map(|s| choice(lang.tr(s.label()), s == style, Change::LineStyle(s)))
+            .into(),
+    });
+    let width = item.graphic_stroke_width();
+    let mut widths: Vec<Choice> = [1.0, 1.5, 2.0, 3.0]
+        .map(|w| {
+            choice(
+                format!("{w:.1}"),
+                (width - w).abs() < 0.15,
+                Change::StrokeWidth(w),
+            )
+        })
+        .into();
+    widths.push(choice("−", false, Change::StrokeAdjust(-0.5)));
+    widths.push(choice("+", false, Change::StrokeAdjust(0.5)));
+    rows.push(Row::Choices {
+        label: format!("{} {width:.1} px", lang.tr("Espessura:")),
+        choices: widths,
+    });
+    if matches!(item.tipo, 2..=5) {
+        let on = item.graphic_has_fill();
+        rows.push(Row::Check {
+            label: lang.tr("Preenchimento").to_string(),
+            on,
+            change: Change::Fill(!on),
+        });
+    }
+    if matches!(item.tipo, 2 | 4) {
+        let on = item.graphic_rounded_corners();
+        rows.push(Row::Check {
+            label: lang.tr("Cantos arredondados").to_string(),
+            on,
+            change: Change::Rounded(!on),
+        });
+    }
+    if item.tipo == 10 {
+        let (start, sweep) = properties::arc_angles(item);
+        rows.push(Row::Divider);
+        rows.push(Row::Pair(
+            text_field(
+                tr(lang, "Ângulo Inicial (graus):"),
+                &start.to_string(),
+                "0",
+                Input::ArcStart,
+            ),
+            text_field(
+                tr(lang, "Varredura (graus):"),
+                &sweep.to_string(),
+                "180",
+                Input::ArcSweep,
+            ),
+        ));
+        let mut presets: Vec<Choice> = [90, 180, 270]
+            .map(|d| choice(format!("{d}°"), sweep == d, Change::ArcSweepDegrees(d)))
+            .into();
+        presets.push(choice(
+            lang.tr("Inverter"),
+            false,
+            Change::ArcSweepDegrees(-sweep),
+        ));
+        rows.push(Row::Choices {
+            label: String::new(),
+            choices: presets,
+        });
+    }
 }
 
 fn wire_rows(lang: AppLanguage, e: &Editor, item: &SchematicItem, rows: &mut Vec<Row>) {
@@ -292,16 +446,27 @@ fn coil_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
     };
     let base = format_timer_seconds(item.timer_base_value());
     rows.push(field(tr(lang, label), &base, "3", Input::TimerBase));
+    rows.push(steps(
+        lang,
+        &[-5.0, -1.0, -0.5, 0.5, 1.0, 5.0],
+        Change::TimerAdjust,
+    ));
     rows.push(Row::Choices {
         label: tr(lang, "Escala Multiplicadora:"),
         choices: scales(item.timer_scale_multiplier(), Change::TimerScale),
     });
     let total = item.timer_effective_seconds();
+    let effective = if cyclic {
+        "T_ON Efetivo:"
+    } else {
+        "Tempo Efetivo:"
+    };
     rows.push(Row::Choices {
         label: format!(
-            "{}: {} s",
-            tr(lang, "Tempo Efetivo:"),
-            format_timer_seconds(total)
+            "{}: {} s ({} ms)",
+            tr(lang, effective),
+            format_timer_seconds(total),
+            (total * 1000.0).round()
         ),
         choices: [0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 30.0, 60.0]
             .map(|s| {
@@ -314,10 +479,42 @@ fn coil_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
         let off = format_timer_seconds(item.timer_off_base_value());
         let label = tr(lang, "Tempo Desligado (T_OFF):");
         rows.push(field(label, &off, "1", Input::TimerOff));
+        rows.push(steps(lang, &[-1.0, -0.5, 0.5, 1.0], Change::TimerOffAdjust));
         rows.push(Row::Choices {
             label: tr(lang, "Escala Multiplicadora:"),
             choices: scales(item.timer_off_scale_multiplier(), Change::TimerOffScale),
         });
+        let off = item.timer_off_effective_seconds();
+        let (period, freq, duty) = timers::cycle_summary(total, off);
+        let cycle = lang.format(
+            "Ciclo T={} s · f={} Hz · D={}%",
+            &[
+                &format_args!("{period:.1}"),
+                &format_args!("{freq:.2}"),
+                &format_args!("{duty:.0}"),
+            ],
+        );
+        rows.push(Row::Note(format!(
+            "{}: {} s ({} ms)\n{cycle}",
+            tr(lang, "T_OFF Efetivo:"),
+            format_timer_seconds(off),
+            (off * 1000.0).round()
+        )));
+    }
+}
+
+/// Botões que somam ou tiram segundos ao tempo.
+fn steps(lang: AppLanguage, seconds: &[f64], change: fn(f64) -> Change) -> Row {
+    Row::Choices {
+        label: tr(lang, "Passo:"),
+        choices: seconds
+            .iter()
+            .map(|&s| {
+                let sign = if s < 0.0 { "−" } else { "+" };
+                let text = format!("{sign}{} s", format_timer_seconds(s.abs()));
+                choice(text, false, change(s))
+            })
+            .collect(),
     }
 }
 
@@ -427,24 +624,42 @@ fn source_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
     let max = format!("{:.0}", unit.max_value());
     let label = lang.format("Pressão de trabalho (0–{} {})", &[&max, &unit.as_code()]);
     rows.push(field(label, &value, "", Input::Pressure));
+    rows.push(adjust(unit.step(), unit.as_code(), Change::PressureAdjust));
     rows.push(Row::Choices {
         label: String::new(),
         choices: PneuPressureUnit::ALL
             .map(|u| choice(u.as_code(), u == unit, Change::PressureUnit(u)))
             .into(),
     });
+    let mpa = item.pneu_pressure_mpa();
+    rows.push(Row::Note(properties::pressure_readout(lang, mpa)));
 
     let unit = item.pneu_flow_unit();
     let value = or(&item.pins[4], unit.format_value(unit.default_value()));
     let max = format!("{:.0}", unit.max_value());
     let label = lang.format("Vazão máxima (0–{} {})", &[&max, &unit.as_code()]);
     rows.push(field(label, &value, "", Input::Flow));
+    rows.push(adjust(unit.step(), unit.as_code(), Change::FlowAdjust));
     rows.push(Row::Choices {
         label: String::new(),
         choices: PneuFlowUnit::ALL
             .map(|u| choice(u.as_code(), u == unit, Change::FlowUnit(u)))
             .into(),
     });
+    let lmin = item.pneu_flow_lmin();
+    rows.push(Row::Note(properties::flow_readout(lang, lmin)));
+}
+
+/// Os botões − e + de um valor, com o passo da unidade.
+fn adjust(step: f32, unit: &str, change: fn(f32) -> Change) -> Row {
+    let text = |sign: &str| format!("{sign}{} {unit}", format_timer_seconds(f64::from(step)));
+    Row::Choices {
+        label: String::new(),
+        choices: vec![
+            choice(text("−"), false, change(-step)),
+            choice(text("+"), false, change(step)),
+        ],
+    }
 }
 
 fn lamp_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
@@ -771,6 +986,18 @@ fn pin_rows(lang: AppLanguage, e: &Editor, item: &SchematicItem, rows: &mut Vec<
                 })
                 .into(),
         });
+        let tag = item.tag.trim();
+        let mut actions = Vec::new();
+        if !tag.is_empty() {
+            let text = lang.format("Renumerar régua '{}'", &[&tag]);
+            actions.push((text, Act::Renumber(Some(tag.to_string()))));
+        }
+        let all = lang.tr("Renumerar Todas (1..N)").to_string();
+        actions.push((all, Act::Renumber(None)));
+        rows.push(Row::Actions {
+            label: tr(lang, "Numeração dos bornes"),
+            actions,
+        });
     }
 }
 
@@ -888,6 +1115,8 @@ pub fn change_for(input: Input, item: &SchematicItem, text: String) -> Option<Ch
             let flow = digits.parse::<u32>().unwrap_or(0).min(5000);
             valve(&|c| c.caudal_lpm = flow)
         }
+        Input::ArcStart => Some(Change::ArcStart(text)),
+        Input::ArcSweep => Some(Change::ArcSweep(text)),
         Input::Part(_) => None,
     }
 }
@@ -917,7 +1146,8 @@ mod tests {
             .collect()
     }
 
-    /// Escolher uma opção deixa-a escolhida; só os passos de velocidade não ficam.
+    /// Escolher uma opção deixa-a escolhida; só os passos (velocidade, traço, tempo,
+    /// pressão e vazão) não ficam.
     #[test]
     fn cada_opcao_fica_escolhida() {
         let mut checked = 0;
@@ -935,7 +1165,17 @@ mod tests {
                             _ => continue,
                         };
                         for (n, change) in tries {
-                            if matches!(change, Change::ActuatorSpeed(..)) {
+                            if matches!(
+                                change,
+                                Change::ActuatorSpeed(..)
+                                    | Change::StrokeAdjust(_)
+                                    | Change::ArcSweepDegrees(_)
+                                    | Change::TimerAdjust(_)
+                                    | Change::TimerOffAdjust(_)
+                                    | Change::PressureAdjust(_)
+                                    | Change::FlowAdjust(_)
+                                    | Change::TextSizeAdjust(_)
+                            ) {
                                 continue;
                             }
                             let mut after = item.clone();

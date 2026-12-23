@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
-use crate::model::{SchematicItem, SimState};
+use crate::i18n::AppLanguage;
+use crate::model::{ItemSimState, SchematicItem, SimState};
 
 /// Escala multiplicadora de tempo dos temporizadores industriais e formato CADe_SIMU original.
 /// No formato `.cad`, o código da escala de tempo fica em `pins[2]` (e `pins[4]` para T_OFF cíclico):
@@ -385,6 +386,107 @@ pub fn advance_timers(
     changed
 }
 
+/// O que um temporizador está a fazer, para o acompanhar durante a simulação.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TimerStatus {
+    /// Bobina sem tensão e nada a contar.
+    Idle,
+    /// A contar: segundos passados e o tempo programado.
+    Counting { elapsed: f64, total: f64 },
+    /// O tempo chegou ao fim e os contactos mudaram.
+    Done,
+    /// Ao repouso com a bobina ligada: os contactos já mudaram, à espera de a desligar.
+    Held,
+    /// Cíclico: fase ligada (`on`) ou desligada, segundos passados na fase e a duração dela.
+    Cycle { on: bool, elapsed: f64, total: f64 },
+}
+
+impl TimerStatus {
+    /// Estado de um temporizador ao trabalho, ao repouso ou cíclico; `None` noutras peças.
+    pub fn of(item: &SchematicItem, state: &ItemSimState) -> Option<Self> {
+        let preset = timer_preset_ms(&item.pins, &item.value);
+        let secs = |ms: u64| ms as f64 / 1000.0;
+        let status = match item.tipo {
+            9004 if item.subvariant == 2 => {
+                if !state.active {
+                    return Some(Self::Idle);
+                }
+                let off = timer_off_preset_ms(&item.pins);
+                // As mesmas contas de `advance_timers`.
+                let pos = state.timer_elapsed_ms % preset.saturating_add(off).max(100);
+                if pos < preset {
+                    Self::Cycle {
+                        on: true,
+                        elapsed: secs(pos),
+                        total: secs(preset),
+                    }
+                } else {
+                    Self::Cycle {
+                        on: false,
+                        elapsed: secs(pos - preset),
+                        total: secs(off),
+                    }
+                }
+            }
+            9004 if !state.active => Self::Idle,
+            9004 if state.timer_elapsed_ms >= preset => Self::Done,
+            9004 => Self::Counting {
+                elapsed: secs(state.timer_elapsed_ms),
+                total: secs(preset),
+            },
+            9005 if state.active => Self::Held,
+            9005 if state.timer_elapsed_ms > 0 => Self::Counting {
+                // Guarda o que falta; mostra-se o que já passou.
+                elapsed: secs(preset.saturating_sub(state.timer_elapsed_ms)),
+                total: secs(preset),
+            },
+            9005 => Self::Idle,
+            _ => return None,
+        };
+        Some(status)
+    }
+
+    /// Parte do tempo já passada, de 0 a 1.
+    pub fn fraction(self) -> f64 {
+        match self {
+            Self::Idle => 0.0,
+            Self::Done | Self::Held => 1.0,
+            Self::Counting { elapsed, total } | Self::Cycle { elapsed, total, .. } => {
+                (elapsed / total.max(0.01)).clamp(0.0, 1.0)
+            }
+        }
+    }
+
+    /// Leitura curta, já traduzida.
+    pub fn text(self, lang: AppLanguage) -> String {
+        let time = |elapsed: f64, total: f64| {
+            format!("{elapsed:.1} s / {} s", format_timer_seconds(total))
+        };
+        match self {
+            Self::Idle => lang.tr("em repouso").to_string(),
+            Self::Done => lang.tr("disparado").to_string(),
+            Self::Held => lang.tr("ligado").to_string(),
+            Self::Counting { elapsed, total } => time(elapsed, total),
+            Self::Cycle { on, elapsed, total } => {
+                let phase = if on { "T_ON" } else { "T_OFF" };
+                format!("{phase} {}", time(elapsed, total))
+            }
+        }
+    }
+}
+
+/// Período (s), frequência (Hz) e razão cíclica (%) de um temporizador cíclico.
+pub fn cycle_summary(on_s: f64, off_s: f64) -> (f64, f64, f64) {
+    let period = (on_s + off_s).max(0.01);
+    (period, 1.0 / period, on_s / period * 100.0)
+}
+
+/// Volta a contar do princípio, como se a bobina acabasse de ser ligada.
+pub fn reset_timer(state: &mut ItemSimState) {
+    state.timer_elapsed_ms = 0;
+    state.timer_phase = 0;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -480,5 +582,53 @@ mod tests {
         advance_timers(&doc_items, &mut sim, 1000, &mut active);
         assert_eq!(sim.get(1).timer_phase, 0);
         assert!(active.ton_triggered.contains("-KT1"));
+    }
+
+    #[test]
+    fn estado_do_temporizador_durante_a_simulacao() {
+        let mut item = SchematicItem::new_symbol(1, 9004, 0, 0, "-KT1");
+        item.pins[3] = "2".into();
+        item.pins[5] = "1".into();
+        let mut state = ItemSimState::default();
+        assert_eq!(TimerStatus::of(&item, &state), Some(TimerStatus::Idle));
+        state.active = true;
+        state.timer_elapsed_ms = 500;
+        let counting = TimerStatus::of(&item, &state).unwrap();
+        assert_eq!(counting.fraction(), 0.25);
+        assert_eq!(counting.text(AppLanguage::default()), "0.5 s / 2 s");
+        state.timer_elapsed_ms = 2000;
+        assert_eq!(TimerStatus::of(&item, &state), Some(TimerStatus::Done));
+
+        // Cíclico: 2 s ligado e 1 s desligado; aos 2,5 s está a meio da pausa.
+        item.subvariant = 2;
+        state.timer_elapsed_ms = 2500;
+        let cycle = TimerStatus::of(&item, &state).unwrap();
+        assert_eq!(cycle.text(AppLanguage::default()), "T_OFF 0.5 s / 1 s");
+        assert_eq!(cycle.fraction(), 0.5);
+        let (period, freq, duty) = cycle_summary(2.0, 1.0);
+        assert_eq!(
+            (period, (freq * 1000.0).round(), duty.round()),
+            (3.0, 333.0, 67.0)
+        );
+
+        // Ao repouso: ligado mantém; desligado conta o que falta.
+        item.tipo = 9005;
+        item.subvariant = 0;
+        assert_eq!(TimerStatus::of(&item, &state), Some(TimerStatus::Held));
+        state.active = false;
+        state.timer_elapsed_ms = 1500;
+        let off = TimerStatus::of(&item, &state).unwrap();
+        assert_eq!(
+            off,
+            TimerStatus::Counting {
+                elapsed: 0.5,
+                total: 2.0
+            }
+        );
+
+        reset_timer(&mut state);
+        assert_eq!(TimerStatus::of(&item, &state), Some(TimerStatus::Idle));
+        item.tipo = 9000;
+        assert_eq!(TimerStatus::of(&item, &state), None);
     }
 }

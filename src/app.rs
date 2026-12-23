@@ -24,10 +24,7 @@ use crate::layout::{Kind, Layout, Msg as LayoutMsg};
 use crate::model::{GraphicLineStyle, SchematicDocument, SchematicItem};
 use crate::recovery::{PendingRecovery, RecoverySession};
 use crate::sim::{press_component_on_sim, release_component_on_sim, step_simulation};
-use crate::symbols::{
-    classify_apparatus_role, detect_contact_kind, extract_tag_prefix,
-    find_occupied_sequences_for_tag, find_symbol, next_sequential_tag_for_role, SymbolCategory,
-};
+use crate::symbols::{find_symbol, SymbolCategory};
 use crate::theme::{ThemeMode, MENU_H};
 
 /// Opção do menu dropdown sequencial de contatos (IEC 60947).
@@ -416,8 +413,12 @@ pub enum Message {
     ToggleShowTerminals,
     ToggleShowCajetin,
     SetSheetBgPreset(Option<i32>),
+    /// Espessura dos fios do projeto (`settings.line_thickness`).
+    SetProjectWireThickness(i32),
     ZoomFit,
     CenterOnCursor,
+    /// A folha no tamanho do papel.
+    ZoomRealSize,
     OpenProjectPropertiesModal,
     CloseProjectPropertiesModal,
     EditProjectPropTitle(String),
@@ -821,7 +822,7 @@ impl CadeSimuApp {
                 zoom: 3.2,
                 pan: Vector::new(35.0, 20.0),
                 zoom_history: Vec::new(),
-                active_fill_color: 0x0025_63EB,
+                active_fill_color: crate::properties::DEFAULT_FILL_COLOR,
                 language: prefs.language,
                 persist_preferences: false,
                 lib_editor: crate::ui::LibEditorState::default(),
@@ -1339,6 +1340,7 @@ impl CadeSimuApp {
             | Message::ZoomContent
             | Message::ZoomPrevious
             | Message::CenterOnCursor
+            | Message::ZoomRealSize
             | Message::SetLanguage(_)
             | Message::SetActiveFillColor(_)
             | Message::ToggleShowTexts
@@ -1355,6 +1357,7 @@ impl CadeSimuApp {
             | Message::ToggleShowTerminals
             | Message::ToggleShowCajetin
             | Message::SetSheetBgPreset(_)
+            | Message::SetProjectWireThickness(_)
             | Message::CycleTheme
             | Message::SetThemeMode(_)
             | Message::RefreshSystemTheme

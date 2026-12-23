@@ -5,30 +5,42 @@ use super::*;
 impl CadeSimuApp {
     /// Reorganiza os IDs sequenciais das folhas (1..=N) mantendo consistência visual e estrutural.
     pub fn renumber_pages(&mut self) {
-        for (idx, page) in self.pages.iter_mut().enumerate() {
-            page.id = idx + 1;
-        }
+        crate::pages::renumber(&mut self.pages);
     }
 
     /// Reordena uma folha de `from_idx` para `to_idx`, preservando a folha ativa e a numeração sequencial.
     pub(super) fn move_page(&mut self, from_idx: usize, to_idx: usize) -> bool {
-        if from_idx >= self.pages.len() || to_idx >= self.pages.len() || from_idx == to_idx {
+        self.sync_active_page();
+        let Some(active) =
+            crate::pages::move_to(&mut self.pages, self.active_page_index, from_idx, to_idx)
+        else {
             return false;
-        }
-        self.pages[self.active_page_index].doc = self.doc.clone();
-        let moved = self.pages.remove(from_idx);
-        self.pages.insert(to_idx, moved);
-        if self.active_page_index == from_idx {
-            self.active_page_index = to_idx;
-        } else if from_idx < self.active_page_index && to_idx >= self.active_page_index {
-            self.active_page_index -= 1;
-        } else if from_idx > self.active_page_index && to_idx <= self.active_page_index {
-            self.active_page_index += 1;
-        }
-        self.doc = self.pages[self.active_page_index].doc.clone();
-        self.renumber_pages();
+        };
+        self.active_page_index = active;
+        self.doc = self.pages[active].doc.clone();
         self.is_modified = true;
         true
+    }
+
+    /// Insere uma folha em branco em `at` e mostra-a.
+    fn insert_blank_page(&mut self, at: usize) -> usize {
+        self.sync_active_page();
+        let new_id = self.pages.len() + 1;
+        let page = crate::pages::blank(
+            self.language.format("Folha {}", &[&new_id]),
+            Self::blank(self.language),
+        );
+        let at = crate::pages::insert(&mut self.pages, at, page);
+        self.active_page_index = at;
+        self.doc = self.pages[at].doc.clone();
+        self.deselect_all();
+        self.sim_running = false;
+        self.is_modified = true;
+        self.editing_page_name = None;
+        self.editing_page_target = None;
+        self.editing_page_number = None;
+        self.page_context_menu = None;
+        at
     }
 
     /// Reinicia a área de trabalho para uma única folha limpa sem arquivo vinculado.
@@ -128,25 +140,7 @@ impl CadeSimuApp {
                 }
             }
             Message::AddPageBefore(idx) => {
-                self.pages[self.active_page_index].doc = self.doc.clone();
-                let insert_idx = idx.min(self.pages.len());
-                let new_id = self.pages.len() + 1;
-                let new_page = crate::model::ProjectPage::new(
-                    new_id,
-                    self.language.format("Folha {}", &[&new_id]),
-                    Self::blank(self.language),
-                );
-                self.pages.insert(insert_idx, new_page);
-                self.active_page_index = insert_idx;
-                self.doc = self.pages[insert_idx].doc.clone();
-                self.renumber_pages();
-                self.deselect_all();
-                self.sim_running = false;
-                self.is_modified = true;
-                self.editing_page_name = None;
-                self.editing_page_target = None;
-                self.editing_page_number = None;
-                self.page_context_menu = None;
+                let insert_idx = self.insert_blank_page(idx);
                 self.status_msg = self.language.format(
                     "Nova folha inserida antes da posição {}.",
                     &[&(insert_idx + 1)],
@@ -158,25 +152,7 @@ impl CadeSimuApp {
                 } else {
                     raw_idx
                 };
-                self.pages[self.active_page_index].doc = self.doc.clone();
-                let insert_idx = (idx + 1).min(self.pages.len());
-                let new_id = self.pages.len() + 1;
-                let new_page = crate::model::ProjectPage::new(
-                    new_id,
-                    self.language.format("Folha {}", &[&new_id]),
-                    Self::blank(self.language),
-                );
-                self.pages.insert(insert_idx, new_page);
-                self.active_page_index = insert_idx;
-                self.doc = self.pages[insert_idx].doc.clone();
-                self.renumber_pages();
-                self.deselect_all();
-                self.sim_running = false;
-                self.is_modified = true;
-                self.editing_page_name = None;
-                self.editing_page_target = None;
-                self.editing_page_number = None;
-                self.page_context_menu = None;
+                let insert_idx = self.insert_blank_page(idx + 1);
                 self.status_msg = self
                     .language
                     .format("Nova folha inserida na posição {}.", &[&(insert_idx + 1)]);
@@ -198,14 +174,10 @@ impl CadeSimuApp {
                         .tr("Aviso: excluir a única folha fechará o projeto atual.")
                         .to_string();
                 } else if idx < self.pages.len() {
-                    self.pages.remove(idx);
-                    if self.active_page_index >= self.pages.len() {
-                        self.active_page_index = self.pages.len() - 1;
-                    } else if idx < self.active_page_index {
-                        self.active_page_index -= 1;
-                    }
+                    self.sync_active_page();
+                    let active = crate::pages::remove(&mut self.pages, self.active_page_index, idx);
+                    self.active_page_index = active.unwrap_or(self.active_page_index);
                     self.doc = self.pages[self.active_page_index].doc.clone();
-                    self.renumber_pages();
                     self.deselect_all();
                     self.sim_running = false;
                     self.is_modified = true;
@@ -320,8 +292,8 @@ impl CadeSimuApp {
             Message::CommitEditingPageNumber => {
                 if let Some((from_idx, raw)) = self.editing_page_number.take() {
                     if self.pages.len() > 1 && from_idx < self.pages.len() {
-                        if let Ok(parsed) = raw.trim().parse::<usize>() {
-                            let target_num = parsed.clamp(1, self.pages.len());
+                        if let Some(target_num) = crate::pages::parse_number(&raw, self.pages.len())
+                        {
                             let to_idx = target_num - 1;
                             if self.move_page(from_idx, to_idx) {
                                 self.status_msg = self.language.format(
@@ -347,26 +319,33 @@ impl CadeSimuApp {
                 self.page_context_menu = None;
             }
             Message::OpenPagePropertiesModal => {
-                let page_name = self
-                    .pages
-                    .get(self.active_page_index)
-                    .map(|p| p.name.clone())
-                    .unwrap_or_else(|| self.language.tr("Folha 1").to_string());
-                self.page_prop_name = page_name;
-                self.page_prop_title = self.doc.title_block.title.clone();
-                self.page_prop_subtitle = self.doc.title_block.subtitle.clone();
-                self.page_prop_entity = self.doc.title_block.entity.clone();
-                self.page_prop_author = self.doc.title_block.drawn_by.clone();
-                self.page_prop_width_mm = self.doc.settings.custom_width_mm.to_string();
-                self.page_prop_height_mm = self.doc.settings.custom_height_mm.to_string();
-                self.page_prop_format = self.doc.settings.page_format();
-                self.page_prop_cajetin_style = self.doc.settings.cajetin_style();
-                self.page_prop_checked_by = self.doc.title_block.checked_by.clone();
-                self.page_prop_checked_date = self.doc.title_block.checked_date.clone();
-                self.page_prop_drawn_date = self.doc.title_block.drawn_date.clone();
-                self.page_prop_sheet = self.doc.title_block.sheet.clone();
-                self.page_prop_file_ref = self.doc.title_block.file_ref.clone();
-                self.page_prop_signature = self.doc.title_block.signature.clone();
+                self.sync_active_page();
+                let p = match self.pages.get(self.active_page_index) {
+                    Some(page) => crate::pages::PageProperties::of(page),
+                    None => crate::pages::PageProperties {
+                        name: self.language.tr("Folha 1").to_string(),
+                        ..crate::pages::PageProperties::of(&crate::model::ProjectPage::new(
+                            1,
+                            "",
+                            self.doc.clone(),
+                        ))
+                    },
+                };
+                self.page_prop_name = p.name;
+                self.page_prop_title = p.title;
+                self.page_prop_subtitle = p.subtitle;
+                self.page_prop_entity = p.entity;
+                self.page_prop_author = p.drawn_by;
+                self.page_prop_width_mm = p.width_mm;
+                self.page_prop_height_mm = p.height_mm;
+                self.page_prop_format = p.format;
+                self.page_prop_cajetin_style = p.cajetin;
+                self.page_prop_checked_by = p.checked_by;
+                self.page_prop_checked_date = p.checked_date;
+                self.page_prop_drawn_date = p.drawn_date;
+                self.page_prop_sheet = p.sheet;
+                self.page_prop_file_ref = p.file_ref;
+                self.page_prop_signature = p.signature;
                 self.show_page_properties_modal = true;
             }
             Message::ClosePagePropertiesModal => {
@@ -394,12 +373,15 @@ impl CadeSimuApp {
                 self.page_prop_height_mm = v;
             }
             Message::SelectPagePropFormat(fmt) => {
+                let mut p = crate::pages::PageProperties {
+                    width_mm: std::mem::take(&mut self.page_prop_width_mm),
+                    height_mm: std::mem::take(&mut self.page_prop_height_mm),
+                    ..Default::default()
+                };
+                p.pick_format(fmt);
                 self.page_prop_format = fmt;
-                if fmt != crate::model::PageFormat::Custom {
-                    let (w_mm, h_mm) = fmt.dimensions_mm(0, 0);
-                    self.page_prop_width_mm = (w_mm.round() as i32).to_string();
-                    self.page_prop_height_mm = (h_mm.round() as i32).to_string();
-                }
+                self.page_prop_width_mm = p.width_mm;
+                self.page_prop_height_mm = p.height_mm;
             }
             Message::SelectPagePropCajetinStyle(style) => {
                 self.page_prop_cajetin_style = style;
@@ -424,37 +406,30 @@ impl CadeSimuApp {
             }
             Message::ApplyPageProperties => {
                 self.push_undo();
-                let new_name = self.page_prop_name.trim().to_string();
-                if !new_name.is_empty() && self.active_page_index < self.pages.len() {
-                    self.pages[self.active_page_index].name = new_name.clone();
-                    self.doc.title_block.sheet = if self.page_prop_sheet.trim().is_empty() {
-                        new_name
-                    } else {
-                        self.page_prop_sheet.clone()
-                    };
+                let props = crate::pages::PageProperties {
+                    name: self.page_prop_name.clone(),
+                    title: self.page_prop_title.clone(),
+                    subtitle: self.page_prop_subtitle.clone(),
+                    entity: self.page_prop_entity.clone(),
+                    drawn_by: self.page_prop_author.clone(),
+                    drawn_date: self.page_prop_drawn_date.clone(),
+                    checked_by: self.page_prop_checked_by.clone(),
+                    checked_date: self.page_prop_checked_date.clone(),
+                    sheet: self.page_prop_sheet.clone(),
+                    file_ref: self.page_prop_file_ref.clone(),
+                    signature: self.page_prop_signature.clone(),
+                    format: self.page_prop_format,
+                    width_mm: self.page_prop_width_mm.clone(),
+                    height_mm: self.page_prop_height_mm.clone(),
+                    cajetin: self.page_prop_cajetin_style,
+                };
+                self.sync_active_page();
+                if let Some(page) = self.pages.get_mut(self.active_page_index) {
+                    props.apply(page);
+                    self.doc = page.doc.clone();
                 }
-                self.doc.title_block.title = self.page_prop_title.clone();
-                self.doc.title_block.subtitle = self.page_prop_subtitle.clone();
-                self.doc.title_block.entity = self.page_prop_entity.clone();
-                self.doc.title_block.drawn_by = self.page_prop_author.clone();
-                self.doc.title_block.checked_by = self.page_prop_checked_by.clone();
-                self.doc.title_block.checked_date = self.page_prop_checked_date.clone();
-                self.doc.title_block.drawn_date = self.page_prop_drawn_date.clone();
-                self.doc.title_block.file_ref = self.page_prop_file_ref.clone();
-                self.doc.title_block.signature = self.page_prop_signature.clone();
-                self.doc.settings.set_page_format(self.page_prop_format);
-                self.doc
-                    .settings
-                    .set_cajetin_style(self.page_prop_cajetin_style);
                 self.show_cajetin =
                     self.doc.settings.cajetin_style() != crate::model::CajetinStyle::None;
-                if let Ok(w_mm) = self.page_prop_width_mm.trim().parse::<i32>() {
-                    self.doc.settings.custom_width_mm = w_mm.clamp(100, 2000);
-                }
-                if let Ok(h_mm) = self.page_prop_height_mm.trim().parse::<i32>() {
-                    self.doc.settings.custom_height_mm = h_mm.clamp(100, 2000);
-                }
-                self.sync_active_page();
                 self.is_modified = true;
                 self.show_page_properties_modal = false;
                 self.status_msg = self
@@ -463,14 +438,12 @@ impl CadeSimuApp {
                     .to_string();
             }
             Message::OpenProjectPropertiesModal => {
-                self.proj_prop_title = self.doc.title_block.title.clone();
-                self.proj_prop_entity = self.doc.title_block.entity.clone();
-                self.proj_prop_author = self.doc.title_block.drawn_by.clone();
-                self.proj_prop_version = if self.doc.title_block.signature.trim().is_empty() {
-                    "Rev 1.0".to_string()
-                } else {
-                    self.doc.title_block.signature.clone()
-                };
+                self.sync_active_page();
+                let info = crate::pages::ProjectInfo::of(&self.pages, self.active_page_index);
+                self.proj_prop_title = info.title;
+                self.proj_prop_entity = info.entity;
+                self.proj_prop_author = info.author;
+                self.proj_prop_version = info.revision;
                 self.show_project_properties_modal = true;
                 self.open_menu = None;
                 self.open_submenu = None;
@@ -495,17 +468,17 @@ impl CadeSimuApp {
             }
             Message::ApplyProjectProperties => {
                 self.push_undo();
-                self.doc.title_block.title = self.proj_prop_title.clone();
-                self.doc.title_block.entity = self.proj_prop_entity.clone();
-                self.doc.title_block.drawn_by = self.proj_prop_author.clone();
-                self.doc.title_block.signature = self.proj_prop_version.clone();
-                for page in &mut self.pages {
-                    page.doc.title_block.title = self.proj_prop_title.clone();
-                    page.doc.title_block.entity = self.proj_prop_entity.clone();
-                    page.doc.title_block.drawn_by = self.proj_prop_author.clone();
-                    page.doc.title_block.signature = self.proj_prop_version.clone();
-                }
                 self.sync_active_page();
+                let info = crate::pages::ProjectInfo {
+                    title: self.proj_prop_title.clone(),
+                    entity: self.proj_prop_entity.clone(),
+                    author: self.proj_prop_author.clone(),
+                    revision: self.proj_prop_version.clone(),
+                };
+                info.apply(&mut self.pages);
+                if let Some(page) = self.pages.get(self.active_page_index) {
+                    self.doc.title_block = page.doc.title_block.clone();
+                }
                 self.is_modified = true;
                 self.show_project_properties_modal = false;
                 self.status_msg = self.language.format(

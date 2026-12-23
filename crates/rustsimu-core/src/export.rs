@@ -226,6 +226,118 @@ impl From<bool> for ExportOptions {
     }
 }
 
+/// Uma exportação pedida na janela "Exportar": o que gravar e de que folha.
+#[derive(Debug, Clone, Copy)]
+pub struct ExportJob<'a> {
+    pub pages: &'a [ProjectPage],
+    /// A folha a exportar (no alcance `Project`, todas).
+    pub page: usize,
+    pub format: ExportFormat,
+    pub scope: ExportScope,
+    pub options: ExportOptions,
+    /// Peças selecionadas, para o alcance `Selection`.
+    pub selection: &'a [i32],
+    /// Páginas da lista de peças no fim do PDF do projeto (ver [`parts_list_svgs_in`]).
+    pub parts_pages: &'a [String],
+}
+
+impl<'a> ExportJob<'a> {
+    /// A impressão: um PDF da folha `page` ou, com `whole` (ou uma folha só), do projeto
+    /// com uma página por folha e as `parts_pages` no fim. Nunca mostra os bornes.
+    pub fn print(
+        pages: &'a [ProjectPage],
+        page: usize,
+        whole: bool,
+        options: ExportOptions,
+        parts_pages: &'a [String],
+    ) -> Self {
+        let whole = whole || pages.len() == 1;
+        Self {
+            pages,
+            page,
+            format: ExportFormat::Pdf,
+            scope: if whole {
+                ExportScope::Project
+            } else {
+                ExportScope::Page
+            },
+            options: ExportOptions {
+                show_terminals: false,
+                ..options
+            },
+            selection: &[],
+            parts_pages: if whole { parts_pages } else { &[] },
+        }
+    }
+
+    /// O conteúdo do ficheiro. A seleção vazia não se exporta.
+    pub fn render(&self) -> Result<Vec<u8>, Failure> {
+        let Some(page) = self
+            .pages
+            .get(self.page.min(self.pages.len().saturating_sub(1)))
+        else {
+            return Err(crate::failure!("O projeto não tem folhas."));
+        };
+        let doc = &page.doc;
+        if self.scope == ExportScope::Selection && self.selection.is_empty() {
+            return Err(crate::failure!(
+                "Selecione um elemento antes de exportar a seleção."
+            ));
+        }
+        let filter = (self.scope == ExportScope::Selection).then_some(self.selection);
+        let mut options = self.options;
+        let region = self.scope == ExportScope::DrawnRegion;
+        if region {
+            options.include_cajetin = false;
+        }
+        match self.format {
+            ExportFormat::Cad => Ok(export_to_cad(doc, options.include_cajetin)),
+            ExportFormat::Svg if region => {
+                export_drawn_region_to_svg(doc, options).map(String::into_bytes)
+            }
+            ExportFormat::Svg => Ok(export_to_svg(doc, filter, options).into_bytes()),
+            ExportFormat::Dxf => Ok(export_to_dxf(doc, filter, options)),
+            ExportFormat::Png if region => export_drawn_region_to_png(doc, options, None),
+            ExportFormat::Png => export_to_png(doc, filter, options, None),
+            ExportFormat::Jpg => export_to_jpg(doc, filter, options, None),
+            ExportFormat::Bmp if region => export_drawn_region_to_bmp(doc, options, None),
+            ExportFormat::Bmp => export_to_bmp(doc, filter, options, None),
+            ExportFormat::Pdf if self.scope == ExportScope::Project => {
+                export_project_to_pdf_with(self.pages, self.parts_pages, options)
+            }
+            ExportFormat::Pdf => export_doc_to_pdf(doc, filter, options),
+        }
+    }
+
+    /// Nome sugerido: o do projeto, com o da folha quando há várias, e a extensão.
+    pub fn file_name(&self, lang: crate::i18n::AppLanguage, stem: &str) -> String {
+        let ext = self.format.extension();
+        let title = self
+            .pages
+            .get(self.page)
+            .map(|p| p.name.as_str())
+            .unwrap_or_default();
+        let clean: String = title
+            .chars()
+            .map(|c| {
+                if c.is_alphanumeric() || c == '_' || c == '-' {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+        let clean = clean.trim_matches('_');
+        match self.scope {
+            ExportScope::Project => lang.format("{}_completo.{}", &[&stem, &ext]),
+            ExportScope::Selection => lang.format("{}_{}_selecao.{}", &[&stem, &clean, &ext]),
+            ExportScope::DrawnRegion => lang.format("{}_{}_recorte.{}", &[&stem, &clean, &ext]),
+            ExportScope::Page if self.pages.len() > 1 => format!("{stem}_{clean}.{ext}"),
+            ExportScope::Page => format!("{stem}.{ext}"),
+        }
+    }
+}
+
 /// Páginas A4 deitadas com a lista de peças: TAG, descrição, quantidade, modelo, marca, preço e
 /// subtotal, e o total na última. As linhas postas fora da lista não aparecem.
 pub fn parts_list_svgs(rows: &[crate::parts::Row], currency: &str, title: &str) -> Vec<String> {
@@ -386,21 +498,9 @@ fn resolve_item_stroke_color(color: i32, monochrome: bool, default_hex: &str) ->
 
 /// Retorna as dimensões da folha em unidades CADe_SIMU (`sheet_w`, `sheet_h`).
 pub fn sheet_dimensions_cad(doc: &SchematicDocument) -> (f32, f32) {
-    let fmt = doc.settings.page_format();
-    let (w_mm, h_mm) = match fmt {
-        PageFormat::A4Horizontal => {
-            if (doc.settings.custom_width_mm == 210 && doc.settings.custom_height_mm == 279)
-                || doc.settings.custom_width_mm <= 0
-                || doc.settings.custom_height_mm <= 0
-            {
-                (297.0, 210.0)
-            } else {
-                (
-                    doc.settings.custom_width_mm as f32,
-                    doc.settings.custom_height_mm as f32,
-                )
-            }
-        }
+    // O tamanho vem do formato; os campos personalizados só contam no formato personalizado.
+    let (w_mm, h_mm) = match doc.settings.page_format() {
+        PageFormat::A4Horizontal => (297.0, 210.0),
         other => other.dimensions_mm(doc.settings.custom_width_mm, doc.settings.custom_height_mm),
     };
     let w_cad = (w_mm * (330.0 / 297.0)).max(100.0);
@@ -1183,7 +1283,9 @@ fn conductor_wires_svg(
             continue;
         }
         // Mais grossos do que nas exportações: num ecrã pequeno um traço fino perde a cor.
-        let width = if live.is_some() || short { 3.8 } else { 2.6 };
+        // Na proporção da espessura escolhida; a de um projeto novo (1,8 px) dá estes valores.
+        let k = wires::base_width(doc.settings.line_thickness, item.extra_int1) / 1.8;
+        let width = k * if live.is_some() || short { 3.8 } else { 2.6 };
         let (x2, y2) = (item.x2 as f32 * scale, item.y2 as f32 * scale);
         let line = |out: &mut String, color: &str, width: f32, more: &str| {
             let _ = writeln!(
@@ -1780,6 +1882,8 @@ pub fn export_to_svg(
             .simulation
             .then(|| sim_wire_paint(doc.sim_potential(item.id)))
             .flatten();
+        // A espessura escolhida para o fio ou para o projeto, como no ecrã.
+        let width = crate::wires::base_width(doc.settings.line_thickness, item.extra_int1);
         let (stroke_color, stroke_w) = if opts.monochrome {
             ("#000000".to_string(), 1.4)
         } else if let Some(paint) = live.filter(|_| !item.is_tube()) {
@@ -1797,7 +1901,7 @@ pub fn export_to_svg(
                 Pintura::Normal => ("#1b2230".to_string(), 1.6),
             }
         } else if opts.wires == WireInk::Plain {
-            ("#1b2230".to_string(), 1.6)
+            ("#1b2230".to_string(), width)
         } else if sim_has_pneu && item.tipo == 4003 {
             match doc.sim_potential(item.id) {
                 crate::model::Potential::DcPos | crate::model::Potential::L1 => {
@@ -1812,7 +1916,7 @@ pub fn export_to_svg(
             let r_col = ((item.color >> 16) & 0xFF) as u8;
             let g_col = ((item.color >> 8) & 0xFF) as u8;
             let b_col = (item.color & 0xFF) as u8;
-            (format!("#{r_col:02x}{g_col:02x}{b_col:02x}"), 1.6)
+            (format!("#{r_col:02x}{g_col:02x}{b_col:02x}"), width)
         } else {
             let col = match item.tipo {
                 30..=39 => "#1b2230",
@@ -1826,7 +1930,7 @@ pub fn export_to_svg(
                 4005 if item.is_oil_tube() => "#7a4a12",
                 _ => "#1b2230",
             };
-            (col.to_string(), 1.6)
+            (col.to_string(), width)
         };
 
         out.push_str(&format!(

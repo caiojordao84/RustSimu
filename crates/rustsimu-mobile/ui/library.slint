@@ -7,6 +7,10 @@ export struct LibraryRow {
     count: int,
     open: bool,
     icon: image,
+    // Nota curta à direita da peça ("elétrica", "desenho").
+    note: string,
+    // Só no computador: a peça a preto, para o cartão que aparece ao passar o rato.
+    preview: image,
 }
 
 export struct Chip {
@@ -68,8 +72,18 @@ component DomainTab inherits Rectangle {
 
 component EntryRow inherits Rectangle {
     in property <LibraryRow> entry;
+    // Uma peça pode arrastar-se para a folha (só se a folha estiver ao lado).
+    in property <bool> draggable;
     callback clicked();
-    height: root.entry.kind == 1 ? 52px : 44px;
+    // Onde está o dedo ou o rato, em coordenadas da janela.
+    callback dragged(length, length);
+    callback dropped(length, length);
+    callback drag-cancelled();
+    // O rato entrou (true) ou saiu (false) da linha.
+    callback hovered(bool);
+    property <bool> dragging;
+    // Uma nota pode ter mais de uma linha.
+    height: root.entry.kind == 1 ? 52px : root.entry.kind == 2 ? max(44px, label.preferred-height + 20px) : 44px;
     background: touch.pressed && root.entry.kind != 2 ? Theme.surface-3 : root.entry.kind == 1 ? Theme.surface-2 : transparent;
     accessible-role: button;
     accessible-label: root.entry.name;
@@ -97,7 +111,7 @@ component EntryRow inherits Rectangle {
                 image-fit: contain;
             }
         }
-        Text {
+        label := Text {
             text: root.entry.name;
             color: root.entry.kind == 2 ? Theme.text-2 : Theme.text;
             font-size: 14px;
@@ -105,6 +119,12 @@ component EntryRow inherits Rectangle {
             wrap: word-wrap;
             overflow: elide;
             horizontal-stretch: 1;
+        }
+        if root.entry.kind == 1 && root.entry.note != "": Text {
+            text: root.entry.note;
+            color: Theme.text-2;
+            font-size: 12px;
+            vertical-alignment: center;
         }
         if root.entry.kind == 0: Text {
             text: root.entry.count;
@@ -119,12 +139,42 @@ component EntryRow inherits Rectangle {
         background: Theme.border;
     }
     touch := TouchArea {
-        clicked => { root.clicked(); }
+        changed has-hover => { root.hovered(self.has-hover && !self.pressed); }
+        clicked => {
+            // Um arrasto que acabou dentro da linha não é um toque.
+            if !root.dragging {
+                root.clicked();
+            }
+        }
+        // De lado, para não confundir com deslizar a lista.
+        moved => {
+            if root.draggable && root.entry.kind == 1 && self.pressed {
+                if !root.dragging && abs(self.mouse-x - self.pressed-x) > 12px && abs(self.mouse-x - self.pressed-x) > abs(self.mouse-y - self.pressed-y) {
+                    root.dragging = true;
+                }
+                if root.dragging {
+                    root.dragged(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
+        }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down {
+                root.dragging = false;
+            } else if event.kind == PointerEventKind.up && root.dragging {
+                root.dropped(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            } else if event.kind == PointerEventKind.cancel && root.dragging {
+                root.dragging = false;
+                root.drag-cancelled();
+            }
+        }
     }
 }
 
 // Biblioteca: ecrã inteiro no telemóvel, painel à esquerda no tablet.
 export component LibraryPanel inherits Rectangle {
+    // Muda para pôr o cursor na procura (a tecla "/").
+    in property <int> search-request;
+    changed search-request => { field.focus(); }
     in property <int> domain;
     // Pouca altura (telemóvel deitado): só a procura e as peças.
     in property <bool> short;
@@ -134,6 +184,17 @@ export component LibraryPanel inherits Rectangle {
     callback search(string);
     callback row-clicked(int);
     callback used-clicked(int);
+    // Arrastar a peça `i` para a folha, em coordenadas da janela.
+    in property <bool> drag-to-sheet;
+    callback row-dragged(int, length, length);
+    callback row-dropped(int, length, length);
+    callback row-drag-cancelled();
+    // Cartão da peça sob o rato: o desenho e a altura da linha, na janela.
+    out property <image> preview;
+    out property <length> preview-y;
+    out property <bool> previewing;
+    // Durante o arrasto, a lista não desliza (ficaria com o gesto).
+    property <bool> row-dragging;
     background: Theme.surface-1;
     // Não deixa passar os toques para a folha que está por baixo.
     TouchArea { }
@@ -161,18 +222,41 @@ export component LibraryPanel inherits Rectangle {
         }
         flick := Flickable {
             vertical-stretch: 1;
+            interactive: !root.row-dragging;
             VerticalLayout {
                 alignment: start;
                 for r[i] in root.rows: EntryRow {
                     entry: r;
+                    draggable: root.drag-to-sheet;
                     clicked => { root.row-clicked(i); }
+                    dragged(x, y) => {
+                        root.row-dragging = true;
+                        root.row-dragged(i, x, y);
+                    }
+                    dropped(x, y) => {
+                        root.row-dragging = false;
+                        root.row-dropped(i, x, y);
+                    }
+                    drag-cancelled => {
+                        root.row-dragging = false;
+                        root.row-drag-cancelled();
+                    }
+                    hovered(on) => {
+                        if on && r.kind == 1 && r.preview.width > 0 {
+                            root.preview = r.preview;
+                            root.preview-y = self.absolute-position.y + self.height / 2;
+                            root.previewing = true;
+                        } else if !on {
+                            root.previewing = false;
+                        }
+                    }
                 }
             }
         }
         if !root.short: VerticalLayout {
             padding: 12px;
             Text {
-                text: I18n.t("Toque em uma peça e depois na folha para colocá-la.");
+                text: root.drag-to-sheet ? I18n.t("Toque em uma peça e depois na folha, ou arraste-a para a folha.") : I18n.t("Toque em uma peça e depois na folha para colocá-la.");
                 color: Theme.text-2;
                 font-size: 12px;
                 wrap: word-wrap;
@@ -180,4 +264,5 @@ export component LibraryPanel inherits Rectangle {
         }
     }
     changed domain => { flick.content-y = 0; }
+    changed rows => { root.previewing = false; }
 }

@@ -46,9 +46,24 @@ pub fn show(app: &AndroidApp) -> jni::errors::Result<()> {
     call(app, "pickProject", &[])
 }
 
+/// O seletor, só com imagens (para o relatório de conversão).
+pub fn show_images(app: &AndroidApp) -> jni::errors::Result<()> {
+    call(app, "pickImage", &[])
+}
+
 /// Pede ao utilizador onde pôr uma cópia do ficheiro.
 pub fn export(app: &AndroidApp, path: &str, name: &str) -> jni::errors::Result<()> {
     call(app, "exportFile", &[path, name])
+}
+
+/// Entrega um PDF ao serviço de impressão do Android.
+pub fn print(app: &AndroidApp, path: &str, name: &str) -> jni::errors::Result<()> {
+    call(app, "printFile", &[path, name])
+}
+
+/// Abre um endereço no navegador.
+pub fn open_url(app: &AndroidApp, url: &str) -> jni::errors::Result<()> {
+    call(app, "openUrl", &[url])
 }
 
 /// Liga a janela que recebe os ficheiros escolhidos.

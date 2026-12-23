@@ -130,7 +130,7 @@ O CI repete os testes em Linux, Windows e macOS. As regras de desenvolvimento es
 
 ## Estrutura do repositório
 
-O código está dividido em duas partes: o **núcleo** (`crates/rustsimu-core`), que não depende de nenhuma interface gráfica, e o **programa de computador** (`src/`), feito com o Iced. A separação prepara a versão para Android e iOS (Fase 11 do plano).
+O código está dividido em duas partes: o **núcleo** (`crates/rustsimu-core`), que não depende de nenhuma interface gráfica, e o **programa de computador** (`src/`), feito com o Iced. A separação serve a aplicação Android em Slint (Fase 11 do plano), que vai substituir também a interface do computador (Fase 12).
 
 ```text
 ├── src/                        # Programa de computador (Iced)

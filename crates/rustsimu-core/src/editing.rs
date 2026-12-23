@@ -16,6 +16,16 @@ pub fn snap_to_grid(wx: f32, wy: f32) -> (i32, i32) {
     (sx, sy)
 }
 
+/// Com "Ajustar à grade" ligado, o ponto da grelha mais próximo; desligado, a unidade mais
+/// próxima.
+pub fn snap_point(wx: f32, wy: f32, on: bool) -> (i32, i32) {
+    if on {
+        snap_to_grid(wx, wy)
+    } else {
+        (wx.round() as i32, wy.round() as i32)
+    }
+}
+
 /// Ponto de ligação mais próximo (borne, ponta de cabo ou nó) a menos de `reach`.
 pub fn nearest_connection(
     items: &[SchematicItem],
@@ -133,6 +143,49 @@ pub fn hit_test_all(items: &[SchematicItem], wx: i32, wy: i32) -> Vec<i32> {
     hits
 }
 
+/// Alt + clique: o que está debaixo de `(wx, wy)` a seguir ao selecionado, para chegar a
+/// uma peça tapada por outra; sem seleção ali, a segunda de cima.
+pub fn cycle_hit(items: &[SchematicItem], selected: Option<i32>, wx: i32, wy: i32) -> Option<i32> {
+    let hits = hit_test_all(items, wx, wy);
+    match hits.len() {
+        0 => None,
+        1 => Some(hits[0]),
+        n => {
+            let next = selected
+                .and_then(|sel| hits.iter().position(|&id| id == sel))
+                .map_or(1, |pos| (pos + 1) % n);
+            Some(hits[next])
+        }
+    }
+}
+
+/// Shift ao desenhar uma forma: a linha fica horizontal, vertical ou a 45°, e o retângulo
+/// ou o círculo ficam quadrados. Devolve o ponto final.
+pub fn constrain_shape(line: bool, from: (i32, i32), to: (i32, i32), shift: bool) -> (i32, i32) {
+    let ((sx, sy), (tx, ty)) = (from, to);
+    if !shift {
+        return (tx, ty);
+    }
+    let (dx, dy) = (tx - sx, ty - sy);
+    if line {
+        let (adx, ady) = (dx.abs(), dy.abs());
+        if adx >= ady * 2 {
+            (tx, sy)
+        } else if ady >= adx * 2 {
+            (sx, ty)
+        } else {
+            let d = adx.max(ady);
+            (sx + dx.signum() * d, sy + dy.signum() * d)
+        }
+    } else {
+        let side = dx.abs().max(dy.abs());
+        (
+            sx + if dx >= 0 { side } else { -side },
+            sy + if dy >= 0 { side } else { -side },
+        )
+    }
+}
+
 /// O elemento, cabo ou objeto vetorial mais acima sob `(wx, wy)`.
 pub fn hit_test(items: &[SchematicItem], wx: i32, wy: i32) -> Option<i32> {
     hit_test_all(items, wx, wy).into_iter().next()
@@ -219,9 +272,21 @@ pub fn place_part(
     at: (i32, i32),
     orientation: i32,
 ) -> Option<i32> {
+    place_part_wired(doc, part, at, orientation, true)
+}
+
+/// Como [`place_part`]; com `auto_connect` desligado, uma peça nativa posta sobre bornes
+/// não fica ligada a eles ("Autoconectar fios ao posicionar sobre terminais").
+pub fn place_part_wired(
+    doc: &mut SchematicDocument,
+    part: &crate::library::LibraryPart,
+    at: (i32, i32),
+    orientation: i32,
+    auto_connect: bool,
+) -> Option<i32> {
     use crate::library::LibraryPart as P;
     match part {
-        P::Native(tipo) => place_native(doc, *tipo, at, orientation, true),
+        P::Native(tipo) => place_native(doc, *tipo, at, orientation, auto_connect),
         P::Fluid(id) | P::Qet(id) => place_by_id(doc, id, at, orientation).map(|(id, _)| id),
     }
 }
@@ -430,9 +495,171 @@ fn add_wire_segment(doc: &mut SchematicDocument, tipo: i32, a: (i32, i32), b: (i
     doc.items.push(wire);
 }
 
+/// Formas e o campo de texto do menu Inserir, que se desenham com dois toques (início e
+/// fim), como no programa Iced.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shape {
+    Line,
+    Rect,
+    Circle,
+    Arc,
+    TextField,
+}
+
+impl Shape {
+    /// `tipo` e `subvariant` do objeto na folha (`RE: 0x004338f0`).
+    pub fn kind(self) -> (i32, i32) {
+        match self {
+            Shape::Line => (1, 0),
+            Shape::Rect => (2, 0),
+            Shape::Circle => (3, 0),
+            Shape::Arc => (10, 0),
+            Shape::TextField => (8, 1),
+        }
+    }
+}
+
+/// Guias de alinhamento: de `at` até cada elemento (menos os de `skip`) cujo ponto de
+/// referência está na mesma coluna ou na mesma linha. Os traços são verticais ou
+/// horizontais.
+pub fn alignment_guides(
+    items: &[SchematicItem],
+    at: (i32, i32),
+    skip: &std::collections::HashSet<i32>,
+) -> Vec<((i32, i32), (i32, i32))> {
+    items
+        .iter()
+        .filter(|i| !skip.contains(&i.id))
+        .filter(|i| (i.x1, i.y1) != at && (i.x1 == at.0 || i.y1 == at.1))
+        .map(|i| (at, (i.x1, i.y1)))
+        .collect()
+}
+
+/// Balde de preenchimento: a figura fechada (retângulo ou elipse) que está em `(x, y)`,
+/// a de cima primeiro.
+pub fn closed_shape_at(doc: &SchematicDocument, x: f32, y: f32) -> Option<i32> {
+    let inside = |item: &SchematicItem| {
+        let (x1, x2) = (item.x1.min(item.x2) as f32, item.x1.max(item.x2) as f32);
+        let (y1, y2) = (item.y1.min(item.y2) as f32, item.y1.max(item.y2) as f32);
+        match item.tipo {
+            2 | 4 => x >= x1 - 1.5 && x <= x2 + 1.5 && y >= y1 - 1.5 && y <= y2 + 1.5,
+            3 | 5 => {
+                let (rx, ry) = (((x2 - x1) * 0.5).max(1.5), ((y2 - y1) * 0.5).max(1.5));
+                let nx = (x - (x1 + x2) * 0.5) / rx;
+                let ny = (y - (y1 + y2) * 0.5) / ry;
+                nx * nx + ny * ny <= 1.25
+            }
+            _ => false,
+        }
+    };
+    doc.items.iter().rev().find(|i| inside(i)).map(|i| i.id)
+}
+
+/// Junta um nó de conexão em `at` e devolve o seu número.
+pub fn place_junction(doc: &mut SchematicDocument, at: (i32, i32)) -> i32 {
+    let id = doc.next_id();
+    doc.items.push(SchematicItem::new_junction(id, at.0, at.1));
+    id
+}
+
+/// Desenha `shape` de `from` a `to` e devolve o número do objeto; `None` se os dois
+/// pontos são o mesmo (um campo de texto tocado uma só vez fica com o tamanho de partida).
+pub fn place_shape(
+    doc: &mut SchematicDocument,
+    lang: crate::i18n::AppLanguage,
+    shape: Shape,
+    from: (i32, i32),
+    to: (i32, i32),
+) -> Option<i32> {
+    let (tipo, subvariant) = shape.kind();
+    let to = match shape {
+        Shape::TextField if from == to => (from.0 + 40, from.1 + 14),
+        _ if from == to => return None,
+        _ => to,
+    };
+    let ((x1, y1), (x2, y2)) = (from, to);
+    let (x1, y1, x2, y2) = if tipo == 8 {
+        (x1.min(x2), y1.min(y2), x1.max(x2), y1.max(y2))
+    } else {
+        (x1, y1, x2, y2)
+    };
+    let id = doc.next_id();
+    let mut item = SchematicItem::new_graphic(id, tipo, x1, y1, x2, y2);
+    item.subvariant = subvariant;
+    match shape {
+        Shape::TextField => {
+            item.trailing_str = lang.tr("Campo de texto").to_string();
+            item.sync_text_bounds();
+        }
+        // Um quarto de volta, como no Iced; os ângulos mudam-se nas propriedades.
+        Shape::Arc => {
+            item.aux_coords[0] = 0;
+            item.aux_coords[1] = 90;
+        }
+        _ => {}
+    }
+    doc.items.push(item);
+    Some(id)
+}
+
+/// Tamanho de uma imagem na folha: 48 u de largura e a altura na mesma proporção
+/// (entre 18 e 96 u); sem conseguir ler a imagem, 48 × 36.
+pub fn image_size(bytes: &[u8]) -> (i32, i32) {
+    match image::load_from_memory(bytes) {
+        Ok(img) => {
+            let (w, h) = (img.width().max(1) as f32, img.height().max(1) as f32);
+            let target_w = 48.0_f32;
+            let target_h = (target_w * (h / w)).clamp(18.0, 96.0);
+            (target_w.round() as i32, target_h.round() as i32)
+        }
+        Err(_) => (48, 36),
+    }
+}
+
+/// Põe a imagem `path` com o canto em `at`, alinhada à grelha, e devolve o seu número.
+pub fn place_image(
+    doc: &mut SchematicDocument,
+    path: &std::path::Path,
+    at: (i32, i32),
+    size: (i32, i32),
+) -> i32 {
+    let (x, y, w, h) = crate::grid_norm::normalize_image_bounds_to_grid(at.0, at.1, size.0, size.1);
+    let id = doc.next_id();
+    let mut item = SchematicItem::new_graphic(id, 9, x, y, x + w, y + h);
+    item.trailing_str = path.to_string_lossy().to_string();
+    doc.items.push(item);
+    id
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn alt_clique_e_shift_nas_formas() {
+        assert_eq!(constrain_shape(true, (0, 0), (40, 6), true), (40, 0));
+        assert_eq!(constrain_shape(true, (0, 0), (5, 40), true), (0, 40));
+        assert_eq!(constrain_shape(true, (0, 0), (30, -25), true), (30, -30));
+        assert_eq!(constrain_shape(false, (0, 0), (-10, 30), true), (-30, 30));
+        assert_eq!(constrain_shape(false, (0, 0), (-10, 30), false), (-10, 30));
+        let mut doc = SchematicDocument::default();
+        doc.items
+            .push(SchematicItem::new_symbol(1, 1, 100, 100, "-K1"));
+        doc.items
+            .push(SchematicItem::new_symbol(2, 1, 100, 100, "-K2"));
+        let (x1, y1, x2, y2) = crate::transform::item_bounds(&doc.items[0]);
+        let (x, y) = ((x1 + x2) / 2, (y1 + y2) / 2);
+        let top = hit_test(&doc.items, x, y).unwrap();
+        let below = cycle_hit(&doc.items, Some(top), x, y).unwrap();
+        assert_ne!(top, below, "passa à de baixo");
+        assert_eq!(
+            cycle_hit(&doc.items, Some(below), x, y),
+            Some(top),
+            "e volta"
+        );
+        assert_eq!(cycle_hit(&doc.items, None, 9000, 9000), None);
+    }
+
     use super::*;
+    use crate::i18n::AppLanguage;
 
     #[test]
     fn um_contacto_fica_com_a_tag_do_seu_contactor() {
@@ -458,5 +685,78 @@ mod tests {
             nearest_connection(&doc.items, 46.0, 31.0, 2.2),
             Some((45, 30))
         );
+    }
+
+    #[test]
+    fn ajustar_a_grade_pode_desligar_se() {
+        assert_eq!(snap_point(10.4, 7.6, true), (9, 9));
+        assert_eq!(snap_point(10.4, 7.6, false), (10, 8));
+        use crate::model::GridDensity;
+        let all = GridDensity::ALL.map(|d| GridDensity::from_code(d.code()));
+        assert_eq!(all, GridDensity::ALL.map(Some));
+    }
+
+    #[test]
+    fn guias_ligam_ao_que_esta_na_mesma_linha_ou_coluna() {
+        let mut doc = SchematicDocument::default();
+        let a = place_junction(&mut doc, (30, 60));
+        place_junction(&mut doc, (90, 30));
+        place_junction(&mut doc, (12, 12));
+        let none = std::collections::HashSet::new();
+        let guides = alignment_guides(&doc.items, (30, 30), &none);
+        assert_eq!(guides, vec![((30, 30), (30, 60)), ((30, 30), (90, 30))]);
+        let skip = std::collections::HashSet::from([a]);
+        assert_eq!(alignment_guides(&doc.items, (30, 30), &skip).len(), 1);
+    }
+
+    #[test]
+    fn balde_acha_a_figura_fechada() {
+        let mut doc = SchematicDocument::default();
+        let rect = place_shape(&mut doc, AppLanguage::Pt, Shape::Rect, (0, 0), (60, 30)).unwrap();
+        let circle = place_shape(
+            &mut doc,
+            AppLanguage::Pt,
+            Shape::Circle,
+            (100, 0),
+            (140, 40),
+        )
+        .unwrap();
+        place_shape(&mut doc, AppLanguage::Pt, Shape::Line, (0, 80), (60, 80));
+        assert_eq!(closed_shape_at(&doc, 30.0, 15.0), Some(rect));
+        assert_eq!(closed_shape_at(&doc, 120.0, 20.0), Some(circle));
+        assert_eq!(closed_shape_at(&doc, 101.0, 1.0), None);
+        assert_eq!(closed_shape_at(&doc, 30.0, 80.0), None);
+    }
+
+    #[test]
+    fn formas_nos_e_imagens() {
+        let lang = crate::i18n::AppLanguage::default();
+        let mut doc = SchematicDocument::default();
+        let node = place_junction(&mut doc, (30, 30));
+        assert!(doc.items.iter().any(|i| i.id == node && i.is_junction()));
+        assert_eq!(
+            place_shape(&mut doc, lang, Shape::Rect, (0, 0), (0, 0)),
+            None
+        );
+        let arc = place_shape(&mut doc, lang, Shape::Arc, (0, 0), (30, 30)).unwrap();
+        let arc = doc.items.iter().find(|i| i.id == arc).unwrap();
+        assert_eq!((arc.tipo, arc.aux_coords[1]), (10, 90));
+        // Um toque só: o campo de texto fica com o tamanho de partida, de cima para baixo.
+        let field = place_shape(&mut doc, lang, Shape::TextField, (60, 60), (60, 60)).unwrap();
+        let field = doc.items.iter().find(|i| i.id == field).unwrap();
+        assert_eq!(
+            (field.tipo, field.subvariant, field.x1, field.y1),
+            (8, 1, 60, 60)
+        );
+        assert!(!field.trailing_str.is_empty());
+        let image = place_image(
+            &mut doc,
+            std::path::Path::new("a.png"),
+            (10, 10),
+            image_size(b"x"),
+        );
+        let image = doc.items.iter().find(|i| i.id == image).unwrap();
+        assert_eq!(image.tipo, 9);
+        assert!(image.x2 > image.x1 && image.y2 > image.y1);
     }
 }

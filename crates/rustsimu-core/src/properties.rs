@@ -4,8 +4,9 @@
 //! guarda o tempo, que tipo tem uma bobina temporizada, que números leva um contacto)
 //! está só aqui.
 
+use crate::i18n::AppLanguage;
 use crate::io::{apply_native_actuator_config, parse_native_actuator_config, NativeValveType};
-use crate::model::{PneuFlowUnit, PneuPressureUnit, SchematicItem};
+use crate::model::{GraphicLineStyle, PneuFlowUnit, PneuPressureUnit, SchematicItem};
 use crate::pneu::valvula::ConfigValvula;
 use crate::sim::timers::{self, TimerScaleMultiplier};
 use crate::symbols::{detect_contact_kind, find_symbol};
@@ -117,7 +118,92 @@ pub enum Change {
     Valve(String),
     Text(String),
     TextSize(f32),
+    /// Soma à altura das letras ([`TEXT_SIZE_STEP`] por toque).
+    TextSizeAdjust(f32),
     TextBold(bool),
+    /// 0 texto numa linha, 1 caixa de texto (`subvariant`).
+    TextMode(i32),
+    /// Orientação em quartos de volta: 0 a 3 (0°, 90°, 180°, 270°).
+    TextOrientation(i32),
+    /// Cor própria de um elemento (`0xRRGGBB`); 0 volta à cor de sempre.
+    Color(i32),
+    /// Formas: estilo do traço.
+    LineStyle(GraphicLineStyle),
+    /// Formas: espessura do traço, em píxeis.
+    StrokeWidth(f32),
+    /// Formas: soma à espessura do traço.
+    StrokeAdjust(f32),
+    /// Retângulo e círculo: com ou sem preenchimento.
+    Fill(bool),
+    /// Retângulo: cantos arredondados.
+    Rounded(bool),
+    /// Arco: ângulo inicial em graus, como se escreveu.
+    ArcStart(String),
+    /// Arco: varredura em graus, como se escreveu.
+    ArcSweep(String),
+    /// Arco: varredura em graus (90, 180, 270 ou a atual com o sinal trocado).
+    ArcSweepDegrees(i32),
+}
+
+/// Cores que se dão a um elemento, como na janela "Cor" do computador: código, nome e
+/// para que se costuma usar. O 0 é a cor de sempre.
+pub const ELEMENT_COLORS: [(i32, &str, &str); 12] = [
+    (0x0000_0000, "Padrão", "Dinâmico"),
+    (0x00E5_3935, "Vermelho", "Comando"),
+    (0x001E_88E5, "Azul", "Neutro/CC"),
+    (0x0000_ACC1, "Ciano", "Instrumento"),
+    (0x0043_A047, "Verde", "Terra PE"),
+    (0x00FD_D835, "Amarelo", "Alerta"),
+    (0x00FB_8C00, "Laranja", "Força"),
+    (0x008E_24AA, "Violeta", "Controle"),
+    (0x006D_4C41, "Marrom", "Fase L1"),
+    (0x0021_2121, "Preto", "Potência"),
+    (0x0075_7575, "Cinza", "Fase L2"),
+    (0x00FF_FFFF, "Branco", "Sinal"),
+];
+
+/// Alturas das letras que se escolhem com um toque (unidades do mundo).
+pub const TEXT_SIZES: [f32; 4] = [2.4, 3.2, 4.8, 6.4];
+/// Quanto muda a altura das letras em cada `−`/`+`.
+pub const TEXT_SIZE_STEP: f32 = 0.4;
+
+/// A altura das letras dentro do que se aceita (2 a 16 unidades).
+pub fn text_height(height: f32) -> f32 {
+    height.clamp(2.0, 16.0)
+}
+
+/// Cor do balde quando ainda não se escolheu nenhuma.
+pub const DEFAULT_FILL_COLOR: i32 = 0x0025_63EB;
+
+/// Ângulos do arco: um arco novo, sem ângulos, abre 180 graus a partir do 0.
+pub fn arc_angles(item: &SchematicItem) -> (i32, i32) {
+    match item.aux_coords {
+        [0, 0, ..] => (0, 180),
+        [start, sweep, ..] => (start, sweep),
+    }
+}
+
+fn degrees(text: &str) -> Option<i32> {
+    text.trim().parse::<i32>().ok().map(|d| d.clamp(-360, 360))
+}
+
+/// A pressão da fonte de ar nas três unidades, já traduzida.
+pub fn pressure_readout(lang: AppLanguage, mpa: f32) -> String {
+    let bar = PneuPressureUnit::Bar.from_mpa(mpa);
+    let psi = PneuPressureUnit::Psi.from_mpa(mpa);
+    lang.format(
+        "Efetiva: {} MPa ({} bar / {} PSI)",
+        &[
+            &format_args!("{mpa:.2}"),
+            &format_args!("{bar:.1}"),
+            &format_args!("{psi:.1}"),
+        ],
+    )
+}
+
+/// A vazão da fonte de ar em litros por minuto, já traduzida.
+pub fn flow_readout(lang: AppLanguage, lmin: f32) -> String {
+    lang.format("Vazão efetiva: {} L/min", &[&format_args!("{lmin:.0}")])
 }
 
 /// Bornes de uma numeração normalizada; os que não vêm na lista ficam como estão.
@@ -360,22 +446,146 @@ pub fn apply(item: &mut SchematicItem, change: Change) {
             item.pins[4] = unit.format_value(value);
         }
         Change::Valve(code) => set_valve(item, code),
-        Change::Text(_) | Change::TextSize(_) | Change::TextBold(_) if item.tipo != 8 => {}
+        Change::Text(_)
+        | Change::TextSize(_)
+        | Change::TextSizeAdjust(_)
+        | Change::TextBold(_)
+        | Change::TextMode(_)
+        | Change::TextOrientation(_)
+            if item.tipo != 8 => {}
         Change::Text(text) => {
             item.trailing_str = text;
             item.sync_text_bounds();
         }
         Change::TextSize(height) => {
-            item.set_text_world_height(height.clamp(2.0, 16.0));
+            item.set_text_world_height(text_height(height));
+            item.sync_text_bounds();
+        }
+        Change::TextSizeAdjust(delta) => {
+            item.set_text_world_height(text_height(item.text_world_height() + delta));
+            item.sync_text_bounds();
+        }
+        Change::TextMode(mode) => {
+            item.subvariant = mode.clamp(0, 1);
+            item.sync_text_bounds();
+        }
+        Change::TextOrientation(quarter) => {
+            item.orientation = quarter.rem_euclid(4);
             item.sync_text_bounds();
         }
         Change::TextBold(on) => item.set_text_bold(on),
+        Change::Color(rgb) => item.color = rgb,
+        _ if !item.is_vector_graphic() => {}
+        Change::LineStyle(style) => item.set_graphic_line_style(style),
+        Change::StrokeWidth(width) => item.set_graphic_stroke_width(width),
+        Change::StrokeAdjust(delta) => {
+            let width = item.graphic_stroke_width() + delta;
+            item.set_graphic_stroke_width(width);
+        }
+        // Sem preenchimento volta também a figura vazada: a do balde ficava cheia.
+        Change::Fill(on) => {
+            if matches!(item.tipo, 2..=5) {
+                item.set_graphic_fill(on);
+                if !on {
+                    item.tipo = if item.tipo == 4 { 2 } else { item.tipo };
+                    item.tipo = if item.tipo == 5 { 3 } else { item.tipo };
+                }
+            }
+        }
+        Change::Rounded(on) => {
+            if matches!(item.tipo, 2 | 4) {
+                item.subvariant = i32::from(on);
+            }
+        }
+        _ if item.tipo != 10 => {}
+        Change::ArcStart(text) => {
+            if let Some(start) = degrees(&text) {
+                item.aux_coords[1] = arc_angles(item).1;
+                item.aux_coords[0] = start;
+            }
+        }
+        Change::ArcSweep(text) => {
+            if let Some(sweep) = degrees(&text) {
+                item.aux_coords[0] = arc_angles(item).0;
+                item.aux_coords[1] = sweep;
+            }
+        }
+        Change::ArcSweepDegrees(sweep) => {
+            item.aux_coords[0] = arc_angles(item).0;
+            item.aux_coords[1] = sweep.clamp(-360, 360);
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn modo_tamanho_e_orientacao_do_texto() {
+        let mut t = SchematicItem::new_symbol(1, 8, 0, 0, "");
+        t.trailing_str = "Motor".into();
+        apply(&mut t, Change::TextSize(3.2));
+        apply(&mut t, Change::TextSizeAdjust(TEXT_SIZE_STEP));
+        assert!((t.text_world_height() - 3.6).abs() < 0.05);
+        apply(&mut t, Change::TextSizeAdjust(-100.0));
+        assert!((t.text_world_height() - 2.0).abs() < 0.05);
+        apply(&mut t, Change::TextOrientation(5));
+        assert_eq!(t.orientation, 1);
+        apply(&mut t, Change::TextMode(1));
+        assert_eq!(t.subvariant, 1);
+        let mut other = SchematicItem::new_symbol(2, 1, 0, 0, "-K1");
+        apply(&mut other, Change::TextOrientation(2));
+        assert_eq!(other.orientation, 0, "só nos textos");
+    }
+
     use super::*;
+
+    #[test]
+    fn leitura_da_fonte_de_ar_nas_outras_unidades() {
+        let lang = AppLanguage::default();
+        assert_eq!(
+            pressure_readout(lang, 0.6),
+            "Efetiva: 0.60 MPa (6.0 bar / 88.2 PSI)"
+        );
+        let lmin = PneuFlowUnit::UsGalMin.to_lpm(264.2);
+        assert_eq!(flow_readout(lang, lmin), "Vazão efetiva: 1000 L/min");
+    }
+
+    #[test]
+    fn cor_traco_preenchimento_e_arco_das_formas() {
+        let mut rect = item(4);
+        apply(&mut rect, Change::Color(0x00E5_3935));
+        apply(&mut rect, Change::LineStyle(GraphicLineStyle::Dash));
+        apply(&mut rect, Change::StrokeWidth(2.0));
+        apply(&mut rect, Change::StrokeAdjust(0.5));
+        apply(&mut rect, Change::Rounded(true));
+        assert_eq!(rect.color, 0x00E5_3935);
+        assert_eq!(rect.graphic_line_style(), GraphicLineStyle::Dash);
+        assert!((rect.graphic_stroke_width() - 2.5).abs() < 0.01);
+        assert!(rect.graphic_rounded_corners());
+        // O retângulo do balde (tipo 4) fica mesmo vazio.
+        apply(&mut rect, Change::Fill(false));
+        assert_eq!(rect.tipo, 2);
+        assert!(!rect.graphic_has_fill());
+        apply(&mut rect, Change::Fill(true));
+        assert!(rect.graphic_has_fill());
+
+        let mut arc = item(10);
+        assert_eq!(arc_angles(&arc), (0, 180));
+        apply(&mut arc, Change::ArcStart("45".into()));
+        assert_eq!(arc_angles(&arc), (45, 180));
+        apply(&mut arc, Change::ArcSweep("x".into()));
+        assert_eq!(arc_angles(&arc), (45, 180));
+        apply(&mut arc, Change::ArcSweepDegrees(-180));
+        assert_eq!(arc_angles(&arc), (45, -180));
+        apply(&mut arc, Change::ArcSweep("999".into()));
+        assert_eq!(arc_angles(&arc), (45, 360));
+
+        // Numa peça só a cor muda.
+        let mut part = item(30);
+        apply(&mut part, Change::Rounded(true));
+        apply(&mut part, Change::StrokeWidth(3.0));
+        assert_eq!((part.subvariant, part.extra_int2), (0, 0));
+    }
 
     fn item(tipo: i32) -> SchematicItem {
         SchematicItem::new_symbol(1, tipo, 0, 0, "-K1")

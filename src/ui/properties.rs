@@ -1357,9 +1357,8 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     .padding(Padding::from([3.0, 6.0]))
                                     .width(Length::Fill);
 
-                                    let period = (eff_sec + eff_off_sec).max(0.01);
-                                    let freq = 1.0 / period;
-                                    let duty = (eff_sec / period) * 100.0;
+                                    let (period, freq, duty) =
+                                        crate::sim::timers::cycle_summary(eff_sec, eff_off_sec);
 
                                     let cyclic_summary = container(
                                         text(app.language.format(
@@ -1391,78 +1390,42 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
 
                                 // Monitoramento ao vivo durante a simulação
                                 if app.sim_running {
-                                    let sim_st = app.doc.sim.get(item.id);
-                                    let preset_ms = crate::sim::timers::timer_preset_ms(
-                                        &item.pins,
-                                        &item.value,
-                                    );
-                                    let elapsed_ms = sim_st.timer_elapsed_ms;
-                                    let elapsed_sec = elapsed_ms as f64 / 1000.0;
-                                    let eff_preset_sec = preset_ms as f64 / 1000.0;
-
-                                    let (status_text, status_color, pct) = if pattern
-                                        == CoilPattern::Cyclic
-                                    {
-                                        let off_preset_ms =
-                                            crate::sim::timers::timer_off_preset_ms(&item.pins);
-                                        let total_cycle_ms =
-                                            preset_ms.saturating_add(off_preset_ms).max(100);
-                                        let phase_str = if sim_st.timer_phase == 0 {
-                                            app.language.tr("T_ON (Pulso)")
-                                        } else {
-                                            app.language.tr("T_OFF (Pausa)")
-                                        };
-                                        if !sim_st.active {
-                                            (
-                                                app.language
-                                                    .tr("Em Repouso / Desenergizado")
-                                                    .to_string(),
-                                                t.text2,
-                                                0.0,
-                                            )
-                                        } else {
-                                            let cur = (elapsed_ms % total_cycle_ms) as f64 / 1000.0;
-                                            let phase_dur = if sim_st.timer_phase == 0 {
-                                                eff_preset_sec
-                                            } else {
-                                                off_preset_ms as f64 / 1000.0
-                                            };
-                                            let phase_pct =
-                                                (cur / phase_dur.max(0.1)).clamp(0.0, 1.0);
-                                            (
-                                                format!("{phase_str}: {cur:.1}s / {phase_dur:.1}s"),
-                                                t.amber,
-                                                phase_pct,
-                                            )
-                                        }
-                                    } else if !sim_st.active {
-                                        (
+                                    use crate::sim::timers::TimerStatus;
+                                    let status = TimerStatus::of(item, &app.doc.sim.get(item.id))
+                                        .unwrap_or(TimerStatus::Idle);
+                                    let pct = status.fraction();
+                                    let (status_text, status_color) = match status {
+                                        TimerStatus::Idle => (
                                             app.language
                                                 .tr("Em Repouso / Desenergizado")
                                                 .to_string(),
                                             t.text2,
-                                            0.0,
-                                        )
-                                    } else if elapsed_ms >= preset_ms {
-                                        (
+                                        ),
+                                        TimerStatus::Done | TimerStatus::Held => (
                                             app.language.tr("Disparado / Concluído").to_string(),
                                             t.success,
-                                            1.0,
-                                        )
-                                    } else {
-                                        let frac = (elapsed_ms as f64 / preset_ms.max(1) as f64)
-                                            .clamp(0.0, 1.0);
-                                        (
+                                        ),
+                                        TimerStatus::Counting { elapsed, total } => (
                                             app.language.format(
                                                 "Tempo decorrido: {} s / {} s",
                                                 &[
-                                                    &format_args!("{:.1}", elapsed_sec),
-                                                    &format_args!("{:.1}", eff_preset_sec),
+                                                    &format_args!("{elapsed:.1}"),
+                                                    &format_args!("{total:.1}"),
                                                 ],
                                             ),
                                             t.amber,
-                                            frac,
-                                        )
+                                        ),
+                                        TimerStatus::Cycle { on, elapsed, total } => {
+                                            let phase = if on {
+                                                app.language.tr("T_ON (Pulso)")
+                                            } else {
+                                                app.language.tr("T_OFF (Pausa)")
+                                            };
+                                            (
+                                                format!("{phase}: {elapsed:.1}s / {total:.1}s"),
+                                                t.amber,
+                                            )
+                                        }
                                     };
 
                                     let bar_total_w = 190.0;
@@ -1919,17 +1882,10 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     ]
                                     .spacing(4)
                                     .align_y(Alignment::Center),
-                                    text(app.language.format(
-                                        "Efetiva: {} MPa ({} bar / {} PSI)",
-                                        &[
-                                            &format_args!("{:.2}", p_mpa),
-                                            &format_args!("{:.1}", p_mpa * 10.0),
-                                            &format_args!("{:.1}", p_mpa * 147.0)
-                                        ]
-                                    ))
-                                    .size(9.5)
-                                    .font(MONO)
-                                    .color(t.amber),
+                                    text(crate::properties::pressure_readout(app.language, p_mpa))
+                                        .size(9.5)
+                                        .font(MONO)
+                                        .color(t.amber),
                                 ]
                                 .spacing(3),
                                 horizontal_rule(1),
@@ -1970,13 +1926,10 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     ]
                                     .spacing(4)
                                     .align_y(Alignment::Center),
-                                    text(app.language.format(
-                                        "Vazão efetiva: {} L/min",
-                                        &[&format_args!("{:.0}", f_lmin)]
-                                    ))
-                                    .size(9.5)
-                                    .font(MONO)
-                                    .color(t.amber),
+                                    text(crate::properties::flow_readout(app.language, f_lmin))
+                                        .size(9.5)
+                                        .font(MONO)
+                                        .color(t.amber),
                                 ]
                                 .spacing(3),
                             ]
@@ -2979,18 +2932,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                     .style(theme::field),
                 );
 
-                let filter = app.xref_search.trim().to_uppercase();
-                let filtered_groups: Vec<_> = directory
-                    .groups
-                    .iter()
-                    .filter(|g| {
-                        if filter.is_empty() {
-                            true
-                        } else {
-                            g.tag.to_uppercase().contains(&filter)
-                        }
-                    })
-                    .collect();
+                let filtered_groups = directory.find(&app.xref_search);
 
                 if filtered_groups.is_empty() {
                     xref_col = xref_col.push(

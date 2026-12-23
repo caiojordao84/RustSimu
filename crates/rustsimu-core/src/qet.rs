@@ -1082,8 +1082,10 @@ pub fn diagram_to_document(project: &QetProject, diagram_idx: usize) -> Schemati
         } else {
             660
         };
-        doc.settings.custom_height_mm = sheet_w;
-        doc.settings.custom_width_mm = sheet_h;
+        // A folha do QElectroTech tem o tamanho das suas colunas e linhas.
+        doc.settings.format_code = crate::model::PageFormat::Custom.code();
+        doc.settings.custom_width_mm = sheet_w;
+        doc.settings.custom_height_mm = sheet_h;
     } else {
         doc.title_block.entity = diag
             .raw_attributes

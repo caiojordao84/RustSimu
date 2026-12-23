@@ -30,6 +30,7 @@ fn main() {
                 simulation: true,
                 dark: false,
                 plain_wires: false,
+                ..Default::default()
             },
         ))
     });
@@ -39,6 +40,7 @@ fn main() {
             simulation: true,
             dark: false,
             plain_wires: false,
+            ..Default::default()
         },
     );
     let (mut one, mut many) = (SheetRenderer::with_threads(1), SheetRenderer::new());

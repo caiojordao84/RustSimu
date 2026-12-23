@@ -7477,12 +7477,26 @@ fn test_section1_editar_graphic_primitives_grid_rows_cols_and_page_properties() 
     let _ = app.update(Message::EditItemTrailingText("Nota Técnica".to_string()));
     assert_eq!(app.doc.items[0].trailing_str, "Nota Técnica");
 
-    let arc_id = app.doc.items[5].id;
+    // Os ângulos só mudam num arco (tipo 10); num retângulo não fazem nada.
+    let rect_aux = app.doc.items[5].aux_coords;
+    app.selected_id = Some(app.doc.items[5].id);
+    let _ = app.update(Message::EditItemArcStart("45".to_string()));
+    assert_eq!(app.doc.items[5].aux_coords, rect_aux);
+    let _ = app.update(Message::Canvas(CanvasMessage::AddGraphicItem {
+        tipo: 10,
+        subvariant: 0,
+        x1: 230,
+        y1: 30,
+        x2: 260,
+        y2: 60,
+    }));
+    let arc_id = app.doc.items[6].id;
     app.selected_id = Some(arc_id);
     let _ = app.update(Message::EditItemArcStart("45".to_string()));
     let _ = app.update(Message::EditItemArcSweep("135".to_string()));
-    assert_eq!(app.doc.items[5].aux_coords[0], 45);
-    assert_eq!(app.doc.items[5].aux_coords[1], 135);
+    assert_eq!(app.doc.items[6].aux_coords[0], 45);
+    assert_eq!(app.doc.items[6].aux_coords[1], 135);
+    app.doc.items.pop();
 
     // Mover item gráfico único preserva geometria (dx, dy) sem colapsar x2/y2
     let rect_id = app.doc.items[3].id;
