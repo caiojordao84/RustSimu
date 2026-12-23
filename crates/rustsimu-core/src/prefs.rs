@@ -18,12 +18,16 @@ fn path() -> std::path::PathBuf {
 }
 
 impl Preferences {
-    /// Lê as preferências; um ficheiro em falta ou estragado dá os valores de partida.
+    /// Lê as preferências; um ficheiro em falta ou estragado dá os valores de partida,
+    /// na língua do sistema.
     pub fn load() -> Self {
         std::fs::read_to_string(path())
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default()
+            .unwrap_or_else(|| Self {
+                language: crate::i18n::AppLanguage::from_system(),
+                ..Self::default()
+            })
     }
 
     pub fn save(&self) -> Result<(), Failure> {

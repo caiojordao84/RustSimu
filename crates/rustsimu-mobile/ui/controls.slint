@@ -19,6 +19,21 @@ export global Theme {
     out property <color> danger: self.dark ? #E5484D : #B42318;
 }
 
+// Textos da interface, pelo catálogo do núcleo. A chave é o texto em português do Brasil.
+export global I18n {
+    // Posição da língua na lista do núcleo; mudá-la refaz todos os textos.
+    in property <int> lang: -1;
+    pure callback translate(string, int) -> string;
+    pure callback fill(string, string, int) -> string;
+    public pure function t(key: string) -> string {
+        return self.translate(key, self.lang);
+    }
+    // Com um valor no lugar de {}.
+    public pure function f(key: string, value: string) -> string {
+        return self.fill(key, value, self.lang);
+    }
+}
+
 export component ToolButton inherits Rectangle {
     in property <string> text;
     in property <bool> primary;
@@ -96,12 +111,13 @@ export component IconButton inherits Rectangle {
 // Uma linha do menu de projetos.
 export component MenuRow inherits Rectangle {
     in property <string> text;
+    in property <bool> active;
     callback clicked();
     height: 44px;
     border-radius: 6px;
     background: touch.pressed ? Theme.surface-3 : Theme.surface-2;
     border-width: 1px;
-    border-color: Theme.border;
+    border-color: root.active ? Theme.text : Theme.border;
     HorizontalLayout {
         padding-left: 12px;
         padding-right: 12px;

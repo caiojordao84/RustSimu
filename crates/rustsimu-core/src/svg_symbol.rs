@@ -59,6 +59,10 @@ pub enum SvgShape {
         text: String,
         size: f32,
         rotation: f32,
+        /// `data-texto="exato"`: tamanho e linha de base como no SVG, à escala do desenho, sem o
+        /// tamanho mínimo de leitura. Os outros textos dos símbolos `cade2svg` desenham-se com o
+        /// dobro do tamanho e `y` no topo das letras.
+        exata: bool,
     },
 }
 
@@ -109,6 +113,20 @@ impl ParsedSvgSymbol {
         }
     }
 
+    /// Escala dos comprimentos (raios), a mesma que [`Self::map_point`] aplica às coordenadas.
+    pub fn length_scale(&self, target_span: f32) -> f32 {
+        let span = (self.term_bottom_y - self.term_top_y).abs();
+        if self.is_cade_svg {
+            self.scale_factor()
+        } else if target_span > 1.0 && span > 0.1 {
+            target_span / span
+        } else if self.is_qet_native {
+            1.0
+        } else {
+            self.scale_factor()
+        }
+    }
+
     /// Mapeia uma coordenada local do SVG `(sx, sy)` para o sistema de coordenadas de grade do CADe_SIMU.
     ///
     /// - Se o SVG foi gerado a partir do CADe (`is_cade_svg`), a escala é exatamente 1:5 (divisão por 5.0).
@@ -155,6 +173,22 @@ pub fn resolve_svg_path(rel_path: &str) -> PathBuf {
     Path::new(rel_path).to_path_buf()
 }
 
+pub(crate) const CUP_REST: &str = "Docs/Estilo-Valvulas-SVG/fontes-ar/vacuum_suction_cup_rest.svg";
+pub(crate) const CUP_ACTIVE: &str = "Docs/Estilo-Valvulas-SVG/fontes-ar/vacuum_suction_cup_act.svg";
+
+/// A instalação e o APK não precisam levar a pasta de documentação.
+pub(crate) fn embedded_svg(path: &str) -> Option<&'static str> {
+    match path {
+        CUP_REST => Some(include_str!(
+            "../../../Docs/Estilo-Valvulas-SVG/fontes-ar/vacuum_suction_cup_rest.svg"
+        )),
+        CUP_ACTIVE => Some(include_str!(
+            "../../../Docs/Estilo-Valvulas-SVG/fontes-ar/vacuum_suction_cup_act.svg"
+        )),
+        _ => crate::pneu::svg_editaveis::vacuostato(path),
+    }
+}
+
 static PARSED_CACHE: OnceLock<Mutex<HashMap<String, ParsedSvgSymbol>>> = OnceLock::new();
 
 /// Registra explicitamente um símbolo SVG/QET no cache em memória.
@@ -181,6 +215,19 @@ pub fn get_parsed_svg(path_str: &str) -> Option<ParsedSvgSymbol> {
                 return Some(parsed.clone());
             }
         }
+    }
+
+    if let Some(content) = embedded_svg(path_str) {
+        let parsed = parse_svg_content(content).ok()?;
+        register_parsed_svg(path_str, parsed.clone());
+        return Some(parsed);
+    }
+
+    // Atuadores com eletroválvula embutida: o desenho segue a posição da simulação.
+    if let Some(svg) = crate::pneu::atuadores::svg_da_chave(path_str) {
+        let parsed = parse_svg_content(&svg).ok()?;
+        register_parsed_svg(path_str, parsed.clone());
+        return Some(parsed);
     }
 
     // Válvulas configuráveis: o desenho sai do código, gerado a pedido.
@@ -457,6 +504,7 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
                         text,
                         size,
                         rotation,
+                        exata: node.attribute("data-texto") == Some("exato"),
                     });
                 }
             }
@@ -464,7 +512,11 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
         }
     }
 
+    // Por omissão, fundos primeiro, depois traços e por fim cheios e textos. Um desenho com
+    // `data-ordem="documento"` (a haste à frente da mola) desenha-se pela ordem em que está.
+    let por_ordem = root.attribute("data-ordem") == Some("documento");
     shapes.sort_by_key(|s| match s {
+        _ if por_ordem => 0,
         SvgShape::Rect { dashed: true, .. } => 0,
         SvgShape::Circle {
             fill: SvgFill::White,

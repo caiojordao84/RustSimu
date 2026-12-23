@@ -2668,11 +2668,11 @@
       },
       "svg_base": "000-00001-0.svg",
       "bbox": {
-        "w": 220.8,
-        "h": 204.8
+        "w": 200.0,
+        "h": 200.0
       },
       "hotspot": {
-        "x": 44.8,
+        "x": 40.0,
         "y": 16.0
       },
       "states": [
@@ -2687,9 +2687,6 @@
         }
       ],
       "overlays": [
-        "fault",
-        "short_circuit",
-        "rotation",
         "selected"
       ],
       "terminals": [
@@ -2720,10 +2717,10 @@
       ],
       "tags": [
         "1000",
-        "assíncrono",
         "cade",
-        "motor",
         "native",
+        "motor",
+        "assíncrono",
         "trifásico"
       ]
     },
@@ -2740,11 +2737,11 @@
       },
       "svg_base": "000-00002-0.svg",
       "bbox": {
-        "w": 220.8,
-        "h": 232.0
+        "w": 200.0,
+        "h": 224.0
       },
       "hotspot": {
-        "x": 44.8,
+        "x": 40.0,
         "y": 16.0
       },
       "states": [
@@ -2759,9 +2756,6 @@
         }
       ],
       "overlays": [
-        "fault",
-        "short_circuit",
-        "rotation",
         "selected"
       ],
       "terminals": [
@@ -2811,12 +2805,12 @@
       "tags": [
         "1001",
         "cade",
-        "estrela",
-        "motor",
         "native",
-        "terminais",
+        "motor",
         "trifásico",
-        "triângulo"
+        "6",
+        "terminais",
+        "estrela-triângulo"
       ]
     },
     {
@@ -2832,11 +2826,11 @@
       },
       "svg_base": "000-00003-0.svg",
       "bbox": {
-        "w": 220.8,
-        "h": 204.8
+        "w": 200.0,
+        "h": 200.0
       },
       "hotspot": {
-        "x": 44.8,
+        "x": 40.0,
         "y": 16.0
       },
       "states": [
@@ -2851,9 +2845,6 @@
         }
       ],
       "overlays": [
-        "fault",
-        "short_circuit",
-        "rotation",
         "selected"
       ],
       "terminals": [
@@ -2879,9 +2870,9 @@
       "tags": [
         "1002",
         "cade",
-        "monofásico",
+        "native",
         "motor",
-        "native"
+        "monofásico"
       ]
     },
     {
@@ -233597,6 +233588,773 @@
         "dps",
         "iii",
         "n"
+      ]
+    },
+    {
+      "id": "0245E",
+      "slug": "1003_motor_trifásico_dahlander_2_velocidades",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "motor",
+      "name_pt": "Motor Trifásico Dahlander (2 Velocidades)",
+      "name_en": "Motor Trifásico Dahlander (2 Velocidades)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-0245E-0.svg",
+      "bbox": {
+        "w": 182.0,
+        "h": 176.0
+      },
+      "hotspot": {
+        "x": 22.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-0245E-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "1U",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "1V",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "1W",
+          "x": 96.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "PE",
+          "x": 144.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "2U",
+          "x": 0.0,
+          "y": 144.0,
+          "orientation": "n"
+        },
+        {
+          "name": "2V",
+          "x": 48.0,
+          "y": 144.0,
+          "orientation": "n"
+        },
+        {
+          "name": "2W",
+          "x": 96.0,
+          "y": 144.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "1003",
+        "cade",
+        "native",
+        "motor",
+        "trifásico",
+        "dahlander",
+        "2",
+        "velocidades"
+      ]
+    },
+    {
+      "id": "0245F",
+      "slug": "1004_motor_trifásico_de_rotor_bobinado_anéis",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "motor",
+      "name_pt": "Motor Trifásico de Rotor Bobinado (Anéis)",
+      "name_en": "Motor Trifásico de Rotor Bobinado (Anéis)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-0245F-0.svg",
+      "bbox": {
+        "w": 182.0,
+        "h": 176.0
+      },
+      "hotspot": {
+        "x": 22.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-0245F-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "U",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "V",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "W",
+          "x": 96.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "PE",
+          "x": 144.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "K",
+          "x": 0.0,
+          "y": 144.0,
+          "orientation": "n"
+        },
+        {
+          "name": "L",
+          "x": 48.0,
+          "y": 144.0,
+          "orientation": "n"
+        },
+        {
+          "name": "M",
+          "x": 96.0,
+          "y": 144.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "1004",
+        "cade",
+        "native",
+        "motor",
+        "trifásico",
+        "de",
+        "rotor",
+        "bobinado",
+        "anéis"
+      ]
+    },
+    {
+      "id": "02460",
+      "slug": "1005_motor_2_velocidades_enrolamentos_separados",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "motor",
+      "name_pt": "Motor 2 Velocidades (Enrolamentos Separados)",
+      "name_en": "Motor 2 Velocidades (Enrolamentos Separados)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-02460-0.svg",
+      "bbox": {
+        "w": 182.0,
+        "h": 176.0
+      },
+      "hotspot": {
+        "x": 22.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-02460-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "1U",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "1V",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "1W",
+          "x": 96.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "PE",
+          "x": 144.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "2U",
+          "x": 0.0,
+          "y": 144.0,
+          "orientation": "n"
+        },
+        {
+          "name": "2V",
+          "x": 48.0,
+          "y": 144.0,
+          "orientation": "n"
+        },
+        {
+          "name": "2W",
+          "x": 96.0,
+          "y": 144.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "1005",
+        "cade",
+        "native",
+        "motor",
+        "2",
+        "velocidades",
+        "enrolamentos",
+        "separados"
+      ]
+    },
+    {
+      "id": "02461",
+      "slug": "1006_motor_cc_de_ímã_permanente",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "motor",
+      "name_pt": "Motor CC de Ímã Permanente",
+      "name_en": "Motor CC de Ímã Permanente",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-02461-0.svg",
+      "bbox": {
+        "w": 144.0,
+        "h": 136.0
+      },
+      "hotspot": {
+        "x": 32.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-02461-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "+",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "-",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "PE",
+          "x": 96.0,
+          "y": 0.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "1006",
+        "cade",
+        "native",
+        "motor",
+        "cc",
+        "de",
+        "ímã",
+        "permanente"
+      ]
+    },
+    {
+      "id": "02462",
+      "slug": "1007_motor_cc_de_excitação_independente",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "motor",
+      "name_pt": "Motor CC de Excitação Independente",
+      "name_en": "Motor CC de Excitação Independente",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-02462-0.svg",
+      "bbox": {
+        "w": 240.0,
+        "h": 148.0
+      },
+      "hotspot": {
+        "x": 32.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-02462-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "A1",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "A2",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "F1",
+          "x": 96.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "F2",
+          "x": 144.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "PE",
+          "x": 192.0,
+          "y": 0.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "1007",
+        "cade",
+        "native",
+        "motor",
+        "cc",
+        "de",
+        "excitação",
+        "independente"
+      ]
+    },
+    {
+      "id": "02463",
+      "slug": "1008_motor_monofásico_4_fios_u1-u2_-_z1-z2",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "motor",
+      "name_pt": "Motor Monofásico 4 Fios (U1-U2 / Z1-Z2)",
+      "name_en": "Motor Monofásico 4 Fios (U1-U2 / Z1-Z2)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-02463-0.svg",
+      "bbox": {
+        "w": 224.0,
+        "h": 158.0
+      },
+      "hotspot": {
+        "x": 16.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-02463-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "U1",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "U2",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "Z1",
+          "x": 96.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "Z2",
+          "x": 144.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "PE",
+          "x": 192.0,
+          "y": 0.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "1008",
+        "cade",
+        "native",
+        "motor",
+        "monofásico",
+        "4",
+        "fios",
+        "u1-u2",
+        "z1-z2"
+      ]
+    },
+    {
+      "id": "02464",
+      "slug": "1009_freio_eletromagnético_de_motor",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "motor",
+      "name_pt": "Freio Eletromagnético de Motor",
+      "name_en": "Freio Eletromagnético de Motor",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-02464-0.svg",
+      "bbox": {
+        "w": 104.0,
+        "h": 112.0
+      },
+      "hotspot": {
+        "x": 28.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-02464-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "B1",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "B2",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "1009",
+        "cade",
+        "native",
+        "freio",
+        "eletromagnético",
+        "de",
+        "motor"
+      ]
+    },
+    {
+      "id": "02465",
+      "slug": "1010_motor_trifásico_ligação_monofásica_steinmetz",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "motor",
+      "name_pt": "Motor Trifásico Ligação Monofásica (Steinmetz)",
+      "name_en": "Motor Trifásico Ligação Monofásica (Steinmetz)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-02465-0.svg",
+      "bbox": {
+        "w": 182.0,
+        "h": 158.0
+      },
+      "hotspot": {
+        "x": 22.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-02465-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "U1",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "V1",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "W1",
+          "x": 96.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "PE",
+          "x": 144.0,
+          "y": 0.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "1010",
+        "cade",
+        "native",
+        "motor",
+        "trifásico",
+        "ligação",
+        "monofásica",
+        "steinmetz"
+      ]
+    },
+    {
+      "id": "02466",
+      "slug": "1011_motor_de_passo_unipolar_5_fios",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "motor",
+      "name_pt": "Motor de Passo Unipolar (5 Fios)",
+      "name_en": "Motor de Passo Unipolar (5 Fios)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-02466-0.svg",
+      "bbox": {
+        "w": 224.0,
+        "h": 158.0
+      },
+      "hotspot": {
+        "x": 16.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-02466-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "A",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "B",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "C",
+          "x": 96.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "D",
+          "x": 144.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "COM",
+          "x": 192.0,
+          "y": 0.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "1011",
+        "cade",
+        "native",
+        "motor",
+        "de",
+        "passo",
+        "unipolar",
+        "5",
+        "fios"
+      ]
+    },
+    {
+      "id": "02467",
+      "slug": "1012_motor_de_passo_bipolar_4_fios",
+      "category": "000",
+      "family": "cade_native",
+      "kind": "motor",
+      "name_pt": "Motor de Passo Bipolar (4 Fios)",
+      "name_en": "Motor de Passo Bipolar (4 Fios)",
+      "source": {
+        "origin": "cade_native"
+      },
+      "svg_base": "000-02467-0.svg",
+      "bbox": {
+        "w": 176.0,
+        "h": 158.0
+      },
+      "hotspot": {
+        "x": 16.0,
+        "y": 16.0
+      },
+      "states": [
+        {
+          "code": "0",
+          "name": "repouso"
+        },
+        {
+          "code": "1",
+          "name": "ativo",
+          "svg": "000-02467-1.svg"
+        }
+      ],
+      "overlays": [
+        "selected"
+      ],
+      "terminals": [
+        {
+          "name": "A+",
+          "x": 0.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "A-",
+          "x": 48.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "B+",
+          "x": 96.0,
+          "y": 0.0,
+          "orientation": "n"
+        },
+        {
+          "name": "B-",
+          "x": 144.0,
+          "y": 0.0,
+          "orientation": "n"
+        }
+      ],
+      "tags": [
+        "1012",
+        "cade",
+        "native",
+        "motor",
+        "de",
+        "passo",
+        "bipolar",
+        "4",
+        "fios"
       ]
     }
   ]

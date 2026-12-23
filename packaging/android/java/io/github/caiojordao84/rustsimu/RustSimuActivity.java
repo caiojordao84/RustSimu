@@ -61,7 +61,7 @@ public final class RustSimuActivity extends NativeActivity {
             try {
                 startActivityForResult(intent, EXPORT_FILE);
             } catch (ActivityNotFoundException e) {
-                exported("o aparelho não tem onde salvar ficheiros");
+                exported("o aparelho não tem onde salvar arquivos");
             }
         });
     }
@@ -93,7 +93,7 @@ public final class RustSimuActivity extends NativeActivity {
             try {
                 startActivityForResult(intent, PICK_PROJECT);
             } catch (ActivityNotFoundException e) {
-                received("", "o aparelho não tem seletor de ficheiros");
+                received("", "o aparelho não tem seletor de arquivos");
             }
         });
     }
@@ -127,20 +127,20 @@ public final class RustSimuActivity extends NativeActivity {
     private File copy(Uri uri) throws IOException {
         File dir = new File(getCacheDir(), "recebido");
         if (!dir.isDirectory() && !dir.mkdirs()) {
-            throw new IOException("sem espaço para copiar o ficheiro");
+            throw new IOException("sem espaço para copiar o arquivo");
         }
         File file = new File(dir, displayName(uri));
         try (InputStream in = getContentResolver().openInputStream(uri);
                 OutputStream out = new FileOutputStream(file)) {
             if (in == null) {
-                throw new IOException("o ficheiro não está disponível");
+                throw new IOException("o arquivo não está disponível");
             }
             byte[] buffer = new byte[64 * 1024];
             long total = 0;
             for (int n; (n = in.read(buffer)) > 0; ) {
                 total += n;
                 if (total > MAX_BYTES) {
-                    throw new IOException("o ficheiro é grande demais para um projeto");
+                    throw new IOException("o arquivo é grande demais para um projeto");
                 }
                 out.write(buffer, 0, n);
             }

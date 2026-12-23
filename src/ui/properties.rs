@@ -1634,7 +1634,10 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             );
                         } else if matches!(item.tipo, 10500..=10509 | 10550) {
                             let cfg = crate::io::parse_native_actuator_config(item);
-                            let mut act_box = column![text(if item.tipo == 10550 {
+                            let motor = item.tipo == 10509;
+                            let mut act_box = column![text(if motor {
+                                app.language.tr("Motor Pneumático Reversível")
+                            } else if item.tipo == 10550 {
                                 app.language.tr("Atuador linear elétrico")
                             } else {
                                 app.language.tr("Atuador pneumático")
@@ -1701,14 +1704,16 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     .push(row2);
                             }
 
+                            let (vel1, vel2) = if motor {
+                                ("CW {}%", "CCW {}%")
+                            } else {
+                                ("Vel. Avanço: {}%", "Recuo: {}%")
+                            };
                             act_box = act_box.push(
                                 row![
-                                    text(
-                                        app.language
-                                            .format("Vel. Avanço: {}%", &[&cfg.advance_speed_pct])
-                                    )
-                                    .size(10.5)
-                                    .color(t.text2),
+                                    text(app.language.format(vel1, &[&cfg.advance_speed_pct]))
+                                        .size(10.5)
+                                        .color(t.text2),
                                     button(text("-10").size(9.5).font(UI))
                                         .style(theme::tool)
                                         .padding(Padding::from([2.0, 5.0]))
@@ -1718,12 +1723,9 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                         .padding(Padding::from([2.0, 5.0]))
                                         .on_press(Message::AdjustActuatorSpeeds(10, 0)),
                                     horizontal_space(),
-                                    text(
-                                        app.language
-                                            .format("Recuo: {}%", &[&cfg.retract_speed_pct])
-                                    )
-                                    .size(10.5)
-                                    .color(t.text2),
+                                    text(app.language.format(vel2, &[&cfg.retract_speed_pct]))
+                                        .size(10.5)
+                                        .color(t.text2),
                                     button(text("-10").size(9.5).font(UI))
                                         .style(theme::tool)
                                         .padding(Padding::from([2.0, 5.0]))
@@ -1773,9 +1775,13 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 )
                                 .push(
                                     row![
-                                        text(app.language.tr("FC Recuado:"))
-                                            .size(10.0)
-                                            .color(t.text2),
+                                        text(app.language.tr(if motor {
+                                            "Início da volta"
+                                        } else {
+                                            "FC Recuado:"
+                                        }))
+                                        .size(10.0)
+                                        .color(t.text2),
                                         text_input("-S1", &fc0_cur)
                                             .on_input(move |v| Message::SetActuatorLimitTags(
                                                 v,
@@ -1784,9 +1790,13 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                             .padding(Padding::from([2.0, 5.0]))
                                             .size(10.5)
                                             .style(theme::field),
-                                        text(app.language.tr("Avançado:"))
-                                            .size(10.0)
-                                            .color(t.text2),
+                                        text(app.language.tr(if motor {
+                                            "Fim da volta"
+                                        } else {
+                                            "Avançado:"
+                                        }))
+                                        .size(10.0)
+                                        .color(t.text2),
                                         text_input("-S2", &fc1_cur)
                                             .on_input(move |v| Message::SetActuatorLimitTags(
                                                 fc0_for_fc1.clone(),
@@ -1800,7 +1810,21 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     .align_y(Alignment::Center),
                                 );
 
-                            if app.sim_running {
+                            if app.sim_running && motor {
+                                let st = app.doc.sim.get(item.id);
+                                let sentido = match st.motor_dir {
+                                    1 => app.language.tr("Sentido horário"),
+                                    -1 => app.language.tr("Sentido anti-horário"),
+                                    _ => app.language.tr("parado"),
+                                };
+                                let graus = st.stepper_angle_tenths as f32 / 10.0;
+                                act_box = act_box.push(
+                                    text(format!("{graus:.0}° · {sentido}"))
+                                        .size(10.5)
+                                        .font(MONO)
+                                        .color(t.primary),
+                                );
+                            } else if app.sim_running {
                                 let sim_st = app.doc.sim.get(item.id);
                                 let pct = sim_st.actuator_pos_permille as f32 / 10.0;
                                 let extra = if sim_st.vacuum_active {
@@ -2071,8 +2095,11 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                         }
 
                         // 5. Borne N (Identificação estruturada IEC 60947-1 e IEC 81346)
+                        let fluid_pins = crate::pneu::svg_editaveis::bornes_editaveis(item);
                         let has_pins = if let Some(sym) = find_symbol(item.tipo) {
                             !sym.pins.is_empty()
+                        } else if !fluid_pins.is_empty() {
+                            true
                         } else if let Some(id_or_slug) = item.symbol_id_or_slug() {
                             crate::canonical::global_dictionary()
                                 .and_then(|dict| dict.get(id_or_slug))
@@ -2096,8 +2123,31 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                 }),
                             );
 
+                            // Pressostatos e conversores de fluidos: só os bornes elétricos.
+                            for &(p_idx, default_label) in &fluid_pins {
+                                let current_pin_val =
+                                    item.pins.get(p_idx).cloned().unwrap_or_default();
+                                body_col = body_col.push(
+                                    row![
+                                        text(app.language.format("Borne {}:", &[&(p_idx + 1)]))
+                                            .size(11)
+                                            .font(MONO)
+                                            .width(Length::Fixed(65.0)),
+                                        text_input(default_label, &current_pin_val)
+                                            .on_input(move |v| Message::EditPin(p_idx, v))
+                                            .padding(Padding::from([3.0, 6.0]))
+                                            .size(11.5)
+                                            .style(theme::field),
+                                    ]
+                                    .spacing(6)
+                                    .align_y(Alignment::Center),
+                                );
+                            }
+
                             if let Some(sym) = find_symbol(item.tipo) {
-                                for (p_idx, p_def) in sym.pins.iter().enumerate() {
+                                for (p_idx, p_def) in
+                                    sym.pins.iter().enumerate().take(sym.named_pins())
+                                {
                                     let current_pin_val =
                                         item.pins.get(p_idx).cloned().unwrap_or_default();
                                     body_col = body_col.push(
@@ -3527,7 +3577,11 @@ fn fluid_part_fields<'a>(
     let value = crate::pneu::descricao_valor_in(app.language, &classe, &item.value);
     let links = crate::pneu::vinculos_da_classe(&classe);
     let valve = crate::ui::valve_panel::editor(app, item);
-    if value.is_none() && links.is_none() && valve.is_none() {
+    let reading = app
+        .sim_running
+        .then(|| crate::sim::fluids::live_reading_in(app.language, item, &app.doc.sim))
+        .flatten();
+    if value.is_none() && links.is_none() && valve.is_none() && reading.is_none() {
         return None;
     }
     let mut fields = column![].spacing(6);
@@ -3580,11 +3634,8 @@ fn fluid_part_fields<'a>(
         );
     }
 
-    if app.sim_running {
-        if let Some(reading) = crate::sim::fluids::live_reading_in(app.language, item, &app.doc.sim)
-        {
-            fields = fields.push(text(reading).size(10.5).font(MONO).color(t.primary));
-        }
+    if let Some(reading) = reading {
+        fields = fields.push(text(reading).size(10.5).font(MONO).color(t.primary));
     }
 
     Some(

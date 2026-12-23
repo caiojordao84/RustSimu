@@ -310,6 +310,9 @@ pub fn parse_cad_str(input: &str) -> Result<SchematicDocument, Failure> {
     };
     if !doc.items.is_empty() {
         crate::grid_norm::normalize_imported_cad_to_grid(&mut doc);
+        // Os atuadores com eletroválvula do CADe_SIMU têm os bornes da versão 4.
+        doc.pin_grid_version = 4;
+        crate::grid_migration::reconnect_moved_pins(&mut doc);
     }
     Ok(doc)
 }

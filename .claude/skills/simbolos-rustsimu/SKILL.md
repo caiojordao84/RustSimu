@@ -66,7 +66,7 @@ O 3P é o 1P repetido a cada 48 px, com o comando tracejado a ligar as lâminas 
 | Bornes | `<circle class="qet-terminal" cx=".." cy=".." r="4.0" fill="#dc2626" stroke="none" data-label="13" />` |
 | Tracejado | só em `<line>` e `<rect>` (`stroke-dasharray="6 5"`). O leitor ignora o tracejado em `polyline`/`path`. |
 | Arcos | `<path d="M x y A r r 0 0 1 x y">`: um arco por `path`, sem `Z`. Fecha com uma `<line>`. |
-| Texto | Só o que faz parte do símbolo (`M 3~`). Nunca números de bornes nem etiqueta. Prefere traço a texto: o "\|>" do termomagnético é o condutor mais um ">". |
+| Texto | Só o que faz parte do símbolo (`M 3~`). Nunca números nem nomes de bornes (Y1+, A1, 13, AV...) nem etiqueta: o nome do borne é uma propriedade que o utilizador muda, e a folha escreve-o em `label_pos`. Vale também para os SVG editados à mão (apaga os `Ports_Label_*`) e é vigiado por `nenhum_desenho_escreve_o_nome_de_um_borne`. Prefere traço a texto: o "\|>" do termomagnético é o condutor mais um ">". |
 | Estados | `-0` repouso, `-1` acionado, mesmos bornes. Acionado: `<g stroke="#dc2626"`, título acabado em ` (Ativo)`; caixas e bobinas com fundo `#fee2e2`. Contacto acionado muda de posição; bobina só muda de cor. |
 | Raiz | `data-generator="rustsimu-simbolos"`, `data-standard="48px"`, `viewBox` com 16 px de margem. |
 
@@ -152,12 +152,13 @@ Mudar a posição de um borne já não é só desenho: mexe na simulação, nos 
 
 ## Fluidos
 
-Gerados em código, com o kit `Desenho` de `src/pneu/hidraulica.rs` (px a 300 dpi, relativos ao borne de cima à esquerda): `caixa`, `seta`, `linha`, `tracejada`, `circulo`, `triangulo`, `mola`, `solenoide`, `texto`, `borne("P", mx, my)` (em módulos de 48 px), `tampao`, `fecha()`. Uma válvula não é um ficheiro porque o carretel desliza na simulação (`pos ∈ [0,1]`) e as variantes de vias, centros e acionamentos combinam-se.
+Gerados em código, com o kit `Desenho` de `src/pneu/hidraulica.rs` (px a 300 dpi, relativos ao borne de cima à esquerda): `caixa`, `seta`, `linha`, `tracejada`, `circulo`, `triangulo`, `mola`, `texto`, `borne("P", mx, my)` (em módulos de 48 px), `fecha()`. As partes das válvulas (setas, tampões, escapes, acionamentos) estão em `src/pneu/pecas_valvula.rs`. Uma válvula não é um ficheiro porque o carretel desliza na simulação (`pos ∈ [0,1]`) e as variantes de vias, centros e acionamentos combinam-se.
 
-- Cada posição tem 144 × 96 px. As vias ficam a 48 px umas das outras, a 24 px da aresta; as externas descem 48 px até ao borne. O carretel desloca-se `pos` × largura de uma posição.
-- Pneumática própria: `svg_ar` em `src/pneu/ar.rs`. Hidráulica: `svg_hidraulico` em `src/pneu/hidraulica.rs`. O resto vem do `PIC.BIN` do FluidSIM (`svg_v1_classe_pos` em `src/pneu/symbols.rs`). Algumas peças têm arcos soltos (PAV1, PVS4): corrige-se redesenhando com o kit, num ramo antes da descodificação.
+- Válvulas direcionais: casas de 48 px de altura, vias a 24 px umas das outras e a 12 px da aresta, bornes a 72 px (9 u) uns dos outros (ver `references/fluidos.md`). O carretel desloca-se `pos` × largura de uma posição. As medidas das partes vêm dos SVG do utilizador em `Docs/Estilo-Valvulas-SVG/`.
+- Válvulas direcionais fixas: tabela em `src/pneu/valvulas_fixas.rs`, desenhadas pelo mesmo motor das configuráveis. Cilindros de ar: `src/pneu/cilindro.rs`. Hidráulica: `svg_hidraulico` em `src/pneu/hidraulica.rs`. O resto vem do `PIC.BIN` do FluidSIM (`svg_v1_classe_pos` em `src/pneu/symbols.rs`). Algumas peças têm arcos soltos (PAV1, PVS4): corrige-se redesenhando com o kit, num ramo antes da descodificação.
 - Peça nova: desenho com o kit → conceito (`conceitos()` em `ar.rs` ou `PECAS` em `hidraulica.rs`) → paleta (`src/pneu/palette.rs`, confirmar `ensure_svg_registrados`) → grupo em `fluid_group` (`src/ui/library.rs`).
 - ISO 1219-1: as vias entram pela posição de repouso; o acionamento desenha-se do lado da posição que comanda; a mola fica do lado oposto ao comando que vence.
+- **Todas as vias de ar e de óleo são desenhadas**, sem exceção (programa de ensino). Borne com o número escrito pela folha (o nome vem de `label_pos`), escape com o triângulo das válvulas (`pecas_valvula::escape`), com borne ou, se livre, com o número junto. Uma peça com solenoide e fluido (atuadores 10500–10509) tem os bornes elétricos por cima e as vias por baixo. Vigiado por `todas_as_pecas_de_ar_e_oleo_mostram_as_vias`.
 - **Válvulas direcionais novas são configuráveis**, não classes novas. Uma combinação de vias, casas e acionamentos é um código `VALV:` com desenho gerado em `src/pneu/valvula.rs`. Antes de mexer numa válvula, num acionamento, nos tubos ou na cor pela pressão, lê `references/fluidos.md`: tem o formato do código, a grelha da válvula, os nomes ISO 5599 dos pilotos e o mapa casa → estado do motor.
 
 ## Armadilhas já vistas

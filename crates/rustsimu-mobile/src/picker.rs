@@ -94,13 +94,8 @@ extern "system" fn Java_io_github_caiojordao84_rustsimu_RustSimuActivity_exporte
     error: JString,
 ) {
     let error = env.get_string(&error).map(String::from).unwrap_or_default();
-    let status = if error.is_empty() {
-        "Salvo no aparelho.".to_string()
-    } else {
-        format!("Não salvou: {error}")
-    };
     if let Some(window) = LINK.lock().unwrap().window.clone() {
         // Só falha quando a aplicação já está a fechar.
-        let _ = window.upgrade_in_event_loop(move |ui| ui.set_status(status.into()));
+        let _ = window.upgrade_in_event_loop(move |ui| ui.invoke_exported(error.into()));
     }
 }

@@ -104,7 +104,8 @@ fn show(ui: &AppWindow, s: &mut State, links: bool) {
         return;
     };
     if !content::has_properties(item) {
-        ui.set_status("Este elemento não tem propriedades.".into());
+        let text = s.lang.tr("Este elemento não tem propriedades.");
+        ui.set_status(text.into());
         return;
     }
     let (id, has_links) = (item.id, !item.is_wire() && item.tipo != 8);

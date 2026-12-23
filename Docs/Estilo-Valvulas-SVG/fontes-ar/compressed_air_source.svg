@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48.5 64.5">
+  <defs>
+    <style>
+      .cls-1{fill:none;stroke:#000000;stroke-linejoin:round}
+      .cls-2{fill:#000000}
+      .cls-3{fill:#000000;stroke:#000000;stroke-linecap:round;stroke-linejoin:round}
+      .cls-4{font-family:Arial, sans-serif;font-size:13px;font-weight:bold;fill:#000000}
+      .cls-5{fill:#ff0000}
+    </style>
+  </defs>
+  <title>Fonte de ar comprimido</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="Source">
+      <circle id="Source_Circle_1" cx="24.5" cy="40.5" r="12" class="cls-1"/>
+      <polygon id="Source_Triangle_1" points="24.5,32.5 17.572,44.5 31.428,44.5" class="cls-1"/>
+    </g>
+    <g id="Ports">
+      <line id="Ports_Line_1" x1="24.5" y1="20.5" x2="24.5" y2="28.5" class="cls-1"/>
+    </g>
+    <g id="Connectors">
+      <circle id="Connector_1" class="qet-terminal cls-5" data-orientation="n" cx="24.5" cy="16.5" r="4"/>
+    </g>
+  </g>
+</svg>

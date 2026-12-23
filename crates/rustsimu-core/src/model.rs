@@ -1560,8 +1560,13 @@ pub struct SchematicDocument {
 }
 
 /// Versão atual da geometria dos bornes: 1 = símbolos da biblioteca na grade de 3 u;
-/// 2 = disjuntores 6000/6003/6004 à altura dos contactos (ver `grid_migration`).
-pub const CURRENT_PIN_GRID_VERSION: u32 = 2;
+/// 2 = disjuntores 6000/6003/6004 à altura dos contactos;
+/// 3 = cilindro de ar de duplo efeito com os bornes a 15 u;
+/// 4 = válvulas direcionais a metade do tamanho;
+/// 5 = atuadores com eletroválvula embutida com as vias de ar;
+/// 6 = central hidráulica, válvulas de óleo, pressostatos e vacuostatos redesenhados (ver
+/// `grid_migration`).
+pub const CURRENT_PIN_GRID_VERSION: u32 = 6;
 
 impl Default for SchematicDocument {
     fn default() -> Self {

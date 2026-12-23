@@ -15,7 +15,8 @@
 //! lado direito à última; a mola de um lado devolve-a à casa desse lado, e duas molas à do meio
 //! (ISO 1219-1).
 
-use super::hidraulica::{tampao, Desenho};
+use super::hidraulica::Desenho;
+use super::pecas_valvula as pecas;
 use super::TerminalSimbolo;
 use crate::pneu::contrato::{EstadoCarretel, ParVias};
 
@@ -247,14 +248,18 @@ pub struct ConfigValvula {
 
 /// Vias aceites.
 pub const VIAS: &[u8] = &[2, 3, 4, 5, 6, 8];
-/// Largura de cada coluna de vias dentro de uma casa, em px.
-const COLUNA: f64 = 48.0;
+/// Largura de cada coluna de vias dentro de uma casa, em px. As medidas vêm dos desenhos de
+/// `Docs/Estilo-Valvulas-SVG`.
+const COLUNA: f64 = 24.0;
 /// Topo e base das casas, e linha dos bornes de baixo, em px.
-const TOPO: f64 = 48.0;
-const BASE: f64 = 144.0;
-const FUNDO: f64 = 192.0;
-/// Largura de cada elemento de acionamento, em px.
-const ELEMENTO: f64 = 36.0;
+const TOPO: f64 = 12.0;
+const BASE: f64 = 60.0;
+const FUNDO: f64 = 72.0;
+/// Espaço reservado a cada acionamento antes do borne de pilotagem, em px. Não muda com o
+/// desenho: dele depende a posição dos bornes dos projetos guardados.
+const ELEMENTO: f64 = 24.0;
+/// Espaço da reguladora e do depósito de um temporizador, entre o piloto e o borne.
+const ATRASO: f64 = 120.0;
 
 impl Default for ConfigValvula {
     fn default() -> Self {
@@ -763,19 +768,26 @@ impl ConfigValvula {
 
     /// Desenho com as casas na posição contínua `p` (`0` = casa da esquerda debaixo dos bornes).
     pub fn svg_na_posicao(&self, p: f64) -> (String, Vec<TerminalSimbolo>) {
+        self.desenha(p, &Montagem::default())
+    }
+
+    /// Como [`Self::svg_na_posicao`], para uma válvula com os bornes em sítios próprios.
+    pub(super) fn desenha(&self, p: f64, m: &Montagem) -> (String, Vec<TerminalSimbolo>) {
         let n = self.casas.len();
         let p = p.clamp(0.0, (n - 1) as f64);
         let (cols, disp) = self.disposicao();
         let largura = COLUNA * cols as f64;
-        let mut d = Desenho::default();
-        let caixa_x = |i: usize, p: f64| -24.0 + largura * (i as f64 - p);
+        let mut d = Desenho::fino();
+        let caixa_x = |i: usize, p: f64| m.dx - COLUNA / 2.0 + largura * (i as f64 - p);
         let lugar = |num: u8| disp.iter().find(|v| v.0 == num).map(|v| (v.1, v.2));
+        let meio = (TOPO + BASE) / 2.0;
 
         // Casas.
         for (i, casa) in self.casas.iter().enumerate() {
+            d.abre(&format!("Position_{}", i + 1));
             let x0 = caixa_x(i, p);
             d.caixa(x0, TOPO, largura, BASE - TOPO);
-            let coluna = |c: usize| x0 + 24.0 + COLUNA * c as f64;
+            let coluna = |c: usize| x0 + COLUNA / 2.0 + COLUNA * c as f64;
             let ponto =
                 |num: u8| lugar(num).map(|(topo, c)| (coluna(c), if topo { TOPO } else { BASE }));
             for &(a, b) in casa {
@@ -783,48 +795,55 @@ impl ConfigValvula {
                     continue;
                 };
                 if pa.1 != pb.1 {
-                    d.seta(pa, pb);
+                    pecas::seta(&mut d, pa, pb);
                 } else {
-                    // Duas vias do mesmo lado: ligação em U.
-                    let meio = if pa.1 == TOPO {
-                        TOPO + 24.0
-                    } else {
-                        BASE - 24.0
-                    };
-                    d.linha(&[pa, (pa.0, meio), (pb.0, meio)]);
-                    d.seta((pb.0, meio), pb);
+                    pecas::ligacao_u(&mut d, pa, pb, meio);
                 }
             }
             for &(num, topo, c) in &disp {
                 if !casa.iter().any(|&(a, b)| a == num || b == num) {
-                    let y = if topo { TOPO } else { BASE };
-                    tampao(&mut d, coluna(c), y, if topo { 14.0 } else { -14.0 });
+                    let (y, sentido) = if topo { (TOPO, 1.0) } else { (BASE, -1.0) };
+                    pecas::tampao(&mut d, coluna(c), y, sentido);
                 }
             }
+            d.encerra();
         }
 
         // Vias principais, fixas, por cima da casa inicial.
+        d.abre("Ports");
+        let recuo = if self.meio == Meio::Oleo { 9.0 } else { 8.0 };
         for &(num, topo, c) in &disp {
-            let x = COLUNA * c as f64;
+            let x = m.dx + COLUNA * c as f64;
             let nome = self.nome_via(num);
+            let borne = match m.bornes {
+                None => Some(x),
+                Some(_) => m.borne(&nome).map(|b| b.0),
+            };
             if topo {
                 d.linha(&[(x, 0.0), (x, TOPO)])
-                    .texto(x - 16.0, 14.0, &nome)
+                    .letra(x - recuo, -1.4, &nome)
                     .borne_px(&nome, x, 0.0);
-            } else {
-                d.linha(&[(x, BASE), (x, FUNDO)])
-                    .texto(x - 16.0, FUNDO - 2.0, &nome)
-                    .borne_px(&nome, x, FUNDO);
-                if self.escape(num) {
-                    d.linha(&[
-                        (x - 9.0, FUNDO),
-                        (x, FUNDO + 14.0),
-                        (x + 9.0, FUNDO),
-                        (x - 9.0, FUNDO),
-                    ]);
-                }
+                continue;
             }
+            let Some(bx) = borne else {
+                // Escape sem borne.
+                d.linha(&[(x, BASE), (x, BASE + 4.0)]);
+                pecas::escape(&mut d, x, BASE + 4.0);
+                d.letra(x - recuo, FUNDO + 6.6, &nome);
+                continue;
+            };
+            if self.escape(num) {
+                pecas::escape(&mut d, x, BASE);
+            } else if bx == x {
+                d.linha(&[(x, BASE), (x, FUNDO)]);
+            } else {
+                let volta = FUNDO - 6.0;
+                d.linha(&[(x, BASE), (x, volta), (bx, volta), (bx, FUNDO)]);
+            }
+            d.letra(bx - recuo, FUNDO + 6.6, &nome)
+                .borne_px(&nome, bx, FUNDO);
         }
+        d.encerra();
 
         // Acionamentos, que andam com as casas. Os bornes de pilotagem ficam fixos, para lá do
         // ponto mais afastado a que o acionamento chega.
@@ -838,169 +857,151 @@ impl ConfigValvula {
                     caixa_x(n - 1, 0.0) + largura,
                 ),
             };
-            self.desenha_lado(&mut d, l, s, x_agora, x_extremo);
+            self.desenha_lado(&mut d, m, l, s, x_agora, x_extremo);
+        }
+        if let Some(ordem) = m.bornes {
+            d.ordena_bornes(ordem);
         }
         d.fecha()
     }
 
     /// Acionamentos de um lado. `s` é `-1` à esquerda e `1` à direita; `x` é a aresta da casa.
-    fn desenha_lado(&self, d: &mut Desenho, l: LadoId, s: f64, x: f64, x_extremo: f64) {
+    fn desenha_lado(
+        &self,
+        d: &mut Desenho,
+        m: &Montagem,
+        l: LadoId,
+        s: f64,
+        x: f64,
+        x_extremo: f64,
+    ) {
         let lado = self.lado(l);
-        let meio_cima = (TOPO + BASE) / 2.0 - 24.0; // 72: linha dos comandos
-        let meio_baixo = BASE - 24.0; // 120: linha das molas
-        let mut k = 0.0;
-        let mut proximo = |w: f64| {
-            let a = x + s * k;
-            k += w;
-            a
+        let meio = self.meio;
+        // Comandos em cima e molas em baixo, a um quarto da altura da casa. Um lado só com um
+        // deles fica a meia altura, salvo se tiver um borne, que fica na linha da grelha.
+        let centro = (TOPO + BASE) / 2.0;
+        let borne_fixo = lado.piloto()
+            || lado.pilotada && lado.pilotada_externa
+            || lado.mola_pneumatica && lado.mola_pneumatica_externa
+            || m.contacto && lado.mecanico.is_some();
+        let so_um = !(lado.retorno() && lado.comandado()) && !borne_fixo;
+        let quarto = (BASE - TOPO) / 4.0;
+        let (y, y_mola) = if so_um {
+            (centro, centro)
+        } else {
+            (TOPO + quarto, BASE - quarto)
         };
-        // Molas em baixo.
-        let mut kb = 0.0;
+        let em = |dx: f64, y: f64| pecas::Sitio {
+            x: x + s * dx,
+            y,
+            s,
+        };
+        let via_comando = m.comandos[usize::from(l == LadoId::Direito)]
+            .map(str::to_string)
+            .unwrap_or_else(|| self.via_piloto(l));
+        let nome_borne = |d: &mut Desenho, nome: &str, px: f64, py: f64| {
+            d.letra(px - 3.0, py - 6.0, nome).borne_px(nome, px, py);
+        };
+
+        let mut k = 0.0;
         if lado.mola {
-            let a = x + s * kb;
-            d.mola(a.min(a + s * ELEMENTO), meio_baixo, ELEMENTO);
-            kb += ELEMENTO;
+            k += pecas::mola(d, em(k, y_mola));
         }
         if lado.mola_pneumatica {
-            let a = x + s * kb;
-            let (x0, x1) = (a.min(a + s * ELEMENTO), a.max(a + s * ELEMENTO));
-            d.caixa(x0, meio_baixo - 12.0, ELEMENTO, 24.0).mola(
-                x0 + 4.0,
-                meio_baixo,
-                ELEMENTO - 8.0,
-            );
-            let tip = a + s * ELEMENTO;
-            d.linha(&[
-                (tip, meio_baixo - 6.0),
-                (tip + s * 8.0, meio_baixo),
-                (tip, meio_baixo + 6.0),
-            ]);
+            k += pecas::mola_pneumatica(d, em(k, y_mola), meio);
             if lado.mola_pneumatica_externa {
-                let px = grelha_fora(x_extremo + s * (kb + ELEMENTO + 24.0), s);
-                d.tracejada(&[(tip + s * 8.0, meio_baixo), (px, meio_baixo), (px, 168.0)])
-                    .borne_px(self.via_mola_pneumatica(l), px, 168.0);
+                let reserva = if lado.mola { 2.0 } else { 1.0 } * ELEMENTO;
+                let px = grelha_fora(x_extremo + s * (reserva + 12.0), s);
+                d.tracejada(&[(x + s * k, y_mola), (px, y_mola), (px, FUNDO)]);
+                nome_borne(d, self.via_mola_pneumatica(l), px, FUNDO);
             }
-            let _ = x1;
         }
 
-        // Comandos em cima, da casa para fora.
-        let y = meio_cima;
+        // Comandos, da casa para fora. `reserva` é o espaço que os bornes contam.
+        let (mut k, mut reserva) = (0.0, 0.0);
         if lado.pilotada {
-            let a = proximo(24.0);
-            let (x0, _) = (a.min(a + s * 24.0), 0.0);
-            d.caixa(x0, y - 12.0, 24.0, 24.0);
-            let base = a + s * 18.0;
-            d.triangulo([(a + s * 6.0, y), (base, y - 6.0), (base, y + 6.0)]);
             if lado.pilotada_externa {
-                let cx = a + s * 12.0;
-                let px = grelha_fora(x_extremo + s * 12.0, s);
-                d.tracejada(&[(cx, y - 12.0), (cx, 24.0), (px, 24.0)])
-                    .borne_px(self.via_alimentacao(l), px, 24.0);
+                let cx = x + s * 6.0;
+                let px = grelha_fora(x_extremo + s * 6.0, s);
+                d.tracejada(&[(cx, y - 8.0), (cx, 0.0), (px, 0.0)]);
+                nome_borne(d, self.via_alimentacao(l), px, 0.0);
             }
+            k += pecas::servopiloto(d, em(k, y), meio);
+            reserva += ELEMENTO / 2.0;
         }
-        // O piloto fica na ponta, para a linha de pilotagem não atravessar os outros comandos.
-        let eletro = |d: &mut Desenho, a: f64, e: Eletro| {
-            let x0 = a.min(a + s * ELEMENTO);
-            match e {
-                Eletro::Solenoide => {
-                    d.solenoide(x0, y - 18.0);
-                }
-                Eletro::Piloto => {
-                    let base = a + s * 20.0;
-                    d.triangulo([(a + s * 4.0, y), (base, y - 8.0), (base, y + 8.0)])
-                        .tracejada(&[(base, y), (a + s * ELEMENTO, y)]);
-                }
-                Eletro::SolenoidePiloto => {
-                    let base = a + s * 14.0;
-                    d.triangulo([(a + s * 2.0, y), (base, y - 6.0), (base, y + 6.0)]);
-                    let r0 = (a + s * 14.0).min(a + s * ELEMENTO);
-                    d.caixa(r0, y - 12.0, ELEMENTO - 14.0, 24.0)
-                        .linha(&[(r0, y + 12.0), (r0 + ELEMENTO - 14.0, y - 12.0)]);
-                }
+        if lado.solenoide() {
+            if m.letras {
+                let letra = if l == LadoId::Esquerdo { "a" } else { "b" };
+                d.letra(x + s * (k + 8.0) - 1.8, y - 10.1, letra);
             }
-        };
-        if let Some(e) = lado.eletro.filter(|&e| e != Eletro::Piloto) {
-            let a = proximo(ELEMENTO);
-            eletro(d, a, e);
-        }
-        if let Some(m) = lado.manual {
-            let a = proximo(ELEMENTO);
-            let haste = |d: &mut Desenho, ate: f64| {
-                d.linha(&[(a, y), (a + s * ate, y)]);
+            k += if lado.eletro == Some(Eletro::SolenoidePiloto) {
+                pecas::solenoide_com_piloto(d, em(k, y), meio)
+            } else {
+                pecas::solenoide(d, em(k, y))
             };
-            match m {
-                Manual::Geral => {
-                    haste(d, 24.0);
-                    d.linha(&[(a + s * 24.0, y - 12.0), (a + s * 24.0, y + 12.0)]);
-                }
-                Manual::Botao => {
-                    haste(d, 22.0);
-                    d.linha(&[
-                        (a + s * 22.0, y - 10.0),
-                        (a + s * 30.0, y - 10.0),
-                        (a + s * 30.0, y + 10.0),
-                        (a + s * 22.0, y + 10.0),
-                        (a + s * 22.0, y - 10.0),
-                    ]);
-                }
-                Manual::Cogumelo => {
-                    haste(d, 22.0);
-                    d.linha(&[(a + s * 22.0, y - 12.0), (a + s * 22.0, y + 12.0)])
-                        .circulo(a + s * 28.0, y, 6.0);
-                }
-                Manual::Alavanca | Manual::AlavancaRetencao => {
-                    haste(d, 14.0);
-                    d.linha(&[(a + s * 14.0, y), (a + s * 30.0, y - 20.0)])
-                        .circulo(a + s * 32.0, y - 23.0, 3.5);
-                    if m == Manual::AlavancaRetencao {
-                        d.linha(&[
-                            (a + s * 18.0, y + 10.0),
-                            (a + s * 22.0, y + 4.0),
-                            (a + s * 26.0, y + 10.0),
-                        ]);
-                    }
-                }
-                Manual::Pedal => {
-                    haste(d, 16.0);
-                    d.linha(&[(a + s * 16.0, y), (a + s * 32.0, y - 14.0)])
-                        .linha(&[(a + s * 16.0, y), (a + s * 16.0, y + 10.0)]);
-                }
+            reserva += ELEMENTO + 6.0;
+        }
+        if let Some(manual) = lado.manual {
+            k += pecas::manual(d, em(k, y), manual);
+            reserva += ELEMENTO;
+        }
+        if let Some(mecanico) = lado.mecanico {
+            k += pecas::mecanico(d, em(k, y), mecanico);
+            reserva += ELEMENTO;
+            // Nas válvulas do FluidSIM o ponto de contacto com o cilindro tem um borne.
+            if m.contacto {
+                let px = grelha_fora(x_extremo + s * (reserva + 12.0), s);
+                d.tracejada(&[(x + s * k, y), (px, y)]);
+                nome_borne(d, &via_comando, px, y);
             }
         }
-        if let Some(m) = lado.mecanico {
-            let a = proximo(ELEMENTO);
-            match m {
-                Mecanico::Apalpador => {
-                    d.linha(&[(a, y), (a + s * 22.0, y)]);
-                    let r0 = (a + s * 22.0).min(a + s * 32.0);
-                    d.caixa(r0, y - 7.0, 10.0, 14.0);
-                }
-                Mecanico::Rolete => {
-                    d.linha(&[(a, y), (a + s * 20.0, y)])
-                        .circulo(a + s * 28.0, y, 8.0);
-                }
-                Mecanico::RoleteEscamoteavel => {
-                    d.linha(&[(a, y), (a + s * 14.0, y), (a + s * 24.0, y - 12.0)])
-                        .circulo(a + s * 28.0, y - 17.0, 6.0)
-                        .linha(&[(a + s * 14.0, y), (a + s * 24.0, y + 6.0)]);
-                }
+        // O piloto fica na ponta, para a linha de pilotagem não atravessar os outros comandos, e o
+        // borne, fixo, à frente de tudo.
+        if lado.piloto() {
+            k += pecas::piloto(d, em(k, y), meio);
+            reserva += ELEMENTO;
+            let atraso = if m.atraso { ATRASO } else { 0.0 };
+            let px = grelha_fora(x_extremo + s * (reserva + 12.0 + atraso), s);
+            let mut ate = px;
+            if m.atraso {
+                // Do borne para dentro: reguladora com retenção e depósito, fixos.
+                pecas::reguladora_com_retencao(d, px, y, -s, false);
+                let x_dep = px - s * 92.0;
+                d.linha(&[(px - s * 72.0, y), (x_dep, y)]);
+                pecas::deposito(d, x_dep, y, -s);
+                ate = x_dep - s * 40.0;
             }
+            d.tracejada(&[(x + s * k, y), (ate, y)]);
+            nome_borne(d, &via_comando, px, y);
         }
+    }
+}
 
-        if lado.piloto() {
-            let a = proximo(ELEMENTO);
-            eletro(d, a, Eletro::Piloto);
-        }
+/// Onde assentar o desenho de uma válvula. Por omissão os bornes saem da configuração.
+#[derive(Default)]
+pub(super) struct Montagem {
+    /// Desvio horizontal da primeira coluna de vias em relação à âncora, em px.
+    pub dx: f64,
+    /// Escreve "a" e "b" por cima dos solenoides.
+    pub letras: bool,
+    /// O piloto enche um depósito por uma reguladora com retenção (temporizador).
+    pub atraso: bool,
+    /// O acionamento mecânico tem um borne (o ponto de contacto das válvulas do FluidSIM).
+    pub contacto: bool,
+    /// Nomes dos bornes de comando (pilotagem ou contacto) da esquerda e da direita, quando não
+    /// são os da ISO 5599.
+    pub comandos: [Option<&'static str>; 2],
+    /// Bornes das vias, em unidades de folha; uma via que falte aqui é um escape sem borne.
+    pub bornes: Option<&'static [(&'static str, i32, i32)]>,
+}
 
-        // Borne da pilotagem por pressão, fixo, à frente de tudo.
-        if lado.piloto() {
-            let fim = x + s * k;
-            let px = grelha_fora(x_extremo + s * (k + 24.0), s);
-            let nome = self.via_piloto(l);
-            d.tracejada(&[(fim, y), (px, y)])
-                .texto(px - 10.0, y - 10.0, &nome)
-                .borne_px(&nome, px, y);
-        }
+impl Montagem {
+    /// Posição em px de um borne fixo.
+    fn borne(&self, nome: &str) -> Option<(f64, f64)> {
+        self.bornes?
+            .iter()
+            .find(|b| b.0 == nome)
+            .map(|b| (f64::from(b.1) * 8.0, f64::from(b.2) * 8.0))
     }
 }
 

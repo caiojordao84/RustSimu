@@ -206,16 +206,22 @@ fn wire_rows(lang: AppLanguage, e: &Editor, item: &SchematicItem, rows: &mut Vec
     let role = wires::role_of(item, &wires::roles(&e.doc().items));
     rows.push(Row::Divider);
     if let Some(role) = role {
-        rows.push(Row::Note(format!("Condutor: {}", lang.tr(role.label()))));
+        rows.push(Row::Note(
+            lang.format("Condutor: {}", &[&lang.tr(role.label())]),
+        ));
     }
     let custom = item.color as u32;
-    let mut choices = vec![choice("Do condutor", custom == 0, Change::WireColor(0))];
+    let mut choices = vec![choice(
+        lang.tr("Do condutor"),
+        custom == 0,
+        Change::WireColor(0),
+    )];
     choices.extend(wires::SWATCHES.iter().map(|(rgb, name)| {
         let on = custom != 0 && custom == *rgb;
         swatch(*rgb, lang.tr(name), on, Change::WireColor(*rgb))
     }));
     rows.push(Row::Choices {
-        label: "Cor deste fio".to_string(),
+        label: lang.tr("Cor deste fio").to_string(),
         choices,
     });
 }
@@ -655,7 +661,7 @@ fn side_rows(
 /// Bornes da peça: os nomes de origem, por ordem.
 fn pin_names(item: &SchematicItem) -> Vec<String> {
     if let Some(symbol) = find_symbol(item.tipo) {
-        let pins = symbol.pins.iter();
+        let pins = symbol.pins.iter().take(symbol.named_pins());
         return pins.map(|p| p.default_label.to_string()).collect();
     }
     let element = item
@@ -666,6 +672,19 @@ fn pin_names(item: &SchematicItem) -> Vec<String> {
 }
 
 fn pin_rows(lang: AppLanguage, e: &Editor, item: &SchematicItem, rows: &mut Vec<Row>) {
+    // Pressostatos e conversores de fluidos: só os bornes elétricos.
+    let fluid = rustsimu_core::pneu::svg_editaveis::bornes_editaveis(item);
+    if !fluid.is_empty() {
+        rows.push(Row::Divider);
+        let title = tr(lang, "Numeração dos Bornes (IEC 60947-1 / IEC 81346):");
+        rows.push(Row::Heading(title));
+        for (i, name) in fluid {
+            let label = lang.format("Borne {}:", &[&(i + 1)]);
+            let label = label.trim_end_matches(':').to_string();
+            rows.push(beside(label, &item.pins[i], name, Input::Pin(i)));
+        }
+        return;
+    }
     let names = pin_names(item);
     if names.is_empty() {
         return;
@@ -731,7 +750,8 @@ fn pin_rows(lang: AppLanguage, e: &Editor, item: &SchematicItem, rows: &mut Vec<
         });
         if !used.is_empty() {
             rows.push(Row::Note(
-                "* já usada por outro contacto deste aparelho.".to_string(),
+                lang.tr("* já usada por outro contato deste aparelho.")
+                    .to_string(),
             ));
         }
     }
@@ -805,7 +825,7 @@ pub fn links(lang: AppLanguage, e: &Editor, item: &SchematicItem) -> Vec<Row> {
         }
     };
     if let Some(parent) = &ctx.parent_apparatus {
-        rows.push(Row::Heading("Aparelho principal".to_string()));
+        rows.push(Row::Heading(lang.tr("Aparelho principal").to_string()));
         rows.push(link(parent));
     }
     if !ctx.sibling_contacts.is_empty() {

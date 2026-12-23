@@ -213,6 +213,43 @@ fn exemplo_eletropneumatico_faz_o_ciclo_completo() {
 }
 
 #[test]
+fn projeto_de_teste_dos_cilindros_move_e_pinta_as_camaras() {
+    use cade_simu_rs::pneu::cilindro::camaras;
+    let mut b = example("Teste Cilindros Pneumáticos.toml");
+    let zones = |b: &Bench, tag: &str| {
+        let doc = &b.pages[0].doc;
+        let item = doc.items.iter().find(|i| i.tag == tag).unwrap();
+        camaras(item, &doc.sim)
+    };
+    b.run(5);
+    for tag in ["1A1", "2A1", "3A1"] {
+        assert_eq!(b.stroke(tag), 0, "{tag} começa recuado");
+    }
+    let rest = zones(&b, "2A1");
+    assert_eq!(rest.len(), 3, "avanço, e retorno dos dois lados da haste");
+    assert_ne!(rest[0].cor, rest[1].cor, "uma escapa e a outra tem pressão");
+
+    for valve in ["1S1", "2S1", "3S1"] {
+        b.switch(valve, true);
+    }
+    b.run_until("avançar", 50, |b| b.stroke("2A1") == 1000);
+    assert!(b.stroke("3A1") < 500, "o avanço regulado é mais lento");
+    b.run_until("avançar devagar", 200, |b| b.stroke("3A1") == 1000);
+    assert_eq!(b.stroke("1A1"), 1000);
+    let out = zones(&b, "2A1");
+    assert_eq!(out[0].cor, rest[1].cor, "a pressão passou para o avanço");
+    assert!(out[0].area[2] > rest[0].area[2], "a câmara cresceu");
+    assert_eq!(zones(&b, "1A1").len(), 1, "a mola não tem ar");
+
+    for valve in ["1S1", "2S1", "3S1"] {
+        b.switch(valve, false);
+    }
+    for tag in ["1A1", "2A1", "3A1"] {
+        b.run_until("recuar", 50, |b| b.stroke(tag) == 0);
+    }
+}
+
+#[test]
 fn exemplo_eletro_hidraulico_faz_o_ciclo_completo() {
     let mut b = example("Prensa Eletro-hidráulica.json");
     b.switch("-Q1", true);
@@ -406,13 +443,17 @@ fn valvula_de_impulso_guarda_a_posicao_sem_tensao() {
 // --- TAG -----------------------------------------------------------------------------------
 
 fn press(b: &mut Bench, valve: &str, links: [&str; 2], cylinder_links: [&str; 2]) {
+    bancada_de_oleo(b, valve, links, h::CILINDRO_DUPLO, cylinder_links);
+}
+
+fn bancada_de_oleo(b: &mut Bench, valve: &str, links: [&str; 2], carga: &str, vinculos: [&str; 2]) {
     b.part(0, h::RESERVATORIO, "T1", (0, 200), ["", ""]);
     b.part(0, h::RESERVATORIO, "T2", (90, 203), ["", ""]);
     b.part(0, h::RESERVATORIO, "T3", (150, 209), ["", ""]);
     b.part(0, h::BOMBA, "P1", (0, 150), ["", ""]);
     b.part(0, h::LIMITADORA, "V9", (90, 153), ["", ""]);
     b.part(0, valve, "1V1", (60, 84), links);
-    b.part(0, h::CILINDRO_DUPLO, "1A1", (63, 12), cylinder_links);
+    b.part(0, carga, "1A1", (63, 12), vinculos);
     b.tube(0, ("P1", "S"), ("T1", "T"));
     b.tube(0, ("V9", "T"), ("T2", "T"));
     b.tube(0, ("1V1", "T"), ("T3", "T"));
@@ -420,6 +461,59 @@ fn press(b: &mut Bench, valve: &str, links: [&str; 2], cylinder_links: [&str; 2]
     b.tube(0, ("P1", "P"), ("1V1", "P"));
     b.tube(0, ("1V1", "A"), ("1A1", "A"));
     b.tube(0, ("1V1", "B"), ("1A1", "B"));
+}
+
+#[test]
+fn par2_roda_nos_dois_lados_e_para_ao_fechar_o_centro() {
+    let mut b = Bench::new(1);
+    b.part(0, "PPE1", "F1", (60, 120), ["", ""]);
+    b.part(0, "PVWE5", "1V1", (60, 84), ["YA", "YB"]);
+    b.part(0, "PAR2", "M1", (60, 12), ["", ""]);
+    b.tube(0, ("F1", "1"), ("1V1", "1"));
+    b.tube(0, ("1V1", "4"), ("M1", "1"));
+    b.tube(0, ("1V1", "2"), ("M1", "2"));
+    b.branch(0, 300, (SWITCH, "SA"), (SOLENOID, "YA"));
+    b.branch(0, 340, (SWITCH, "SB"), (SOLENOID, "YB"));
+    for (a, b_ativo) in [
+        (false, false),
+        (true, false),
+        (false, false),
+        (false, true),
+        (false, false),
+    ] {
+        b.switch("SA", a);
+        b.switch("SB", b_ativo);
+        b.run(3);
+        assert_eq!(b.active("M1"), a || b_ativo, "YA={a} YB={b_ativo}");
+    }
+}
+
+#[test]
+fn hmoto_inverte_com_a_4_3_e_para_sem_vazao() {
+    use cade_simu_rs::pneu::oleo::PecaOleo;
+    let mut b = Bench::new(1);
+    bancada_de_oleo(
+        &mut b,
+        h::VALVULA_43_FECHADO,
+        ["YA", "YB"],
+        h::MOTOR,
+        ["", ""],
+    );
+    b.branch(0, 300, (SWITCH, "SA"), (SOLENOID, "YA"));
+    b.branch(0, 340, (SWITCH, "SB"), (SOLENOID, "YB"));
+    let (_, id) = b.id_of("1A1");
+    for sentido in [0, 1, -1, 0] {
+        b.switch("SA", sentido > 0);
+        b.switch("SB", sentido < 0);
+        b.run(3);
+        let sim = &b.pages[0].doc.sim;
+        assert_eq!(sim.get(id).motor_dir, sentido);
+        assert_eq!(sim.is_active(id), sentido != 0);
+        let Some(PecaOleo::Motor { rpm, .. }) = sim.fluids.peca_oleo(id as u32) else {
+            panic!("motor de óleo ausente");
+        };
+        assert_eq!(*rpm, if sentido == 0 { 0 } else { 1000 });
+    }
 }
 
 #[test]
@@ -515,6 +609,43 @@ fn pressostato_de_ar_tambem_fecha_o_seu_contacto() {
     b.switch("S1", true);
     b.run(5);
     assert!(b.active("H1"));
+}
+
+/// O contacto 13–14 desenhado no pressostato de ar também se liga por cabos, sem TAG.
+#[test]
+fn pressostato_de_ar_fecha_o_contacto_dos_seus_bornes() {
+    let mut b = Bench::new(1);
+    b.part(0, "PPE1", "F1", (0, 120), ["", ""]);
+    b.part(0, "PVWM1", "S1", (60, 60), ["", ""]);
+    b.part(0, "PSW1", "B1", (120, 300), ["", ""]);
+    b.tube(0, ("F1", "1"), ("S1", "1"));
+    b.tube(0, ("S1", "2"), ("B1", "1"));
+    let (c13, c14) = (b.port(0, "B1", "13"), b.port(0, "B1", "14"));
+    assert_eq!((c13, c14), ((117, 291), (123, 291)));
+    let doc = b.doc(0);
+    for (tipo, tag, at) in [
+        (3008, "", (117, 270)),
+        (LAMP, "H1", (150, 291)),
+        (3009, "", (150, 320)),
+    ] {
+        let mut item = SchematicItem::new_wire(doc.next_id(), tipo, at.0, at.1, 0, 0);
+        item.tag = tag.into();
+        doc.items.push(item);
+    }
+    for (a, z) in [
+        ((117, 270), c13),
+        (c14, (150, 291)),
+        ((150, 303), (150, 320)),
+    ] {
+        let id = doc.next_id();
+        doc.items
+            .push(SchematicItem::new_wire(id, 4000, a.0, a.1, z.0, z.1));
+    }
+    b.run(5);
+    assert!(!b.active("H1"), "sem ar o contacto está aberto");
+    b.switch("S1", true);
+    b.run(5);
+    assert!(b.active("H1"), "com ar fecha 13–14");
 }
 
 #[test]

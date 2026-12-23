@@ -833,15 +833,7 @@ fn render_svg_symbol_to_svg(
                 let (rx, ry) = transform_offset_f32(lx, ly, orientation);
                 let center_x = (ox + rx) * scale;
                 let center_y = (oy + ry) * scale;
-                let rad = if target_span > 1.0
-                    && (parsed.term_bottom_y - parsed.term_top_y).abs() > 0.1
-                {
-                    (*r * (target_span / (parsed.term_bottom_y - parsed.term_top_y).abs())) * scale
-                } else if parsed.is_qet_native {
-                    *r * scale
-                } else {
-                    (*r * parsed.scale_factor()) * scale
-                };
+                let rad = *r * parsed.length_scale(target_span) * scale;
                 let rad = rad.max(1.2);
                 let fill_attr = match resolve_fill(*fill) {
                     Some(col) => format!(" fill=\"{col}\""),
@@ -864,15 +856,7 @@ fn render_svg_symbol_to_svg(
                 let sc_cx = (ox + rot_x) * scale;
                 let sc_cy = (oy + rot_y) * scale;
 
-                let scale_factor = if target_span > 1.0
-                    && (parsed.term_bottom_y - parsed.term_top_y).abs() > 0.1
-                {
-                    (target_span / (parsed.term_bottom_y - parsed.term_top_y).abs()) * scale
-                } else if parsed.is_qet_native {
-                    scale
-                } else {
-                    parsed.scale_factor() * scale
-                };
+                let scale_factor = parsed.length_scale(target_span) * scale;
 
                 let (m_rx, m_ry) = if orientation.rem_euclid(2) == 1 {
                     (*ry * scale_factor, *rx * scale_factor)
@@ -931,12 +915,16 @@ fn render_svg_symbol_to_svg(
                 text,
                 size,
                 rotation,
+                exata,
             } => {
                 let (lx, ly) = parsed.map_point(*x, *y, target_span);
                 let (rx, ry) = transform_offset_f32(lx, ly, orientation);
                 let raw_pos_x = (ox + rx) * scale;
                 let raw_pos_y = (oy + ry) * scale;
-                let (font_size, offset_y) = if parsed.is_qet_native {
+                let (font_size, offset_y) = if *exata {
+                    let fs = size * parsed.scale_factor() * scale;
+                    (fs, -fs * 0.78)
+                } else if parsed.is_qet_native {
                     let fs = (size * 1.15 * scale).clamp(6.0, 22.0);
                     (fs, -fs * 0.82)
                 } else if parsed.is_cade_svg {
@@ -1976,7 +1964,12 @@ pub fn export_to_svg(
             let effective_key_owned = if let Some(key) = animated {
                 key
             } else {
-                let active_key = format!("{qet_type}_active");
+                let sentido = if opts.simulation || sim_has_pneu {
+                    sim_st.motor_dir
+                } else {
+                    0
+                };
+                let active_key = crate::pneu::symbols::chave_ativa(qet_type, sentido);
                 let use_active = if opts.simulation {
                     sim_st.active
                         || sim_st.manual_latched
@@ -1993,9 +1986,30 @@ pub fn export_to_svg(
                 }
             };
             let effective_key = effective_key_owned.as_str();
-            let stroke_col = sim_item_stroke(item, &sim_st, &opts).unwrap_or_else(|| {
-                resolve_item_stroke_color(item.color, opts.monochrome, "#111827")
-            });
+            let air_cylinder = crate::pneu::cilindro::e_cilindro(qet_type);
+            // Num cilindro de ar vê-se o movimento e o ar nas câmaras: só uma avaria muda a cor.
+            let stroke_col = sim_item_stroke(item, &sim_st, &opts)
+                .filter(|_| !air_cylinder || sim_st.fault)
+                .unwrap_or_else(|| {
+                    resolve_item_stroke_color(item.color, opts.monochrome, "#111827")
+                });
+            if sim_has_pneu && air_cylinder && !opts.monochrome {
+                for zone in crate::pneu::cilindro::camaras(item, &doc.sim) {
+                    let [x, y, w, h] = zone.area;
+                    let (ax, ay) = transform_offset_f32(x, y, item.orientation);
+                    let (bx, by) = transform_offset_f32(x + w, y + h, item.orientation);
+                    out.push_str(&format!(
+                        r###"  <rect x="{:.2}" y="{:.2}" width="{:.2}" height="{:.2}" fill="{}" fill-opacity="{}" stroke="none"/>"###,
+                        (item.x1 as f32 + ax.min(bx)) * scale,
+                        (item.y1 as f32 + ay.min(by)) * scale,
+                        (ax - bx).abs() * scale,
+                        (ay - by).abs() * scale,
+                        crate::pneu::pressao::hex(zone.cor),
+                        crate::pneu::cilindro::OPACIDADE_CAMARA,
+                    ));
+                    out.push('\n');
+                }
+            }
             render_svg_symbol_to_svg(
                 &mut out,
                 item.x1,
@@ -2011,7 +2025,8 @@ pub fn export_to_svg(
             if sim_has_pneu && crate::pneu::symbols::classe_manometro(qet_type) {
                 let reading =
                     crate::pneu::symbols::leitura_manometro(qet_type, sim_st.timer_elapsed_ms);
-                let (cx_off, cy_off) = transform_offset_f32(0.0, -6.6, item.orientation);
+                let (mx, my) = crate::pneu::svg_editaveis::CENTRO_MANOMETRO;
+                let (cx_off, cy_off) = transform_offset_f32(mx, my, item.orientation);
                 let cx = (item.x1 as f32 + cx_off) * scale;
                 let cy = (item.y1 as f32 + cy_off + 0.9) * scale;
                 let font_sz = (2.6 * scale).clamp(7.0, 14.0);
@@ -2037,6 +2052,25 @@ pub fn export_to_svg(
                     xml_escape(&crate::pneu::symbols::rotulo_com_vinculos(item))
                 ));
                 out.push('\n');
+            }
+            // Bornes elétricos de pressostatos e conversores: o nome vem das propriedades.
+            if doc.settings.show_pin_numbers_flag() {
+                let text_col = if opts.monochrome {
+                    "#374151"
+                } else {
+                    "#5c6675"
+                };
+                for (nome, (lx, ly)) in crate::pneu::svg_editaveis::rotulos_eletricos_da_peca(item)
+                {
+                    let lpos_x = (lx as f32 + 0.4) * scale;
+                    let font_sz = (2.4 * scale).clamp(6.5, 11.5);
+                    let baseline_y = (ly as f32 - 0.5) * scale + font_sz * 0.78;
+                    out.push_str(&format!(
+                        r###"  <text x="{lpos_x:.1}" y="{baseline_y:.1}" font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{text_col}">{}</text>"###,
+                        xml_escape(&nome)
+                    ));
+                    out.push('\n');
+                }
             }
             if opts.show_terminals {
                 if let Some(parsed) = crate::svg_symbol::get_parsed_svg(effective_key) {
@@ -2107,8 +2141,14 @@ pub fn export_to_svg(
             )
         });
         let mut drew_svg = false;
+        // Os atuadores com eletroválvula seguem a posição da simulação.
+        let atuador = crate::pneu::atuadores::chave(item.tipo, opts.simulation, &sim_st);
         if let Some((svg_idle, svg_active)) = sym.svg_paths() {
-            let svg_idle = if active_in_sim { svg_active } else { svg_idle };
+            let svg_idle = match &atuador {
+                Some(chave) => chave.as_str(),
+                None if active_in_sim => svg_active,
+                None => svg_idle,
+            };
             let max_pin_y = sym.pins.iter().map(|p| p.conn_pos.1).fold(0, i32::max) as f32;
             let target_span = if max_pin_y > 0.0 { max_pin_y } else { 12.0 };
             drew_svg = render_svg_symbol_to_svg(
@@ -2118,7 +2158,7 @@ pub fn export_to_svg(
                 item.orientation,
                 svg_idle,
                 &stroke_color,
-                1.8,
+                sym.svg_stroke_width(),
                 None,
                 target_span,
                 scale,
@@ -2206,8 +2246,8 @@ pub fn export_to_svg(
 
         // Valor do componente (tempo em segundos, ohms, etc.)
         if doc.settings.show_values_flag() && item.show_value == 1 && !item.value.is_empty() {
-            let vpos_x = (item.x1 + 5) as f32 * scale;
-            let vpos_y = (item.y1 + 5) as f32 * scale;
+            let (vx, vy, texto) = crate::symbols::value_label(item);
+            let (vpos_x, vpos_y) = (vx * scale, vy * scale);
             let font_sz = (2.7 * scale).clamp(7.0, 12.5);
             let baseline_y = vpos_y + font_sz * 0.78;
             let val_col = if opts.monochrome {
@@ -2216,8 +2256,8 @@ pub fn export_to_svg(
                 "#5c6675"
             };
             out.push_str(&format!(
-                r###"  <text x="{vpos_x:.1}" y="{baseline_y:.1}" font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}s</text>"###,
-                xml_escape(&item.value)
+                r###"  <text x="{vpos_x:.1}" y="{baseline_y:.1}" font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
+                xml_escape(&texto)
             ));
             out.push('\n');
         }
@@ -2813,14 +2853,8 @@ pub fn export_to_dxf(
                         dxf.text("TEXT", tag_aci, tx, ty + 3.0, 2.8, &item.tag);
                     }
                     if item.show_value == 1 && !item.value.is_empty() {
-                        dxf.text(
-                            "TEXT",
-                            7,
-                            (item.x1 + 5) as f32,
-                            (item.y1 + 8) as f32,
-                            2.5,
-                            &format!("{}s", item.value),
-                        );
+                        let (vx, vy, texto) = crate::symbols::value_label(item);
+                        dxf.text("TEXT", 7, vx, vy + 3.0, 2.5, &texto);
                     }
                 } else if crate::symbols_retired::is_retired_item(item) {
                     dxf.rect("SYMBOLS", aci, ox - 6.0, oy - 6.0, 12.0, 12.0);

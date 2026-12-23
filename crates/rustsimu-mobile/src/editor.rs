@@ -6,6 +6,7 @@ use std::collections::HashSet;
 
 use rustsimu_core::drag::DragAttachments;
 use rustsimu_core::editing;
+use rustsimu_core::i18n::AppLanguage;
 use rustsimu_core::library::LibraryPart;
 use rustsimu_core::model::{ProjectPage, SchematicDocument, SchematicItem};
 use rustsimu_core::parts::PartsList;
@@ -69,10 +70,10 @@ pub struct Editor {
     typing: Option<String>,
 }
 
-pub fn blank_page(number: usize) -> ProjectPage {
+pub fn blank_page(lang: AppLanguage, number: usize) -> ProjectPage {
     ProjectPage::new(
         number,
-        format!("Folha {number}"),
+        lang.format("Folha {}", &[&number]),
         SchematicDocument::default(),
     )
 }
@@ -80,7 +81,7 @@ pub fn blank_page(number: usize) -> ProjectPage {
 impl Editor {
     pub fn new(mut pages: Vec<ProjectPage>, active: usize, parts: PartsList) -> Self {
         if pages.is_empty() {
-            pages.push(blank_page(1));
+            pages.push(blank_page(AppLanguage::default(), 1));
         }
         Self {
             active: active.min(pages.len() - 1),
@@ -120,9 +121,9 @@ impl Editor {
     }
 
     /// Junta uma folha em branco no fim e mostra-a.
-    pub fn add_page(&mut self) {
+    pub fn add_page(&mut self, lang: AppLanguage) {
         self.cancel();
-        self.pages.push(blank_page(self.pages.len() + 1));
+        self.pages.push(blank_page(lang, self.pages.len() + 1));
         self.active = self.pages.len() - 1;
         self.modified = true;
     }
@@ -544,7 +545,7 @@ mod tests {
     fn desfazer_volta_a_folha_que_mudou() {
         let mut e = editor();
         place(&mut e, 8000, 60.0, 60.0);
-        e.add_page();
+        e.add_page(AppLanguage::default());
         assert_eq!((e.active, e.pages.len()), (1, 2));
         assert!(e.undo());
         assert_eq!(e.active, 0);

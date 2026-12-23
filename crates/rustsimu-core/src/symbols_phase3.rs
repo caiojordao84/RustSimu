@@ -403,11 +403,8 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "Pressostato NA",
             default_tag: "-P",
             default_value: "PNP",
-            pins: vec![
-                nume_pin(0, "+", 5, 0),
-                nume_pin(1, "-", 5, 45),
-                nume_pin(2, "Q", 35, 15),
-            ],
+            // Bornes elétricos por cima e a tomada de vácuo `1` por baixo, como na ventosa.
+            pins: crate::pneu::svg_editaveis::pinos_vacuostato(),
             idle_cmds: &[
                 "LINE,+000,+000,+000,+015",
                 "LINE,+000,+045,+000,+060",
@@ -424,7 +421,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-018,+015,+018,+045",
                 "TEXT,-006,+033,P!",
             ],
-            bounds: (-20, 0, 34, 60),
+            bounds: (-27, -57, 39, 5),
         },
         // 7588: Pressostato / Vacuostato NF
         SymbolDef {
@@ -434,11 +431,8 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "Pressostato NF",
             default_tag: "-P",
             default_value: "PNP",
-            pins: vec![
-                nume_pin(0, "+", 5, 0),
-                nume_pin(1, "-", 5, 45),
-                nume_pin(2, "Q", 35, 15),
-            ],
+            // Bornes elétricos por cima e a tomada de vácuo `1` por baixo, como na ventosa.
+            pins: crate::pneu::svg_editaveis::pinos_vacuostato(),
             idle_cmds: &[
                 "LINE,+000,+000,+000,+015",
                 "LINE,+000,+045,+000,+060",
@@ -454,7 +448,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-018,+015,+018,+045",
                 "TEXT,-008,+033,OFF",
             ],
-            bounds: (-20, 0, 34, 60),
+            bounds: (-27, -57, 39, 5),
         },
         // 7594: Detector Final de Curso 2 Fios NA
         SymbolDef {
@@ -520,7 +514,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "Cil. S. Efeito",
             default_tag: "-A1",
             default_value: "3/2",
-            pins: vec![nume_pin(0, "Y1+", 5, 45), nume_pin(1, "Y1-", 35, 45)],
+            pins: crate::pneu::atuadores::pinos(10500),
             idle_cmds: &[
                 "RECT,+000,+000,+072,+030",
                 "LINE,+012,+000,+012,+030",
@@ -542,7 +536,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-006,+036,+036,+051",
                 "TEXT,+003,+047,Y1",
             ],
-            bounds: (-8, 0, 112, 60),
+            bounds: (-22, -33, 112, 50),
         },
         // 10501: Cilindro Simples Efeito (Avanço por Mola)
         SymbolDef {
@@ -552,7 +546,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "Cil. Mola Av.",
             default_tag: "-A1",
             default_value: "3/2",
-            pins: vec![nume_pin(0, "Y1+", 5, 45), nume_pin(1, "Y1-", 35, 45)],
+            pins: crate::pneu::atuadores::pinos(10501),
             idle_cmds: &[
                 "RECT,+000,+000,+072,+030",
                 "LINE,+056,+000,+056,+030",
@@ -573,7 +567,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-006,+036,+036,+051",
                 "TEXT,+003,+047,Y1",
             ],
-            bounds: (-8, 0, 112, 60),
+            bounds: (-22, -33, 112, 50),
         },
         // 10502: Cilindro Dupla Ação
         SymbolDef {
@@ -583,12 +577,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "Cil. D. Ação",
             default_tag: "-A1",
             default_value: "5/2B",
-            pins: vec![
-                nume_pin(0, "Y1+", 5, 45),
-                nume_pin(1, "Y1-", 35, 45),
-                nume_pin(2, "Y2+", 65, 45),
-                nume_pin(3, "Y2-", 95, 45),
-            ],
+            pins: crate::pneu::atuadores::pinos(10502),
             idle_cmds: &[
                 "RECT,+000,+000,+084,+030",
                 "LINE,+014,+000,+014,+030",
@@ -615,7 +604,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "TEXT,+004,+047,Y1",
                 "TEXT,+064,+047,Y2",
             ],
-            bounds: (-8, 0, 118, 60),
+            bounds: (-22, -33, 118, 50),
         },
         // 10503: Cilindro Sem Haste (Rodless)
         SymbolDef {
@@ -625,12 +614,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "Cil. Sem Haste",
             default_tag: "-A1",
             default_value: "5/2B",
-            pins: vec![
-                nume_pin(0, "Y1+", 5, 45),
-                nume_pin(1, "Y1-", 35, 45),
-                nume_pin(2, "Y2+", 65, 45),
-                nume_pin(3, "Y2-", 95, 45),
-            ],
+            pins: crate::pneu::atuadores::pinos(10503),
             idle_cmds: &[
                 "RECT,+000,+006,+090,+030",
                 "RECT,+008,-004,+026,+010",
@@ -657,7 +641,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "TEXT,+004,+047,Y1",
                 "TEXT,+064,+047,Y2",
             ],
-            bounds: (-8, -6, 98, 60),
+            bounds: (-22, -48, 98, 50),
         },
         // 10504: Cilindro Magnético (Acoplamento com Reed Switches)
         SymbolDef {
@@ -667,12 +651,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "Cil. Magnético",
             default_tag: "-A1",
             default_value: "5/2B",
-            pins: vec![
-                nume_pin(0, "Y1+", 5, 45),
-                nume_pin(1, "Y1-", 35, 45),
-                nume_pin(2, "Y2+", 65, 45),
-                nume_pin(3, "Y2-", 95, 45),
-            ],
+            pins: crate::pneu::atuadores::pinos(10504),
             idle_cmds: &[
                 "RECT,+000,+000,+084,+030",
                 "RECT,+010,+002,+020,+028",
@@ -697,7 +676,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-006,+036,+036,+051",
                 "RECT,+054,+036,+096,+051",
             ],
-            bounds: (-8, 0, 118, 60),
+            bounds: (-22, -33, 118, 50),
         },
         // 10505: Cilindro Dupla Haste (Haste Passante)
         SymbolDef {
@@ -707,12 +686,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "Cil. 2 Hastes",
             default_tag: "-A1",
             default_value: "5/2B",
-            pins: vec![
-                nume_pin(0, "Y1+", 5, 45),
-                nume_pin(1, "Y1-", 35, 45),
-                nume_pin(2, "Y2+", 65, 45),
-                nume_pin(3, "Y2-", 95, 45),
-            ],
+            pins: crate::pneu::atuadores::pinos(10505),
             idle_cmds: &[
                 "RECT,+006,+000,+084,+030",
                 "LINE,+022,+000,+022,+030",
@@ -735,7 +709,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-006,+036,+036,+051",
                 "RECT,+054,+036,+096,+051",
             ],
-            bounds: (-20, 0, 120, 60),
+            bounds: (-22, -33, 120, 50),
         },
         // 10506: Garra Pneumática (Gripper Angular / Paralela)
         SymbolDef {
@@ -745,7 +719,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "Garra Pneum.",
             default_tag: "-G1",
             default_value: "5/2M",
-            pins: vec![nume_pin(0, "Y1+", 5, 45), nume_pin(1, "Y1-", 35, 45)],
+            pins: crate::pneu::atuadores::pinos(10506),
             idle_cmds: &[
                 "RECT,+000,+004,+048,+030",
                 "LINE,+048,+008,+072,+004",
@@ -766,7 +740,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-006,+036,+036,+051",
                 "TEXT,+008,+020,GR",
             ],
-            bounds: (-8, 0, 76, 60),
+            bounds: (-22, -33, 76, 50),
         },
         // 10507: Ventosa com Gerador de Vácuo (Ejetor Venturi)
         SymbolDef {
@@ -776,29 +750,44 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "Ventosa Vácuo",
             default_tag: "-V1",
             default_value: "3/2",
-            pins: vec![nume_pin(0, "Y1+", 5, 45), nume_pin(1, "Y1-", 35, 45)],
+            // A via 1 recebe ar comprimido para o ejetor embutido, que solta o ar pelo escape 3.
+            pins: crate::pneu::atuadores::pinos(10507),
             idle_cmds: &[
-                "RECT,+000,+000,+048,+026",
-                "LINE,+006,+006,+024,+013",
-                "LINE,+006,+020,+024,+013",
-                "LINE,+024,+013,+042,+006",
-                "LINE,+024,+013,+042,+020",
-                "LINE,+048,+013,+064,+013",
-                "ARCO,+064,+003,+080,+023,+072,+003,+072,+023",
-                "LINE,+000,+048,+000,+060",
-                "LINE,+030,+048,+030,+060",
-                "RECT,-006,+036,+036,+051",
+                "RECT,+000,+008,+030,+022",
+                "LINE,+000,+015,+030,+015",
+                "LINE,+015,+017,+015,+029",
+                "LINE,+015,+029,+060,+029",
+                "RECT,+010,+035,+020,+045",
+                "LINE,+010,+045,+020,+035",
+                "LINE,+000,+040,+010,+040",
+                "LINE,+020,+040,+030,+040",
+                "LINE,+000,+040,+000,+060",
+                "LINE,+030,+040,+030,+060",
+                "LINE,+060,+000,+060,+033",
+                "RECT,+053,+033,+067,+038",
+                "LINE,+053,+038,+043,+050",
+                "LINE,+067,+038,+077,+050",
+                "LINE,+043,+050,+077,+050",
+                "RECT,+038,+056,+082,+061",
             ],
             active_cmds: &[
-                "RECT,+000,+000,+048,+026",
-                "LINE,+048,+013,+064,+013",
-                "ARCO,+064,+003,+080,+023,+072,+003,+072,+023",
-                "LINE,+000,+048,+000,+060",
-                "LINE,+030,+048,+030,+060",
-                "RECT,-006,+036,+036,+051",
-                "TEXT,+014,+017,VAC",
+                "RECT,+000,+008,+030,+022",
+                "LINE,+000,+015,+030,+015",
+                "LINE,+015,+017,+015,+029",
+                "LINE,+015,+029,+060,+029",
+                "RECT,+010,+035,+020,+045",
+                "LINE,+010,+045,+020,+035",
+                "LINE,+000,+040,+010,+040",
+                "LINE,+020,+040,+030,+040",
+                "LINE,+000,+040,+000,+060",
+                "LINE,+030,+040,+030,+060",
+                "LINE,+060,+000,+060,+033",
+                "RECT,+053,+033,+067,+038",
+                "LINE,+053,+038,+041,+046",
+                "LINE,+067,+038,+079,+046",
+                "RECT,+038,+046,+082,+051",
             ],
-            bounds: (-8, 0, 84, 60),
+            bounds: (-22, -33, 85, 63),
         },
         // 10508: Atuador Rotativo / Oscilador Pneumático
         SymbolDef {
@@ -808,12 +797,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "At. Rotativo",
             default_tag: "-A1",
             default_value: "5/2B",
-            pins: vec![
-                nume_pin(0, "Y1+", 5, 45),
-                nume_pin(1, "Y1-", 35, 45),
-                nume_pin(2, "Y2+", 65, 45),
-                nume_pin(3, "Y2-", 95, 45),
-            ],
+            pins: crate::pneu::atuadores::pinos(10508),
             idle_cmds: &[
                 "ELIP,+024,+000,+066,+030",
                 "LINE,+045,+015,+060,+006",
@@ -835,7 +819,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-006,+036,+036,+051",
                 "RECT,+054,+036,+096,+051",
             ],
-            bounds: (-8, -6, 98, 60),
+            bounds: (-22, -33, 98, 50),
         },
         // 10509: Motor Pneumático Reversível
         SymbolDef {
@@ -845,12 +829,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "Motor Pneum.",
             default_tag: "-M1",
             default_value: "5/3C",
-            pins: vec![
-                nume_pin(0, "Y1+", 5, 45),
-                nume_pin(1, "Y1-", 35, 45),
-                nume_pin(2, "Y2+", 65, 45),
-                nume_pin(3, "Y2-", 95, 45),
-            ],
+            pins: crate::pneu::atuadores::pinos(10509),
             idle_cmds: &[
                 "ELIP,+024,+000,+066,+030",
                 "LINE,+036,+008,+054,+015",
@@ -873,7 +852,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-006,+036,+036,+051",
                 "RECT,+054,+036,+096,+051",
             ],
-            bounds: (-8, 0, 98, 60),
+            bounds: (-22, -33, 98, 50),
         },
         // 10550: Atuador Linear Elétrico (Husillo / Motor CC/Reversível com Fim de Curso)
         SymbolDef {
@@ -883,34 +862,49 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "At. Linear Elét.",
             default_tag: "-M1",
             default_value: "24V",
+            // Proposta A da revisão dos motores: o motor com o eixo aparente, o fuso e o carro, e a
+            // caixa de bornes por baixo. Os nomes AV, RET e COM vêm das propriedades.
             pins: vec![
-                nume_pin(0, "AV", 5, 45),
-                nume_pin(1, "RET", 35, 45),
-                nume_pin(2, "COM", 65, 45),
+                crate::symbols::SymbolPin {
+                    label_pos: (-1, 9),
+                    ..nume_pin(0, "AV", 5, 45)
+                },
+                crate::symbols::SymbolPin {
+                    label_pos: (5, 9),
+                    ..nume_pin(1, "RET", 35, 45)
+                },
+                crate::symbols::SymbolPin {
+                    label_pos: (11, 9),
+                    ..nume_pin(2, "COM", 65, 45)
+                },
             ],
             idle_cmds: &[
-                "RECT,+000,+000,+084,+030",
-                "ELIP,-024,+003,+000,+027",
+                "ELIP,-025,+003,+000,+028",
                 "TEXT,-017,+018,M",
-                "LINE,+000,+015,+084,+015",
-                "RECT,+010,+006,+024,+024",
-                "LINE,+000,+048,+000,+060",
-                "LINE,+030,+048,+030,+060",
-                "LINE,+060,+048,+060,+060",
-                "RECT,-006,+036,+066,+051",
-                "TEXT,+004,+047,AV RET COM",
+                "LINE,+000,+013,+010,+013",
+                "LINE,+000,+017,+010,+017",
+                "RECT,+010,+000,+085,+030",
+                "LINE,+010,+015,+085,+015",
+                "RECT,+020,+006,+033,+024",
+                "RECT,-015,+038,+075,+053",
+                "LINE,+030,+030,+030,+038",
+                "LINE,+000,+053,+000,+060",
+                "LINE,+030,+053,+030,+060",
+                "LINE,+060,+053,+060,+060",
             ],
             active_cmds: &[
-                "RECT,+000,+000,+084,+030",
-                "ELIP,-024,+003,+000,+027",
+                "ELIP,-025,+003,+000,+028",
                 "TEXT,-017,+018,M",
-                "LINE,+000,+015,+084,+015",
-                "RECT,+060,+006,+074,+024",
-                "LINE,+000,+048,+000,+060",
-                "LINE,+030,+048,+030,+060",
-                "LINE,+060,+048,+060,+060",
-                "RECT,-006,+036,+066,+051",
-                "TEXT,+004,+047,AV RET COM",
+                "LINE,+000,+013,+010,+013",
+                "LINE,+000,+017,+010,+017",
+                "RECT,+010,+000,+085,+030",
+                "LINE,+010,+015,+085,+015",
+                "RECT,+060,+006,+073,+024",
+                "RECT,-015,+038,+075,+053",
+                "LINE,+030,+030,+030,+038",
+                "LINE,+000,+053,+000,+060",
+                "LINE,+030,+053,+030,+060",
+                "LINE,+060,+053,+060,+060",
             ],
             bounds: (-26, 0, 88, 60),
         },

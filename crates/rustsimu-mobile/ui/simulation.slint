@@ -1,4 +1,4 @@
-import { Theme, Heading } from "controls.slint";
+import { Theme, I18n, Heading } from "controls.slint";
 
 // Um comando de qualquer folha. `heading` vem na primeira de cada folha ou secção.
 export struct Command {
@@ -120,7 +120,7 @@ export component SimPanel inherits Rectangle {
                 spacing: 6px;
                 alignment: start;
                 if root.commands.length == 0: Text {
-                    text: "O projeto não tem botões nem interruptores.";
+                    text: I18n.t("O projeto não tem botões nem interruptores.");
                     color: Theme.text-2;
                     font-size: 13px;
                     wrap: word-wrap;
@@ -140,7 +140,7 @@ export component SimPanel inherits Rectangle {
                     }
                 }
                 if !root.narrow && root.readings.length > 0: Heading {
-                    text: "ESTADO";
+                    text: I18n.t("Estado").to-uppercase();
                 }
                 for r in root.narrow ? [] : root.readings: HorizontalLayout {
                     padding-left: 4px;

@@ -30,6 +30,24 @@ impl AppLanguage {
     /// O CADe_SIMU original não distingue as duas variantes do português.
     pub const CADE: [Self; 5] = [Self::Es, Self::En, Self::It, Self::Fr, Self::Pt];
 
+    /// A língua do sistema, ou inglês se não a temos. Sem saber qual é, fica a inicial.
+    pub fn from_system() -> Self {
+        sys_locale::get_locale().map_or(Self::default(), |tag| Self::from_locale(&tag))
+    }
+
+    /// Língua para um código como `pt-PT`, `es_AR.UTF-8` ou `en`.
+    pub fn from_locale(tag: &str) -> Self {
+        let tag = tag.to_ascii_lowercase();
+        let mut parts = tag.split(['-', '_', '.', '@']);
+        match (parts.next().unwrap_or(""), parts.next()) {
+            ("pt", None | Some("br")) => Self::Pt,
+            ("pt", _) => Self::PtPt,
+            ("es", _) => Self::Es,
+            ("" | "c" | "posix", _) => Self::default(),
+            _ => Self::En,
+        }
+    }
+
     pub fn from_cade_code(code: i32) -> Self {
         Self::CADE.get(code as usize).copied().unwrap_or_default()
     }
@@ -76,6 +94,11 @@ impl AppLanguage {
     /// externas sem tradução conservam o nome fornecido pela biblioteca.
     pub fn tr(self, key: &str) -> &str {
         MESSAGES.get(key).map_or(key, |row| row[self.column()])
+    }
+
+    /// O catálogo tem este texto?
+    pub fn has_text(key: &str) -> bool {
+        MESSAGES.contains_key(key)
     }
 
     /// Substitui cada {} uma vez, pela ordem dos argumentos. Um nome de ficheiro
@@ -370,6 +393,22 @@ impl AppLanguage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_lingua_do_sistema_escolhe_a_nossa() {
+        for (tag, lang) in [
+            ("pt-BR", AppLanguage::Pt),
+            ("pt_BR.UTF-8", AppLanguage::Pt),
+            ("pt", AppLanguage::Pt),
+            ("pt-PT", AppLanguage::PtPt),
+            ("es_AR.UTF-8", AppLanguage::Es),
+            ("en-GB", AppLanguage::En),
+            ("de-DE", AppLanguage::En),
+            ("C.UTF-8", AppLanguage::Pt),
+        ] {
+            assert_eq!(AppLanguage::from_locale(tag), lang, "{tag}");
+        }
+    }
     use crate::symbols::{find_symbol_ref, symbol_catalog, SymbolCategory};
 
     #[test]

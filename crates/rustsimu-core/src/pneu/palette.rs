@@ -2,7 +2,7 @@
 
 use crate::dictionary::global_concept_dictionary;
 use crate::pneu::hidraulica;
-use crate::pneu::symbols::svg_v1_classe;
+use crate::pneu::symbols::{chave_ativa, svg_v1_classe};
 use crate::svg_symbol::{parse_svg_content, register_parsed_svg};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -21,7 +21,7 @@ pub const V1_CLASSES: &[&str] = &[
 ];
 
 /// Classes P7.2 com comportamento mínimo no motor + SVG na paleta.
-pub const P72_CLASSES: &[&str] = &["PVG2", "PVG3", "PVS4", "PAV1", "PAR2"];
+pub const P72_CLASSES: &[&str] = &["PVG2", "PVG3", "PVS4", "PAV1", "PAV1S", "PAR2"];
 
 /// Pólos DC + instrumentos elétricos dos TP111 analógicos (P8).
 pub const P8_ELETRICO: &[&str] = &[
@@ -138,12 +138,17 @@ pub fn ensure_svg_registrados() {
             };
             if let Ok(parsed) = parse_svg_content(&svg) {
                 let key = if acionado {
-                    format!("{classe}_active")
+                    chave_ativa(classe, 1)
                 } else {
                     classe.clone()
                 };
                 register_parsed_svg(&key, parsed);
             }
+        }
+    }
+    if let Some(svg) = super::motores::hidraulico_inverso() {
+        if let Ok(parsed) = parse_svg_content(&svg) {
+            register_parsed_svg(&chave_ativa(hidraulica::MOTOR, -1), parsed);
         }
     }
     *feito = true;

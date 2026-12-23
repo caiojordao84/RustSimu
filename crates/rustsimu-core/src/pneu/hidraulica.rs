@@ -8,7 +8,7 @@
 use crate::canonical::CanonicalKind;
 use crate::dictionary::{CanonicalConcept, SimulationDomain};
 use crate::model::{GRID_MODULE_UNITS, TERMINAL_RADIUS_PX_300DPI};
-use crate::pneu::symbols::{svg_pal1, TerminalSimbolo};
+use crate::pneu::symbols::TerminalSimbolo;
 use ct_parser::oleo::{Caudal, Centro43, DadosCilindro};
 
 pub const RESERVATORIO: &str = "HTANQ";
@@ -298,6 +298,10 @@ pub(super) struct Desenho {
     limites: Option<(f64, f64, f64, f64)>,
     /// Nome e posição em px de cada borne.
     bornes: Vec<(String, f64, f64)>,
+    /// Traço de 1 px, o das válvulas desenhadas em `Docs/Estilo-Valvulas-SVG`.
+    fino: bool,
+    /// Há fundos opacos que tapam o que vem antes: a folha desenha pela ordem do documento.
+    por_ordem: bool,
 }
 
 impl Desenho {
@@ -338,10 +342,60 @@ impl Desenho {
         self
     }
 
+    pub(super) fn triangulo_vazio(&mut self, p: [(f64, f64); 3]) -> &mut Self {
+        self.corpo.push_str(&format!(
+            "    <polygon points=\"{:.2},{:.2} {:.2},{:.2} {:.2},{:.2}\" fill=\"none\"/>\n",
+            p[0].0, p[0].1, p[1].0, p[1].1, p[2].0, p[2].1
+        ));
+        for (x, y) in p {
+            self.inclui(x, y);
+        }
+        self
+    }
+
+    /// Começa uma camada com nome, para se reconhecer cada parte num editor de SVG.
+    pub(super) fn abre(&mut self, camada: &str) -> &mut Self {
+        self.corpo.push_str(&format!("    <g id=\"{camada}\">\n"));
+        self
+    }
+
+    pub(super) fn encerra(&mut self) -> &mut Self {
+        self.corpo.push_str("    </g>\n");
+        self
+    }
+
+    /// Põe os bornes pela ordem dada.
+    pub(super) fn ordena_bornes(&mut self, ordem: &[(&'static str, i32, i32)]) -> &mut Self {
+        self.bornes
+            .sort_by_key(|b| ordem.iter().position(|o| o.0 == b.0).unwrap_or(usize::MAX));
+        self
+    }
+
     pub(super) fn caixa(&mut self, x: f64, y: f64, w: f64, h: f64) -> &mut Self {
         self.corpo.push_str(&format!(
             "    <rect x=\"{x:.2}\" y=\"{y:.2}\" width=\"{w:.2}\" height=\"{h:.2}\" fill=\"#ffffff\"/>\n"
         ));
+        self.inclui(x, y);
+        self.inclui(x + w, y + h);
+        self
+    }
+
+    /// Retângulo cheio, sem traço (vedante do êmbolo).
+    pub(super) fn caixa_cheia(&mut self, x: f64, y: f64, w: f64, h: f64) -> &mut Self {
+        self.corpo.push_str(&format!(
+            "    <rect x=\"{x:.2}\" y=\"{y:.2}\" width=\"{w:.2}\" height=\"{h:.2}\" fill=\"#000\" stroke=\"none\"/>\n"
+        ));
+        self.inclui(x, y);
+        self.inclui(x + w, y + h);
+        self
+    }
+
+    /// Retângulo com o fundo da folha: tapa o que está por trás (a mola atrás da haste).
+    pub(super) fn caixa_fundo(&mut self, x: f64, y: f64, w: f64, h: f64) -> &mut Self {
+        self.corpo.push_str(&format!(
+            "    <rect x=\"{x:.2}\" y=\"{y:.2}\" width=\"{w:.2}\" height=\"{h:.2}\" fill=\"white\"/>\n"
+        ));
+        self.por_ordem = true;
         self.inclui(x, y);
         self.inclui(x + w, y + h);
         self
@@ -356,32 +410,31 @@ impl Desenho {
         self
     }
 
-    /// Linha com ponta cheia no último ponto.
-    pub(super) fn seta(&mut self, de: (f64, f64), para: (f64, f64)) -> &mut Self {
-        let (dx, dy) = (para.0 - de.0, para.1 - de.1);
-        let n = dx.hypot(dy).max(1e-6);
-        let (ux, uy) = (dx / n, dy / n);
-        let base = (para.0 - ux * 12.0, para.1 - uy * 12.0);
-        self.linha(&[de, base]);
-        self.triangulo([
-            para,
-            (base.0 - uy * 5.0, base.1 + ux * 5.0),
-            (base.0 + uy * 5.0, base.1 - ux * 5.0),
-        ])
+    /// Desenho com traço de 1 px.
+    pub(super) fn fino() -> Self {
+        Self {
+            fino: true,
+            ..Self::default()
+        }
     }
 
-    pub(super) fn texto(&mut self, x: f64, y: f64, conteudo: &str) -> &mut Self {
+    pub(super) fn disco(&mut self, cx: f64, cy: f64, r: f64) -> &mut Self {
         self.corpo.push_str(&format!(
-            "    <text x=\"{x:.2}\" y=\"{y:.2}\" font-size=\"13\" font-family=\"Inter, sans-serif\" font-weight=\"bold\" fill=\"#0f172a\" stroke=\"none\">{conteudo}</text>\n"
+            "    <circle cx=\"{cx:.2}\" cy=\"{cy:.2}\" r=\"{r:.2}\" fill=\"#000\" stroke=\"none\"/>\n"
         ));
-        self.inclui(x, y - 12.0);
-        self.inclui(x + 9.0, y);
+        self.inclui(cx - r, cy - r);
+        self.inclui(cx + r, cy + r);
         self
     }
 
-    /// Borne em módulos da grelha.
-    pub(super) fn borne(&mut self, nome: &str, mx: i32, my: i32) -> &mut Self {
-        self.borne_px(nome, f64::from(mx) * 48.0, f64::from(my) * 48.0)
+    /// Texto pequeno (6,5 px), o dos números das vias.
+    pub(super) fn letra(&mut self, x: f64, y: f64, conteudo: &str) -> &mut Self {
+        self.corpo.push_str(&format!(
+            "    <text x=\"{x:.2}\" y=\"{y:.2}\" font-size=\"6.5\" font-family=\"Arial, sans-serif\" font-weight=\"bold\" fill=\"#000\" stroke=\"none\" data-texto=\"exato\">{conteudo}</text>\n"
+        ));
+        self.inclui(x, y - 6.0);
+        self.inclui(x + 4.5 * conteudo.len() as f64, y);
+        self
     }
 
     /// Borne em px; tem de cair na grelha de 24 px.
@@ -393,27 +446,6 @@ impl Desenho {
         self.bornes.push((nome.to_string(), x, y));
         self.inclui(x, y);
         self
-    }
-
-    pub(super) fn mola(&mut self, x: f64, y: f64, largura: f64) -> &mut Self {
-        let p = largura / 6.0;
-        let pontos: Vec<(f64, f64)> = (0..=6)
-            .map(|i| {
-                let dy = match i {
-                    0 | 6 => 0.0,
-                    i if i % 2 == 1 => -10.0,
-                    _ => 10.0,
-                };
-                (x + f64::from(i) * p, y + dy)
-            })
-            .collect();
-        self.linha(&pontos)
-    }
-
-    /// Solenoide (caixa com diagonal) com o canto superior esquerdo em `(x, y)`.
-    pub(super) fn solenoide(&mut self, x: f64, y: f64) -> &mut Self {
-        self.caixa(x, y, 36.0, 36.0)
-            .linha(&[(x, y + 36.0), (x + 36.0, y)])
     }
 
     pub(super) fn fecha(&self) -> (String, Vec<TerminalSimbolo>) {
@@ -431,8 +463,14 @@ impl Desenho {
                 )
             })
             .collect();
+        let traco = if self.fino { 1.0 } else { 1.5 };
+        let ordem = if self.por_ordem {
+            " data-ordem=\"documento\""
+        } else {
+            ""
+        };
         let svg = format!(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" data-generator=\"cade2svg\" data-standard=\"48px\" viewBox=\"{vx:.2} {vy:.2} {vw:.2} {vh:.2}\" width=\"{vw:.2}\" height=\"{vh:.2}\">\n  <g fill=\"none\" stroke=\"#111827\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n{}{bornes}  </g>\n</svg>\n",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" data-generator=\"cade2svg\" data-standard=\"48px\"{ordem} viewBox=\"{vx:.2} {vy:.2} {vw:.2} {vh:.2}\" width=\"{vw:.2}\" height=\"{vh:.2}\">\n  <g fill=\"none\" stroke=\"#111827\" stroke-width=\"{traco}\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n{}{bornes}  </g>\n</svg>\n",
             self.corpo
         );
         // 48 px = um módulo = GRID_MODULE_UNITS unidades da folha.
@@ -451,259 +489,19 @@ impl Desenho {
 }
 
 /// SVG e bornes de uma peça hidráulica.
-///
-/// Nas 4/3, `pos` de `0` a `0,5` leva a válvula do centro ao lado `a`, e de `0,5` a `1` do centro
-/// ao lado `b`.
 pub fn svg_hidraulico(classe: &str, pos: f64) -> Option<(String, Vec<TerminalSimbolo>)> {
     let pos = pos.clamp(0.0, 1.0);
-    let mut d = Desenho::default();
+    if let Some(svg) = crate::pneu::valvulas_fixas::svg_valvula_fixa(classe, pos) {
+        return Some(svg);
+    }
+    if let Some(svg) = crate::pneu::svg_editaveis::svg(classe, pos) {
+        return Some(svg);
+    }
     match classe {
-        RESERVATORIO => {
-            d.linha(&[(0.0, 0.0), (0.0, 36.0)])
-                .linha(&[(-28.0, 16.0), (-28.0, 44.0), (28.0, 44.0), (28.0, 16.0)])
-                .borne("T", 0, 0);
-        }
-        BOMBA => {
-            d.linha(&[(0.0, 0.0), (0.0, 48.0)])
-                .linha(&[(0.0, 144.0), (0.0, 192.0)])
-                .circulo(0.0, 96.0, 48.0)
-                .triangulo([(0.0, 50.0), (-14.0, 74.0), (14.0, 74.0)])
-                .linha(&[(48.0, 92.0), (72.0, 92.0)])
-                .linha(&[(48.0, 100.0), (72.0, 100.0)])
-                .texto(8.0, 14.0, "P")
-                .texto(8.0, 190.0, "S")
-                .borne("P", 0, 0)
-                .borne("S", 0, 4);
-        }
-        LIMITADORA => {
-            // Fechada em repouso: a seta só fica alinhada com as vias quando descarrega.
-            let x = -14.0 * (1.0 - pos);
-            d.linha(&[(0.0, 0.0), (0.0, 48.0)])
-                .linha(&[(0.0, 144.0), (0.0, 192.0)])
-                .caixa(-48.0, 48.0, 96.0, 96.0)
-                .seta((x, 48.0), (x, 144.0))
-                .mola(48.0, 96.0, 42.0)
-                .seta((52.0, 122.0), (86.0, 70.0))
-                .tracejada(&[(0.0, 24.0), (-68.0, 24.0), (-68.0, 96.0), (-48.0, 96.0)])
-                .texto(8.0, 14.0, "P")
-                .texto(8.0, 190.0, "T")
-                .borne("P", 0, 0)
-                .borne("T", 0, 4);
-        }
-        VALVULA_42_SOLENOIDE | VALVULA_42_ALAVANCA => {
-            let dx = 96.0 * pos;
-            let x = -24.0 + dx;
-            d.caixa(x - 96.0, 48.0, 96.0, 96.0)
-                .caixa(x, 48.0, 96.0, 96.0);
-            vias_paralelas(&mut d, x - 96.0);
-            vias_cruzadas(&mut d, x);
-            if classe == VALVULA_42_SOLENOIDE {
-                d.solenoide(x - 132.0, 78.0).mola(x + 96.0, 96.0, 36.0);
-            } else {
-                d.linha(&[(x - 96.0, 112.0), (x - 120.0, 112.0), (x - 134.0, 70.0)])
-                    .circulo(x - 136.0, 64.0, 6.0)
-                    .linha(&[(x - 112.0, 112.0), (x - 108.0, 122.0), (x - 104.0, 112.0)]);
-            }
-            vias_externas(&mut d);
-        }
-        VALVULA_43_FECHADO | VALVULA_43_CIRCULACAO => {
-            let dx = if pos <= 0.5 {
-                192.0 * pos
-            } else {
-                -192.0 * (pos - 0.5)
-            };
-            let x = -24.0 + dx;
-            d.caixa(x - 96.0, 48.0, 96.0, 96.0)
-                .caixa(x, 48.0, 96.0, 96.0)
-                .caixa(x + 96.0, 48.0, 96.0, 96.0);
-            vias_paralelas(&mut d, x - 96.0);
-            vias_cruzadas(&mut d, x + 96.0);
-            if classe == VALVULA_43_FECHADO {
-                for vx in [x + 24.0, x + 72.0] {
-                    tampao(&mut d, vx, 48.0, 14.0);
-                    tampao(&mut d, vx, 144.0, -14.0);
-                }
-            } else {
-                for vx in [x + 24.0, x + 72.0] {
-                    tampao(&mut d, vx, 48.0, 14.0);
-                }
-                d.linha(&[
-                    (x + 24.0, 144.0),
-                    (x + 24.0, 116.0),
-                    (x + 72.0, 116.0),
-                    (x + 72.0, 144.0),
-                ]);
-            }
-            d.solenoide(x - 132.0, 54.0)
-                .mola(x - 132.0, 124.0, 36.0)
-                .solenoide(x + 192.0, 54.0)
-                .mola(x + 192.0, 124.0, 36.0)
-                .texto(x - 118.0, 48.0, "a")
-                .texto(x + 206.0, 48.0, "b");
-            vias_externas(&mut d);
-        }
-        RETENCAO => {
-            d.linha(&[(0.0, 96.0), (0.0, 62.0)])
-                .linha(&[(-16.0, 46.0), (0.0, 62.0), (16.0, 46.0)])
-                .circulo(0.0, 41.0, 13.0)
-                .linha(&[(0.0, 28.0), (0.0, 0.0)])
-                .texto(8.0, 14.0, "2")
-                .texto(8.0, 94.0, "1")
-                .borne("2", 0, 0)
-                .borne("1", 0, 2);
-        }
-        REGULADORA => {
-            d.linha(&[(0.0, 0.0), (0.0, 96.0)]);
-            estrangulamento(&mut d, 0.0, 48.0);
-            d.texto(8.0, 14.0, "2")
-                .texto(8.0, 94.0, "1")
-                .borne("2", 0, 0)
-                .borne("1", 0, 2);
-        }
-        REGULADORA_RETENCAO => {
-            d.linha(&[(0.0, 0.0), (0.0, 144.0)]);
-            estrangulamento(&mut d, 0.0, 72.0);
-            // Retenção em paralelo: livre de 2 para 1.
-            d.linha(&[(0.0, 24.0), (56.0, 24.0), (56.0, 55.0)])
-                .linha(&[(40.0, 72.0), (56.0, 55.0), (72.0, 72.0)])
-                .circulo(56.0, 74.0, 13.0)
-                .linha(&[(56.0, 87.0), (56.0, 120.0), (0.0, 120.0)])
-                .texto(8.0, 14.0, "2")
-                .texto(8.0, 142.0, "1")
-                .borne("2", 0, 0)
-                .borne("1", 0, 3);
-        }
-        CILINDRO_DUPLO => {
-            let px = 4.0 + pos * 116.0;
-            let fim = 216.0 + pos * 116.0;
-            d.linha(&[(0.0, 0.0), (0.0, -24.0)])
-                .linha(&[(144.0, 0.0), (144.0, -24.0)])
-                .linha(&[
-                    (168.0, -56.0),
-                    (168.0, -84.0),
-                    (-18.0, -84.0),
-                    (-18.0, -24.0),
-                    (168.0, -24.0),
-                    (168.0, -50.0),
-                ])
-                .linha(&[(px, -84.0), (px, -24.0)])
-                .linha(&[(px + 10.0, -84.0), (px + 10.0, -24.0)])
-                .linha(&[
-                    (px + 10.0, -58.0),
-                    (fim, -58.0),
-                    (fim, -50.0),
-                    (px + 10.0, -50.0),
-                ])
-                .texto(-16.0, -4.0, "A")
-                .texto(152.0, -4.0, "B")
-                .borne("A", 0, 0)
-                .borne("B", 3, 0);
-        }
-        CILINDRO_SIMPLES => {
-            let (svg, mut bornes) = svg_pal1(pos);
-            bornes[0].nome = "A".into();
-            return Some((svg, bornes));
-        }
-        MOTOR => {
-            d.linha(&[(0.0, 0.0), (0.0, 48.0)])
-                .linha(&[(0.0, 144.0), (0.0, 192.0)])
-                .circulo(0.0, 96.0, 48.0)
-                .triangulo([(0.0, 74.0), (-14.0, 50.0), (14.0, 50.0)])
-                .triangulo([(0.0, 118.0), (-14.0, 142.0), (14.0, 142.0)])
-                .linha(&[(48.0, 92.0), (72.0, 92.0)])
-                .linha(&[(48.0, 100.0), (72.0, 100.0)])
-                .linha(&[(82.0, 78.0), (88.0, 96.0), (82.0, 114.0)])
-                .texto(8.0, 14.0, "A")
-                .texto(8.0, 190.0, "B")
-                .borne("A", 0, 0)
-                .borne("B", 0, 4);
-        }
-        MANOMETRO => {
-            d.linha(&[(0.0, 0.0), (0.0, -20.0)])
-                .circulo(0.0, -52.8, 32.8);
-            // Em simulação o ponteiro dá lugar à leitura.
-            if pos == 0.0 {
-                d.seta((14.0, -36.0), (-16.0, -70.0));
-            }
-            d.borne("1", 0, 0);
-        }
-        ACUMULADOR => {
-            // Cápsula com o gás em cima; a separação sobe à medida que entra óleo.
-            let arco = |cy: f64, sinal: f64| -> Vec<(f64, f64)> {
-                (0..=12)
-                    .map(|i| {
-                        let a = std::f64::consts::PI * f64::from(i) / 12.0;
-                        (-24.0 * a.cos(), cy - sinal * 24.0 * a.sin())
-                    })
-                    .collect()
-            };
-            let nivel = -48.0 - 60.0 * pos;
-            d.linha(&[(0.0, 0.0), (0.0, -24.0)])
-                .linha(&arco(-48.0, -1.0))
-                .linha(&arco(-120.0, 1.0))
-                .linha(&[(-24.0, -48.0), (-24.0, -120.0)])
-                .linha(&[(24.0, -48.0), (24.0, -120.0)])
-                .linha(&[(-24.0, nivel), (24.0, nivel)])
-                .linha(&[
-                    (0.0, nivel - 3.0),
-                    (-9.0, nivel - 18.0),
-                    (9.0, nivel - 18.0),
-                    (0.0, nivel - 3.0),
-                ])
-                .borne("1", 0, 0);
-        }
-        PRESSOSTATO => {
-            d.linha(&[(0.0, 0.0), (0.0, -24.0)])
-                .caixa(-36.0, -84.0, 72.0, 60.0)
-                .linha(&[(-22.0, -24.0), (-8.0, -44.0), (8.0, -44.0), (22.0, -24.0)])
-                .linha(&[(0.0, -44.0), (0.0, -56.0)])
-                .linha(&[(-26.0, -66.0), (-12.0, -66.0)])
-                .linha(&[(12.0, -66.0), (26.0, -66.0)])
-                .linha(&[(-12.0, -66.0), (13.0, -78.0 + 12.0 * pos)])
-                .borne("1", 0, 0);
-        }
-        _ => return None,
+        CILINDRO_DUPLO | CILINDRO_SIMPLES => crate::pneu::cilindro::svg_cilindro(classe, pos),
+        MOTOR => crate::pneu::valvulas_ar::svg_motor(classe, pos >= 0.5),
+        _ => None,
     }
-    Some(d.fecha())
-}
-
-/// Vias fixas A, B, P e T das direcionais, por cima das caixas móveis.
-fn vias_externas(d: &mut Desenho) {
-    for (nome, mx) in [("A", 0), ("B", 1)] {
-        let x = f64::from(mx) * 48.0;
-        d.linha(&[(x, 0.0), (x, 48.0)])
-            .texto(x - 14.0, 12.0, nome)
-            .borne(nome, mx, 0);
-    }
-    for (nome, mx) in [("P", 0), ("T", 1)] {
-        let x = f64::from(mx) * 48.0;
-        d.linha(&[(x, 144.0), (x, 192.0)])
-            .texto(x - 14.0, 190.0, nome)
-            .borne(nome, mx, 4);
-    }
-}
-
-fn vias_paralelas(d: &mut Desenho, x: f64) {
-    d.seta((x + 24.0, 144.0), (x + 24.0, 48.0))
-        .seta((x + 72.0, 48.0), (x + 72.0, 144.0));
-}
-
-fn vias_cruzadas(d: &mut Desenho, x: f64) {
-    d.seta((x + 24.0, 144.0), (x + 72.0, 48.0))
-        .seta((x + 24.0, 48.0), (x + 72.0, 144.0));
-}
-
-pub(super) fn tampao(d: &mut Desenho, x: f64, y: f64, comprimento: f64) {
-    let fim = y + comprimento;
-    d.linha(&[(x, y), (x, fim)])
-        .linha(&[(x - 9.0, fim), (x + 9.0, fim)]);
-}
-
-/// Estrangulamento regulável sobre uma linha vertical.
-fn estrangulamento(d: &mut Desenho, x: f64, y: f64) {
-    d.linha(&[(x - 14.0, y - 14.0), (x - 6.0, y), (x - 14.0, y + 14.0)])
-        .linha(&[(x + 14.0, y - 14.0), (x + 6.0, y), (x + 14.0, y + 14.0)])
-        .seta((x - 26.0, y + 20.0), (x + 26.0, y - 20.0));
 }
 
 #[cfg(test)]

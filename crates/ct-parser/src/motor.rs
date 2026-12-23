@@ -120,9 +120,16 @@ pub enum Dispositivo {
         acumulado_ms: u32,
         sinal: u32,
     },
-    /// `PAV1` — bomba de vácuo: injeta Escape (sucção didática) no nó.
+    /// Bomba de vácuo independente, sem alimentação pneumática.
     BombaVacuo { id: u32, no: u32 },
-    /// `PAR2` — motor pneumático: conduta 1↔2; `girando` se há Δp didático.
+    /// `PAV1` — o jato de ar de 1 para 3 aspira pela via 2.
+    Ejetor {
+        id: u32,
+        alimentacao: u32,
+        succao: u32,
+        escape: u32,
+    },
+    /// `PAR2` — conduta 1↔2. Gira com alimentação de um lado e descarga pelo outro.
     MotorPneumatico {
         id: u32,
         a: u32,
@@ -178,8 +185,8 @@ pub struct MotorFluidos {
     pub nos_misturados: BTreeSet<u32>,
     /// Última pressão (kPa) de cada nó. Um troço que fica fechado conserva-a.
     pub retida: BTreeMap<u32, u32>,
-    /// Nós em vácuo: ligados a uma bomba de vácuo sem passagem para a atmosfera nem para uma
-    /// fonte.
+    /// Nós ligados à sucção de uma bomba ou de um ejetor ativo, sem passagem para a atmosfera
+    /// nem para uma fonte de ar comprimido.
     pub nos_vacuo: BTreeSet<u32>,
 }
 
@@ -199,6 +206,12 @@ impl Dispositivo {
             Self::Fonte { no, .. } | Self::Escape { no, .. } | Self::BombaVacuo { no, .. } => {
                 vec![*no]
             }
+            Self::Ejetor {
+                alimentacao,
+                succao,
+                escape,
+                ..
+            } => vec![*alimentacao, *succao, *escape],
             Self::Direcional { portas, .. }
             | Self::FimDeCurso { portas, .. }
             | Self::Temporizador { portas, .. } => portas.iter().map(|p| p.no).collect(),
@@ -340,7 +353,7 @@ impl MotorFluidos {
         })
     }
 
-    /// Motor pneumático (`PAR2`) está girando sob Δp.
+    /// Indicação de movimento do motor pneumático (`PAR2`).
     pub fn motor_girando(&self, id: u32) -> Option<bool> {
         self.dispositivos.iter().find_map(|d| match d {
             Dispositivo::MotorPneumatico { id: i, girando, .. } if *i == id => Some(*girando),
@@ -584,12 +597,25 @@ impl MotorFluidos {
         let mut fontes_kpa = Vec::new();
         let mut escapes = Vec::new();
         let mut vacuo = Vec::new();
+        let mut ejetores = Vec::new();
         let mut atmosfera = BTreeSet::new();
         for d in &self.dispositivos {
             match d {
                 Dispositivo::BombaVacuo { no, .. } => {
                     escapes.push(*no);
                     vacuo.push(*no);
+                }
+                Dispositivo::Ejetor {
+                    alimentacao,
+                    succao,
+                    escape,
+                    ..
+                } => {
+                    // As duas vias descarregam por 3. Assim o bocal não retém pressão ao
+                    // cortar o ar, e a pressão de 1 nunca se propaga para a sucção.
+                    escapes.extend([*alimentacao, *succao, *escape]);
+                    atmosfera.extend([*alimentacao, *escape]);
+                    ejetores.push((*alimentacao, *succao, *escape));
                 }
                 Dispositivo::Escape { no, .. } => {
                     escapes.push(*no);
@@ -668,13 +694,6 @@ impl MotorFluidos {
             }
         }
 
-        // Motor: conduta simétrica.
-        for d in &self.dispositivos {
-            if let Dispositivo::MotorPneumatico { a, b, .. } = d {
-                liga(*a, *b, &mut adj);
-            }
-        }
-
         for d in &self.dispositivos {
             if let Dispositivo::Estrangulamento { a, b, .. } = d {
                 liga(*a, *b, &mut adj);
@@ -686,8 +705,6 @@ impl MotorFluidos {
         self.propaga_pressao_kpa(&fontes_kpa, &adj);
         // Escape não sobrescreve suprimento.
         self.propaga_rotulo_fraco(NoFluido::Escape, &escapes, &adj);
-        self.marca_vacuo(&vacuo, &atmosfera, &adj);
-
         self.propaga_logica(&adj);
         if self.retem_pressao(&adj) {
             self.propaga_logica(&adj);
@@ -697,6 +714,17 @@ impl MotorFluidos {
             self.nos.insert(*n, NoFluido::SemPressao);
             self.nos_pressao_kpa.remove(n);
         }
+        // A alimentação pode chegar por uma retenção ou válvula lógica. Sem jato, a
+        // sucção comunica com a atmosfera e desfaz o vácuo no troço.
+        for (alimentacao, succao, escape) in ejetores {
+            if self.no(alimentacao) == NoFluido::Suprimento && self.no(escape) == NoFluido::Escape {
+                vacuo.push(succao);
+            } else {
+                atmosfera.insert(succao);
+            }
+        }
+        self.marca_vacuo(&vacuo, &atmosfera, &adj);
+
         let do_ar: BTreeMap<u32, u32> = self
             .nos
             .iter()
@@ -707,7 +735,7 @@ impl MotorFluidos {
         self.retida.extend(do_ar);
     }
 
-    /// Troços em vácuo: o que a bomba de vácuo alcança sem passar por uma fonte, desde que
+    /// Troços em vácuo: o que a sucção alcança sem passar por uma fonte, desde que
     /// esse troço não tenha também uma saída para a atmosfera.
     fn marca_vacuo(
         &mut self,
@@ -735,7 +763,7 @@ impl MotorFluidos {
         }
     }
 
-    /// Retenções e lógica `PVS1`/`PVS3`: itera até estabilizar (cadeias curtas).
+    /// Motores, retenções e lógica `PVS1`/`PVS3`: itera até estabilizar (cadeias curtas).
     fn propaga_logica(&mut self, adj: &BTreeMap<u32, BTreeSet<u32>>) {
         for _ in 0..8 {
             let snapshot = self.nos.clone();
@@ -743,6 +771,18 @@ impl MotorFluidos {
             let mut updates: Vec<(u32, NoFluido, u32)> = Vec::new();
             for d in &self.dispositivos {
                 match d {
+                    Dispositivo::MotorPneumatico { a, b, .. } => {
+                        // O ar pode atravessar o motor, mas uma descarga ligada
+                        // ao escape não pode receber a pressão da alimentação.
+                        for (de, para) in [(*a, *b), (*b, *a)] {
+                            let estado = self.no(de);
+                            if estado != NoFluido::SemPressao
+                                && self.no(para) == NoFluido::SemPressao
+                            {
+                                updates.push((para, estado, self.pressao_kpa(de)));
+                            }
+                        }
+                    }
                     Dispositivo::Retencao { entrada, saida, .. } => {
                         let ve = snapshot
                             .get(entrada)
@@ -915,8 +955,9 @@ impl MotorFluidos {
         ligados
     }
 
-    /// Abertura do caminho de cada nó até às fontes e até aos escapes.
-    fn aberturas(&self) -> Aberturas {
+    /// Abertura até às fontes e aos escapes. Para avaliar um motor, não se pode
+    /// passar por ele próprio e assim contar a mesma fonte nas duas vias.
+    fn aberturas(&self, motor_excluido: Option<u32>) -> Aberturas {
         // `alimenta[n]`: para onde o ar segue a partir de `n`; `esvazia[n]`: de onde vem o que
         // sai por `n`.
         let mut alimenta: BTreeMap<u32, Vec<(u32, f32)>> = BTreeMap::new();
@@ -934,9 +975,24 @@ impl MotorFluidos {
         let mut logicas = Vec::new();
         for d in &self.dispositivos {
             match d {
-                Dispositivo::Fonte { no, .. } => fontes.push(*no),
+                Dispositivo::Fonte { id, no } => {
+                    let (pressao, vazao) = self.fonte_config(*id);
+                    if motor_excluido.is_none() || (pressao > 0 && vazao > 0) {
+                        fontes.push(*no);
+                    }
+                }
                 Dispositivo::Escape { no, .. } | Dispositivo::BombaVacuo { no, .. } => {
                     escapes.push(*no)
+                }
+                Dispositivo::Ejetor {
+                    alimentacao,
+                    succao,
+                    escape,
+                    ..
+                } => {
+                    escapes.push(*escape);
+                    sentido(*alimentacao, *escape, 1.0);
+                    sentido(*succao, *escape, 1.0);
                 }
                 Dispositivo::Direcional {
                     valvula, portas, ..
@@ -966,7 +1022,7 @@ impl MotorFluidos {
                     sentido(*a, *b, regulado);
                     sentido(*b, *a, if *retorno_livre { 1.0 } else { regulado });
                 }
-                Dispositivo::MotorPneumatico { a, b, .. } => {
+                Dispositivo::MotorPneumatico { id, a, b, .. } if Some(*id) != motor_excluido => {
                     sentido(*a, *b, 1.0);
                     sentido(*b, *a, 1.0);
                 }
@@ -1076,7 +1132,7 @@ impl MotorFluidos {
         }
         let vazao_fator =
             (self.vazao_efetiva_lpm() as f32 / VAZAO_PADRAO_LPM as f32).clamp(0.0, 5.0);
-        let aberturas = self.aberturas();
+        let aberturas = self.aberturas(None);
         // Pressão na câmara e aberturas por onde enche e esvazia.
         let camara = |n: u32| {
             if !aberturas.ligados.contains(&n) && self.no(n) != NoFluido::Suprimento {
@@ -1177,12 +1233,22 @@ impl MotorFluidos {
     }
 
     fn atualiza_motores(&mut self) {
-        let nos = self.nos.clone();
-        for d in &mut self.dispositivos {
-            if let Dispositivo::MotorPneumatico { a, b, girando, .. } = d {
-                let va = nos.get(a).copied().unwrap_or(NoFluido::SemPressao);
-                let vb = nos.get(b).copied().unwrap_or(NoFluido::SemPressao);
-                *girando = va == NoFluido::Suprimento || vb == NoFluido::Suprimento;
+        for i in 0..self.dispositivos.len() {
+            let Dispositivo::MotorPneumatico { id, a, b, .. } = self.dispositivos[i] else {
+                continue;
+            };
+            let vias = self.aberturas(Some(id));
+            // Pressão retida num centro fechado não sustenta rotação. Uma via
+            // livre descarrega na atmosfera, como nos cilindros de ar.
+            let alimentada = |n| self.pressao_kpa(n) > 0 && vias.alimentacao.contains_key(&n);
+            let descarga = |n| vias.escape.contains_key(&n) || !vias.ligados.contains(&n);
+            let roda = match (alimentada(a), alimentada(b)) {
+                (true, false) => descarga(b),
+                (false, true) => descarga(a),
+                _ => false,
+            };
+            if let Dispositivo::MotorPneumatico { girando, .. } = &mut self.dispositivos[i] {
+                *girando = roda;
             }
         }
     }

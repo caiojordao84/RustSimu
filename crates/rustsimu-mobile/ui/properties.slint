@@ -1,6 +1,6 @@
 // Propriedades do elemento selecionado: um painel ao lado da folha no tablet, o ecrã
 // inteiro no telemóvel. As linhas vêm do Rust; aqui só se desenham.
-import { Theme, Field, Heading, IconButton } from "controls.slint";
+import { Theme, I18n, Field, Heading, IconButton } from "controls.slint";
 import { CheckBox } from "parts.slint";
 
 export struct PropChoice {
@@ -206,7 +206,7 @@ component PropLine inherits VerticalLayout {
                 }
             }
             Text {
-                text: "Ir";
+                text: I18n.t("Ir");
                 color: Theme.primary;
                 font-size: 14px;
                 font-weight: 600;
@@ -248,7 +248,7 @@ export component PropertiesPanel inherits Rectangle {
                 horizontal-stretch: 1;
                 alignment: center;
                 spacing: 2px;
-                Heading { text: "SELECIONADO"; }
+                Heading { text: I18n.t("Selecionado").to-uppercase(); }
                 Text {
                     text: root.title;
                     color: Theme.text;
@@ -261,7 +261,7 @@ export component PropertiesPanel inherits Rectangle {
                 alignment: center;
                 IconButton {
                     icon: @image-url("icons/close.svg");
-                    label: "Fechar propriedades";
+                    label: I18n.t("Fechar propriedades");
                     clicked => { root.close(); }
                 }
             }
@@ -270,12 +270,12 @@ export component PropertiesPanel inherits Rectangle {
             padding-left: 4px;
             alignment: start;
             Tab {
-                text: "Propriedades";
+                text: I18n.t("Propriedades");
                 active: !root.links;
                 clicked => { root.pick-tab(false); }
             }
             Tab {
-                text: "Contactos e ligações";
+                text: I18n.t("Contatos e conexões");
                 active: root.links;
                 clicked => { root.pick-tab(true); }
             }

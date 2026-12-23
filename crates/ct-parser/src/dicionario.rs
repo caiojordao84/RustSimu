@@ -581,11 +581,11 @@ pub fn catalogo() -> &'static [Conceito] {
             "Saugpumpe",
             "pneu.vacuum.pump",
             Pneumatic,
-            B1,
+            B2,
             NENHUM,
             "-Z",
             true,
-            "Bomba de vácuo",
+            "Gerador de vácuo",
         ),
         seed(
             "PVS5",

@@ -14,8 +14,11 @@ use cade_simu_rs::xref::compute_connected_components;
 /// Peças nativas com algum borne no meio módulo (3 u). A geometria vem do CADe_SIMU original e
 /// não pode mudar, senão os `.cad` deixam de abrir ligados. Uma peça nova não entra aqui sem motivo.
 const NATIVE_HALF_MODULE: &[i32] = &[
-    6008, 6009, 6010, 6011, 6012, 6013, 6014, 7002, 7003, 7006, 7007, 7010, 7011, 7014, 7015, 8002,
-    8003, 8006, 8007, 8010, 8011, 8014, 8015, 8018, 8019, 8032,
+    6008, 6009, 6010, 6011, 6012, 6013, 6014, 7002, 7003, 7006, 7007, 7010, 7011, 7014, 7015,
+    // Vacuostatos: `+`, `-` e `Q` a 3 u uns dos outros, por cima da tomada de vácuo.
+    7576, 7588, 8002, 8003, 8006, 8007, 8010, 8011, 8014, 8015, 8018, 8019, 8032,
+    // Atuadores com eletroválvula: as vias de ar ficam a 3 u umas das outras, como nas válvulas.
+    10500, 10501, 10502, 10503, 10504, 10505, 10506, 10507, 10508, 10509,
 ];
 
 fn library_item(id: i32, slug: &str, x: i32, y: i32) -> SchematicItem {
@@ -394,6 +397,218 @@ fn disjuntores_encurtados_mantem_os_cabos_de_projetos_antigos() {
             );
         }
         // Um projeto já na versão atual não é tocado.
+        assert_eq!(reconnect_moved_pins(&mut doc), 0);
+    }
+}
+
+/// Até à versão 4, os atuadores com eletroválvula tinham os bornes dos solenoides a 12 u, por baixo
+/// do corpo; agora ficam por cima e as vias de ar ocupam a linha de baixo.
+#[test]
+fn atuadores_com_eletrovalvula_mantem_os_cabos_dos_solenoides() {
+    for orientation in [0, 1] {
+        let mut part = SchematicItem::new_symbol(1, 10502, 300, 300, "-A1");
+        part.orientation = orientation;
+        let new = item_pin_points(&part);
+        let old: Vec<(i32, i32)> = [(0, 12), (6, 12), (12, 12), (18, 12)]
+            .iter()
+            .map(|&(x, y)| {
+                let (rx, ry) = transform_offset_f32(x as f32, y as f32, orientation);
+                (300 + rx.round() as i32, 300 + ry.round() as i32)
+            })
+            .collect();
+        let far = |p: (i32, i32)| (p.0 + 60, p.1 + 60);
+        let mut items = vec![part];
+        for (k, &o) in old.iter().enumerate() {
+            let f = far(o);
+            items.push(SchematicItem::new_wire(
+                10 + k as i32,
+                4000,
+                o.0,
+                o.1,
+                f.0,
+                f.1,
+            ));
+        }
+        let mut doc = SchematicDocument {
+            items,
+            ..Default::default()
+        };
+        doc.pin_grid_version = 4;
+        assert_eq!(reconnect_moved_pins(&mut doc), 1);
+        for (k, &o) in old.iter().enumerate() {
+            assert!(
+                connected(&doc, new[k], far(o)),
+                "borne {k} rodado {orientation}"
+            );
+        }
+        assert_eq!(reconnect_moved_pins(&mut doc), 0);
+    }
+}
+
+/// O cilindro de ar de duplo efeito tinha os bornes a 30 unidades. O tubo antigo continua a
+/// direito e um troço novo leva-o ao borne.
+#[test]
+fn cilindro_de_ar_redesenhado_mantem_os_tubos_de_projetos_antigos() {
+    use cade_simu_rs::model::TUBO;
+    for orientation in 0..8 {
+        let mut part = SchematicItem::new_symbol(1, 20000, 300, 300, "A1");
+        part.symbol_id = Some("PAL2".into());
+        part.qet_type = Some("PAL2".into());
+        part.orientation = orientation;
+        let world = |x, y| {
+            let (dx, dy) = cade_simu_rs::model::transform_offset(x, y, orientation);
+            (300 + dx, 300 + dy)
+        };
+        let (old, far, new) = (world(30, 0), world(30, 18), world(15, 0));
+        assert_eq!(item_pin_points(&part)[1], new);
+        let mut doc = SchematicDocument {
+            items: vec![
+                part,
+                SchematicItem::new_wire(2, TUBO, old.0, old.1, far.0, far.1),
+            ],
+            ..Default::default()
+        };
+        doc.pin_grid_version = 2;
+        assert_eq!(reconnect_moved_pins(&mut doc), 1);
+        assert!(connected(&doc, new, far), "rodado {orientation}");
+        for tube in doc.items.iter().filter(|i| i.is_wire()) {
+            assert_eq!(tube.tipo, TUBO);
+            assert!(tube.x1 == tube.x2 || tube.y1 == tube.y2, "tubo na diagonal");
+        }
+    }
+}
+
+#[test]
+fn valvulas_a_metade_do_tamanho_mantem_os_tubos_de_projetos_antigos() {
+    use cade_simu_rs::model::TUBO;
+    use cade_simu_rs::pneu::valvula::{ConfigValvula, Eletro, Lado};
+    let mut pilotada = ConfigValvula::predefinida_5_2();
+    pilotada.esquerdo = Lado {
+        eletro: Some(Eletro::Piloto),
+        ..Lado::default()
+    };
+    let classes = [
+        "PVWE4".to_string(),
+        "PVWE3".to_string(),
+        "PVWP4".to_string(),
+        "HV43C".to_string(),
+        "PVG2".to_string(),
+        "PVS1".to_string(),
+        "PVS2".to_string(),
+        "PVS4".to_string(),
+        "PVP1".to_string(),
+        "PRV".to_string(),
+        "PAV1".to_string(),
+        "PAR2".to_string(),
+        "HMOTO".to_string(),
+        "HCILD".to_string(),
+        pilotada.codigo(),
+    ];
+    for classe in &classes {
+        let antigos = cade_simu_rs::pneu::bornes_v3::bornes(classe).expect("bornes antigos");
+        for orientation in [0, 1, 4] {
+            let mut part = SchematicItem::new_symbol(1, 20000, 300, 300, "V1");
+            part.symbol_id = Some(classe.clone());
+            part.qet_type = Some(classe.clone());
+            part.orientation = orientation;
+            let world = |x, y| {
+                let (dx, dy) = cade_simu_rs::model::transform_offset(x, y, orientation);
+                (300 + dx, 300 + dy)
+            };
+            let novos = item_pin_points(&part);
+            assert_eq!(novos.len(), antigos.len(), "{classe}");
+            // Cada borne antigo com o seu tubo até um ponto afastado e único.
+            let far = |k: usize| world(200 + 7 * k as i32, 500 + 11 * k as i32);
+            let mut items = vec![part];
+            for (k, (_, x, y)) in antigos.iter().enumerate() {
+                let (a, b) = (world(*x, *y), far(k));
+                let mut tubo = SchematicItem::new_wire(10 + k as i32, TUBO, a.0, a.1, b.0, b.1);
+                tubo.subvariant = i32::from(classe.starts_with("HV"));
+                items.push(tubo);
+            }
+            let mut doc = SchematicDocument {
+                items,
+                ..Default::default()
+            };
+            doc.pin_grid_version = 3;
+            reconnect_moved_pins(&mut doc);
+            // O borne com o nome antigo continua ligado ao seu tubo, e só a ele.
+            let (_, terminais) = cade_simu_rs::pneu::svg_v1_classe(classe, false).unwrap();
+            for (k, (nome, _, _)) in antigos.iter().enumerate() {
+                let i = terminais.iter().position(|t| &t.nome == nome).unwrap();
+                for j in 0..antigos.len() {
+                    assert_eq!(
+                        connected(&doc, novos[i], far(j)),
+                        k == j,
+                        "{classe} rodada {orientation}: borne {nome}, tubo {j}"
+                    );
+                }
+            }
+            for tubo in doc.items.iter().filter(|i| i.is_wire()) {
+                assert_eq!(tubo.tipo, TUBO, "{classe}");
+            }
+        }
+    }
+}
+
+/// Versão 6: a central hidráulica e as válvulas de óleo ficaram com 9 u entre as vias; os
+/// vacuostatos passaram a ter `+`, `-` e `Q` por cima. Os cabos e os tubos seguem os bornes.
+#[test]
+fn pecas_de_oleo_e_vacuostatos_redesenhados_mantem_os_cabos() {
+    use cade_simu_rs::model::TUBO;
+    for orientation in [0, 1, 4] {
+        let world = |x: i32, y: i32| {
+            let (dx, dy) = cade_simu_rs::model::transform_offset(x, y, orientation);
+            (300 + dx, 300 + dy)
+        };
+        // Bomba: a sucção S estava a 24 u da pressão P.
+        let mut bomba = SchematicItem::new_symbol(1, 20000, 300, 300, "P1");
+        bomba.symbol_id = Some("HBOMB".into());
+        bomba.qet_type = Some("HBOMB".into());
+        bomba.orientation = orientation;
+        let (old, far, new) = (world(0, 24), world(12, 30), world(0, 9));
+        assert_eq!(item_pin_points(&bomba)[1], new);
+        let mut doc = SchematicDocument {
+            items: vec![
+                bomba,
+                SchematicItem::new_wire(2, TUBO, old.0, old.1, far.0, far.1),
+            ],
+            ..Default::default()
+        };
+        doc.pin_grid_version = 5;
+        assert_eq!(reconnect_moved_pins(&mut doc), 1);
+        assert!(connected(&doc, new, far), "bomba rodada {orientation}");
+
+        // Vacuostato: +, - e Q estavam em (0,0), (0,12) e (6,6).
+        let mut vac = SchematicItem::new_symbol(1, 7576, 300, 300, "-P1");
+        vac.orientation = orientation;
+        let new = item_pin_points(&vac);
+        let old = [world(0, 0), world(0, 12), world(6, 6)];
+        let far = |p: (i32, i32)| (p.0 + 60, p.1 + 60);
+        let mut items = vec![vac];
+        for (k, &o) in old.iter().enumerate() {
+            let f = far(o);
+            items.push(SchematicItem::new_wire(
+                10 + k as i32,
+                4000,
+                o.0,
+                o.1,
+                f.0,
+                f.1,
+            ));
+        }
+        let mut doc = SchematicDocument {
+            items,
+            ..Default::default()
+        };
+        doc.pin_grid_version = 5;
+        assert_eq!(reconnect_moved_pins(&mut doc), 1);
+        for (k, &o) in old.iter().enumerate() {
+            assert!(
+                connected(&doc, new[k], far(o)),
+                "vacuostato {k} rodado {orientation}"
+            );
+        }
         assert_eq!(reconnect_moved_pins(&mut doc), 0);
     }
 }

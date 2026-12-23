@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="220.8" height="232.0" viewBox="-44.8 -16.0 220.8 232.0" data-generator="cade2svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="203.92" height="224" viewBox="-43.92 -16 203.92 224" data-generator="cade2svg">
   <title>Motor Trifásico 6 Terminais (Estrela-Triângulo) (Ativo)</title>
   <g stroke="#dc2626" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <ellipse cx="48.0" cy="96.0" rx="72.0" ry="72.0" fill="#fee2e2" />
-    <path d="M 17.59 13.87 A 9.60 9.60 0 0 0 1.48 14.07" />
-    <polygon points="88.0,70.4 72.0,62.4 81.6,54.4 88.0,70.4" fill="#fee2e2" />
-    <line x1="0.0" y1="0.0" x2="0.0" y2="43.2" />
-    <line x1="48.0" y1="0.0" x2="48.0" y2="24.0" />
-    <line x1="96.0" y1="0.0" x2="96.0" y2="43.2" />
-    <line x1="144.0" y1="0.0" x2="144.0" y2="96.0" />
-    <line x1="144.0" y1="96.0" x2="128.0" y2="96.0" />
-    <line x1="0.0" y1="148.8" x2="0.0" y2="192.0" />
-    <line x1="48.0" y1="168.0" x2="48.0" y2="192.0" />
-    <line x1="96.0" y1="148.8" x2="96.0" y2="192.0" />
-    <text x="41.6" y="64.0" font-size="14" fill="#dc2626" stroke="none">M</text>
-    <text x="19.2" y="99.2" font-size="14" fill="#dc2626" stroke="none">3~</text>
-    <circle class="qet-terminal" cx="0.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="U1" />
-    <circle class="qet-terminal" cx="48.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="V1" />
-    <circle class="qet-terminal" cx="96.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="W1" />
-    <circle class="qet-terminal" cx="144.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="PE" />
-    <circle class="qet-terminal" cx="0.0" cy="192.0" r="4.0" fill="#dc2626" stroke="none" data-label="W2" />
-    <circle class="qet-terminal" cx="48.0" cy="192.0" r="4.0" fill="#dc2626" stroke="none" data-label="U2" />
-    <circle class="qet-terminal" cx="96.0" cy="192.0" r="4.0" fill="#dc2626" stroke="none" data-label="V2" />
+    <line x1="0" y1="0" x2="0" y2="42.33" />
+    <line x1="48" y1="0" x2="48" y2="24" />
+    <line x1="96" y1="0" x2="96" y2="42.33" />
+    <line x1="144" y1="0" x2="144" y2="96" />
+    <line x1="144" y1="96" x2="120" y2="96" />
+    <line x1="0" y1="192" x2="0" y2="149.67" />
+    <line x1="48" y1="192" x2="48" y2="168" />
+    <line x1="96" y1="192" x2="96" y2="149.67" />
+    <ellipse cx="48" cy="96" rx="72" ry="72" fill="white" />
+    <text x="29.71" y="96" font-size="43.92" data-texto="exato" fill="#dc2626" stroke="none">M</text>
+    <text x="31.73" y="131.58" font-size="28.55" data-texto="exato" fill="#dc2626" stroke="none">3~</text>
+    <path d="M -19.98 141.85 A 82 82 0 0 1 -23.91 56.6" />
+    <polygon points="-19.98,50.15 -21.27,59.86 -27.92,55.89 -19.98,50.15" fill="#000" stroke="none" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="U1" />
+    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="V1" />
+    <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="W1" />
+    <circle class="qet-terminal" cx="144" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="PE" />
+    <circle class="qet-terminal" cx="0" cy="192" r="4.0" fill="#dc2626" stroke="none" data-label="W2" />
+    <circle class="qet-terminal" cx="48" cy="192" r="4.0" fill="#dc2626" stroke="none" data-label="U2" />
+    <circle class="qet-terminal" cx="96" cy="192" r="4.0" fill="#dc2626" stroke="none" data-label="V2" />
   </g>
 </svg>

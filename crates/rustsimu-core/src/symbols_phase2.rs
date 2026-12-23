@@ -20,9 +20,18 @@ pub(crate) fn phase2_symbol_defs() -> Vec<SymbolDef> {
                 nume_pin(1, "1V", 35, 0),
                 nume_pin(2, "1W", 65, 0),
                 nume_pin(3, "PE", 95, 0),
-                nume_pin(4, "2U", 5, 75),
-                nume_pin(5, "2V", 35, 75),
-                nume_pin(6, "2W", 65, 75),
+                crate::symbols::SymbolPin {
+                    label_pos: (1, 18),
+                    ..nume_pin(4, "2U", 5, 75)
+                },
+                crate::symbols::SymbolPin {
+                    label_pos: (7, 18),
+                    ..nume_pin(5, "2V", 35, 75)
+                },
+                crate::symbols::SymbolPin {
+                    label_pos: (13, 18),
+                    ..nume_pin(6, "2W", 65, 75)
+                },
             ],
             idle_cmds: &[
                 "ELIP,-015,+015,+075,+075",
@@ -65,9 +74,18 @@ pub(crate) fn phase2_symbol_defs() -> Vec<SymbolDef> {
                 nume_pin(1, "V", 35, 0),
                 nume_pin(2, "W", 65, 0),
                 nume_pin(3, "PE", 95, 0),
-                nume_pin(4, "K", 5, 75),
-                nume_pin(5, "L", 35, 75),
-                nume_pin(6, "M", 65, 75),
+                crate::symbols::SymbolPin {
+                    label_pos: (1, 18),
+                    ..nume_pin(4, "K", 5, 75)
+                },
+                crate::symbols::SymbolPin {
+                    label_pos: (7, 18),
+                    ..nume_pin(5, "L", 35, 75)
+                },
+                crate::symbols::SymbolPin {
+                    label_pos: (13, 18),
+                    ..nume_pin(6, "M", 65, 75)
+                },
             ],
             idle_cmds: &[
                 "ELIP,-015,+015,+075,+075",
@@ -110,9 +128,18 @@ pub(crate) fn phase2_symbol_defs() -> Vec<SymbolDef> {
                 nume_pin(1, "1V", 35, 0),
                 nume_pin(2, "1W", 65, 0),
                 nume_pin(3, "PE", 95, 0),
-                nume_pin(4, "2U", 5, 75),
-                nume_pin(5, "2V", 35, 75),
-                nume_pin(6, "2W", 65, 75),
+                crate::symbols::SymbolPin {
+                    label_pos: (1, 18),
+                    ..nume_pin(4, "2U", 5, 75)
+                },
+                crate::symbols::SymbolPin {
+                    label_pos: (7, 18),
+                    ..nume_pin(5, "2V", 35, 75)
+                },
+                crate::symbols::SymbolPin {
+                    label_pos: (13, 18),
+                    ..nume_pin(6, "2W", 65, 75)
+                },
             ],
             idle_cmds: &[
                 "ELIP,-015,+015,+075,+075",

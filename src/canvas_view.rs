@@ -872,6 +872,25 @@ impl<'a> SchematicCanvas<'a> {
         }
     }
 
+    /// Ar nas câmaras de um cilindro, com a cor da pressão dos tubos.
+    fn draw_cylinder_air(&self, frame: &mut Frame, item: &SchematicItem) {
+        use crate::pneu::cilindro::{camaras, OPACIDADE_CAMARA};
+        for zone in camaras(item, &self.doc.sim) {
+            let [x, y, w, h] = zone.area;
+            let corner = |lx: f32, ly: f32| {
+                let (rx, ry) = transform_offset_f32(lx, ly, item.orientation);
+                self.world_to_screen(item.x1 as f32 + rx, item.y1 as f32 + ry)
+            };
+            let (a, b) = (corner(x, y), corner(x + w, y + h));
+            let [r, g, b_] = zone.cor;
+            frame.fill_rectangle(
+                Point::new(a.x.min(b.x), a.y.min(b.y)),
+                Size::new((a.x - b.x).abs(), (a.y - b.y).abs()),
+                Color::from_rgba(r, g, b_, OPACIDADE_CAMARA),
+            );
+        }
+    }
+
     /// Leitura do tubo sob o cursor durante a simulação, junto ao cursor.
     fn draw_tube_reading(&self, frame: &mut Frame, hover: (i32, i32)) {
         let (hx, hy) = hover;
@@ -1176,16 +1195,7 @@ impl<'a> SchematicCanvas<'a> {
                     let (lx, ly) = parsed.map_point(*cx, *cy, target_span);
                     let (rx, ry) = transform_offset_f32(lx, ly, orientation);
                     let center = self.world_to_screen(ox + rx, oy + ry);
-                    let rad = if target_span > 1.0
-                        && (parsed.term_bottom_y - parsed.term_top_y).abs() > 0.1
-                    {
-                        (r * (target_span / (parsed.term_bottom_y - parsed.term_top_y).abs()))
-                            * self.zoom
-                    } else if parsed.is_qet_native {
-                        r * self.zoom
-                    } else {
-                        (r * parsed.scale_factor()) * self.zoom
-                    };
+                    let rad = r * parsed.length_scale(target_span) * self.zoom;
                     let circle_path = Path::circle(center, rad.max(1.2));
                     if let Some(fill_col) = resolve_shape_fill(*fill) {
                         frame.fill(&circle_path, fill_col);
@@ -1265,11 +1275,15 @@ impl<'a> SchematicCanvas<'a> {
                     text,
                     size,
                     rotation,
+                    exata,
                 } => {
                     let (lx, ly) = parsed.map_point(*x, *y, target_span);
                     let (rx, ry) = transform_offset_f32(lx, ly, orientation);
                     let raw_pos = self.world_to_screen(ox + rx, oy + ry);
-                    let (font_size, offset_y) = if parsed.is_qet_native {
+                    let (font_size, offset_y) = if *exata {
+                        let fs = size * parsed.scale_factor() * self.zoom;
+                        (fs, -fs * 0.78)
+                    } else if parsed.is_qet_native {
                         let fs = (size * 1.15 * self.zoom).clamp(6.0, 22.0);
                         (fs, -fs * 0.82)
                     } else if parsed.is_cade_svg {
@@ -1693,7 +1707,10 @@ impl<'a> SchematicCanvas<'a> {
             .filter(|slug| crate::svg_symbol::has_svg(slug))
         {
             let sim_st = self.doc.sim.get(item.id);
-            let active_in_sim = self.sim_running && (sim_st.active || sim_st.manual_latched);
+            // Num cilindro de ar vê-se o movimento e o ar nas câmaras: não muda de cor.
+            let air_cylinder = crate::pneu::cilindro::e_cilindro(qet_type);
+            let active_in_sim =
+                self.sim_running && !air_cylinder && (sim_st.active || sim_st.manual_latched);
             let stroke_color = if is_selected {
                 tok.focus
             } else if self.sim_running && sim_st.fault {
@@ -1709,14 +1726,16 @@ impl<'a> SchematicCanvas<'a> {
                 tok.ink
             };
 
-            let fill_active = if active_in_sim {
-                Some(Color {
-                    a: 0.35,
-                    ..tok.success
-                })
-            } else {
-                None
-            };
+            // Nos motores só os triângulos do óleo e a ponta da seta têm preenchimento.
+            let fill_active =
+                if active_in_sim && !matches!(qet_type, "PAR2" | crate::pneu::hidraulica::MOTOR) {
+                    Some(Color {
+                        a: 0.35,
+                        ..tok.success
+                    })
+                } else {
+                    None
+                };
 
             if is_selected {
                 if let Some(parsed) = crate::svg_symbol::get_parsed_svg(qet_type) {
@@ -1760,7 +1779,12 @@ impl<'a> SchematicCanvas<'a> {
                 if let Some(key) = animated {
                     key
                 } else {
-                    let active_key = format!("{qet_type}_active");
+                    let sentido = if self.sim_running {
+                        sim_st.motor_dir
+                    } else {
+                        0
+                    };
+                    let active_key = crate::pneu::symbols::chave_ativa(qet_type, sentido);
                     let use_active = if self.sim_running {
                         active_in_sim || crate::pneu::symbols::classe_manometro(qet_type)
                     } else {
@@ -1773,6 +1797,10 @@ impl<'a> SchematicCanvas<'a> {
                     }
                 }
             };
+
+            if self.sim_running && air_cylinder {
+                self.draw_cylinder_air(frame, item);
+            }
 
             self.draw_svg_symbol(
                 frame,
@@ -1788,7 +1816,8 @@ impl<'a> SchematicCanvas<'a> {
 
             // Manómetro: mostra a pressão do ramo dentro do visor durante a simulação.
             if self.sim_running && crate::pneu::symbols::classe_manometro(qet_type) {
-                let (cx_off, cy_off) = transform_offset_f32(0.0, -6.6, item.orientation);
+                let (mx, my) = crate::pneu::svg_editaveis::CENTRO_MANOMETRO;
+                let (cx_off, cy_off) = transform_offset_f32(mx, my, item.orientation);
                 let cpos = self.world_to_screen(item.x1 as f32 + cx_off, item.y1 as f32 + cy_off);
                 frame.fill_text(Text {
                     content: crate::pneu::symbols::leitura_manometro(
@@ -1833,6 +1862,20 @@ impl<'a> SchematicCanvas<'a> {
                             );
                         }
                     }
+                }
+            }
+
+            // Bornes elétricos de pressostatos e conversores: o nome vem das propriedades.
+            if self.show_texts && self.doc.settings.show_pin_numbers_flag() {
+                for (nome, (lx, ly)) in crate::pneu::svg_editaveis::rotulos_eletricos_da_peca(item)
+                {
+                    frame.fill_text(Text {
+                        content: nome,
+                        position: self.world_to_screen(lx as f32 + 0.4, ly as f32 - 0.5),
+                        color: tok.text2,
+                        size: (2.4 * self.zoom).clamp(6.5, 11.5).into(),
+                        ..Text::default()
+                    });
                 }
             }
 
@@ -2021,8 +2064,14 @@ impl<'a> SchematicCanvas<'a> {
         };
 
         let mut drew_svg = false;
+        // Os atuadores com eletroválvula seguem a posição da simulação.
+        let atuador = crate::pneu::atuadores::chave(item.tipo, self.sim_running, &sim_st);
         if let Some((svg_idle, svg_active)) = sym.svg_paths() {
-            let svg_path = if active_in_sim { svg_active } else { svg_idle };
+            let svg_path = match &atuador {
+                Some(chave) => chave.as_str(),
+                None if active_in_sim => svg_active,
+                None => svg_idle,
+            };
             let max_pin_y = sym.pins.iter().map(|p| p.conn_pos.1).fold(0, i32::max) as f32;
             let target_span = if max_pin_y > 0.0 { max_pin_y } else { 12.0 };
             drew_svg = self.draw_svg_symbol(
@@ -2032,8 +2081,9 @@ impl<'a> SchematicCanvas<'a> {
                 item.orientation,
                 svg_path,
                 stroke_color,
-                1.8,
-                fill_active,
+                sym.svg_stroke_width(),
+                // A haste e o êmbolo dos atuadores tapam a mola com o fundo da folha, mesmo ativos.
+                if atuador.is_some() { None } else { fill_active },
                 target_span,
             );
         }
@@ -2287,7 +2337,8 @@ impl<'a> SchematicCanvas<'a> {
             });
         } else if self.sim_running && matches!(item.tipo, 10500..=10509 | 10550) {
             let frac = (sim_st.actuator_pos_permille as f32 / 1000.0).clamp(0.0, 1.0);
-            if matches!(item.tipo, 10500..=10505 | 10550) {
+            // Nos atuadores com eletroválvula, o próprio desenho mostra a posição.
+            if item.tipo == 10550 {
                 let (ox, oy) = crate::model::transform_offset(2, 1, item.orientation);
                 let px_start = self.world_to_screen((item.x1 + ox) as f32, (item.y1 + oy) as f32);
                 let bar_w = (12.0 * frac * self.zoom).max(2.0);
@@ -2313,7 +2364,8 @@ impl<'a> SchematicCanvas<'a> {
             } else {
                 format!("{:.0}%", frac * 100.0)
             };
-            let spos = self.world_to_screen((item.x1 + 1) as f32, (item.y1 - 2) as f32);
+            let (lx, ly) = crate::symbols::actuator_text_pos(item);
+            let spos = self.world_to_screen(lx, ly);
             frame.fill_text(Text {
                 content: lbl,
                 position: spos,
@@ -2383,10 +2435,11 @@ impl<'a> SchematicCanvas<'a> {
             && item.show_value == 1
             && !item.value.is_empty()
         {
-            let vpos = self.world_to_screen((item.x1 + 5) as f32, (item.y1 + 5) as f32);
+            let (vx, vy, texto) = crate::symbols::value_label(item);
+            let vpos = self.world_to_screen(vx, vy);
             let val_color = tok.text2;
             frame.fill_text(Text {
-                content: format!("{}s", item.value),
+                content: texto,
                 position: vpos,
                 color: val_color,
                 size: (2.7 * self.zoom).clamp(7.0, 12.5).into(),
@@ -3147,7 +3200,7 @@ impl<'a> canvas::Program<CanvasMessage> for SchematicCanvas<'a> {
                                 a: 0.65,
                                 ..tok.focus
                             },
-                            1.8,
+                            sym.svg_stroke_width(),
                             None,
                             target_span,
                         );

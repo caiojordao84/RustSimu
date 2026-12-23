@@ -460,7 +460,9 @@ Levar o RustSimu para tablets e telemóveis Android e iOS, aproveitando o códig
    - **Cores dos condutores** ligadas por omissão, iguais às do computador (`WireInk` em `export.rs`). Desligam-se no menu "Projetos" da aplicação e em "Ver" no computador (preferência `plain_wires`).
    - **Exemplos:** os tubos da prensa passaram a tubos de óleo e o segundo motor de "Exemplo Desconexão" a M2. `tests/exemplos_tests.rs` não deixa repetir TAGs nos exemplos; fica de fora "Ligação três motores", com três relés térmicos F7 para um só contacto.
 
-   **Falta (depois):** apagar e mudar o nome de projetos e folhas; selecionar várias peças; traduzir os textos da interface; o iPad.
+   **Línguas:** a aplicação usa o mesmo catálogo do computador (pt-BR, pt-PT, es, en). Na primeira abertura, os dois seguem a língua do sistema (inglês se não for nenhuma das quatro); a escolhida no menu fica guardada. `crates/rustsimu-mobile/tests/traducao.rs` falha se um texto ficar fora do catálogo.
+
+   **Falta (depois):** apagar e mudar o nome de projetos e folhas; selecionar várias peças; o iPad.
 
    **TAGs repetidas entre folhas:** decidido em 21/12/2026 que são cuidado de quem desenha. O programa não avisa nem corrige, até os testadores o pedirem.
 3. **Decidir** entre Slint e Flutter com base no protótipo.

@@ -35,6 +35,8 @@ Não informe um número fixo de testes: a suíte cresceu além dos 78/86 citados
 * Commits: Conventional Commits em Português do Brasil (`feat(ui):`, `fix(sim):`, `refactor(core):`, `test(integration):`).
 * Preservar comentários de engenharia reversa `// RE: 0x...` (mapeiam o binário original do CADe_SIMU).
 * Zero emojis na UI: somente ícones SVG (`crate::icons`).
+* Peças elétricas (comando e potência, e atuadores com bornes elétricos): o nome de cada borne vem das propriedades da peça (`item.pins`, escrito pela folha em `label_pos`). Nunca o escrever no desenho (`TEXT` nos comandos, `<text>`/`<tspan>` no SVG); o teste `nenhum_desenho_escreve_o_nome_de_um_borne` vigia isto.
+* Peças de ar e óleo (pneumática, hidráulica e atuadores com eletroválvula embutida): todas as vias de ar/óleo são desenhadas, no estilo das válvulas (borne com o número, escape com o triângulo). Um atuador com solenoide tem os bornes elétricos por cima do corpo e, por baixo, a alimentação `1` e os escapes `3`/`5`, e só se move com ar na via 1 (a mola não precisa de ar). Nunca há peça de fluidos sem vias; o teste `todas_as_pecas_de_ar_e_oleo_mostram_as_vias` vigia isto.
 * Não alterar structs/enums de `model.rs` sem sincronizar atômico em `sim/`, `canonical.rs`, `symbols.rs` e `io.rs` (todos em `crates/rustsimu-core/src/`).
 
 ## Formato de projeto

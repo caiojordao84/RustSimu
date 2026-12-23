@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HACUM" viewBox="-36 -100 72 116" data-generator="rustsimu-simbolos" data-standard="48px" width="72" height="116" color="#000000">
+  <title>Acumulador de gás · Cheio</title>
+  <defs>
+    <style>.rs-line{fill:none;stroke:currentColor;stroke-width:1;stroke-linecap:round;stroke-linejoin:round} .rs-solid{fill:currentColor;stroke:none} .qet-terminal{fill:#ff0000;stroke:none}</style>
+  </defs>
+  <g class="rs-line" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" id="Layer_1">
+    <g id="Ports">
+      <line x1="0" y1="-12" x2="0" y2="-4" id="Ports_line_1"/>
+    </g>
+    <g id="Body">
+      <path d="M-16 -68 A16 16 0 0 1 16 -68" id="Body_path_1"/>
+      <line x1="-16" y1="-68" x2="-16" y2="-28" id="Body_line_2"/>
+      <line x1="16" y1="-68" x2="16" y2="-28" id="Body_line_3"/>
+      <path d="M16 -28 A16 16 0 0 1 -16 -28" id="Body_path_4"/>
+    </g>
+    <g id="Separator">
+      <line x1="-16" y1="-64" x2="16" y2="-64" id="Separator_line_1"/>
+    </g>
+    <g id="Gas">
+      <polygon points="-5,-76 5,-76 0,-67" id="Gas_polygon_1"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="7" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato" id="Port_Names_Label_1">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" data-pin="0" data-orientation="s" data-kind="fluid" data-name="1" id="Connectors_circle_1"/>
+  </g>
+</svg>

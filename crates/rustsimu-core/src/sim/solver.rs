@@ -571,6 +571,13 @@ fn resolve_cascade_inner(
                         connect_pair(0, 1);
                     }
                 }
+                // Pressostato de ar e conversor PEW: o contacto desenhado (13–14, A1–A2) fecha
+                // com a pressão, além de comutar os contactos da mesma TAG.
+                20000 if crate::sim::fluids::has_drawn_pressure_contact(item) => {
+                    if s.active && p.len() >= 3 {
+                        connect_pair(1, 2);
+                    }
+                }
                 _ => {
                     if let Some(qet_type) = item.symbol_id_or_slug() {
                         let kind_opt =
@@ -1787,6 +1794,10 @@ pub fn step_simulation_state_with_context(
 
     // Ar e óleo: bobinas → válvulas → cilindros/pressostatos → tubos.
     let triggers_before = crate::sim::fluids::collect_triggers(items, sim, ext);
+    let vacuo = |sim: &SimState| -> Vec<bool> {
+        items.iter().map(|i| sim.get(i.id).vacuum_active).collect()
+    };
+    let vacuum_before = vacuo(sim);
     crate::sim::fluids::step_fluids(
         items,
         sim,
@@ -1796,9 +1807,11 @@ pub fn step_simulation_state_with_context(
         ext,
         dt_ms,
     );
+    let vacuum_changed = crate::sim::actuators::update_suction_cups(items, sim, &network)
+        || vacuum_before != vacuo(sim);
     let switches_changed = triggers_before != crate::sim::fluids::collect_triggers(items, sim, ext);
 
-    if switches_changed {
+    if switches_changed || vacuum_changed {
         let (pots_pneu, adj_pneu) = resolve_cascade_inner(
             items,
             sim,

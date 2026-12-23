@@ -1,4 +1,4 @@
-import { Theme, Field, ToolButton } from "controls.slint";
+import { Theme, I18n, Field, ToolButton } from "controls.slint";
 
 export struct FormField {
     label: string,
@@ -68,12 +68,12 @@ export component FormDialog inherits Card {
         Rectangle { horizontal-stretch: 1; }
         ToolButton {
             height: 42px;
-            text: "Cancelar";
+            text: I18n.t("Cancelar");
             clicked => { root.cancel(); }
         }
         ToolButton {
             height: 42px;
-            text: "Aceitar";
+            text: I18n.t("Aceitar");
             primary: true;
             clicked => { root.accept(); }
         }
@@ -87,31 +87,31 @@ export component UnsavedDialog inherits Card {
     callback discard();
     callback cancel();
     Text {
-        text: "Salvar as alterações?";
+        text: I18n.t("Salvar as alterações?");
         color: Theme.text;
         font-size: 16px;
         font-weight: 700;
     }
     Text {
-        text: root.file-name + " tem alterações que ainda não foram salvas.";
+        text: I18n.f("{} tem alterações que ainda não foram salvas.", root.file-name);
         color: Theme.text-2;
         font-size: 14px;
         wrap: word-wrap;
     }
     ToolButton {
         height: 44px;
-        text: "Salvar";
+        text: I18n.t("Salvar");
         primary: true;
         clicked => { root.save(); }
     }
     ToolButton {
         height: 44px;
-        text: "Não salvar";
+        text: I18n.t("Não salvar");
         clicked => { root.discard(); }
     }
     ToolButton {
         height: 44px;
-        text: "Cancelar";
+        text: I18n.t("Cancelar");
         clicked => { root.cancel(); }
     }
 }

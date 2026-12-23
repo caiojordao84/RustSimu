@@ -328,6 +328,75 @@ fn p72_bomba_vacuo_e_motor() {
     assert_eq!(m2.motor_girando(2), Some(true));
 }
 
+#[test]
+fn par2_precisa_de_alimentacao_e_descarga() {
+    for (a, b) in [(1, 2), (2, 1)] {
+        let mut m = MotorFluidos::novo();
+        m.dispositivos.push(Dispositivo::MotorPneumatico {
+            id: 1,
+            a,
+            b,
+            girando: false,
+        });
+        m.dispositivos.push(Dispositivo::Fonte { id: 2, no: 1 });
+        m.passo();
+        assert_eq!(m.motor_girando(1), Some(true), "saída livre");
+        m.set_fonte_config(2, 600, 0);
+        m.passo();
+        assert_eq!(m.motor_girando(1), Some(false), "sem vazão");
+        m.set_fonte_config(2, 600, 1000);
+        m.dispositivos.push(Dispositivo::Fonte { id: 3, no: 2 });
+        m.passo();
+        assert_eq!(m.motor_girando(1), Some(false), "duas vias sob pressão");
+        m.dispositivos.pop();
+        m.tubos.push((2, 3));
+        m.passo();
+        assert_eq!(m.motor_girando(1), Some(false), "saída bloqueada");
+        m.dispositivos.push(Dispositivo::Escape { id: 4, no: 3 });
+        m.passo();
+        assert_eq!(m.motor_girando(1), Some(true), "escape ligado");
+        assert_eq!(m.pressao_kpa(1), 600);
+        assert_eq!(m.no(2), NoFluido::Escape);
+        assert_eq!(m.pressao_kpa(2), 0);
+    }
+}
+
+#[test]
+fn ejetor_aspira_em_2_com_ar_em_1_e_escape_em_3() {
+    let mut m = MotorFluidos::novo();
+    m.dispositivos.push(Dispositivo::Ejetor {
+        id: 1,
+        alimentacao: 1,
+        succao: 2,
+        escape: 3,
+    });
+    m.dispositivos.push(Dispositivo::Fonte { id: 2, no: 10 });
+    m.dispositivos.push(Dispositivo::Retencao {
+        id: 3,
+        entrada: 10,
+        saida: 11,
+    });
+    m.tubos.extend([(11, 1), (2, 20)]);
+    m.passo();
+    assert_eq!(m.pressao_kpa(1), 600);
+    assert_eq!(m.pressao_kpa(2), 0);
+    assert_eq!(m.no(3), NoFluido::Escape);
+    assert_eq!(m.nos_vacuo, [2, 20].into());
+
+    // O bocal esvazia o trecho entre a retenção e o ejetor ao cortar a alimentação.
+    m.set_fonte_config(2, 0, 1000);
+    m.passo();
+    assert_eq!(m.pressao_kpa(1), 0);
+    assert!(m.nos_vacuo.is_empty());
+
+    // Com a sucção aberta à atmosfera não se estabelece vácuo.
+    m.set_fonte_config(2, 600, 1000);
+    m.dispositivos.push(Dispositivo::Escape { id: 4, no: 20 });
+    m.passo();
+    assert_eq!(m.pressao_kpa(1), 600);
+    assert!(m.nos_vacuo.is_empty());
+}
+
 // --- Velocidade, 5/3 e pressão retida -------------------------------------------------------
 
 use ct_parser::contrato::Valvula;

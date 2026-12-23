@@ -657,6 +657,7 @@ fn parse_definition_node<'a>(
                             text: text_str,
                             size,
                             rotation,
+                            exata: false,
                         });
                     }
                 }

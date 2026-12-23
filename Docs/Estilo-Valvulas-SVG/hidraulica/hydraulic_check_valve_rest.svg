@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HRETN" viewBox="-32 -16 64 104" data-generator="rustsimu-simbolos" data-standard="48px" width="64" height="104" color="#000000">
+  <title>Válvula de retenção · Fechada</title>
+  <defs>
+    <style>.rs-line{fill:none;stroke:currentColor;stroke-width:1;stroke-linecap:round;stroke-linejoin:round} .rs-solid{fill:currentColor;stroke:none} .qet-terminal{fill:#ff0000;stroke:none}</style>
+  </defs>
+  <g class="rs-line" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" id="Layer_1">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="27.515" id="Ports_line_1"/>
+      <line x1="0" y1="42" x2="0" y2="68" id="Ports_line_2"/>
+    </g>
+    <g id="Seat">
+      <polyline points="-8,34 0,42 8,34" id="Seat_polyline_1"/>
+    </g>
+    <g id="Ball">
+      <circle cx="0" cy="33.515" r="6" id="Ball_circle_1"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="7" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato" id="Port_Names_Label_1">2</text>
+    <text x="8" y="74.5" font-size="7" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato" id="Port_Names_Label_2">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" data-pin="0" data-orientation="n" data-kind="fluid" data-name="2" id="Connectors_circle_1"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" data-pin="1" data-orientation="s" data-kind="fluid" data-name="1" id="Connectors_circle_2"/>
+  </g>
+</svg>

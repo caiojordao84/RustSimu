@@ -99,7 +99,11 @@ fn hold_part(ui: &AppWindow, s: &mut State, name: &str, part: LibraryPart) {
     s.editor.set_tool(Tool::Place(part));
     ui.set_screen(0);
     refresh_edit(ui, s);
-    ui.set_status(format!("Toque na folha para colocar: {name}").into());
+    ui.set_status(
+        s.lang
+            .format("Toque na folha para colocar: {}", &[&name])
+            .into(),
+    );
 }
 
 /// Peças mais usadas no projeto, para as repetir sem procurar.
@@ -137,14 +141,14 @@ pub fn refresh_chips(ui: &AppWindow, s: &State) {
         Tool::Wire(tipo) => {
             let kinds = if is_tube(tipo) { &TUBES[..] } else { &WIRES };
             let chips = kinds.iter().map(|(name, kind)| Chip {
-                text: (*name).into(),
+                text: s.lang.tr(name).into(),
                 on: *kind == tipo,
             });
-            ("TIPO", chips.collect())
+            ("Tipo", chips.collect())
         }
-        _ => ("USADAS", used_chips(s)),
+        _ => ("Usadas", used_chips(s)),
     };
-    ui.set_chips_title(title.into());
+    ui.set_chips_title(s.lang.tr(title).to_uppercase().into());
     // Só troca o que mudou: um modelo novo voltaria a linha ao princípio.
     if !ui.get_chips().iter().eq(chips.iter().cloned()) {
         ui.set_chips(model(chips));
@@ -252,17 +256,20 @@ fn hand_over(
         .map_err(|e| e.to_string())
         .and_then(|()| write(&path));
     match made {
-        Err(e) => ui.set_status(format!("Não salvou: {e}").into()),
+        Err(e) => ui.set_status(s.lang.format("Não salvou: {}", &[&e]).into()),
         Ok(()) if s.folders.private.is_some() => {
             ui.invoke_export_file(path.to_string_lossy().as_ref().into(), name.into());
         }
-        Ok(()) => ui.set_status(format!("Salvo em {}", path.display()).into()),
+        Ok(()) => {
+            let status = s.lang.format("Salvo em {}", &[&path.display()]);
+            ui.set_status(status.into())
+        }
     }
 }
 
 pub fn export_csv(ui: &AppWindow, s: &mut State) {
     let csv = parts::to_csv_in(s.lang, &s.part_rows, &s.editor.parts.currency);
-    let name = format!("{} - lista de peças.csv", stem(&s.name));
+    let name = s.lang.format("{} - lista de peças.csv", &[&stem(&s.name)]);
     hand_over(ui, s, &name, |path| {
         std::fs::write(path, csv).map_err(|e| e.to_string())
     });
@@ -272,7 +279,7 @@ pub fn export_csv(ui: &AppWindow, s: &mut State) {
 pub fn save_outside(ui: &AppWindow, s: &mut State) {
     let name = format!("{}.toml", stem(&s.name));
     hand_over(ui, s, &name, |path| {
-        s.write(path).map_err(|e| e.to_string())
+        s.write(path).map_err(|e| e.text_in(s.lang))
     });
 }
 
@@ -291,29 +298,30 @@ fn stem(name: &str) -> &str {
 
 fn open_form(ui: &AppWindow, s: &mut State, form: Form, title: &str, fields: Vec<FormField>) {
     let extra = matches!(form, Form::Manual(_));
-    ui.set_form_extra(if extra { "Remover linha" } else { "" }.into());
-    ui.set_form_title(title.into());
+    let extra = if extra { "Remover linha" } else { "" };
+    ui.set_form_extra(s.lang.tr(extra).into());
+    ui.set_form_title(s.lang.tr(title).into());
     ui.set_form_fields(model(fields));
     ui.set_form_open(true);
     s.form = Some(form);
 }
 
-fn field(label: &str, value: &str) -> FormField {
+fn field(s: &State, label: &str, value: &str) -> FormField {
     FormField {
-        label: label.into(),
+        label: s.lang.tr(label).into(),
         value: value.into(),
         multiline: false,
     }
 }
 
 pub fn ask_name(ui: &AppWindow, s: &mut State) {
-    let name = stem(&s.name).trim_end_matches(" (exemplo)").to_string();
-    let fields = vec![field("Nome do projeto", &name)];
+    let name = stem(&s.name).to_string();
+    let fields = vec![field(s, "Nome do projeto", &name)];
     open_form(ui, s, Form::Name, "Salvar projeto", fields);
 }
 
 pub fn ask_currency(ui: &AppWindow, s: &mut State) {
-    let fields = vec![field("Símbolo", &s.editor.parts.currency)];
+    let fields = vec![field(s, "Símbolo", &s.editor.parts.currency)];
     open_form(ui, s, Form::Currency, "Moeda", fields);
 }
 
@@ -322,7 +330,7 @@ pub fn ask_text(ui: &AppWindow, s: &mut State) {
     let Some(item) = s.editor.selected_item() else {
         return;
     };
-    let mut text = field("Texto", &item.trailing_str);
+    let mut text = field(s, "Texto", s.lang.tr(&item.trailing_str));
     text.multiline = true;
     let form = Form::Text(item.id);
     open_form(ui, s, form, "Texto", vec![text]);
@@ -340,7 +348,7 @@ pub fn ask_line(ui: &AppWindow, s: &mut State, index: usize) {
         row.data.price.clone(),
     ];
     let all = LINE_FIELDS.iter().zip(&values);
-    let fields = all.map(|((label, _), value)| field(label, value));
+    let fields = all.map(|((label, _), value)| field(s, label, value));
     match row.manual {
         Some(i) => {
             let fields = fields.collect();

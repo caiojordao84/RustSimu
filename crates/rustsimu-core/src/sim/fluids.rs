@@ -286,6 +286,11 @@ fn is_cylinder_class(classe: &str) -> bool {
     )
 }
 
+/// Pressostato de ar (`PSW1`) ou conversor (`PEW`) com o contacto elétrico no próprio desenho.
+pub fn has_drawn_pressure_contact(item: &SchematicItem) -> bool {
+    fluidsim_class_of(item).is_some_and(|c| matches!(c.as_str(), "PSW1" | "PEW"))
+}
+
 fn is_pressure_switch_class(classe: &str) -> bool {
     matches!(classe, "PSW1" | "PEW" | hidraulica::PRESSOSTATO)
 }
@@ -296,6 +301,42 @@ pub fn cylinder_position(item: &SchematicItem, state: &ItemSimState) -> Option<u
     fluidsim_class_of(item)
         .is_some_and(|c| is_cylinder_class(&c))
         .then_some(state.timer_elapsed_ms)
+}
+
+/// Ar nas câmaras de um cilindro pneumático no último passo: avanço e retorno. Um cilindro de
+/// simples efeito não tem a segunda.
+pub fn cylinder_chambers(
+    item: &SchematicItem,
+    sim: &SimState,
+) -> [Option<crate::pneu::pressao::LeituraTubo>; 2] {
+    let motor = &sim.fluids;
+    let wanted = item.id as u32;
+    let reading = |n: u32| {
+        let estado = motor.no(n);
+        crate::pneu::pressao::LeituraTubo {
+            oleo: false,
+            estado,
+            kpa: motor.pressao_kpa(n),
+            vacuo: estado != NoFluido::Suprimento && motor.nos_vacuo.contains(&n),
+            misturado: motor.nos_misturados.contains(&n),
+        }
+    };
+    motor
+        .dispositivos
+        .iter()
+        .find_map(|d| match d {
+            Dispositivo::CilindroDuplo {
+                id,
+                avanco,
+                retorno,
+                ..
+            } if *id == wanted => Some([Some(reading(*avanco)), Some(reading(*retorno))]),
+            Dispositivo::CilindroSimples { id, camara, .. } if *id == wanted => {
+                Some([Some(reading(*camara)), None])
+            }
+            _ => None,
+        })
+        .unwrap_or([None, None])
 }
 
 /// Cilindros da folha, com a posição do último passo.
@@ -717,8 +758,16 @@ pub fn rebuild_motor(
                 }
             }
             "PAV1" => {
-                if let Some(&no) = mapa.get("1").or_else(|| mapa.values().next()) {
-                    m.dispositivos.push(Dispositivo::BombaVacuo { id, no });
+                if let (Some(&alimentacao), Some(&succao)) = (mapa.get("1"), mapa.get("2")) {
+                    m.dispositivos.push(Dispositivo::Ejetor {
+                        id,
+                        alimentacao,
+                        succao,
+                        escape: mapa
+                            .get("3")
+                            .copied()
+                            .unwrap_or_else(|| internal_node(id, "3")),
+                    });
                 }
             }
             "PVS4" => {
@@ -1324,6 +1373,31 @@ pub fn step_fluids(
                 // Reusa timer_elapsed_ms como pos_pm (0..=1000) para o canvas interpolar a haste.
                 s.timer_elapsed_ms = motor.pistao(id).map(|p| u64::from(p.pos_pm)).unwrap_or(0);
             }
+            crate::pneu::valvulas_ar::VENTOSA => {
+                // Agarra a peça quando a via 1 está em vácuo.
+                let pin_nodes = network
+                    .item_pin_nodes
+                    .get(&idx)
+                    .cloned()
+                    .unwrap_or_default();
+                let mapa = pin_nodes_named(item, &pin_nodes);
+                let vacuo = mapa.get("1").is_some_and(|no| motor.nos_vacuo.contains(no));
+                s.active = vacuo;
+                s.vacuum_active = vacuo;
+                s.timer_elapsed_ms = if vacuo { 1000 } else { 0 };
+            }
+            c if crate::pneu::valvulas_ar::tem_esfera(c) => {
+                // A esfera vai para o lado da via com menos pressão: com mais pressão na 2 do que
+                // na 1, fica do lado da 1 (posição 1000).
+                let pin_nodes = network
+                    .item_pin_nodes
+                    .get(&idx)
+                    .cloned()
+                    .unwrap_or_default();
+                let mapa = pin_nodes_named(item, &pin_nodes);
+                let p = |via: &str| mapa.get(via).map_or(0, |&no| motor.pressao_kpa(no));
+                s.timer_elapsed_ms = if p("2") > p("1") { 1000 } else { 0 };
+            }
             "152841" | hidraulica::MANOMETRO => {
                 let pin_nodes = network
                     .item_pin_nodes
@@ -1342,7 +1416,32 @@ pub fn step_fluids(
                 s.timer_elapsed_ms = u64::from(p_kpa);
             }
             "PSW1" | "PEW" => {
-                s.active = motor.contato_fechado(id).unwrap_or(false);
+                // Com uma pressão de ajuste no valor ("3 bar"), só fecha a partir dela; sem
+                // ajuste, fecha com qualquer pressão. O vácuo nunca o fecha.
+                let fechado = motor.contato_fechado(id).unwrap_or(false);
+                s.active = match hidraulica::pressao_kpa(&item.value).filter(|&k| k > 0) {
+                    Some(ajuste) => {
+                        let pin_nodes = network
+                            .item_pin_nodes
+                            .get(&idx)
+                            .cloned()
+                            .unwrap_or_default();
+                        let mapa = pin_nodes_named(item, &pin_nodes);
+                        let p = mapa.get("1").map_or(0, |&no| motor.pressao_kpa(no));
+                        fechado && p >= ajuste
+                    }
+                    None => fechado,
+                };
+            }
+            "PAV1" => {
+                // Gerador de vácuo: a via 2 em vácuo, para os vacuostatos que o vigiam.
+                let pin_nodes = network
+                    .item_pin_nodes
+                    .get(&idx)
+                    .cloned()
+                    .unwrap_or_default();
+                let mapa = pin_nodes_named(item, &pin_nodes);
+                s.vacuum_active = mapa.get("2").is_some_and(|no| motor.nos_vacuo.contains(no));
             }
             c if hidraulica::peca_da_classe(c).is_some() || qet_hidraulico::classe_propria(c) => {
                 mirror_oil_part(s, motor.peca_oleo(id), dt_ms);
@@ -1432,6 +1531,9 @@ pub fn live_reading_in(
     if let Some(p) = sim.fluids.pistao(id) {
         return Some(lang.format("Curso: {}%", &[&format_args!("{:.0}", p.pos() * 100.0)]));
     }
+    if let Some(girando) = sim.fluids.motor_girando(id) {
+        return Some(lang.tr(if girando { "girando" } else { "parado" }).into());
+    }
     match sim.fluids.peca_oleo(id)? {
         PecaOleo::Bomba {
             sobrepressao: true, ..
@@ -1475,7 +1577,14 @@ pub fn live_reading_in(
             }
             .into(),
         ),
-        PecaOleo::Motor { rpm, .. } => Some(format!("{rpm} rpm")),
+        PecaOleo::Motor { rpm, sentido, .. } => {
+            let giro = match sentido {
+                1 => lang.tr("Sentido horário"),
+                -1 => lang.tr("Sentido anti-horário"),
+                _ => lang.tr("parado"),
+            };
+            Some(format!("{rpm} rpm · {giro}"))
+        }
         PecaOleo::Pressostato { fechado, no, .. } => Some(lang.format(
             "{} bar, contato {}",
             &[

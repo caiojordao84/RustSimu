@@ -216,25 +216,21 @@ impl State {
     pub fn status(&self) -> String {
         let e = &self.editor;
         let text = match (self.running, self.paused) {
-            (true, true) => self.lang.tr("Simulação pausada."),
-            (true, false) => self
-                .lang
-                .tr("Simulação ativa. Toque nos botões e interruptores para acioná-los."),
+            (true, true) => "Simulação pausada.",
+            (true, false) => "Simulação ativa. Toque nos botões e interruptores para acioná-los.",
             _ => match &e.tool {
-                Tool::Select if e.selected.is_some() => "Arraste a peça para a mover.",
-                Tool::Select if self.started_once => {
-                    self.lang.tr("Simulação parada e estados reiniciados.")
-                }
-                Tool::Select => "Toque numa peça ou num fio para selecionar.",
+                Tool::Select if e.selected.is_some() => "Arraste a peça para movê-la.",
+                Tool::Select if self.started_once => "Simulação parada e estados reiniciados.",
+                Tool::Select => "Toque em uma peça ou em um fio para selecionar.",
                 Tool::Wire(_) if e.wire_from().is_some() => {
-                    "Toque noutro borne para ligar; no vazio faz um canto."
+                    "Toque em outro borne para ligar; no vazio faz um canto."
                 }
-                Tool::Wire(_) => "Arraste de borne a borne, ou toque num e depois no outro.",
+                Tool::Wire(_) => "Arraste de borne a borne, ou toque em um e depois no outro.",
                 Tool::Text => "Toque na folha para pôr o texto.",
                 Tool::Place(_) => "Toque na folha para colocar a peça.",
             },
         };
-        text.to_string()
+        self.lang.tr(text).to_string()
     }
 
     /// O ficheiro onde o projeto se guarda sem perder nada. Um `.cad` só leva uma folha e
@@ -317,6 +313,27 @@ impl State {
         self.svg.clear();
         if let Some(path) = self.wire_ink_file() {
             let _ = std::fs::write(path, if plain { "desligadas" } else { "ligadas" });
+        }
+    }
+
+    fn language_file(&self) -> Option<PathBuf> {
+        Some(self.folders.private.as_ref()?.join("idioma"))
+    }
+
+    /// Língua que o utilizador escolheu; `None` segue a do sistema.
+    pub fn saved_language(&self) -> Option<AppLanguage> {
+        let text = std::fs::read_to_string(self.language_file()?).ok()?;
+        let mut all = AppLanguage::ALL.into_iter();
+        all.find(|l| l.code() == text.trim())
+    }
+
+    pub fn set_language(&mut self, picked: Option<AppLanguage>) {
+        self.lang = picked.unwrap_or_else(AppLanguage::from_system);
+        if let Some(path) = self.language_file() {
+            let _ = match picked {
+                Some(lang) => std::fs::write(path, lang.code()),
+                None => std::fs::remove_file(path),
+            };
         }
     }
 

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="192.1" height="176" viewBox="-32.1 -16 192.1 176" data-generator="cade2svg">
+  <title>Motor Trifásico de Rotor Bobinado (Anéis) (Ativo)</title>
+  <g stroke="#dc2626" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="0" x2="0" y2="47.26" />
+    <line x1="48" y1="0" x2="48" y2="18" />
+    <line x1="96" y1="0" x2="96" y2="47.26" />
+    <line x1="144" y1="0" x2="144" y2="72" />
+    <line x1="144" y1="72" x2="102" y2="72" />
+    <line x1="0" y1="144" x2="0" y2="129" />
+    <line x1="0" y1="129" x2="24" y2="129" />
+    <line x1="24" y1="129" x2="24" y2="98.83" />
+    <line x1="48" y1="144" x2="48" y2="108" />
+    <line x1="96" y1="144" x2="96" y2="129" />
+    <line x1="96" y1="129" x2="72" y2="129" />
+    <line x1="72" y1="129" x2="72" y2="98.83" />
+    <ellipse cx="48" cy="72" rx="54" ry="54" fill="white" />
+    <ellipse cx="48" cy="72" rx="36" ry="36" fill="white" />
+    <text x="38.85" y="72" font-size="21.96" data-texto="exato" fill="#dc2626" stroke="none">M</text>
+    <text x="39.86" y="89.79" font-size="14.27" data-texto="exato" fill="#dc2626" stroke="none">3~</text>
+    <path d="M -9.02 101.06 A 64 64 0 0 1 -12.05 49.87" />
+    <polygon points="-9.02,42.94 -8.97,52.74 -16.1,49.72 -9.02,42.94" fill="#000" stroke="none" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="U" />
+    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="V" />
+    <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="W" />
+    <circle class="qet-terminal" cx="144" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="PE" />
+    <circle class="qet-terminal" cx="0" cy="144" r="4.0" fill="#dc2626" stroke="none" data-label="K" />
+    <circle class="qet-terminal" cx="48" cy="144" r="4.0" fill="#dc2626" stroke="none" data-label="L" />
+    <circle class="qet-terminal" cx="96" cy="144" r="4.0" fill="#dc2626" stroke="none" data-label="M" />
+  </g>
+</svg>

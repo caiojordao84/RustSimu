@@ -270,6 +270,10 @@ pub fn schematic_from_ct_bytes(bruto: &[u8]) -> Result<SchematicDocument, Failur
         }
     });
 
+    // O FluidSIM tem os bornes do cilindro de duplo efeito onde o nosso os tinha na versão 2.
+    doc.pin_grid_version = 2;
+    crate::grid_migration::reconnect_moved_pins(&mut doc);
+
     Ok(doc)
 }
 
@@ -436,7 +440,7 @@ mod tests {
                 svg.contains("data-standard=\"48px\""),
                 "{classe} sem data-standard=48px"
             );
-            let g = GRID_MODULE_UNITS as i32;
+            let g = crate::model::SUB_GRID_UNITS as i32;
             assert!(
                 terms.iter().all(|t| t.x % g == 0 && t.y % g == 0),
                 "{classe} bornes fora do módulo {g}: {terms:?}"

@@ -1,11 +1,11 @@
 // RustSimu para tablet e telemóvel (Fase 11). Os ecrãs seguem Docs/mockups/RustSimu Mobile.
-import { Theme, ToolButton, IconButton, MenuRow, Heading, BottomTab } from "controls.slint";
+import { Theme, I18n, ToolButton, IconButton, MenuRow, Heading, BottomTab } from "controls.slint";
 import { SimPanel, Command, Reading } from "simulation.slint";
 import { LibraryPanel, LibraryRow, Chip, ChipRow } from "library.slint";
 import { PartsScreen, PartLine } from "parts.slint";
 import { PropertiesPanel, PropRow, PropChoice } from "properties.slint";
 import { FormDialog, FormField, UnsavedDialog } from "dialogs.slint";
-export { Command, Reading, LibraryRow, Chip, PartLine, FormField, PropRow, PropChoice }
+export { I18n, Command, Reading, LibraryRow, Chip, PartLine, FormField, PropRow, PropChoice }
 
 // Troço do fio a meio, em unidades da folha.
 export struct WirePiece {
@@ -93,6 +93,10 @@ export component AppWindow inherits Window {
     callback theme-changed();
     // O utilizador trocou o tema: fica guardado.
     callback theme-picked();
+    // A primeira é a do sistema.
+    in property <[string]> languages;
+    in property <int> language-choice;
+    callback language-picked(int);
     in property <bool> wire-colors: true;
     callback wire-colors-toggled();
 
@@ -177,13 +181,15 @@ export component AppWindow inherits Window {
     callback unsaved-save();
     callback unsaved-discard();
 
-    property <string> shown-name: root.file-name + (root.modified ? " · por salvar" : "");
+    property <string> shown-name: root.file-name + (root.modified ? " · " + I18n.t("por salvar") : "");
     callback show-page(int);
     // Índice na lista de projetos; -1 é o exemplo.
     callback open-project(int);
     callback pick-file();
     // Ficheiro que o seletor devolveu: caminho ou erro.
     callback received(string, string);
+    // Acabou de salvar no aparelho; vazio se correu bem.
+    callback exported(string);
 
     // As barras do sistema (Android, iOS) ficam por cima da janela: o fundo vai até à
     // borda, mas o texto e os botões ficam dentro da área segura.
@@ -215,7 +221,7 @@ export component AppWindow inherits Window {
                         overflow: elide;
                     }
                     Text {
-                        text: root.running && root.narrow ? "Edição bloqueada" : root.shown-name;
+                        text: root.running && root.narrow ? I18n.t("Edição bloqueada") : root.shown-name;
                         color: Theme.text-2;
                         font-size: 13px;
                         overflow: elide;
@@ -225,7 +231,7 @@ export component AppWindow inherits Window {
                     alignment: center;
                     IconButton {
                         icon: @image-url("icons/save.svg");
-                        label: "Salvar";
+                        label: I18n.t("Salvar");
                         enabled: root.modified;
                         clicked => { root.save(); }
                     }
@@ -234,7 +240,7 @@ export component AppWindow inherits Window {
                     alignment: center;
                     IconButton {
                         icon: @image-url("icons/menu.svg");
-                        label: "Projetos";
+                        label: I18n.t("Projetos");
                         clicked => { root.menu-open = true; }
                     }
                 }
@@ -242,7 +248,7 @@ export component AppWindow inherits Window {
                     alignment: center;
                     IconButton {
                         icon: root.paused ? @image-url("icons/play.svg") : @image-url("icons/pause.svg");
-                        label: root.paused ? "Retomar" : "Pausa";
+                        label: root.paused ? I18n.t("Retomar") : I18n.t("Pausa");
                         clicked => { root.pause-sim(); }
                     }
                 }
@@ -250,7 +256,7 @@ export component AppWindow inherits Window {
                     alignment: center;
                     IconButton {
                         icon: @image-url("icons/step.svg");
-                        label: "Passo";
+                        label: I18n.t("Passo");
                         clicked => { root.step-sim(); }
                     }
                 }
@@ -259,7 +265,7 @@ export component AppWindow inherits Window {
                     ToolButton {
                         height: 40px;
                         icon: root.running ? @image-url("icons/stop.svg") : @image-url("icons/play.svg");
-                        text: root.running ? "Parar" : "Simular";
+                        text: root.running ? I18n.t("Parar") : I18n.t("Simular");
                         primary: true;
                         clicked => { root.toggle-sim(); }
                     }
@@ -286,14 +292,14 @@ export component AppWindow inherits Window {
                 VerticalLayout {
                     alignment: center;
                     ToolButton {
-                        text: "Projetos";
+                        text: I18n.t("Projetos");
                         clicked => { root.menu-open = true; }
                     }
                 }
                 if !root.running: VerticalLayout {
                     alignment: center;
                     ToolButton {
-                        text: "Salvar";
+                        text: I18n.t("Salvar");
                         enabled: root.modified;
                         clicked => { root.save(); }
                     }
@@ -319,7 +325,7 @@ export component AppWindow inherits Window {
                 padding-right: 10px;
                 spacing: 8px;
                 Text {
-                    text: "Edição bloqueada durante a simulação";
+                    text: I18n.t("Edição bloqueada durante a simulação");
                     color: Theme.text-2;
                     font-size: 14px;
                     vertical-alignment: center;
@@ -329,28 +335,28 @@ export component AppWindow inherits Window {
                 VerticalLayout {
                     alignment: center;
                     ToolButton {
-                        text: "Ajustar";
+                        text: I18n.t("Ajustar");
                         clicked => { root.fit(); }
                     }
                 }
                 if root.running: VerticalLayout {
                     alignment: center;
                     ToolButton {
-                        text: root.paused ? "Retomar" : "Pausa";
+                        text: root.paused ? I18n.t("Retomar") : I18n.t("Pausa");
                         clicked => { root.pause-sim(); }
                     }
                 }
                 if root.running: VerticalLayout {
                     alignment: center;
                     ToolButton {
-                        text: "Passo";
+                        text: I18n.t("Passo");
                         clicked => { root.step-sim(); }
                     }
                 }
                 VerticalLayout {
                     alignment: center;
                     ToolButton {
-                        text: root.running ? "Parar" : "Simular";
+                        text: root.running ? I18n.t("Parar") : I18n.t("Simular");
                         primary: true;
                         clicked => { root.toggle-sim(); }
                     }
@@ -374,8 +380,8 @@ export component AppWindow inherits Window {
                         alignment: start;
                         if !root.narrow: HorizontalLayout {
                             for entry[i] in [
-                                { label: "Desfazer", icon: @image-url("icons/undo.svg"), on: root.can-undo },
-                                { label: "Refazer", icon: @image-url("icons/redo.svg"), on: root.can-redo },
+                                { label: I18n.t("Desfazer"), icon: @image-url("icons/undo.svg"), on: root.can-undo },
+                                { label: I18n.t("Refazer"), icon: @image-url("icons/redo.svg"), on: root.can-redo },
                             ]: VerticalLayout {
                                 alignment: center;
                                 IconButton {
@@ -393,10 +399,10 @@ export component AppWindow inherits Window {
                             }
                         }
                         for tool[i] in [
-                            { text: "Selecionar", icon: @image-url("icons/select.svg") },
-                            { text: "Fio", icon: @image-url("icons/wire.svg") },
-                            { text: "Tubo", icon: @image-url("icons/tube.svg") },
-                            { text: "Texto", icon: @image-url("icons/text.svg") },
+                            { text: I18n.t("Selecionar"), icon: @image-url("icons/select.svg") },
+                            { text: I18n.t("Fio"), icon: @image-url("icons/wire.svg") },
+                            { text: I18n.t("Tubo"), icon: @image-url("icons/tube.svg") },
+                            { text: I18n.t("Texto"), icon: @image-url("icons/text.svg") },
                         ]: VerticalLayout {
                             alignment: center;
                             ToolButton {
@@ -413,8 +419,8 @@ export component AppWindow inherits Window {
                         }
                         if root.narrow: HorizontalLayout {
                             for entry[i] in [
-                                { label: "Desfazer", icon: @image-url("icons/undo.svg"), on: root.can-undo },
-                                { label: "Refazer", icon: @image-url("icons/redo.svg"), on: root.can-redo },
+                                { label: I18n.t("Desfazer"), icon: @image-url("icons/undo.svg"), on: root.can-undo },
+                                { label: I18n.t("Refazer"), icon: @image-url("icons/redo.svg"), on: root.can-redo },
                             ]: VerticalLayout {
                                 alignment: center;
                                 IconButton {
@@ -433,10 +439,10 @@ export component AppWindow inherits Window {
                         }
                         if !root.narrow: HorizontalLayout {
                             for entry[i] in [
-                                { label: "Rodar", icon: @image-url("icons/rotate.svg") },
-                                { label: "Espelhar", icon: @image-url("icons/mirror.svg") },
-                                { label: "Editar", icon: @image-url("icons/edit.svg") },
-                                { label: "Apagar", icon: @image-url("icons/delete.svg") },
+                                { label: I18n.t("Rodar"), icon: @image-url("icons/rotate.svg") },
+                                { label: I18n.t("Espelhar"), icon: @image-url("icons/mirror.svg") },
+                                { label: I18n.t("Editar"), icon: @image-url("icons/edit.svg") },
+                                { label: I18n.t("Apagar"), icon: @image-url("icons/delete.svg") },
                             ]: VerticalLayout {
                                 alignment: center;
                                 IconButton {
@@ -461,7 +467,7 @@ export component AppWindow inherits Window {
                             alignment: center;
                             IconButton {
                                 icon: @image-url("icons/fit.svg");
-                                label: "Ajustar";
+                                label: I18n.t("Ajustar");
                                 clicked => { root.fit(); }
                             }
                         }
@@ -470,7 +476,7 @@ export component AppWindow inherits Window {
                 if !root.compact: VerticalLayout {
                     alignment: center;
                     ToolButton {
-                        text: "Simular";
+                        text: I18n.t("Simular");
                         icon: @image-url("icons/play.svg");
                         primary: true;
                         clicked => { root.toggle-sim(); }
@@ -514,7 +520,7 @@ export component AppWindow inherits Window {
                         ToolButton {
                             flat: true;
                             icon: @image-url("icons/list.svg");
-                            text: "Lista de peças";
+                            text: I18n.t("Lista de peças");
                             active: root.screen == 2;
                             clicked => { root.screen = 2; }
                         }
@@ -523,7 +529,7 @@ export component AppWindow inherits Window {
                         alignment: center;
                         IconButton {
                             icon: @image-url("icons/add.svg");
-                            label: "Nova folha";
+                            label: I18n.t("Nova folha");
                             clicked => {
                                 root.screen = 0;
                                 root.add-page();
@@ -654,7 +660,7 @@ export component AppWindow inherits Window {
                     border-width: 1px;
                     border-color: Theme.border-strong;
                     icon: @image-url("icons/fit.svg");
-                    label: "Ajustar";
+                    label: I18n.t("Ajustar");
                     clicked => { root.fit(); }
                 }
 
@@ -672,10 +678,10 @@ export component AppWindow inherits Window {
                         padding-left: 4px;
                         padding-right: 4px;
                         for entry[i] in [
-                            { label: "Rodar", icon: @image-url("icons/rotate.svg") },
-                            { label: "Espelhar", icon: @image-url("icons/mirror.svg") },
-                            { label: "Editar", icon: @image-url("icons/edit.svg") },
-                            { label: "Apagar", icon: @image-url("icons/delete.svg") },
+                            { label: I18n.t("Rodar"), icon: @image-url("icons/rotate.svg") },
+                            { label: I18n.t("Espelhar"), icon: @image-url("icons/mirror.svg") },
+                            { label: I18n.t("Editar"), icon: @image-url("icons/edit.svg") },
+                            { label: I18n.t("Apagar"), icon: @image-url("icons/delete.svg") },
                         ]: VerticalLayout {
                             alignment: center;
                             IconButton {
@@ -804,7 +810,7 @@ export component AppWindow inherits Window {
                         ToolButton {
                             flat: true;
                             icon: @image-url("icons/list.svg");
-                            text: "Lista de peças";
+                            text: I18n.t("Lista de peças");
                             active: root.screen == 2;
                             clicked => { root.screen = 2; }
                         }
@@ -813,7 +819,7 @@ export component AppWindow inherits Window {
                         alignment: center;
                         IconButton {
                             icon: @image-url("icons/add.svg");
-                            label: "Nova folha";
+                            label: I18n.t("Nova folha");
                             clicked => {
                                 root.screen = 0;
                                 root.add-page();
@@ -864,7 +870,7 @@ export component AppWindow inherits Window {
             HorizontalLayout {
                 padding-bottom: root.safe-area-insets.bottom;
                 BottomTab {
-                    text: root.pages.length > 1 ? root.pages[root.active-page] : "Folha";
+                    text: root.pages.length > 1 ? root.pages[root.active-page] : I18n.t("Folha");
                     icon: @image-url("icons/sheet.svg");
                     active: root.screen == 0;
                     clicked => {
@@ -873,13 +879,13 @@ export component AppWindow inherits Window {
                     }
                 }
                 BottomTab {
-                    text: "Peças";
+                    text: I18n.t("Peças");
                     icon: @image-url("icons/parts.svg");
                     active: root.screen == 1;
                     clicked => { root.screen = 1; }
                 }
                 BottomTab {
-                    text: "Lista";
+                    text: I18n.t("Lista");
                     icon: @image-url("icons/list.svg");
                     active: root.screen == 2;
                     clicked => { root.screen = 2; }
@@ -908,7 +914,7 @@ export component AppWindow inherits Window {
                 spacing: 10px;
                 HorizontalLayout {
                     Text {
-                        text: "Projetos";
+                        text: I18n.t("Projetos");
                         color: Theme.text;
                         font-size: 17px;
                         font-weight: 700;
@@ -916,12 +922,12 @@ export component AppWindow inherits Window {
                         horizontal-stretch: 1;
                     }
                     ToolButton {
-                        text: "Fechar";
+                        text: I18n.t("Fechar");
                         clicked => { root.menu-open = false; }
                     }
                 }
                 if root.can-pick: ToolButton {
-                    text: "Abrir do aparelho";
+                    text: I18n.t("Abrir do aparelho");
                     height: 44px;
                     primary: true;
                     clicked => {
@@ -934,13 +940,13 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         spacing: 6px;
                         alignment: start;
-                        Heading { text: "ESTE PROJETO"; }
+                        Heading { text: I18n.t("Este projeto").to-uppercase(); }
                         for entry[i] in [
-                            { text: "Nova folha", shown: true },
-                            { text: "Salvar no aparelho…", shown: root.can-pick },
-                            { text: "Projeto novo", shown: true },
-                            { text: root.wire-colors ? "Esconder as cores dos condutores" : "Mostrar as cores dos condutores", shown: true },
-                            { text: root.dark ? "Tema claro" : "Tema escuro", shown: true },
+                            { text: I18n.t("Nova folha"), shown: true },
+                            { text: I18n.t("Salvar no aparelho…"), shown: root.can-pick },
+                            { text: I18n.t("Projeto novo"), shown: true },
+                            { text: root.wire-colors ? I18n.t("Esconder as cores dos condutores") : I18n.t("Mostrar as cores dos condutores"), shown: true },
+                            { text: root.dark ? I18n.t("Tema claro") : I18n.t("Tema escuro"), shown: true },
                         ]: VerticalLayout {
                             if entry.shown: MenuRow {
                                 text: entry.text;
@@ -962,7 +968,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                         }
-                        if root.projects.length > 0: Heading { text: "PROJETOS SALVOS"; }
+                        if root.projects.length > 0: Heading { text: I18n.t("Projetos salvos").to-uppercase(); }
                         for name[i] in root.projects: MenuRow {
                             text: name;
                             clicked => {
@@ -970,18 +976,27 @@ export component AppWindow inherits Window {
                                 root.open-project(i);
                             }
                         }
-                        Heading { text: "EXEMPLO"; }
+                        Heading { text: I18n.t("Exemplo").to-uppercase(); }
                         MenuRow {
-                            text: "Partida direta";
+                            text: I18n.t("Partida direta");
                             clicked => {
                                 root.menu-open = false;
                                 root.open-project(-1);
                             }
                         }
+                        Heading { text: I18n.t("Idioma").to-uppercase(); }
+                        for name[i] in root.languages: MenuRow {
+                            text: i == 0 ? I18n.t("Idioma do sistema") : name;
+                            active: i == root.language-choice;
+                            clicked => {
+                                root.menu-open = false;
+                                root.language-picked(i);
+                            }
+                        }
                     }
                 }
                 if root.can-pick: Text {
-                    text: "Abre .json, .toml, .qet, .cad e .ct. A aplicação fica com uma cópia; o ficheiro original não é alterado. Um projeto novo salva-se em .toml.";
+                    text: I18n.t("Abre .json, .toml, .qet, .cad e .ct. O aplicativo fica com uma cópia; o arquivo original não é alterado. Um projeto novo é salvo em .toml.");
                     color: Theme.text-2;
                     font-size: 13px;
                     wrap: word-wrap;

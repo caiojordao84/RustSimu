@@ -32,6 +32,25 @@ fn pin_pos(item: &SchematicItem, pin_idx: usize) -> (i32, i32) {
     def.world_pins(item)[pin_idx].2
 }
 
+/// Fonte de ar comprimido encostada à via 1 de um atuador com eletroválvula: sem ar ele não se move.
+fn air_source(id: i32, actuator: &SchematicItem) -> SchematicItem {
+    let via = cade_simu_rs::pneu::atuadores::bornes_eletricos(actuator.tipo).expect("atuador");
+    let (x, y) = pin_pos(actuator, via);
+    let (_, ports) = cade_simu_rs::pneu::svg_v1_classe("PPE1", false).expect("PPE1");
+    let p = ports
+        .iter()
+        .find(|p| p.nome == "1")
+        .expect("via 1 da fonte");
+    let (x, y) = (x - p.x, y - p.y);
+    let mut item = SchematicItem::new_wire(id, 20000, x, y, x, y);
+    item.qet_type = Some("PPE1".into());
+    item.symbol_id = Some("PPE1".into());
+    item.concept_id = cade_simu_rs::dictionary::global_concept_dictionary()
+        .get_by_fluidsim_class("PPE1")
+        .map(|c| c.concept_id.clone());
+    item
+}
+
 fn wire(id: i32, a: (i32, i32), b: (i32, i32)) -> SchematicItem {
     SchematicItem::new_wire(id, 4000, a.0, a.1, b.0, b.1)
 }
@@ -381,6 +400,7 @@ fn phase3_electropneumatic_actuators_valves_reed_and_vacuum() {
             pin_pos(&lamp_out, 0),
         ),
         wire(20, pin_pos(&lamp_out, 1), pin_pos(&v_neg, 0)),
+        air_source(30, &cyl),
     ]);
 
     // Pulso breve em Y1 (-PA): válvula 5/2B comuta para +1
@@ -453,6 +473,7 @@ fn phase3_electropneumatic_actuators_valves_reed_and_vacuum() {
         wire(15, vq, (pin_pos(&h_vac, 0).0, vq.1)),
         wire(16, (pin_pos(&h_vac, 0).0, vq.1), pin_pos(&h_vac, 0)),
         wire(17, pin_pos(&h_vac, 1), pin_pos(&vn, 0)),
+        air_source(30, &vent),
     ]);
 
     step_simulation(&mut doc_vac, 50);
@@ -467,6 +488,98 @@ fn phase3_electropneumatic_actuators_valves_reed_and_vacuum() {
         "Vacuostato 7576 deve acoplar"
     );
     assert!(doc_vac.sim.get(6).active, "Sinaleiro de vacuo deve acender");
+}
+
+#[test]
+fn motor_pneumatico_10509_inverte_a_seta_e_conserva_o_angulo_no_centro() {
+    use cade_simu_rs::pneu::atuadores;
+    use cade_simu_rs::svg_symbol::{get_parsed_svg, SvgFill, SvgShape};
+
+    let mut doc = SchematicDocument::default();
+    let pos = sym(1, 3008, 12, 12, "+24V");
+    let neg = sym(2, 3009, 12, 120, "0V");
+    let s1 = sym(3, 8000, 36, 18, "-S1");
+    let s2 = sym(4, 8000, 72, 18, "-S2");
+    let motor = sym(5, 10509, 36, 60, "-M1");
+    let air = air_source(30, &motor);
+    doc.items.extend([
+        air,
+        wire(10, pin_pos(&pos, 0), pin_pos(&s1, 0)),
+        wire(11, pin_pos(&s1, 1), pin_pos(&motor, 0)),
+        wire(12, pin_pos(&motor, 1), pin_pos(&neg, 0)),
+        wire(13, pin_pos(&pos, 0), pin_pos(&s2, 0)),
+        wire(14, pin_pos(&s2, 1), pin_pos(&motor, 2)),
+        wire(15, pin_pos(&motor, 3), pin_pos(&neg, 0)),
+        pos,
+        neg,
+        s1,
+        s2,
+        motor,
+    ]);
+
+    // Válvula 5/3C e velocidades de fábrica. Cada comando de 360 ms gira 90°.
+    for (y1, y2, sentido, angulo, marca) in [
+        (false, false, 0, 0, (81.0, 16.0)),
+        (true, false, 1, 900, (72.0, 25.0)),
+        (false, false, 0, 900, (72.0, 25.0)),
+        (true, true, 0, 900, (72.0, 25.0)),
+        (false, true, -1, 0, (81.0, 16.0)),
+        (false, true, -1, 2700, (72.0, 7.0)),
+        (true, false, 1, 0, (81.0, 16.0)),
+    ] {
+        doc.sim.get_mut(3).manual_latched = y1;
+        doc.sim.get_mut(4).manual_latched = y2;
+        step_simulation(&mut doc, 360);
+        let st = doc.sim.get(5);
+        assert_eq!(st.active, sentido != 0);
+        assert_eq!(st.motor_dir, sentido);
+        assert_eq!(st.stepper_angle_tenths, angulo);
+
+        let chave = atuadores::chave(10509, true, &st).unwrap();
+        let svg = get_parsed_svg(&chave).unwrap();
+        let ponto = svg.shapes.iter().find_map(|s| match s {
+            SvgShape::Circle {
+                cx,
+                cy,
+                fill: SvgFill::Solid,
+                is_terminal: false,
+                ..
+            } => Some((*cx, *cy)),
+            _ => None,
+        });
+        assert_eq!(ponto, Some(marca), "{chave}");
+        let ponta = svg.shapes.iter().find_map(|s| match s {
+            SvgShape::Polygon {
+                points,
+                fill: SvgFill::Solid,
+            } => points.first().copied(),
+            _ => None,
+        });
+        let arco = svg.shapes.iter().find_map(|s| match s {
+            // O arco da rotação, à volta do corpo (os solenoides também estão acima da âncora).
+            SvgShape::Polyline { points }
+                if points
+                    .iter()
+                    .all(|&(ax, ay)| ((ax - 72.0).hypot(ay - 16.0) - 32.0).abs() < 0.1) =>
+            {
+                Some(points)
+            }
+            _ => None,
+        });
+        assert_eq!(arco.is_some(), sentido != 0, "{chave}");
+        assert_eq!(ponta.is_some(), sentido != 0, "{chave}");
+        if let (Some(arco), Some((x, y))) = (arco, ponta) {
+            assert!(arco.iter().all(|&(ax, ay)| {
+                ax < 72.0 && ((ax - 72.0).hypot(ay - 16.0) - 32.0).abs() < 0.1
+            }));
+            let (fim_x, fim_y) = arco.last().unwrap();
+            assert!((x - fim_x).hypot(y - fim_y) < 6.0, "{chave}");
+            assert!(
+                x < 72.0 && (y - 16.0) * f32::from(sentido) < -24.0,
+                "{chave}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -592,11 +705,15 @@ fn phase3_electropneumatic_sequence_a_plus_b_plus_a_minus_b_minus() {
     let sa0 = sym(16, 8012, 198, 66, "-SA0");
     let yb2 = sym(17, 9003, 198, 90, "-YB2");
 
+    let air_a = air_source(200, &cyl_a);
+    let air_b = air_source(201, &cyl_b);
     doc.items.extend([
         v_pos.clone(),
         v_neg.clone(),
         cyl_a,
         cyl_b,
+        air_a,
+        air_b,
         sc.clone(),
         g1_nc.clone(),
         ya1.clone(),

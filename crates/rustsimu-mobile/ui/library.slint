@@ -1,4 +1,4 @@
-import { Theme, Field, Heading, ToolButton } from "controls.slint";
+import { Theme, I18n, Field, Heading, ToolButton } from "controls.slint";
 
 // kind: 0 grupo, 1 peça, 2 nota.
 export struct LibraryRow {
@@ -143,11 +143,11 @@ export component LibraryPanel inherits Rectangle {
             padding-bottom: 4px;
             spacing: 4px;
             field := Field {
-                placeholder: "Procurar peça";
+                placeholder: I18n.t("Procurar peça");
                 edited(t) => { root.search(t); }
             }
             HorizontalLayout {
-                for name[i] in ["Elétrico", "Pneumática", "Hidráulica"]: DomainTab {
+                for name[i] in [I18n.t("Elétrico"), I18n.t("Pneumática"), I18n.t("Hidráulica")]: DomainTab {
                     text: name;
                     active: i == root.domain;
                     clicked => { root.pick-domain(i); }
@@ -155,7 +155,7 @@ export component LibraryPanel inherits Rectangle {
             }
         }
         if !root.short && root.used.length > 0 && field.text == "": ChipRow {
-            title: "USADAS";
+            title: I18n.t("Usadas").to-uppercase();
             chips: root.used;
             clicked(i) => { root.used-clicked(i); }
         }
@@ -172,7 +172,7 @@ export component LibraryPanel inherits Rectangle {
         if !root.short: VerticalLayout {
             padding: 12px;
             Text {
-                text: "Toque numa peça e depois na folha para a colocar.";
+                text: I18n.t("Toque em uma peça e depois na folha para colocá-la.");
                 color: Theme.text-2;
                 font-size: 12px;
                 wrap: word-wrap;

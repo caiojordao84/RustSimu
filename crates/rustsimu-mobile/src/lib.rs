@@ -24,6 +24,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
+use rustsimu_core::i18n::AppLanguage;
 use rustsimu_core::model::ProjectDocument;
 use rustsimu_core::sim::commands;
 use rustsimu_core::transform::Op;
@@ -36,20 +37,58 @@ use worker::{Area, Drawn, Worker};
 
 slint::include_modules!();
 
-const EXAMPLE_NAME: &str = "partida_direta (exemplo)";
-
 /// A partida direta que vem com a aplicação.
-fn example() -> ProjectDocument {
+fn example(lang: AppLanguage) -> ProjectDocument {
     ProjectDocument::from_single_document(
-        "Partida direta",
+        lang.tr("Partida direta"),
         rustsimu_core::io::build_dol_starter_preset(),
     )
+}
+
+fn show_example(ui: &AppWindow, state: &mut State) {
+    let lang = state.lang;
+    show_project(ui, state, lang.tr("Partida direta"), None, example(lang));
 }
 
 fn file_name(path: &Path) -> String {
     path.file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default()
+}
+
+/// A língua na posição `index` da lista do núcleo.
+fn language(index: i32) -> AppLanguage {
+    let listed = usize::try_from(index)
+        .ok()
+        .and_then(|i| AppLanguage::ALL.get(i));
+    listed.copied().unwrap_or_default()
+}
+
+/// Passa a língua à interface, que refaz os textos dela.
+fn show_language(ui: &AppWindow, state: &State) {
+    let index = |lang| AppLanguage::ALL.iter().position(|l| *l == lang);
+    ui.global::<I18n>()
+        .set_lang(index(state.lang).unwrap_or(0) as i32);
+    let choice = state.saved_language().and_then(index).map_or(0, |i| i + 1);
+    ui.set_language_choice(choice as i32);
+    ui.set_hint(
+        state
+            .lang
+            .tr("Também pode tocar nos botões diretamente na folha. Dois dedos ampliam; um dedo arrasta.")
+            .into(),
+    );
+}
+
+/// Refaz o que vem traduzido deste lado.
+fn language_changed(ui: &AppWindow, state: &mut State) {
+    show_language(ui, state);
+    ui.set_pages(page_names(state));
+    screens::refresh_library(ui, state);
+    screens::refresh_used(ui, state);
+    screens::refresh_list(ui, state);
+    refresh_panel(ui, state);
+    refresh_edit(ui, state);
+    panel::rebuild(ui, state);
 }
 
 /// Troca o projeto aberto, com a simulação parada.
@@ -81,22 +120,26 @@ fn show_page(ui: &AppWindow, state: &mut State, index: usize) {
     refresh_edit(ui, state);
 }
 
-/// Prepara a vista para a folha que passou a ser a atual.
-fn page_changed(ui: &AppWindow, state: &mut State) {
-    state.fitted = false;
-    state.whole_sheet = false;
-    state.svg.clear();
+fn page_names(state: &State) -> ModelRc<SharedString> {
     let names: Vec<SharedString> = state
         .editor
         .pages
         .iter()
         .enumerate()
         .map(|(i, p)| match p.name.trim() {
-            "" => format!("Folha {}", i + 1).into(),
+            "" => state.lang.format("Folha {}", &[&(i + 1)]).into(),
             name => name.into(),
         })
         .collect();
-    ui.set_pages(ModelRc::new(VecModel::from(names)));
+    ModelRc::new(VecModel::from(names))
+}
+
+/// Prepara a vista para a folha que passou a ser a atual.
+fn page_changed(ui: &AppWindow, state: &mut State) {
+    state.fitted = false;
+    state.whole_sheet = false;
+    state.svg.clear();
+    ui.set_pages(page_names(state));
     let (w, h) = sheet::sheet_size(state.doc());
     ui.set_page_width(w);
     ui.set_page_height(h);
@@ -114,7 +157,14 @@ fn open_file(ui: &AppWindow, state: &mut State, path: &Path) -> bool {
             true
         }
         Err(e) => {
-            ui.set_status(format!("Não abriu {}: {e}", file_name(path)).into());
+            ui.set_status(
+                (state.lang)
+                    .format(
+                        "Não abriu {}: {}",
+                        &[&file_name(path), &e.text_in(state.lang)],
+                    )
+                    .into(),
+            );
             false
         }
     }
@@ -130,7 +180,12 @@ fn open_received(ui: &AppWindow, state: &mut State, path: &Path) {
         Ok(kept) => state.file = Some(kept),
         Err(e) => {
             state.file = None;
-            ui.set_status(format!("Abriu, mas não ficou na lista: {e}").into());
+            ui.set_status(
+                state
+                    .lang
+                    .format("Abriu, mas não ficou na lista: {}", &[&e])
+                    .into(),
+            );
         }
     }
     refresh_projects(ui, state);
@@ -153,10 +208,11 @@ fn proceed(ui: &AppWindow, state: &mut State, next: Pending) {
             open_file(ui, state, &path);
         }
         Pending::Received(path) => open_received(ui, state, &path),
-        Pending::Example => show_project(ui, state, EXAMPLE_NAME, None, example()),
+        Pending::Example => show_example(ui, state),
         Pending::New => {
-            let project = ProjectDocument::new(vec![editor::blank_page(1)], 0);
-            show_project(ui, state, "Projeto novo", None, project);
+            let lang = state.lang;
+            let project = ProjectDocument::new(vec![editor::blank_page(lang, 1)], 0);
+            show_project(ui, state, lang.tr("Projeto novo"), None, project);
         }
     }
 }
@@ -174,7 +230,8 @@ fn save(ui: &AppWindow, state: &mut State) -> bool {
 
 fn save_to(ui: &AppWindow, state: &mut State, path: &Path) -> bool {
     if let Err(e) = state.write(path) {
-        ui.set_status(format!("Não salvou: {e}").into());
+        let e = e.text_in(state.lang);
+        ui.set_status(state.lang.format("Não salvou: {}", &[&e]).into());
         return false;
     }
     state.file = Some(path.into());
@@ -182,7 +239,7 @@ fn save_to(ui: &AppWindow, state: &mut State, path: &Path) -> bool {
     state.saved();
     ui.set_file_name(state.name.as_str().into());
     ui.set_modified(false);
-    ui.set_status(format!("Salvo: {}", state.name).into());
+    ui.set_status(state.lang.format("Salvo: {}", &[&state.name]).into());
     refresh_projects(ui, state);
     true
 }
@@ -196,22 +253,27 @@ fn refresh_projects(ui: &AppWindow, state: &mut State) {
 
 /// Os comandos de todas as folhas: carrega-se no botão de uma e vê-se o efeito noutra.
 fn command_rows(state: &State) -> Vec<Command> {
+    let lang = state.lang;
     let several = state.editor.pages.len() > 1;
     let mut rows = Vec::new();
     for (page, sheet) in state.editor.pages.iter().enumerate() {
         let (controls, protections) = commands::sheet_commands(&sheet.doc);
         let title = match sheet.name.trim() {
-            "" => format!("Folha {}", page + 1),
+            "" => state.lang.format("Folha {}", &[&(page + 1)]),
             name => format!("{} · {name}", page + 1),
         };
         let mut sheet_title = several.then(|| title.to_uppercase());
         for (items, protection) in [(controls, false), (protections, true)] {
             for (i, item) in items.into_iter().enumerate() {
                 let heading = match (i, protection) {
-                    (0, false) => sheet_title.take().unwrap_or("COMANDOS".into()),
+                    (0, false) => sheet_title
+                        .take()
+                        .unwrap_or(lang.tr("Comandos").to_uppercase()),
                     (0, true) => match sheet_title.take() {
-                        Some(title) => format!("{title} · PROTEÇÕES"),
-                        None => "PROTEÇÕES".into(),
+                        Some(title) => {
+                            format!("{title} · {}", lang.tr("Proteções").to_uppercase())
+                        }
+                        None => lang.tr("Proteções").to_uppercase(),
                     },
                     _ => String::new(),
                 };
@@ -514,12 +576,16 @@ fn build(path: Option<PathBuf>, folders: Folders) -> Result<AppWindow, slint::Pl
         start_worker(&ui),
     )));
 
-    ui.set_hint(
-        "Também pode tocar nos botões diretamente na folha. Dois dedos ampliam; um dedo arrasta."
-            .into(),
-    );
+    let texts = ui.global::<I18n>();
+    texts.on_translate(|key, lang| language(lang).tr(&key).into());
+    texts.on_fill(|key, value, lang| language(lang).format(&key, &[&value]).into());
+    let own = AppLanguage::ALL.iter().map(|l| l.label());
+    let names = std::iter::once("").chain(own).map(SharedString::from);
+    ui.set_languages(ModelRc::new(VecModel::from(names.collect::<Vec<_>>())));
     {
         let mut s = state.borrow_mut();
+        s.lang = s.saved_language().unwrap_or_else(AppLanguage::from_system);
+        show_language(&ui, &s);
         if let Some(dark) = s.saved_theme() {
             ui.set_dark(dark);
         }
@@ -527,19 +593,21 @@ fn build(path: Option<PathBuf>, folders: Folders) -> Result<AppWindow, slint::Pl
         s.look.plain_wires = s.saved_plain_wires();
         ui.set_wire_colors(!s.look.plain_wires);
         refresh_projects(&ui, &mut s);
-        show_project(&ui, &mut s, EXAMPLE_NAME, None, example());
+        show_example(&ui, &mut s);
         if let Some(path) = path {
             open_file(&ui, &mut s, &path);
         }
         if let Some((project, file)) = s.start_recovery() {
             let (name, status) = match file.as_deref().map(file_name) {
                 Some(name) => {
-                    let status = format!("Recuperou as alterações por salvar de {name}.");
+                    let status = s
+                        .lang
+                        .format("Recuperou as alterações por salvar de {}.", &[&name]);
                     (name, status)
                 }
                 None => (
-                    "Projeto recuperado".to_string(),
-                    "Recuperou as alterações por salvar.".to_string(),
+                    s.lang.tr("Projeto recuperado").to_string(),
+                    s.lang.tr("Recuperou as alterações por salvar.").to_string(),
                 ),
             };
             show_project(&ui, &mut s, &name, file, project);
@@ -666,7 +734,7 @@ fn build(path: Option<PathBuf>, folders: Folders) -> Result<AppWindow, slint::Pl
         choice as usize
     ));
     on!(on_add_page, |ui, s| {
-        s.editor.add_page();
+        s.editor.add_page(s.lang);
         page_changed(&ui, s);
         edited(&ui, s)
     });
@@ -720,8 +788,28 @@ fn build(path: Option<PathBuf>, folders: Folders) -> Result<AppWindow, slint::Pl
         if error.is_empty() {
             request(&ui, s, Pending::Received(PathBuf::from(path.as_str())));
         } else {
-            ui.set_status(format!("Não abriu o ficheiro: {error}").into());
+            ui.set_status(
+                (s.lang)
+                    .format("Não abriu o arquivo: {}", &[&s.lang.tr(&error)])
+                    .into(),
+            );
         }
+    });
+    on!(on_exported, |ui, s, error| {
+        let status = if error.is_empty() {
+            s.lang.tr("Salvo no aparelho.").to_string()
+        } else {
+            s.lang.format("Não salvou: {}", &[&s.lang.tr(&error)])
+        };
+        ui.set_status(status.into());
+    });
+    on!(on_language_picked, |ui, s, choice| {
+        // A primeira opção segue o sistema.
+        let picked = usize::try_from(choice - 1)
+            .ok()
+            .and_then(|i| AppLanguage::ALL.get(i).copied());
+        s.set_language(picked);
+        language_changed(&ui, s)
     });
     on!(on_unsaved_save, |ui, s| {
         ui.set_unsaved_open(false);
@@ -826,7 +914,7 @@ fn android_main(app: slint::android::AndroidApp) {
     ui.on_export_file(move |path, name| {
         if let Err(e) = picker::export(&activity, &path, &name) {
             if let Some(ui) = weak.upgrade() {
-                ui.set_status(format!("Não salvou: {e}").into());
+                ui.invoke_exported(e.to_string().into());
             }
         }
     });
@@ -834,7 +922,7 @@ fn android_main(app: slint::android::AndroidApp) {
     ui.on_pick_file(move || {
         if let Err(e) = picker::show(&app) {
             if let Some(ui) = weak.upgrade() {
-                ui.set_status(format!("Não abriu o seletor de ficheiros: {e}").into());
+                ui.invoke_received("".into(), e.to_string().into());
             }
         }
     });

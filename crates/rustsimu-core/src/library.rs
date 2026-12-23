@@ -53,7 +53,7 @@ pub fn fluid_group(classe: &str) -> &'static str {
         {
             "Válvulas direcionais"
         }
-        "PAL1" | "PAL2" | "PAR2" | "HCILD" | "HCILS" | "HMOTO" => "Cilindros e motores",
+        "PAL1" | "PAL2" | "PAR2" | "PAV1S" | "HCILD" | "HCILS" | "HMOTO" => "Cilindros e motores",
         "PSG1" | "PSW1" | "PEW" | "HMANO" | "HPRES" => "Sensores e medição",
         _ => "Outras válvulas",
     }

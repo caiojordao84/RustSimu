@@ -242,7 +242,9 @@ impl SymbolDef {
             .enumerate()
             .map(|(idx, p)| {
                 let (rx, ry) = transform_offset(p.conn_pos.0, p.conn_pos.1, item.orientation);
-                let label = if idx < item.pins.len() && !item.pins[idx].is_empty() {
+                // As vias de ar dos atuadores têm o nome da norma; esses campos guardam a configuração.
+                let via = first_fluid_port(self.tipo).is_some_and(|n| idx >= n);
+                let label = if !via && idx < item.pins.len() && !item.pins[idx].is_empty() {
                     item.pins[idx].clone()
                 } else {
                     p.default_label.to_string()
@@ -250,6 +252,20 @@ impl SymbolDef {
                 (idx, label, (item.x1 + rx, item.y1 + ry))
             })
             .collect()
+    }
+
+    /// Bornes cujo nome se edita nas propriedades, a contar do primeiro: nos atuadores com
+    /// eletroválvula embutida, só os elétricos.
+    pub fn named_pins(&self) -> usize {
+        first_fluid_port(self.tipo).unwrap_or(self.pins.len())
+    }
+
+    /// A ventosa usa o mesmo traço das peças da paleta pneumática.
+    pub fn svg_stroke_width(&self) -> f32 {
+        match self.tipo {
+            10500..=10509 => 1.5,
+            _ => 1.8,
+        }
     }
 
     /// Caminhos para os arquivos SVG vetoriais (estado de repouso e estado animado/acionado).
@@ -277,6 +293,48 @@ impl SymbolDef {
             1002 => Some((
                 "symbols_qet/cade_native/000-00003-0.svg",
                 "symbols_qet/cade_native/000-00003-1.svg",
+            )),
+            // Motores 1003–1012: desenhos próprios da revisão dos motores (proposta A), com a seta de
+            // giro por fora da carcaça quando o motor roda. Antes eram comandos vetoriais.
+            1003 => Some((
+                "symbols_qet/cade_native/000-0245E-0.svg",
+                "symbols_qet/cade_native/000-0245E-1.svg",
+            )),
+            1004 => Some((
+                "symbols_qet/cade_native/000-0245F-0.svg",
+                "symbols_qet/cade_native/000-0245F-1.svg",
+            )),
+            1005 => Some((
+                "symbols_qet/cade_native/000-02460-0.svg",
+                "symbols_qet/cade_native/000-02460-1.svg",
+            )),
+            1006 => Some((
+                "symbols_qet/cade_native/000-02461-0.svg",
+                "symbols_qet/cade_native/000-02461-1.svg",
+            )),
+            1007 => Some((
+                "symbols_qet/cade_native/000-02462-0.svg",
+                "symbols_qet/cade_native/000-02462-1.svg",
+            )),
+            1008 => Some((
+                "symbols_qet/cade_native/000-02463-0.svg",
+                "symbols_qet/cade_native/000-02463-1.svg",
+            )),
+            1009 => Some((
+                "symbols_qet/cade_native/000-02464-0.svg",
+                "symbols_qet/cade_native/000-02464-1.svg",
+            )),
+            1010 => Some((
+                "symbols_qet/cade_native/000-02465-0.svg",
+                "symbols_qet/cade_native/000-02465-1.svg",
+            )),
+            1011 => Some((
+                "symbols_qet/cade_native/000-02466-0.svg",
+                "symbols_qet/cade_native/000-02466-1.svg",
+            )),
+            1012 => Some((
+                "symbols_qet/cade_native/000-02467-0.svg",
+                "symbols_qet/cade_native/000-02467-1.svg",
             )),
             2000 => Some((
                 "symbols_qet/cade_native/000-00004-0.svg",
@@ -531,6 +589,16 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-02454-0.svg",
                 "symbols_qet/cade_native/000-02454-1.svg",
             )),
+            10507 => Some((crate::svg_symbol::CUP_REST, crate::svg_symbol::CUP_ACTIVE)),
+            7576 => Some((
+                crate::pneu::svg_editaveis::VACUOSTATO_NA_REPOUSO,
+                crate::pneu::svg_editaveis::VACUOSTATO_NA_ATIVO,
+            )),
+            7588 => Some((
+                crate::pneu::svg_editaveis::VACUOSTATO_NF_REPOUSO,
+                crate::pneu::svg_editaveis::VACUOSTATO_NF_ATIVO,
+            )),
+            t if crate::pneu::atuadores::e_atuador(t) => crate::pneu::atuadores::chaves_fixas(t),
             _ => None,
         }
     }
@@ -610,6 +678,12 @@ fn tag_right_edge(tipo: i32) -> Option<i32> {
         6005 | 6006 | 8030 | 8033 | 8034 => Some(-9),
         6007 | 8000..=8003 | 8016..=8019 => Some(-7),
         8012 | 8013 => Some(-4),
+        // A haste de trás do cilindro de dupla haste sai 13,5 u para a esquerda.
+        10505 => Some(-15),
+        // Motores: a etiqueta acaba antes da seta de giro, que fica por fora da carcaça à esquerda.
+        1000..=1008 | 1010..=1012 => Some(-4),
+        // O motor do atuador linear começa 4,8 u à esquerda da âncora.
+        10550 => Some(-6),
         _ => None,
     }
 }
@@ -624,8 +698,53 @@ pub fn tag_position(item: &SchematicItem) -> (f32, f32) {
     }
     match item.tipo {
         3000..=3009 => (x - 5.0, y - 5.0),
+        // Vacuostatos: à esquerda do corpo, que fica por cima da tomada de vácuo.
+        7576 | 7588 => {
+            let w = item.tag.chars().count() as f32 * TAG_CHAR_WIDTH;
+            (x - 4.0 - w, y - 5.0)
+        }
         1000..=1012 => (x - 8.0, y + 9.0),
         _ => (x - 8.0, y + 3.0),
+    }
+}
+
+/// Índice da primeira via de ar das peças nativas que juntam bornes elétricos e vias de ar: os
+/// atuadores com eletroválvula embutida e os vacuostatos. As vias têm o nome da norma.
+pub fn first_fluid_port(tipo: i32) -> Option<usize> {
+    match tipo {
+        7576 | 7588 => Some(3),
+        _ => crate::pneu::atuadores::bornes_eletricos(tipo),
+    }
+}
+
+/// Canto do texto de um atuador (o valor fora da simulação, o curso durante ela). Nos que têm a
+/// eletroválvula embutida, os solenoides ocupam o espaço por cima do corpo: o texto fica debaixo da
+/// etiqueta. No atuador linear elétrico (`10550`) fica por cima do corpo.
+pub fn actuator_text_pos(item: &SchematicItem) -> (f32, f32) {
+    if crate::pneu::atuadores::bornes_eletricos(item.tipo).is_some() {
+        let (x, y) = tag_position(item);
+        (x, y + 2.0)
+    } else {
+        (item.x1 as f32 + 1.0, item.y1 as f32 - 5.0)
+    }
+}
+
+/// Texto e canto do valor de uma peça. Nos atuadores (10500–10550) o valor é a válvula (`5/2B`)
+/// ou a tensão (`24V`); nas outras peças é um tempo, em segundos.
+pub fn value_label(item: &SchematicItem) -> (f32, f32, String) {
+    if matches!(item.tipo, 10500..=10509 | 10550) {
+        let (x, y) = actuator_text_pos(item);
+        (x, y, item.value.clone())
+    } else if matches!(item.tipo, 7576 | 7588) {
+        // Vacuostatos: o tipo de saída (PNP), à direita da mola de ajuste.
+        let (x, y) = (item.x1 as f32, item.y1 as f32);
+        (x + 6.0, y - 5.0, item.value.clone())
+    } else {
+        (
+            item.x1 as f32 + 5.0,
+            item.y1 as f32 + 5.0,
+            format!("{}s", item.value),
+        )
     }
 }
 
@@ -1482,9 +1601,18 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 nume_pin(1, "V1", 35, 0),
                 nume_pin(2, "W1", 65, 0),
                 nume_pin(3, "PE", 95, 0),
-                nume_pin(4, "W2", 5, 105),
-                nume_pin(5, "U2", 35, 105),
-                nume_pin(6, "V2", 65, 105),
+                crate::symbols::SymbolPin {
+                    label_pos: (1, 24),
+                    ..nume_pin(4, "W2", 5, 105)
+                },
+                crate::symbols::SymbolPin {
+                    label_pos: (7, 24),
+                    ..nume_pin(5, "U2", 35, 105)
+                },
+                crate::symbols::SymbolPin {
+                    label_pos: (13, 24),
+                    ..nume_pin(6, "V2", 65, 105)
+                },
             ],
             idle_cmds: &[
                 "ELIP,-015,+015,+075,+105",
@@ -3897,7 +4025,7 @@ pub fn adapt_svg_colors(svg_content: &str, is_dark: bool) -> String {
     if !is_dark {
         return svg_content.to_string();
     }
-    let mut s = svg_content.to_string();
+    let mut s = svg_content.replace("color=\"#000000\"", "color=\"#E2E8F0\"");
 
     // Lista de padrões de traço escuro para substituir por claro (#E2E8F0)
     let dark_strokes = [
@@ -4102,6 +4230,12 @@ pub fn generate_svg_from_cmds(
 pub fn get_themed_symbol_svg_string(sym: &SymbolDef, is_dark: bool) -> String {
     // 1. Tenta carregar do caminho SVG declarado no símbolo (QElectroTech ou especializado)
     if let Some((svg_idle_path, _)) = sym.svg_paths() {
+        if let Some(content) = crate::svg_symbol::embedded_svg(svg_idle_path) {
+            return adapt_svg_colors(content, is_dark);
+        }
+        if let Some(content) = crate::pneu::atuadores::svg_da_chave(svg_idle_path) {
+            return adapt_svg_colors(&content, is_dark);
+        }
         let full_path = crate::svg_symbol::resolve_svg_path(svg_idle_path);
         if let Ok(content) = std::fs::read_to_string(&full_path) {
             return adapt_svg_colors(&content, is_dark);

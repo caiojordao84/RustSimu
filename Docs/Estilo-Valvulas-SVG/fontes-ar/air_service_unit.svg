@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176.5 96.5">
+  <defs>
+    <style>
+      .cls-1{fill:none;stroke:#000000;stroke-linejoin:round}
+      .cls-2{fill:#000000}
+      .cls-3{fill:#000000;stroke:#000000;stroke-linecap:round;stroke-linejoin:round}
+      .cls-4{font-family:Arial, sans-serif;font-size:13px;font-weight:bold;fill:#000000}
+      .cls-5{fill:#ff0000}
+      .cls-10{fill:none;stroke:#000000;stroke-dasharray:3 2;stroke-linejoin:round}
+      .cls-11{fill:none;stroke:#000000;stroke-width:0.8;stroke-dasharray:11 2 1 2;stroke-dashoffset:5.5;stroke-linejoin:round}
+    </style>
+  </defs>
+  <title>Unidade de conservação simplificada com filtro, reguladora de pressão e manômetro</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="Body">
+      <rect id="Body_Body_1" x="24.5" y="8.5" width="128" height="80" class="cls-11"/>
+    </g>
+    <g id="Filter">
+      <polygon id="Filter_Body_1" points="36.5,56.5 52.5,40.5 68.5,56.5 52.5,72.5" class="cls-1"/>
+      <line id="Filter_Line_1" x1="52.5" y1="40.5" x2="52.5" y2="72.5" class="cls-10"/>
+      <line id="Filter_Line_2" x1="44.5" y1="64.5" x2="60.5" y2="64.5" class="cls-1"/>
+      <line id="Filter_Outlet" x1="68.5" y1="56.5" x2="84.5" y2="56.5" class="cls-1"/>
+    </g>
+    <g id="Regulator">
+      <rect id="Regulator_Body_1" x="84.5" y="40.5" width="32" height="32" class="cls-1"/>
+      <g id="Flow">
+        <polygon id="Flow_Triangle_1" points="112.5,56.5 104.5,53.7 104.5,59.3" class="cls-2"/>
+        <line id="Flow_Line_1" x1="88.5" y1="56.5" x2="104.5" y2="56.5" class="cls-3"/>
+      </g>
+      <g id="Spring">
+        <polyline id="Spring_Line_1" points="94.5,40.5 106.5,37.14 94.5,35.38 106.5,31.86 94.5,30.1 106.5,26.58 94.5,24.5" class="cls-1"/>
+        <g id="Spring_Adjustment">
+          <polygon id="Spring_Triangle_1" points="115.6,21.21 111.748,26.398 109.232,22.31" class="cls-2"/>
+          <line id="Spring_Line_2" x1="87.5" y1="38.5" x2="110.49" y2="24.354" class="cls-3"/>
+        </g>
+      </g>
+      <g id="Pilot">
+        <polyline id="Pilot_Line_1" points="124.5,56.5 124.5,80.5 100.5,80.5 100.5,72.5" stroke-dashoffset="2" class="cls-10"/>
+        <circle id="Pilot_Dot_1" cx="124.5" cy="56.5" r="1.5" class="cls-2"/>
+      </g>
+    </g>
+    <g id="Gauge">
+      <circle id="Gauge_Circle_1" cx="136.5" cy="32.5" r="10" class="cls-1"/>
+      <line id="Gauge_Line_1" x1="136.5" y1="42.5" x2="136.5" y2="56.5" class="cls-1"/>
+      <circle id="Gauge_Dot_1" cx="136.5" cy="56.5" r="1.5" class="cls-2"/>
+      <g id="Gauge_Needle">
+        <polygon id="Gauge_Triangle_1" points="142,27 139.85,31.85 137.15,29.15" class="cls-2"/>
+        <line id="Gauge_Line_2" x1="131" y1="38" x2="138.5" y2="30.5" class="cls-3"/>
+      </g>
+    </g>
+    <g id="Ports">
+      <line id="Ports_Line_1" x1="20.5" y1="56.5" x2="36.5" y2="56.5" class="cls-1"/>
+      <text id="Ports_Label_1" transform="matrix(0.5 0 0 0.5 14.5 50.5)" x="0" y="0" xml:space="preserve" class="cls-4"><tspan x="0" y="0">1</tspan></text>
+      <line id="Ports_Line_2" x1="116.5" y1="56.5" x2="156.5" y2="56.5" class="cls-1"/>
+      <text id="Ports_Label_2" transform="matrix(0.5 0 0 0.5 158.5 50.5)" x="0" y="0" xml:space="preserve" class="cls-4"><tspan x="0" y="0">2</tspan></text>
+    </g>
+    <g id="Connectors">
+      <circle id="Connector_1" class="qet-terminal cls-5" data-orientation="w" cx="16.5" cy="56.5" r="4"/>
+      <circle id="Connector_2" class="qet-terminal cls-5" data-orientation="e" cx="160.5" cy="56.5" r="4"/>
+    </g>
+  </g>
+</svg>

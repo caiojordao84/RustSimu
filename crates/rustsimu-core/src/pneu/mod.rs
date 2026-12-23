@@ -3,13 +3,21 @@
 //! Contrato, motor de ar, escala e leitura do `PIC.BIN` vivem na crate `ct-parser`.
 
 pub mod ar;
+pub mod atuadores;
+pub mod bornes_v3;
+pub mod cilindro;
 pub mod hidraulica;
+mod motores;
 pub mod palette;
+mod pecas_valvula;
 pub mod pressao;
 pub mod qet_hidraulico;
 pub mod qet_map;
+pub mod svg_editaveis;
 pub mod symbols;
 pub mod valvula;
+pub mod valvulas_ar;
+pub mod valvulas_fixas;
 
 pub use ct_parser::{contrato, escala, motor, oleo, pic, ErroParse};
 
@@ -79,6 +87,4 @@ pub fn vinculos_da_classe(classe: &str) -> Option<(&'static str, Option<&'static
 }
 
 pub use qet_map::concept_id_from_qet_pneumatic;
-pub use symbols::{
-    catalogo_pic, px_adaptador_para_world, svg_pal1, svg_v1_classe, TerminalSimbolo,
-};
+pub use symbols::{catalogo_pic, px_adaptador_para_world, svg_v1_classe, TerminalSimbolo};
