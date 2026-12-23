@@ -197,10 +197,10 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             if let Some(el) = dict.get(qet_id) {
                                 app.language.qet_name(el).to_owned()
                             } else {
-                                app.language.tr("Elemento QET").to_string()
+                                app.language.tr("Símbolo externo").to_string()
                             }
                         } else {
-                            app.language.tr("Elemento QET").to_string()
+                            app.language.tr("Símbolo externo").to_string()
                         }
                     } else if item.is_graphic() {
                         match (item.tipo, item.subvariant) {
@@ -1836,15 +1836,12 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             let f_lmin = item.pneu_flow_lmin();
 
                             let pneu_source_box = column![
-                                text(
-                                    app.language
-                                        .tr("Fonte de Ar Comprimido (ISO 1219 / FluidSIM):")
-                                )
-                                .size(11.5)
-                                .font(Font {
-                                    weight: iced::font::Weight::Bold,
-                                    ..UI
-                                }),
+                                text(app.language.tr("Fonte de Ar Comprimido (ISO 1219):"))
+                                    .size(11.5)
+                                    .font(Font {
+                                        weight: iced::font::Weight::Bold,
+                                        ..UI
+                                    }),
                                 column![
                                     text(app.language.format(
                                         "Pressão de trabalho (0–{} {})",
@@ -3396,7 +3393,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                                     text(format!("#{sel_id}")).size(11.5).font(MONO),
                                 ],
                                 row![
-                                    text(app.language.tr("Tipo CADe:"))
+                                    text(app.language.tr("Código do tipo:"))
                                         .size(11)
                                         .color(t.text2)
                                         .width(Length::Fixed(90.0)),

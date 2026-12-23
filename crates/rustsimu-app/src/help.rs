@@ -28,7 +28,9 @@ fn rows(lang: AppLanguage, desktop: bool) -> Vec<HelpRow> {
             keys: "".into(),
             text: lang.tr(sec.title).to_uppercase().into(),
         });
-        for item in sec.items {
+        // A procura fica com a edição, a seguir à área de transferência.
+        let extra = (sec.title == "Arquivo e área de transferência").then_some(&help::XREF_SEARCH);
+        for item in sec.items.iter().chain(extra) {
             rows.push(HelpRow {
                 heading: false,
                 keys: lang.tr(item.keys).into(),
@@ -39,9 +41,22 @@ fn rows(lang: AppLanguage, desktop: bool) -> Vec<HelpRow> {
     rows
 }
 
+/// Parte a lista em duas colunas de altura parecida, sem separar um grupo.
+fn columns(mut rows: Vec<HelpRow>) -> (Vec<HelpRow>, Vec<HelpRow>) {
+    let half = rows.len() / 2;
+    let cut = (1..rows.len())
+        .filter(|&i| rows[i].heading)
+        .min_by_key(|i| i.abs_diff(half))
+        .unwrap_or(rows.len());
+    let second = rows.split_off(cut);
+    (rows, second)
+}
+
 pub fn open_help(ui: &AppWindow, s: &State) {
-    let rows = rows(s.lang, ui.get_desktop());
-    ui.set_help_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+    let (first, second) = columns(rows(s.lang, ui.get_desktop()));
+    let model = |rows| ModelRc::from(Rc::new(VecModel::from(rows)));
+    ui.set_help_rows(model(first));
+    ui.set_help_more_rows(model(second));
     ui.set_help_open(true);
 }
 
@@ -69,6 +84,7 @@ mod tests {
         let lang = AppLanguage::Pt;
         let desktop = rows(lang, true);
         assert!(desktop.iter().any(|r| r.keys == "F1"));
+        assert!(desktop.iter().any(|r| r.keys == "Ctrl + F"));
         assert!(desktop.iter().any(|r| r.keys == "Alt + clique"));
         assert!(desktop.iter().any(|r| r.keys == "Ctrl + clique"));
         let tablet = rows(lang, false);
@@ -76,5 +92,15 @@ mod tests {
         assert_eq!(tablet[1].keys, lang.tr(TOUCH.items[0].keys));
         let mouse = lang.tr("Mouse").to_uppercase();
         assert!(!tablet.iter().any(|r| r.heading && r.text == mouse.as_str()));
+    }
+
+    #[test]
+    fn as_colunas_da_ajuda_comecam_por_um_grupo() {
+        for desktop in [true, false] {
+            let all = rows(AppLanguage::Pt, desktop);
+            let (first, second) = columns(all.clone());
+            assert!(first[0].heading && second[0].heading);
+            assert_eq!([first, second].concat(), all);
+        }
     }
 }

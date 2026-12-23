@@ -1,7 +1,7 @@
-//! Mede quanto custa cada imagem da folha: `cargo run --release -p rustsimu-mobile
+//! Mede quanto custa cada imagem da folha: `cargo run --release -p rustsimu-app
 //! --example tempo_de_desenho -- [projeto.json]`.
 
-use rustsimu_mobile::sheet::{export_sheet, sheet_size, SheetRenderer, View};
+use rustsimu_app::sheet::{export_sheet, sheet_size, SheetRenderer, View};
 use std::time::Instant;
 
 fn main() {
@@ -26,7 +26,7 @@ fn main() {
     let export = time(&mut || {
         drop(export_sheet(
             &doc,
-            rustsimu_mobile::sheet::Look {
+            rustsimu_app::sheet::Look {
                 simulation: true,
                 dark: false,
                 plain_wires: false,
@@ -36,7 +36,7 @@ fn main() {
     });
     let svg = export_sheet(
         &doc,
-        rustsimu_mobile::sheet::Look {
+        rustsimu_app::sheet::Look {
             simulation: true,
             dark: false,
             plain_wires: false,

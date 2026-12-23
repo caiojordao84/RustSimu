@@ -2,10 +2,20 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn main() {
+    slint_build::compile("ui/app.slint").expect("a interface .slint não compila");
+    embed_windows_resources();
+}
+
+/// No Windows (MSVC), embute o manifesto, o ícone e a versão no programa.
+fn embed_windows_resources() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=packaging/windows/rustsimu.manifest");
-    println!("cargo:rerun-if-changed=packaging/windows/rustsimu.rc");
-    println!("cargo:rerun-if-changed=packaging/icons/rustsimu.ico");
+    for file in [
+        "windows/rustsimu.manifest",
+        "windows/rustsimu.rc",
+        "icons/rustsimu.ico",
+    ] {
+        println!("cargo:rerun-if-changed=../../packaging/{file}");
+    }
 
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let target_env = std::env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
@@ -19,12 +29,12 @@ fn main() {
         _ => std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
     };
 
-    let win_manifest = manifest_dir.join("packaging/windows/rustsimu.manifest");
+    let win_manifest = manifest_dir.join("../../packaging/windows/rustsimu.manifest");
     if win_manifest.exists() {
-        println!("cargo:rustc-link-arg-bin=cade-simu-rs=/MANIFEST:EMBED");
-        println!("cargo:rustc-link-arg-bin=cade-simu-rs=/MANIFESTUAC:NO");
+        println!("cargo:rustc-link-arg-bin=rustsimu-app=/MANIFEST:EMBED");
+        println!("cargo:rustc-link-arg-bin=rustsimu-app=/MANIFESTUAC:NO");
         println!(
-            "cargo:rustc-link-arg-bin=cade-simu-rs=/MANIFESTINPUT:{}",
+            "cargo:rustc-link-arg-bin=rustsimu-app=/MANIFESTINPUT:{}",
             win_manifest.display()
         );
     } else {
@@ -34,8 +44,8 @@ fn main() {
         );
     }
 
-    let rc_script = manifest_dir.join("packaging/windows/rustsimu.rc");
-    let icons_dir = manifest_dir.join("packaging/icons");
+    let rc_script = manifest_dir.join("../../packaging/windows/rustsimu.rc");
+    let icons_dir = manifest_dir.join("../../packaging/icons");
     let out_dir = match std::env::var("OUT_DIR") {
         Ok(val) if !val.is_empty() => PathBuf::from(val),
         _ => return,
@@ -62,7 +72,7 @@ fn main() {
         }
     };
 
-    let pkg_version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.4.0".to_string());
+    let pkg_version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.0.2".to_string());
     let sanitized_ver: String = pkg_version
         .chars()
         .filter(|&c| c != '"' && c != '\\' && c != '\n' && c != '\r')
@@ -91,7 +101,7 @@ fn main() {
     match output {
         Ok(out) if out.status.success() && out_res.exists() => {
             println!(
-                "cargo:rustc-link-arg-bin=cade-simu-rs={}",
+                "cargo:rustc-link-arg-bin=rustsimu-app={}",
                 out_res.display()
             );
         }
@@ -117,7 +127,7 @@ fn parse_version_triple(version: &str) -> (u32, u32, u32) {
     let base = version.split('-').next().unwrap_or(version);
     let mut parts = base.split('.');
     let maj = parts.next().and_then(|s| s.parse().ok()).unwrap_or(0);
-    let min = parts.next().and_then(|s| s.parse().ok()).unwrap_or(4);
+    let min = parts.next().and_then(|s| s.parse().ok()).unwrap_or(0);
     let pat = parts.next().and_then(|s| s.parse().ok()).unwrap_or(0);
     (maj, min, pat)
 }

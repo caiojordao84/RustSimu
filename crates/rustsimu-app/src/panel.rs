@@ -25,6 +25,19 @@ fn color(rgb: u32) -> Color {
     Color::from_rgb_u8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8)
 }
 
+fn choice_model(choices: &[content::Choice]) -> ModelRc<PropChoice> {
+    let choices: Vec<PropChoice> = choices
+        .iter()
+        .map(|c| PropChoice {
+            text: c.text.as_str().into(),
+            on: c.on,
+            swatch: c.color.is_some(),
+            color: color(c.color.unwrap_or(0)),
+        })
+        .collect();
+    ModelRc::new(VecModel::from(choices))
+}
+
 fn to_slint(row: &Row) -> PropRow {
     let mut r = PropRow::default();
     match row {
@@ -62,16 +75,12 @@ fn to_slint(row: &Row) -> PropRow {
         Row::Choices { label, choices } => {
             r.kind = 6;
             r.label = label.into();
-            let choices: Vec<PropChoice> = choices
-                .iter()
-                .map(|c| PropChoice {
-                    text: c.text.as_str().into(),
-                    on: c.on,
-                    swatch: c.color.is_some(),
-                    color: color(c.color.unwrap_or(0)),
-                })
-                .collect();
-            r.choices = ModelRc::new(VecModel::from(choices));
+            r.choices = choice_model(choices);
+        }
+        Row::Stepper { value, choices } => {
+            r.kind = 8;
+            r.value = value.into();
+            r.choices = choice_model(choices);
         }
         Row::Actions { label, actions } => {
             r.kind = 6;
@@ -294,10 +303,12 @@ pub fn chosen(ui: &AppWindow, s: &mut State, index: usize, choice: usize) {
     };
     let act = match panel.rows.get(index) {
         Some(Row::Check { change, .. }) => Act::Change(change.clone()),
-        Some(Row::Choices { choices, .. }) => match choices.get(choice) {
-            Some(choice) => Act::Change(choice.change.clone()),
-            None => return,
-        },
+        Some(Row::Choices { choices, .. } | Row::Stepper { choices, .. }) => {
+            match choices.get(choice) {
+                Some(choice) => Act::Change(choice.change.clone()),
+                None => return,
+            }
+        }
         Some(Row::Actions { actions, .. }) => match actions.get(choice) {
             Some((_, act)) => act.clone(),
             None => return,

@@ -1,4 +1,4 @@
-import { Theme, I18n, Field, ToolButton, MenuRow } from "controls.slint";
+import { Theme, I18n, Field, Heading, IconButton, OptionChip, ToolButton } from "controls.slint";
 import { CheckBox } from "parts.slint";
 
 export struct FormField {
@@ -23,33 +23,99 @@ export struct XrefRow {
     apparatus: bool,
 }
 
-component Card inherits Rectangle {
+// A moldura de todas as janelas: o título e, se for só para ver, o X (tocar fora também a
+// fecha). No computador fica ao centro; nos aparelhos fica em cima, por causa do teclado.
+export component Card inherits Rectangle {
     in property <length> top;
-    // Escurece o que está por trás e não deixa passar os toques.
-    background: #000000A0;
-    TouchArea { }
-    Rectangle {
-        y: root.top + 16px;
-        width: min(420px, root.width - 24px);
+    in property <string> title;
+    in property <image> logo;
+    in property <bool> closable;
+    in property <length> card-width: 440px;
+    // Largura para o conteúdo.
+    out property <length> inner-width: card.width - 40px;
+    // Altura livre, fora as margens, a moldura e o título.
+    out property <length> free-height: root.height - root.top - 124px;
+    callback close();
+    background: Theme.scrim;
+    TouchArea {
+        clicked => { if root.closable { root.close(); } }
+    }
+    card := Rectangle {
+        y: Theme.desktop ? max(root.top + 16px, (root.height - self.height) / 2) : root.top + 16px;
+        width: min(root.card-width, root.width - 24px);
         height: inner.preferred-height;
-        border-radius: 10px;
+        border-radius: 12px;
         background: Theme.surface-1;
         border-width: 1px;
         border-color: Theme.border-strong;
+        drop-shadow-color: #00000050;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 8px;
+        TouchArea { }
         inner := VerticalLayout {
-            padding: 16px;
-            spacing: 10px;
+            padding: 20px;
+            padding-top: root.closable ? 12px : 20px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                if root.logo.width > 0: VerticalLayout {
+                    alignment: center;
+                    Image {
+                        width: 44px;
+                        height: 44px;
+                        source: root.logo;
+                    }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.title;
+                    color: Theme.text;
+                    font-size: root.logo.width > 0 ? 20px : 16px;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                }
+                if root.closable: VerticalLayout {
+                    alignment: center;
+                    // O X alinha pelo desenho e não pela área de toque.
+                    padding-right: -10px;
+                    IconButton {
+                        icon: @image-url("icons/close.svg");
+                        label: I18n.t("Fechar");
+                        clicked => { root.close(); }
+                    }
+                }
+            }
             @children
         }
+    }
+}
+
+// Uma lista que desliza dentro de uma janela, com uma barra fina na margem se não couber.
+component ScrollArea inherits Rectangle {
+    in property <length> limit;
+    height: min(content.preferred-height, max(80px, root.limit));
+    flick := Flickable {
+        content-height: content.preferred-height;
+        content := VerticalLayout { @children }
+    }
+    if content.preferred-height > root.height + 1px: Rectangle {
+        x: root.width + 8px;
+        y: -flick.content-y / content.preferred-height * root.height;
+        width: 4px;
+        height: root.height * (root.height / content.preferred-height);
+        border-radius: 2px;
+        background: Theme.border-strong;
     }
 }
 
 // Formulário com um campo por linha. Fica no topo, por causa do teclado do aparelho;
 // com muitos campos, a lista desliza.
 export component FormDialog inherits Card {
-    property <length> room: root.height - root.top - 200px;
-    in property <string> title;
+    property <length> room: root.free-height - 54px;
     in-out property <[FormField]> fields;
+    // Com muitos campos (as configurações), mais larga, para as opções ocuparem menos linhas.
+    card-width: root.fields.length > 8 ? 580px : 440px;
     in property <string> extra;
     in property <string> accept-text: I18n.t("Aceitar");
     // Prévia do que se vai fazer (a folha a imprimir); sem imagem, não aparece.
@@ -59,13 +125,6 @@ export component FormDialog inherits Card {
     callback extra-clicked();
     // Mudou a escolha do campo `i` (as outras opções podem depender dela).
     callback choice-changed(int);
-    Text {
-        text: root.title;
-        color: Theme.text;
-        font-size: 16px;
-        font-weight: 700;
-        wrap: word-wrap;
-    }
     if root.preview.width > 0: Rectangle {
         height: min(180px, max(0px, root.height - root.top - 520px) + 90px);
         background: Theme.surface-2;
@@ -77,13 +136,12 @@ export component FormDialog inherits Card {
             image-fit: contain;
         }
     }
-    Flickable {
-        height: min(list.preferred-height, root.room - (root.preview.width > 0 ? 190px : 0px));
-        content-height: list.preferred-height;
+    ScrollArea {
+        limit: root.room - (root.preview.width > 0 ? 190px : 0px);
         list := VerticalLayout {
-            spacing: 10px;
+            spacing: 14px;
             for field[i] in root.fields: VerticalLayout {
-                spacing: 4px;
+                spacing: 6px;
                 if !field.toggle: Text {
                     text: field.label;
                     color: Theme.text-2;
@@ -93,6 +151,7 @@ export component FormDialog inherits Card {
                     spacing: 4px;
                     height: 36px;
                     CheckBox {
+                        flush: true;
                         checked: field.choice == 1;
                         label: field.label;
                         clicked => {
@@ -123,13 +182,17 @@ export component FormDialog inherits Card {
                     // O teclado abre logo quando só há um campo a preencher.
                     init => { if root.fields.length == 1 { self.replace(); } }
                 }
-                for option[k] in field.choices: MenuRow {
-                    height: 36px;
-                    text: option;
-                    active: k == field.choice;
-                    clicked => {
-                        field.choice = k;
-                        root.choice-changed(i);
+                if field.choices.length > 0: FlexboxLayout {
+                    width: root.inner-width;
+                    spacing: 6px;
+                    for option[k] in field.choices: OptionChip {
+                        text: option;
+                        limit: root.inner-width;
+                        on: k == field.choice;
+                        clicked => {
+                            field.choice = k;
+                            root.choice-changed(i);
+                        }
                     }
                 }
             }
@@ -138,20 +201,21 @@ export component FormDialog inherits Card {
     HorizontalLayout {
         spacing: 8px;
         if root.extra != "": ToolButton {
-            height: 42px;
+            height: 40px;
             text: root.extra;
             clicked => { root.extra-clicked(); }
         }
         Rectangle { horizontal-stretch: 1; }
         ToolButton {
-            height: 42px;
+            height: 40px;
             text: I18n.t("Cancelar");
             clicked => { root.cancel(); }
         }
         ToolButton {
-            height: 42px;
+            height: 40px;
             text: root.accept-text;
             primary: true;
+            tint: Theme.primary;
             clicked => { root.accept(); }
         }
     }
@@ -159,42 +223,67 @@ export component FormDialog inherits Card {
 
 // O projeto aberto tem alterações e vai ser trocado por outro.
 export component UnsavedDialog inherits Card {
+    title: I18n.t("Salvar as alterações?");
     in property <string> file-name;
     callback save();
     callback discard();
     callback cancel();
-    Text {
-        text: I18n.t("Salvar as alterações?");
-        color: Theme.text;
-        font-size: 16px;
-        font-weight: 700;
-    }
     Text {
         text: I18n.f("{} tem alterações que ainda não foram salvas.", root.file-name);
         color: Theme.text-2;
         font-size: 14px;
         wrap: word-wrap;
     }
-    ToolButton {
-        height: 44px;
-        text: I18n.t("Salvar");
-        primary: true;
-        clicked => { root.save(); }
+    // Estreito, os botões ficam uns por baixo dos outros, com o principal em cima.
+    if root.width >= 460px: HorizontalLayout {
+        padding-top: 4px;
+        spacing: 8px;
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Não salvar");
+            danger: true;
+            clicked => { root.discard(); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Cancelar");
+            clicked => { root.cancel(); }
+        }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Salvar");
+            primary: true;
+            tint: Theme.primary;
+            clicked => { root.save(); }
+        }
     }
-    ToolButton {
-        height: 44px;
-        text: I18n.t("Não salvar");
-        clicked => { root.discard(); }
-    }
-    ToolButton {
-        height: 44px;
-        text: I18n.t("Cancelar");
-        clicked => { root.cancel(); }
+    if root.width < 460px: VerticalLayout {
+        spacing: 8px;
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Salvar");
+            primary: true;
+            tint: Theme.primary;
+            clicked => { root.save(); }
+        }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Cancelar");
+            clicked => { root.cancel(); }
+        }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Não salvar");
+            danger: true;
+            clicked => { root.discard(); }
+        }
     }
 }
 
 // A sessão anterior terminou com alterações por salvar, como no programa Iced.
 export component RecoveryDialog inherits Card {
+    title: I18n.t("Recuperar projeto não salvo?");
     in property <string> name;
     // Folhas, elementos e há quanto tempo.
     in property <string> details;
@@ -203,12 +292,6 @@ export component RecoveryDialog inherits Card {
     callback restore();
     callback later();
     callback discard();
-    Text {
-        text: I18n.t("Recuperar projeto não salvo?");
-        color: Theme.text;
-        font-size: 16px;
-        font-weight: 700;
-    }
     Text {
         text: root.name;
         color: Theme.text;
@@ -233,22 +316,52 @@ export component RecoveryDialog inherits Card {
         font-size: 13px;
         wrap: word-wrap;
     }
-    ToolButton {
-        height: 44px;
-        text: I18n.t("Recuperar");
-        primary: true;
-        enabled: !root.blocked;
-        clicked => { root.restore(); }
+    // Estreito, os botões ficam uns por baixo dos outros, com o principal em cima.
+    if root.width >= 460px: HorizontalLayout {
+        padding-top: 4px;
+        spacing: 8px;
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Descartar");
+            danger: true;
+            clicked => { root.discard(); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Decidir depois");
+            clicked => { root.later(); }
+        }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Recuperar");
+            primary: true;
+            tint: Theme.primary;
+            enabled: !root.blocked;
+            clicked => { root.restore(); }
+        }
     }
-    ToolButton {
-        height: 44px;
-        text: I18n.t("Decidir depois");
-        clicked => { root.later(); }
-    }
-    ToolButton {
-        height: 44px;
-        text: I18n.t("Descartar");
-        clicked => { root.discard(); }
+    if root.width < 460px: VerticalLayout {
+        spacing: 8px;
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Recuperar");
+            primary: true;
+            tint: Theme.primary;
+            enabled: !root.blocked;
+            clicked => { root.restore(); }
+        }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Decidir depois");
+            clicked => { root.later(); }
+        }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Descartar");
+            danger: true;
+            clicked => { root.discard(); }
+        }
     }
 }
 
@@ -282,8 +395,10 @@ component ReportSection inherits VerticalLayout {
 // "Enviar ao programador" prepara uma issue no GitHub com o relatório e, se o utilizador
 // quiser, um .zip com o ficheiro original e imagens.
 export component ReportDialog inherits Card {
-    property <length> room: root.height - root.top - 220px;
-    in property <string> title;
+    title: root.sending ? I18n.t("Enviar ao programador") : root.report-title;
+    card-width: 520px;
+    property <length> room: root.free-height - 54px;
+    in property <string> report-title;
     in property <string> converted;
     in property <[string]> drawing-only;
     in property <[string]> dropped;
@@ -294,20 +409,11 @@ export component ReportDialog inherits Card {
     in property <[string]> images;
     in-out property <string> comment;
     in-out property <bool> sending;
-    callback close();
     callback send();
     callback pick-images();
     callback remove-image(int);
-    Text {
-        text: root.sending ? I18n.t("Enviar ao programador") : root.title;
-        color: Theme.text;
-        font-size: 16px;
-        font-weight: 700;
-        wrap: word-wrap;
-    }
-    Flickable {
-        height: min(list.preferred-height, root.room);
-        content-height: list.preferred-height;
+    ScrollArea {
+        limit: root.room;
         list := VerticalLayout {
             spacing: 12px;
             if !root.sending: Text {
@@ -342,6 +448,7 @@ export component ReportDialog inherits Card {
                 if root.has-file: HorizontalLayout {
                     spacing: 4px;
                     CheckBox {
+                        flush: true;
                         checked: root.attach-file;
                         label: I18n.t("Juntar o arquivo original");
                         clicked => { root.attach-file = !root.attach-file; }
@@ -395,7 +502,7 @@ export component ReportDialog inherits Card {
         spacing: 8px;
         Rectangle { horizontal-stretch: 1; }
         ToolButton {
-            height: 42px;
+            height: 40px;
             text: root.sending ? I18n.t("Voltar") : I18n.t("Fechar");
             clicked => {
                 if root.sending {
@@ -406,9 +513,10 @@ export component ReportDialog inherits Card {
             }
         }
         ToolButton {
-            height: 42px;
+            height: 40px;
             text: root.sending ? I18n.t("Abrir no GitHub") : I18n.t("Enviar ao programador");
             primary: true;
+            tint: Theme.primary;
             clicked => {
                 if root.sending {
                     root.send();
@@ -422,19 +530,15 @@ export component ReportDialog inherits Card {
 
 // Referências cruzadas: procura-se uma TAG em todas as folhas; tocar numa peça leva até ela.
 export component XrefDialog inherits Card {
-    property <length> room: root.height - root.top - 220px;
+    title: I18n.t("Referências cruzadas");
+    closable: true;
+    card-width: 520px;
+    property <length> room: root.free-height - 82px;
     in property <[XrefRow]> rows;
     in property <string> summary;
     in-out property <string> query;
     callback search(string);
     callback go(int);
-    callback close();
-    Text {
-        text: I18n.t("Referências cruzadas");
-        color: Theme.text;
-        font-size: 16px;
-        font-weight: 700;
-    }
     field := Field {
         label: I18n.t("Referências cruzadas");
         placeholder: I18n.t("Filtrar por TAG (ex. KM1, Q1, S1)...");
@@ -448,9 +552,8 @@ export component XrefDialog inherits Card {
         font-size: 12px;
         wrap: word-wrap;
     }
-    Flickable {
-        height: min(list.preferred-height, root.room);
-        content-height: list.preferred-height;
+    ScrollArea {
+        limit: root.room;
         list := VerticalLayout {
             spacing: 2px;
             for row[i] in root.rows: Rectangle {
@@ -492,11 +595,6 @@ export component XrefDialog inherits Card {
             }
         }
     }
-    ToolButton {
-        height: 44px;
-        text: I18n.t("Fechar");
-        clicked => { root.close(); }
-    }
 }
 
 // Uma linha da janela das cores dos condutores.
@@ -516,29 +614,23 @@ export struct WireSwatch {
 
 // Cores dos condutores: o código de cada cor, as amostras e a risca do terra.
 export component WireColorsDialog inherits Card {
-    property <length> room: root.height - root.top - 240px;
+    title: I18n.t("Cores dos condutores");
+    closable: true;
+    property <length> room: root.free-height - 116px;
     in property <[WireColorRow]> rows;
     in property <[WireSwatch]> swatches;
     callback hex(int, string);
     callback pick(int, int);
     callback swap();
     callback reset();
-    callback close();
-    Text {
-        text: I18n.t("Cores dos condutores");
-        color: Theme.text;
-        font-size: 16px;
-        font-weight: 700;
-    }
     Text {
         text: I18n.t("A cor do fio depende da alimentação. Um contorno destaca o fio do fundo. Clique na segunda amostra do terra para inverter as cores. Para alterar um único fio, use as propriedades dele.");
         color: Theme.text-2;
         font-size: 12px;
         wrap: word-wrap;
     }
-    Flickable {
-        height: min(list.preferred-height, root.room);
-        content-height: list.preferred-height;
+    ScrollArea {
+        limit: root.room;
         list := VerticalLayout {
             spacing: 12px;
             for row[i] in root.rows: VerticalLayout {
@@ -585,8 +677,9 @@ export component WireColorsDialog inherits Card {
                     spacing: 4px;
                     alignment: start;
                     for sw[j] in root.swatches: Rectangle {
-                        width: 24px;
-                        height: 24px;
+                        // As doze amostras cabem num telemóvel.
+                        width: root.width < 460px ? 22px : 24px;
+                        height: self.width;
                         border-radius: 4px;
                         background: sw.color;
                         border-width: sw.color == row.color ? 2px : 1px;
@@ -602,15 +695,11 @@ export component WireColorsDialog inherits Card {
     HorizontalLayout {
         spacing: 8px;
         ToolButton {
-            height: 44px;
+            height: 40px;
             text: I18n.t("Restaurar cores padrão");
             clicked => { root.reset(); }
         }
-        ToolButton {
-            height: 44px;
-            text: I18n.t("Fechar");
-            clicked => { root.close(); }
-        }
+        Rectangle { horizontal-stretch: 1; }
     }
 }
 
@@ -621,79 +710,86 @@ export struct HelpRow {
     text: string,
 }
 
-// Atalhos de teclado, rato e toque.
-export component HelpDialog inherits Card {
-    property <length> room: root.height - root.top - 160px;
+component HelpColumn inherits VerticalLayout {
     in property <[HelpRow]> rows;
-    callback close();
-    Text {
-        text: I18n.t("Atalhos de teclado e mouse");
-        color: Theme.text;
-        font-size: 16px;
-        font-weight: 700;
-    }
-    Flickable {
-        height: min(list.preferred-height, root.room);
-        content-height: list.preferred-height;
-        list := VerticalLayout {
-            spacing: 4px;
-            for row in root.rows: HorizontalLayout {
-                padding-top: row.heading ? 8px : 0px;
-                spacing: 10px;
-                if row.heading: Text {
-                    text: row.text;
-                    color: Theme.primary;
-                    font-size: 13px;
-                    font-weight: 700;
-                }
-                if !row.heading: Rectangle {
-                    width: 150px;
-                    height: max(26px, keys.preferred-height + 6px);
-                    border-radius: 4px;
+    in property <length> keys-width: 150px;
+    spacing: 4px;
+    for row in root.rows: HorizontalLayout {
+        padding-top: row.heading ? 10px : 0px;
+        padding-bottom: row.heading ? 2px : 0px;
+        spacing: 12px;
+        if row.heading: Heading { text: row.text; }
+        if !row.heading: VerticalLayout {
+            width: root.keys-width;
+            alignment: center;
+            HorizontalLayout {
+                alignment: start;
+                // As teclas, com a largura do que têm escrito.
+                Rectangle {
+                    width: min(root.keys-width, keys.preferred-width + 16px);
+                    height: keys.preferred-height + 8px;
+                    border-radius: 5px;
                     background: Theme.surface-2;
+                    border-width: 1px;
+                    border-color: Theme.border-strong;
                     keys := Text {
-                        x: 6px;
-                        width: parent.width - 12px;
+                        width: min(self.preferred-width, root.keys-width - 16px);
                         text: row.keys;
                         color: Theme.text;
                         font-size: 12px;
                         wrap: word-wrap;
-                        vertical-alignment: center;
                     }
-                }
-                if !row.heading: Text {
-                    text: row.text;
-                    color: Theme.text;
-                    font-size: 12px;
-                    wrap: word-wrap;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
                 }
             }
         }
+        if !row.heading: Text {
+            text: row.text;
+            color: Theme.text;
+            font-size: 13px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
     }
-    ToolButton {
-        height: 44px;
-        text: I18n.t("Fechar");
-        clicked => { root.close(); }
+}
+
+// Atalhos de teclado, rato e toque.
+export component HelpDialog inherits Card {
+    title: I18n.t("Atalhos de teclado e mouse");
+    closable: true;
+    in property <[HelpRow]> rows;
+    // Os grupos da segunda coluna; sem largura para duas, seguem os da primeira.
+    in property <[HelpRow]> more-rows;
+    property <bool> two: root.width >= 900px;
+    card-width: self.two ? 920px : 440px;
+    ScrollArea {
+        limit: root.free-height;
+        list := HorizontalLayout {
+            spacing: 32px;
+            VerticalLayout {
+                alignment: start;
+                HelpColumn { rows: root.rows; keys-width: root.two ? 184px : 150px; }
+                if !root.two: HelpColumn { rows: root.more-rows; }
+            }
+            if root.two: VerticalLayout {
+                alignment: start;
+                HelpColumn { rows: root.more-rows; keys-width: 184px; }
+            }
+        }
     }
 }
 
 // Sobre o RustSimu.
 export component AboutDialog inherits Card {
+    title: "RustSimu";
+    logo: @image-url("icons/logo.svg");
+    closable: true;
     // Os textos do núcleo (`rustsimu_core::help`), já traduzidos.
     in property <[string]> lines;
-    callback close();
-    Text {
-        text: "RustSimu";
-        color: Theme.text;
-        font-size: 18px;
-        font-weight: 700;
-    }
     Text {
         text: root.lines[0];
         color: Theme.text-2;
-        font-size: 12px;
+        font-size: 13px;
         wrap: word-wrap;
     }
     Text {
@@ -705,17 +801,12 @@ export component AboutDialog inherits Card {
     Text {
         text: root.lines[2];
         color: Theme.text;
-        font-size: 12px;
+        font-size: 13px;
         wrap: word-wrap;
     }
     Text {
         text: root.lines[3];
         color: Theme.text-2;
-        font-size: 12px;
-    }
-    ToolButton {
-        height: 44px;
-        text: I18n.t("Fechar");
-        clicked => { root.close(); }
+        font-size: 13px;
     }
 }

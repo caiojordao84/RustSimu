@@ -48,12 +48,6 @@ jobs:
       - name: Run test suite (cargo test)
         run: cargo test --all-targets
 
-      # Protótipo Slint da Fase 11: fora dos membros por omissão, verificado só aqui.
-      - name: Mobile prototype (Slint)
-        run: |
-          cargo clippy -p rustsimu-mobile --all-targets -- -D warnings
-          cargo test -p rustsimu-mobile
-
   ci-windows:
     name: Build & Test (Windows)
     runs-on: windows-latest

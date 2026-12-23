@@ -85,7 +85,6 @@ impl Catalog {
                 rows.extend(parts);
             }
         }
-        rows.push(Row::Note(library::more_in_qet(lang, self.domain)));
         rows
     }
 
@@ -113,7 +112,7 @@ impl Catalog {
         if query.chars().count() >= 2 {
             let extra = library::search_qet(lang, query, self.domain);
             if !extra.is_empty() {
-                rows.push(Row::Note("QElectroTech".into()));
+                rows.push(Row::Note(lang.tr("Mais símbolos").to_string()));
             }
             rows.extend(extra.iter().take(MAX_QET).map(|el| Row::Part {
                 name: lang.qet_name(el).to_string(),
@@ -160,10 +159,7 @@ mod tests {
             };
             let closed = c.rows(lang);
             assert!(closed.len() > 2);
-            let (groups, foot) = closed.split_at(closed.len() - 1);
-            assert!(groups.iter().all(|r| matches!(r, Row::Group { .. })));
-            // No fim, onde procurar mais.
-            assert!(matches!(&foot[0], Row::Note(t) if t.contains("QElectroTech")));
+            assert!(closed.iter().all(|r| matches!(r, Row::Group { .. })));
             let Row::Group { name, count, .. } = closed[1].clone() else {
                 unreachable!()
             };

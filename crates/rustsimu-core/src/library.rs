@@ -166,16 +166,6 @@ pub fn qet_note(lang: AppLanguage, el: &crate::canonical::CanonicalElement) -> &
     }
 }
 
-/// Rodapé dos grupos: o resto está na procura do QElectroTech.
-pub fn more_in_qet(lang: AppLanguage, domain: u8) -> String {
-    let kind = match domain {
-        1 => lang.tr("pneumáticos"),
-        2 => lang.tr("hidráulicos"),
-        _ => lang.tr("elétricos"),
-    };
-    lang.format("Busque mais símbolos {} do QElectroTech.", &[&kind])
-}
-
 /// Símbolos do QElectroTech de um domínio que respondem à procura e não têm peça nossa.
 pub fn search_qet(
     lang: AppLanguage,

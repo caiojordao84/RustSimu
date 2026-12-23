@@ -738,7 +738,7 @@ checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
 
 [[package]]
 name = "cade-simu-rs"
-version = "0.4.0"
+version = "0.0.2"
 dependencies = [
  "ct-parser",
  "iced",
@@ -1196,7 +1196,7 @@ dependencies = [
 
 [[package]]
 name = "ct-parser"
-version = "0.1.0"
+version = "0.0.2"
 
 [[package]]
 name = "ctor"
@@ -5050,8 +5050,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustsimu-app"
+version = "0.0.2"
+dependencies = [
+ "femtovg",
+ "glow 0.18.0",
+ "jni 0.21.1",
+ "resvg 0.42.0",
+ "rfd",
+ "rustsimu-core",
+ "slint",
+ "slint-build",
+ "tiny-skia 0.11.4",
+]
+
+[[package]]
 name = "rustsimu-core"
-version = "0.4.0"
+version = "0.0.2"
 dependencies = [
  "ct-parser",
  "flate2",
@@ -5065,21 +5080,6 @@ dependencies = [
  "sys-locale",
  "tiny-skia 0.11.4",
  "toml 0.8.23",
-]
-
-[[package]]
-name = "rustsimu-mobile"
-version = "0.4.0"
-dependencies = [
- "femtovg",
- "glow 0.18.0",
- "jni 0.21.1",
- "resvg 0.42.0",
- "rfd",
- "rustsimu-core",
- "slint",
- "slint-build",
- "tiny-skia 0.11.4",
 ]
 
 [[package]]

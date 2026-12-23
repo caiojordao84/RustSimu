@@ -48,7 +48,7 @@ impl CadeSimuApp {
                     }
                     self.status_msg = self
                         .language
-                        .format("Categoria CADe_SIMU: {}", &[&self.language.tr(cat.title())]);
+                        .format("Categoria: {}", &[&self.language.tr(cat.title())]);
                 } else {
                     self.status_msg = self
                         .language
@@ -162,7 +162,7 @@ impl CadeSimuApp {
                 crate::pneu::palette::ensure_svg_registrados();
                 self.selected_canonical_id = Some(classe.clone());
                 self.status_msg = self.language.format(
-                    "FluidSIM '{}' selecionado. Clique de novo para armar no ponteiro.",
+                    "'{}' selecionado. Clique de novo para armar no ponteiro.",
                     &[&classe],
                 );
             }
@@ -171,7 +171,7 @@ impl CadeSimuApp {
                 self.selected_canonical_id = Some(classe.clone());
                 self.tool = EditorTool::PlaceCanonicalSymbol(classe.clone());
                 self.status_msg = self.language.format(
-                    "Símbolo FluidSIM '{}' pronto no ponteiro — clique na folha para posicionar.",
+                    "Símbolo '{}' pronto no ponteiro - clique na folha para posicionar.",
                     &[&classe],
                 );
             }

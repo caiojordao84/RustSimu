@@ -129,7 +129,7 @@ pub fn resolve_symbol_name(item: &SchematicItem) -> String {
                 return el.name_pt.clone();
             }
         }
-        "Elemento QET".to_string()
+        "Símbolo externo".to_string()
     } else if item.is_wire() {
         "Cabo Condutor".to_string()
     } else if item.is_junction() {

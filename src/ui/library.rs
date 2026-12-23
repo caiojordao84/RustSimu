@@ -54,7 +54,7 @@ pub fn get_subdivisions_for_family(
             ("Ar Comprimido", Some("pneu_air")),
             ("Atuadores / Cilindros", Some("pneu_actuators")),
             ("Sensores", Some("pneu_sensors")),
-            ("FluidSIM v1", Some("fluidsim_v1")),
+            ("Com simulação", Some("fluidsim_v1")),
         ],
         Some("electropneumatic") => &[
             ("Todas", None),
@@ -312,7 +312,7 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
             // já está na lista.
             let extra = crate::library::search_qet(app.language, &q, domain);
             if !extra.is_empty() {
-                list = list.push(section_label("QElectroTech", t.text2));
+                list = list.push(section_label(app.language.tr("Mais símbolos"), t.text2));
                 for el in extra.iter().take(40) {
                     found += 1;
                     list = list.push(part_row(
@@ -455,14 +455,6 @@ pub fn view_unified_library_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Messa
                 list = list.push(container(inner).padding(Padding::ZERO.left(12.0).bottom(6.0)));
             }
         }
-        list = list.push(
-            container(
-                text(crate::library::more_in_qet(app.language, domain))
-                    .size(11.5)
-                    .color(t.text2),
-            )
-            .padding(Padding::from([10.0, 8.0])),
-        );
     }
 
     let hint = container(

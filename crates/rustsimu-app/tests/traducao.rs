@@ -42,8 +42,10 @@ fn o_ecra_nao_tem_textos_por_traduzir() {
             for (before, literal) in literals(line) {
                 let key = before.ends_with("I18n.t(") || before.ends_with("I18n.f(");
                 let word = literal.chars().filter(|c| c.is_alphabetic()).count() > 1;
-                let plain =
-                    before.ends_with("@image-url(") || ["RustSimu", "CSV"].contains(&literal);
+                let plain = before.ends_with("@image-url(") || ["RustSimu", "CSV", "TAG"].contains(&literal)
+                    // Só uma variável, sem texto à volta: já vem traduzida.
+                    || (literal.starts_with(r"\{")
+                        && literal.find('}') == Some(literal.len() - 1));
                 if (key && !AppLanguage::has_text(literal)) || (!key && word && !plain) {
                     missing.push(format!("{name}: {literal}"));
                 }

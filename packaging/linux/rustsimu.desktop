@@ -2,10 +2,14 @@
 Type=Application
 Name=RustSimu
 GenericName=Electrical CAD Simulator
+GenericName[pt]=Simulador Elétrico CAD
 GenericName[pt_BR]=Simulador Elétrico CAD
+GenericName[es]=Simulador Eléctrico CAD
 Comment=Electrical and Pneumatic CAD Editor and Simulator
+Comment[pt]=Editor e Simulador de Circuitos Elétricos, Pneumáticos e Hidráulicos
+Comment[es]=Editor y Simulador de Circuitos Eléctricos, Neumáticos e Hidráulicos
 Comment[pt_BR]=Editor CAD Eletrotécnico e Simulador de Comandos Elétricos e Pneumáticos
-Exec=rustsimu
+Exec=rustsimu %f
 Icon=rustsimu
 Terminal=false
 Categories=Education;Engineering;Electronics;

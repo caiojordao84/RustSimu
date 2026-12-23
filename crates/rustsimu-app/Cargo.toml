@@ -1,17 +1,20 @@
 [package]
-name = "rustsimu-mobile"
-version = "0.4.0"
-edition = "2021"
-license = "GPL-3.0-or-later"
-description = "Protótipo do RustSimu para tablet e telemóvel (Fase 11), com Slint"
+name = "rustsimu-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+default-run = "rustsimu-app"
+description = "RustSimu: editor e simulador de circuitos elétricos, pneumáticos e hidráulicos para computador, tablet e telemóvel, em Slint"
 
 # `lib` para o computador e os testes; `cdylib` é o que o Android carrega.
 [lib]
-name = "rustsimu_mobile"
+name = "rustsimu_app"
 crate-type = ["lib", "cdylib"]
 
 [[bin]]
-name = "rustsimu-mobile"
+name = "rustsimu-app"
 path = "src/main.rs"
 
 [dependencies]

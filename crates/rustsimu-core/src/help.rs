@@ -33,6 +33,9 @@ pub const TOUCH: ShortcutSection = ShortcutSection {
     ],
 };
 
+/// Só na aplicação em Slint: no Iced as referências cruzadas estão no painel.
+pub const XREF_SEARCH: Shortcut = s("Ctrl + F", "Procurar referências cruzadas...");
+
 /// Os atalhos do teclado e do rato, por grupos.
 pub const SHORTCUTS: [ShortcutSection; 4] = [
     ShortcutSection {
@@ -63,6 +66,7 @@ pub const SHORTCUTS: [ShortcutSection; 4] = [
             s("F6", "Pausa / continuar"),
             s("F7", "Um passo"),
             s("F ou Ctrl + 9", "Ajustar à folha"),
+            s("Ctrl + 8", "Ajustar ao desenho"),
             s("Ctrl + 0", "Zoom 100 %"),
             s("Ctrl + + / Ctrl + -", "Ampliar / reduzir"),
             s("Ctrl + PgDn / Ctrl + PgUp", "Próxima folha / anterior"),
@@ -116,7 +120,7 @@ pub const ABOUT_FEATURES: &str = "• Importação e exportação CADe_SIMU (.ca
 /// A licença do programa.
 pub const LICENSE: &str = "GPL-3.0-or-later";
 
-/// "Versão 0.4.0 · Licença GPL-3.0-or-later", com a versão de cada programa.
+/// "Versão 0.0.2 · Licença GPL-3.0-or-later", com a versão de cada programa.
 pub fn version_line(lang: crate::i18n::AppLanguage, version: &str) -> String {
     lang.format("Versão {} · Licença {}", &[&version, &LICENSE])
 }

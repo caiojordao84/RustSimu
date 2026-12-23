@@ -37,6 +37,10 @@ pub struct Folders {
     /// Os ficheiros passam pelo seletor do aparelho (Android), que entrega cópias. No
     /// computador abrem-se e salvam-se no próprio sítio, com as janelas do sistema.
     pub device: bool,
+    /// O menu também mostra os projetos da pasta: ela foi escolhida por quem abriu o programa.
+    pub listed: bool,
+    /// Os exemplos que vêm com o programa.
+    pub examples: Vec<PathBuf>,
 }
 
 /// Quantos ficheiros recentes o menu mostra no computador.
@@ -45,6 +49,8 @@ const RECENTS: usize = recents::MAX;
 /// Projeto a abrir depois de tratar das alterações por guardar.
 pub enum Pending {
     Open(PathBuf),
+    /// Um exemplo: abre sem ficheiro, para o Salvar não escrever por cima dele.
+    Sample(PathBuf),
     Received(PathBuf),
     Example,
     New,

@@ -11,7 +11,8 @@ export struct PropChoice {
     color: color,
 }
 
-// kind: 0 título, 1 separador, 2 nota, 3 campo, 4 dois campos, 5 caixa, 6 opções, 7 ligação.
+// kind: 0 título, 1 separador, 2 nota, 3 campo, 4 dois campos, 5 caixa, 6 opções, 7 ligação,
+// 8 os botões − e + com o valor (`value`) entre eles.
 export struct PropRow {
     kind: int,
     label: string,
@@ -66,8 +67,9 @@ component ChoiceChip inherits Rectangle {
     border-radius: 6px;
     background: root.choice.swatch ? root.choice.color
         : touch.pressed ? Theme.surface-3
-        : root.choice.on ? Theme.primary.with-alpha(0.16) : Theme.surface-2;
-    border-width: root.choice.on ? 2px : 1px;
+        : root.choice.on ? Theme.selected
+        : touch.has-hover ? Theme.hover : Theme.surface-2;
+    border-width: root.choice.on && root.choice.swatch ? 2px : 1px;
     border-color: root.choice.on ? Theme.primary : Theme.border-strong;
     accessible-role: button;
     accessible-label: root.choice.text;
@@ -148,7 +150,7 @@ component PropLine inherits VerticalLayout {
     if root.entry.kind == 5: HorizontalLayout {
         height: 36px;
         CheckBox {
-            width: 34px;
+            flush: true;
             checked: root.entry.on;
             label: root.entry.label;
             clicked => { root.chosen(0); }
@@ -175,10 +177,30 @@ component PropLine inherits VerticalLayout {
             clicked => { root.chosen(i); }
         }
     }
+    if root.entry.kind == 8: HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        for choice[i] in root.entry.choices: HorizontalLayout {
+            spacing: 6px;
+            if i == 1 && root.entry.value != "": Text {
+                min-width: 64px;
+                text: root.entry.value;
+                color: Theme.text;
+                font-size: 14px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            ChoiceChip {
+                choice: choice;
+                limit: root.inner;
+                clicked => { root.chosen(i); }
+            }
+        }
+    }
     if root.entry.kind == 7: link := Rectangle {
         height: 52px;
         border-radius: 6px;
-        background: link-touch.pressed ? Theme.surface-3 : Theme.surface-2;
+        background: link-touch.pressed ? Theme.surface-3 : link-touch.has-hover ? Theme.hover : Theme.surface-2;
         border-width: 1px;
         border-color: Theme.border;
         accessible-role: button;
@@ -242,12 +264,13 @@ export component PropertiesPanel inherits Rectangle {
         HorizontalLayout {
             padding-left: 14px;
             padding-right: 6px;
-            padding-top: 6px;
+            padding-top: 10px;
+            padding-bottom: 10px;
             spacing: 6px;
             VerticalLayout {
                 horizontal-stretch: 1;
                 alignment: center;
-                spacing: 2px;
+                spacing: 3px;
                 Heading { text: I18n.t("Selecionado").to-uppercase(); }
                 Text {
                     text: root.title;
@@ -289,7 +312,7 @@ export component PropertiesPanel inherits Rectangle {
             content-y <=> root.top;
             VerticalLayout {
                 padding: 14px;
-                spacing: 10px;
+                spacing: 12px;
                 alignment: start;
                 HorizontalLayout {
                     spacing: 8px;

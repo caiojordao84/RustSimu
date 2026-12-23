@@ -97,6 +97,19 @@ pub fn refresh_library(ui: &AppWindow, s: &mut State) {
     ui.set_library_rows(model(shown.collect()));
     ui.set_library_domain(s.catalog.domain.into());
     s.library_rows = rows;
+    show_held(ui, s);
+}
+
+/// Destaca na lista a peça que se está a pôr na folha.
+fn show_held(ui: &AppWindow, s: &State) {
+    let held = match &s.editor.tool {
+        Tool::Place(held) => s
+            .library_rows
+            .iter()
+            .position(|r| matches!(r, Row::Part { part, .. } if part == held)),
+        _ => None,
+    };
+    ui.set_library_held(held.map_or(-1, |i| i as i32));
 }
 
 /// Toque numa linha: abre ou fecha o grupo, ou pega na peça para a pôr na folha.
@@ -231,14 +244,12 @@ pub fn sheet_image(ui: &AppWindow, s: &mut State, path: std::path::PathBuf) {
 /// Peças mais usadas no projeto, para as repetir sem procurar.
 pub fn refresh_used(ui: &AppWindow, s: &mut State) {
     let used = library::used_in_project(s.lang, s.editor.pages.iter().map(|p| &p.doc));
-    if used != s.used {
-        s.used = used;
-        ui.set_used_parts(model(used_chips(s)));
-    }
+    s.used = used;
     refresh_chips(ui, s);
 }
 
-fn used_chips(s: &State) -> Vec<Chip> {
+fn used_chips(s: &mut State) -> Vec<Chip> {
+    let (dark, device) = (s.look.dark, s.folders.device);
     s.used
         .iter()
         .map(|(name, part)| {
@@ -252,23 +263,37 @@ fn used_chips(s: &State) -> Vec<Chip> {
             Chip {
                 text: text.into(),
                 on: matches!(&s.editor.tool, Tool::Place(p) if p == part),
+                name: name.into(),
+                // Nos aparelhos mostra-se o nome: não há rato para o ver.
+                icon: if device {
+                    Default::default()
+                } else {
+                    s.catalog.icon(part, dark)
+                },
             }
         })
         .collect()
 }
 
-/// A linha por baixo das ferramentas: os tipos de fio ou de tubo, ou as peças usadas.
-pub fn refresh_chips(ui: &AppWindow, s: &State) {
+/// As peças usadas na biblioteca e a linha por baixo das ferramentas: os tipos de fio ou de
+/// tubo, ou as peças usadas.
+pub fn refresh_chips(ui: &AppWindow, s: &mut State) {
+    show_held(ui, s);
+    let used = used_chips(s);
+    if !ui.get_used_parts().iter().eq(used.iter().cloned()) {
+        ui.set_used_parts(model(used.clone()));
+    }
     let (title, chips) = match s.editor.tool {
         Tool::Wire(tipo) => {
             let kinds = if is_tube(tipo) { &TUBES[..] } else { &WIRES };
             let chips = kinds.iter().map(|(name, kind)| Chip {
                 text: s.lang.tr(name).into(),
                 on: *kind == tipo,
+                ..Default::default()
             });
             ("Tipo", chips.collect())
         }
-        _ => ("Usadas", used_chips(s)),
+        _ => ("Usadas", used),
     };
     ui.set_chips_title(s.lang.tr(title).to_uppercase().into());
     // Só troca o que mudou: um modelo novo voltaria a linha ao princípio.

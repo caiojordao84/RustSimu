@@ -1,0 +1,420 @@
+import { Theme, I18n, Heading, IconButton } from "controls.slint";
+import { CheckBox } from "parts.slint";
+import { Card } from "dialogs.slint";
+import { Slider } from "std-widgets.slint";
+
+// Um comando de qualquer folha. `heading` vem na primeira de cada folha ou secção.
+export struct Command {
+    page: int,
+    id: int,
+    heading: string,
+    tag: string,
+    name: string,
+    label: string,
+    on: bool,
+    // Uma proteção com teste: o texto do botão (vazio se não tem).
+    test: string,
+    // Um variador: o botão abre a janela dele.
+    drive: bool,
+    // Uma proteção disparada ou queimada: mostra-se a vermelho.
+    alert: bool,
+}
+
+// `timer`: um temporizador, que pode recomeçar a contar.
+export struct Reading {
+    id: int,
+    tag: string,
+    value: string,
+    timer: bool,
+    // Está a trabalhar (ligado, a girar, a contar): mostra-se com cor.
+    active: bool,
+}
+
+// O sinal de um aparelho: cheio se está a trabalhar, só o contorno em repouso.
+component Lamp inherits VerticalLayout {
+    in property <bool> on;
+    alignment: center;
+    Rectangle {
+        width: 9px;
+        height: 9px;
+        border-radius: 4.5px;
+        background: root.on ? Theme.accent : transparent;
+        border-width: root.on ? 0 : 1.5px;
+        border-color: Theme.border-strong;
+    }
+}
+
+// Um comando: TAG, nome da peça e o botão que se mantém premido.
+component CommandCard inherits Rectangle {
+    in property <Command> command;
+    in property <bool> enabled;
+    // Com o rato, linhas baixas e sem moldura; para o dedo, um cartão por comando.
+    in property <length> touch-height: Theme.desktop ? 30px : 34px;
+    property <color> strong: root.command.alert ? Theme.danger : Theme.accent;
+    callback pressed();
+    callback released();
+    callback test();
+    border-radius: 6px;
+    background: Theme.desktop ? transparent : Theme.surface-2;
+    border-width: Theme.desktop ? 0px : 1px;
+    border-color: Theme.border;
+    VerticalLayout {
+        padding-top: Theme.desktop ? 3px : 8px;
+        padding-bottom: self.padding-top;
+        spacing: 6px;
+        HorizontalLayout {
+            padding-left: Theme.desktop ? 4px : 10px;
+            padding-right: Theme.desktop ? 4px : 8px;
+            spacing: 8px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Text {
+                    text: root.command.tag;
+                    color: root.command.alert ? Theme.danger : Theme.text;
+                    font-size: Theme.desktop ? 13px : 14px;
+                    font-weight: 600;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.command.name;
+                    color: Theme.text-2;
+                    font-size: Theme.desktop ? 11.5px : 12px;
+                    overflow: elide;
+                }
+            }
+            Rectangle {
+                width: 88px;
+                height: root.touch-height;
+                border-radius: 6px;
+                background: root.command.on || root.command.alert ? root.strong
+                    : touch.pressed ? Theme.surface-3
+                    : touch.has-hover ? Theme.hover
+                    : Theme.desktop ? Theme.surface-2 : Theme.surface-1;
+                animate background { duration: Theme.motion; }
+                accessible-role: button;
+                accessible-label: root.command.tag + " " + root.command.label;
+                accessible-checked: root.command.on;
+                accessible-enabled: root.enabled;
+                accessible-action-default => {
+                    if root.enabled {
+                        root.pressed();
+                        root.released();
+                    }
+                }
+                border-width: root.command.on ? 0 : 1px;
+                border-color: Theme.border-strong;
+                opacity: root.enabled ? 1 : 0.45;
+                Text {
+                    text: root.command.label;
+                    color: root.command.on ? Theme.on-accent : Theme.text;
+                    font-size: 13px;
+                }
+                touch := TouchArea {
+                    enabled: root.enabled;
+                    pointer-event(event) => {
+                        if event.kind == PointerEventKind.down {
+                            root.pressed();
+                        } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                            root.released();
+                        }
+                    }
+                }
+            }
+        }
+        // O teste de uma proteção (botão T do diferencial, sobretensão), por baixo.
+        if root.command.test != "": HorizontalLayout {
+            padding-left: Theme.desktop ? 4px : 10px;
+            padding-right: Theme.desktop ? 4px : 8px;
+            Rectangle {
+                height: root.touch-height;
+                border-radius: 6px;
+                background: test-touch.pressed ? Theme.surface-3 : test-touch.has-hover ? Theme.hover : Theme.surface-1;
+                border-width: 1px;
+                border-color: Theme.danger;
+                opacity: root.enabled ? 1 : 0.45;
+                accessible-role: button;
+                accessible-label: root.command.test;
+                Text {
+                    text: root.command.test;
+                    color: Theme.danger;
+                    font-size: 13px;
+                }
+                test-touch := TouchArea {
+                    enabled: root.enabled;
+                    clicked => { root.test(); }
+                }
+            }
+        }
+    }
+}
+
+// Comandos, proteções e estado dos aparelhos. Estreito (telemóvel), o estado passa para
+// uma linha no topo, que desliza para o lado.
+export component SimPanel inherits Rectangle {
+    in property <bool> narrow;
+    in property <bool> running;
+    in property <[Command]> commands;
+    in property <[Reading]> readings;
+    in property <string> hint;
+    callback command-pressed(int, int);
+    callback command-released(int, int);
+    callback command-test(int, int);
+    callback reading-reset(int);
+    // O projeto tem várias folhas: pode simular-se todas ou só a que está à vista.
+    in property <bool> several-pages;
+    in property <bool> all-pages;
+    callback all-pages-toggled();
+    background: root.narrow && !Theme.desktop ? Theme.canvas : Theme.surface-1;
+    VerticalLayout {
+        if root.narrow && root.readings.length > 0: Rectangle {
+            height: 38px;
+            background: Theme.surface-1;
+            Flickable {
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 20px;
+                    alignment: start;
+                    for r in root.readings: HorizontalLayout {
+                        spacing: 8px;
+                        Lamp { on: r.active; }
+                        Text {
+                            text: r.tag;
+                            color: Theme.text;
+                            font-size: 14px;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            text: r.value;
+                            color: r.active ? Theme.accent : Theme.text-2;
+                            font-size: 14px;
+                            font-weight: r.active ? 600 : 400;
+                            vertical-alignment: center;
+                        }
+                        if r.timer: IconButton {
+                            width: 30px;
+                            height: 30px;
+                            y: (parent.height - self.height) / 2;
+                            icon: @image-url("icons/restart.svg");
+                            label: I18n.t("Reiniciar Temporizador");
+                            enabled: root.running;
+                            clicked => { root.reading-reset(r.id); }
+                        }
+                    }
+                }
+            }
+        }
+        flick := Flickable {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding: 10px;
+                spacing: Theme.desktop ? 2px : 6px;
+                alignment: start;
+                if root.several-pages: HorizontalLayout {
+                    spacing: 4px;
+                    CheckBox {
+                        flush: true;
+                        checked: root.all-pages;
+                        label: I18n.t("Simular todas as folhas");
+                        clicked => { root.all-pages-toggled(); }
+                    }
+                    Text {
+                        text: I18n.t("Simular todas as folhas");
+                        color: Theme.text;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                        TouchArea { clicked => { root.all-pages-toggled(); } }
+                    }
+                }
+                if root.commands.length == 0: Text {
+                    text: root.several-pages && !root.all-pages ? I18n.t("Esta folha não tem botões nem interruptores.") : I18n.t("O projeto não tem botões nem interruptores.");
+                    color: Theme.text-2;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                for c in root.commands: VerticalLayout {
+                    spacing: 6px;
+                    if c.heading != "": VerticalLayout {
+                        padding-top: 8px;
+                        padding-bottom: 2px;
+                        Heading {
+                            text: c.heading;
+                            overflow: elide;
+                        }
+                    }
+                    CommandCard {
+                        command: c;
+                        enabled: root.running;
+                        touch-height: root.narrow ? 40px : 34px;
+                        pressed => { root.command-pressed(c.page, c.id); }
+                        released => { root.command-released(c.page, c.id); }
+                        test => { root.command-test(c.page, c.id); }
+                    }
+                }
+            }
+        }
+        // O estado fica sempre à vista, por baixo dos comandos: é nele que se vê o efeito de
+        // um botão. Com muitos aparelhos, desliza sem levar os comandos.
+        if !root.narrow && root.readings.length > 0: VerticalLayout {
+            vertical-stretch: 0;
+            Rectangle {
+                height: 1px;
+                background: Theme.border;
+            }
+            VerticalLayout {
+                padding: 10px;
+                padding-bottom: 4px;
+                Heading { text: I18n.t("Estado").to-uppercase(); }
+            }
+            states := Rectangle {
+                height: min(state-list.preferred-height, root.height * 0.38);
+                state-flick := Flickable {
+                    content-height: state-list.preferred-height;
+                    state-list := VerticalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        padding-bottom: 8px;
+                        spacing: Theme.desktop ? 2px : 6px;
+                        alignment: start;
+                        for r in root.readings: HorizontalLayout {
+                            padding-left: 4px;
+                            padding-right: 4px;
+                            spacing: 6px;
+                            min-height: Theme.desktop ? 26px : 30px;
+                            Lamp { on: r.active; }
+                            Text {
+                                text: r.tag;
+                                color: Theme.text;
+                                font-size: Theme.desktop ? 13px : 14px;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: r.value;
+                                color: r.active ? Theme.accent : Theme.text-2;
+                                font-size: Theme.desktop ? 13px : 14px;
+                                font-weight: r.active ? 600 : 400;
+                                vertical-alignment: center;
+                            }
+                            if r.timer: IconButton {
+                                width: Theme.desktop ? 26px : 30px;
+                                height: self.width;
+                                icon: @image-url("icons/restart.svg");
+                                label: I18n.t("Reiniciar Temporizador");
+                                enabled: root.running;
+                                clicked => { root.reading-reset(r.id); }
+                            }
+                        }
+                    }
+                }
+                if state-list.preferred-height > states.height + 1px: Rectangle {
+                    x: states.width - 6px;
+                    y: -state-flick.content-y / state-list.preferred-height * states.height;
+                    width: 4px;
+                    height: max(24px, states.height * (states.height / state-list.preferred-height));
+                    border-radius: 2px;
+                    background: Theme.border-strong;
+                }
+            }
+        }
+        if root.hint != "": Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        if root.hint != "": HorizontalLayout {
+            padding: 10px;
+            Text {
+                text: root.hint;
+                color: Theme.text-2;
+                font-size: 13px;
+                wrap: word-wrap;
+                min-height: 36px;
+                vertical-alignment: center;
+            }
+        }
+    }
+    // Onde se vai na lista; a barra não recebe toques.
+    if flick.content-height > flick.height + 1px: Rectangle {
+        x: root.width - 6px;
+        y: flick.y - flick.content-y / flick.content-height * flick.height;
+        width: 4px;
+        height: max(24px, flick.height * (flick.height / flick.content-height));
+        border-radius: 2px;
+        background: Theme.border-strong;
+    }
+}
+
+// A janela de um variador durante a simulação: o que sai, a referência e o comando.
+export component DriveDialog inherits Card {
+    closable: true;
+    card-width: 400px;
+    in property <string> output;
+    in property <bool> output-on;
+    in property <string> reference;
+    in property <float> minimum;
+    in property <float> maximum;
+    in-out property <float> setpoint;
+    in property <int> mode;
+    callback setpoint-changed(float);
+    callback mode-chosen(int);
+    HorizontalLayout {
+        Text {
+            text: I18n.t("Saída atual");
+            color: Theme.text-2;
+            font-size: 13px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Text {
+            text: root.output;
+            color: root.output-on ? Theme.accent : Theme.text-2;
+            font-size: 20px;
+            font-weight: 700;
+        }
+    }
+    Text {
+        text: root.reference;
+        color: Theme.text;
+        font-size: 13px;
+    }
+    Slider {
+        minimum: root.minimum;
+        maximum: root.maximum;
+        step: 0.5;
+        value <=> root.setpoint;
+        changed(v) => { root.setpoint-changed(v); }
+    }
+    HorizontalLayout {
+        spacing: 6px;
+        for m in [
+            { label: I18n.t("Avanço"), mode: 1 },
+            { label: I18n.t("Parar"), mode: 3 },
+            { label: I18n.t("Reverso"), mode: 2 },
+            { label: I18n.t("Auto (Bornes)"), mode: 0 },
+        ]: Rectangle {
+            height: 40px;
+            border-radius: 6px;
+            background: mode-touch.pressed ? Theme.surface-3
+                : root.mode == m.mode ? Theme.selected
+                : mode-touch.has-hover ? Theme.hover : Theme.surface-2;
+            border-width: 1px;
+            border-color: root.mode == m.mode ? Theme.primary : Theme.border-strong;
+            accessible-role: button;
+            accessible-label: m.label;
+            accessible-checked: root.mode == m.mode;
+            Text {
+                text: m.label;
+                color: root.mode == m.mode ? Theme.primary : Theme.text;
+                font-size: 12px;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+                width: parent.width - 6px;
+            }
+            mode-touch := TouchArea { clicked => { root.mode-chosen(m.mode); } }
+        }
+    }
+}

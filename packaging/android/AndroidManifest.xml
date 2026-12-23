@@ -12,7 +12,7 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|uiMode">
             <meta-data
                 android:name="android.app.lib_name"
-                android:value="rustsimu_mobile" />
+                android:value="rustsimu_app" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

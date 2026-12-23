@@ -50,20 +50,20 @@ jobs:
       - name: Build Release Binary (Static CRT)
         env:
           RUSTFLAGS: "-C target-feature=+crt-static"
-        run: cargo build --release --locked --bin cade-simu-rs
+        run: cargo build --release --locked -p rustsimu-app
 
       - name: Sign Windows executable (if a certificate is configured)
         shell: pwsh
         env:
           WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
           WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
-        run: ./packaging/windows/sign.ps1 -Files target/release/cade-simu-rs.exe
+        run: ./packaging/windows/sign.ps1 -Files target/release/rustsimu-app.exe
 
       - name: Prepare Windows Portable Package
         shell: bash
         run: |
           mkdir -p dist/RustSimu
-          cp target/release/cade-simu-rs.exe dist/RustSimu/RustSimu.exe
+          cp target/release/rustsimu-app.exe dist/RustSimu/RustSimu.exe
           cp -r symbols_qet dist/RustSimu/
           cp -r Projetos dist/RustSimu/
           cp README.md LICENSE dist/RustSimu/
@@ -130,13 +130,13 @@ jobs:
 
       - name: Build Release Binary
         run: |
-          cargo build --release --locked --bin cade-simu-rs
-          strip target/release/cade-simu-rs
+          cargo build --release --locked -p rustsimu-app
+          strip target/release/rustsimu-app
 
       - name: Prepare Linux Portable Archive (tar.gz)
         run: |
           mkdir -p dist/RustSimu
-          cp target/release/cade-simu-rs dist/RustSimu/RustSimu
+          cp target/release/rustsimu-app dist/RustSimu/RustSimu
           chmod 0755 dist/RustSimu/RustSimu
           cp -r symbols_qet dist/RustSimu/
           cp -r Projetos dist/RustSimu/
@@ -145,9 +145,9 @@ jobs:
 
       - name: Build Debian (.deb), RPM (.rpm) and AppImage (.AppImage)
         run: |
-          ./packaging/linux/build-deb.sh target/release/cade-simu-rs "${APP_VERSION}" dist
-          ./packaging/linux/build-rpm.sh target/release/cade-simu-rs "${APP_VERSION}" dist
-          ./packaging/linux/build-appimage.sh target/release/cade-simu-rs "${APP_VERSION}" dist
+          ./packaging/linux/build-deb.sh target/release/rustsimu-app "${APP_VERSION}" dist
+          ./packaging/linux/build-rpm.sh target/release/rustsimu-app "${APP_VERSION}" dist
+          ./packaging/linux/build-appimage.sh target/release/rustsimu-app "${APP_VERSION}" dist
           ls -lh dist/RustSimu-linux-x86_64.*
 
       - name: Upload Linux Workflow Artifacts
@@ -189,12 +189,12 @@ jobs:
         env:
           MACOSX_DEPLOYMENT_TARGET: "11.0"
         run: |
-          cargo build --release --locked --bin cade-simu-rs --target aarch64-apple-darwin
-          cargo build --release --locked --bin cade-simu-rs --target x86_64-apple-darwin
+          cargo build --release --locked -p rustsimu-app --target aarch64-apple-darwin
+          cargo build --release --locked -p rustsimu-app --target x86_64-apple-darwin
           mkdir -p target/universal
           lipo -create \
-            target/aarch64-apple-darwin/release/cade-simu-rs \
-            target/x86_64-apple-darwin/release/cade-simu-rs \
+            target/aarch64-apple-darwin/release/rustsimu-app \
+            target/x86_64-apple-darwin/release/rustsimu-app \
             -output target/universal/RustSimu
           lipo -info target/universal/RustSimu
 

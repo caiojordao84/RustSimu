@@ -88,6 +88,11 @@ pub enum Row {
         label: String,
         choices: Vec<Choice>,
     },
+    /// Os botões − e + de um valor, com ele no meio.
+    Stepper {
+        value: String,
+        choices: Vec<Choice>,
+    },
     /// Botões que fazem alguma coisa ao projeto, e não só à peça.
     Actions {
         label: String,
@@ -225,8 +230,8 @@ fn text_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
             .map(|(name, h)| choice(lang.tr(name), (now - h).abs() < 0.3, Change::TextSize(h)))
             .collect(),
     });
-    rows.push(Row::Note(format!("{:.1} u", now)));
     rows.push(adjust(
+        format!("{now:.1} u"),
         properties::TEXT_SIZE_STEP,
         "u",
         Change::TextSizeAdjust,
@@ -616,7 +621,7 @@ fn source_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
         _ => text.to_string(),
     };
     rows.push(Row::Divider);
-    let title = tr(lang, "Fonte de Ar Comprimido (ISO 1219 / FluidSIM):");
+    let title = tr(lang, "Fonte de Ar Comprimido (ISO 1219):");
     rows.push(Row::Heading(title));
 
     let unit = item.pneu_pressure_unit();
@@ -624,7 +629,12 @@ fn source_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
     let max = format!("{:.0}", unit.max_value());
     let label = lang.format("Pressão de trabalho (0–{} {})", &[&max, &unit.as_code()]);
     rows.push(field(label, &value, "", Input::Pressure));
-    rows.push(adjust(unit.step(), unit.as_code(), Change::PressureAdjust));
+    rows.push(adjust(
+        String::new(),
+        unit.step(),
+        unit.as_code(),
+        Change::PressureAdjust,
+    ));
     rows.push(Row::Choices {
         label: String::new(),
         choices: PneuPressureUnit::ALL
@@ -639,7 +649,12 @@ fn source_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
     let max = format!("{:.0}", unit.max_value());
     let label = lang.format("Vazão máxima (0–{} {})", &[&max, &unit.as_code()]);
     rows.push(field(label, &value, "", Input::Flow));
-    rows.push(adjust(unit.step(), unit.as_code(), Change::FlowAdjust));
+    rows.push(adjust(
+        String::new(),
+        unit.step(),
+        unit.as_code(),
+        Change::FlowAdjust,
+    ));
     rows.push(Row::Choices {
         label: String::new(),
         choices: PneuFlowUnit::ALL
@@ -651,10 +666,10 @@ fn source_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
 }
 
 /// Os botões − e + de um valor, com o passo da unidade.
-fn adjust(step: f32, unit: &str, change: fn(f32) -> Change) -> Row {
+fn adjust(value: String, step: f32, unit: &str, change: fn(f32) -> Change) -> Row {
     let text = |sign: &str| format!("{sign}{} {unit}", format_timer_seconds(f64::from(step)));
-    Row::Choices {
-        label: String::new(),
+    Row::Stepper {
+        value,
         choices: vec![
             choice(text("−"), false, change(-step)),
             choice(text("+"), false, change(step)),

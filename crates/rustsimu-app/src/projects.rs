@@ -32,6 +32,22 @@ pub fn list(dir: &Path) -> Vec<PathBuf> {
     found.into_iter().map(|(_, p)| p).collect()
 }
 
+/// Os exemplos de uma pasta, por ordem do nome. O mesmo projeto pode lá estar em vários
+/// formatos: fica o que guarda mais.
+pub fn examples(dir: &Path) -> Vec<PathBuf> {
+    let rank = |p: &Path| {
+        let ext = p.extension().and_then(|e| e.to_str()).unwrap_or_default();
+        ["toml", "json", "qet"]
+            .iter()
+            .position(|e| ext.eq_ignore_ascii_case(e))
+            .unwrap_or(3)
+    };
+    let mut found = list(dir);
+    found.sort_by_cached_key(|p| (p.file_stem().map(|n| n.to_ascii_lowercase()), rank(p)));
+    found.dedup_by(|a, b| a.file_stem() == b.file_stem());
+    found
+}
+
 /// Caminho para um projeto novo com este nome, sem tapar nenhum que já exista.
 pub fn new_file(dir: &Path, name: &str) -> PathBuf {
     let clean: String = name
@@ -70,6 +86,18 @@ pub fn keep(received: &Path, dir: &Path) -> std::io::Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cada_exemplo_aparece_uma_vez_e_no_formato_que_guarda_mais() {
+        let dir = std::env::temp_dir().join(format!("rustsimu_exemplos_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["b.cad", "a.qet", "a.cad", "a.toml", "a.json", "leia.txt"] {
+            std::fs::write(dir.join(name), "").unwrap();
+        }
+        let found = examples(&dir);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(found, [dir.join("a.toml"), dir.join("b.cad")]);
+    }
 
     #[test]
     fn guarda_e_lista_so_projetos() {

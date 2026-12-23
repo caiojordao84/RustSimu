@@ -445,7 +445,7 @@ pub fn humanize_category_name(path: &str) -> (String, String) {
         "engines" => "Motores",
         "transformers" => "Transformadores",
         "electronic" => "Eletrônica",
-        "cade_native" => "Símbolos nativos CADe",
+        "cade_native" => "Símbolos do RustSimu",
         "air_generation" => "Geração de ar",
         "tank" => "Reservatório",
         "treatment" => "Tratamento",

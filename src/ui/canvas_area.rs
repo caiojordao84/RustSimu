@@ -102,7 +102,7 @@ pub fn view_canvas_title_line<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> 
         qp.diagrams
             .get(cur)
             .map(|d| d.title.clone())
-            .unwrap_or_else(|| app.language.tr("Esquema QET").to_string())
+            .unwrap_or_else(|| app.language.tr("Esquema importado").to_string())
     } else {
         app.language.tr("Novo esquema").to_string()
     };

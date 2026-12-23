@@ -1,8 +1,10 @@
 [package]
 name = "ct-parser"
-version = "0.1.0"
-edition = "2021"
-license = "GPL-3.0-or-later"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 description = "Parser do corpo .ct do FluidSIM (pós-descompressão) para o modelo do RustSimu"
 
 [lib]

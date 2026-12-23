@@ -16,7 +16,7 @@ Requires:       libfontconfig.so.1()(64bit)
 Requires:       libxkbcommon.so.0()(64bit)
 
 %description
-RustSimu e uma reescrita nativa em Rust (iced) inspirada no CADe_SIMU 4.0,
+RustSimu e escrito em Rust, com interface em Slint, inspirado no CADe_SIMU,
 com editor esquematico multipagina, simulacao em tempo real para comandos
 eletricos, potencia trifasica e pneumatica, alem de exportacao em PDF, SVG e CAD.
 

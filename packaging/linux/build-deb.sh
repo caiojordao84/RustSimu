@@ -68,7 +68,7 @@ Installed-Size: ${INSTALLED_SIZE}
 Maintainer: RustSimu Contributors <https://github.com/caiojordao84/RustSimu>
 Homepage: https://github.com/caiojordao84/RustSimu
 Depends: libc6 (>= 2.35), libgcc-s1, libfontconfig1, libxkbcommon0
-Recommends: xdg-desktop-portal, libvulkan1 | libgl1
+Recommends: xdg-desktop-portal, libxkbcommon-x11-0, libegl1, libgl1
 Description: Editor CAD Eletrotecnico e Simulador de Comandos Eletricos
  RustSimu e uma reescrita nativa em Rust inspirada no CADe_SIMU 4.0,
  oferecendo simulacao fisica em tempo real, bibliotecas eletricas e

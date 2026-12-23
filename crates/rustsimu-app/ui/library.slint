@@ -16,6 +16,9 @@ export struct LibraryRow {
 export struct Chip {
     text: string,
     on: bool,
+    // Uma peça usada no projeto, no computador: o nome inteiro e o desenho.
+    name: string,
+    icon: image,
 }
 
 // Pastilhas numa linha que desliza.
@@ -47,31 +50,63 @@ export component ChipRow inherits Rectangle {
     }
 }
 
+// Uma peça usada: só o desenho; o nome aparece ao parar o rato.
+component UsedTile inherits Rectangle {
+    in property <Chip> chip;
+    callback clicked();
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+    background: tile-touch.pressed ? Theme.surface-3
+        : root.chip.on ? Theme.selected
+        : tile-touch.has-hover ? Theme.hover : Theme.surface-2;
+    animate background { duration: Theme.motion; }
+    border-width: 1px;
+    border-color: root.chip.on ? Theme.primary : Theme.border;
+    accessible-role: button;
+    accessible-label: root.chip.name;
+    accessible-checked: root.chip.on;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        width: 30px;
+        height: 30px;
+        source: root.chip.icon;
+        image-fit: contain;
+    }
+    tile-touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    Tooltip { text: @markdown("\{root.chip.name}"); }
+}
+
 component DomainTab inherits Rectangle {
     in property <string> text;
     in property <bool> active;
     callback clicked();
-    height: 40px;
+    height: Theme.desktop ? 34px : 40px;
     accessible-role: tab;
     accessible-label: root.text;
     accessible-action-default => { root.clicked(); }
     Text {
         text: root.text;
-        color: root.active ? Theme.text : Theme.text-2;
+        color: root.active ? Theme.primary : tab-touch.has-hover ? Theme.text : Theme.text-2;
         font-size: 14px;
+        font-weight: root.active ? 600 : 400;
     }
     Rectangle {
         y: parent.height - self.height;
         height: 2px;
-        background: root.active ? Theme.text : transparent;
+        background: root.active ? Theme.primary : transparent;
     }
-    TouchArea {
+    tab-touch := TouchArea {
         clicked => { root.clicked(); }
     }
 }
 
 component EntryRow inherits Rectangle {
     in property <LibraryRow> entry;
+    // A peça que se está a pôr na folha.
+    in property <bool> held;
     // Uma peça pode arrastar-se para a folha (só se a folha estiver ao lado).
     in property <bool> draggable;
     callback clicked();
@@ -83,39 +118,42 @@ component EntryRow inherits Rectangle {
     callback hovered(bool);
     property <bool> dragging;
     // Uma nota pode ter mais de uma linha.
-    height: root.entry.kind == 1 ? 52px : root.entry.kind == 2 ? max(44px, label.preferred-height + 20px) : 44px;
-    background: touch.pressed && root.entry.kind != 2 ? Theme.surface-3 : root.entry.kind == 1 ? Theme.surface-2 : transparent;
+    // Com o rato, as linhas são mais baixas do que para o dedo.
+    height: root.entry.kind == 2 ? max(44px, label.preferred-height + 20px)
+        : root.entry.kind == 1 ? (Theme.desktop ? max(40px, label.preferred-height + 8px) : 52px)
+        : (Theme.desktop ? max(34px, label.preferred-height + 8px) : 44px);
+    background: touch.pressed && root.entry.kind != 2 ? Theme.surface-3 : root.held ? Theme.selected : touch.has-hover && root.entry.kind != 2 ? Theme.hover : root.entry.kind == 1 ? Theme.surface-2 : transparent;
     accessible-role: button;
     accessible-label: root.entry.name;
     accessible-action-default => { root.clicked(); }
     HorizontalLayout {
         padding-left: 12px;
         padding-right: 12px;
-        spacing: 12px;
+        spacing: Theme.desktop ? 8px : 12px;
         if root.entry.kind == 0: VerticalLayout {
             alignment: center;
             Image {
                 width: 16px;
                 height: 16px;
-                source: @image-url("icons/chevron.svg");
+                source: root.entry.open ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron.svg");
                 colorize: Theme.text-2;
-                transform-rotation: root.entry.open ? 90deg : 0deg;
             }
         }
         if root.entry.kind == 1: VerticalLayout {
             alignment: center;
             Image {
-                width: 44px;
-                height: 40px;
+                width: Theme.desktop ? 40px : 44px;
+                height: Theme.desktop ? 34px : 40px;
                 source: root.entry.icon;
                 image-fit: contain;
             }
         }
         label := Text {
             text: root.entry.name;
-            color: root.entry.kind == 2 ? Theme.text-2 : Theme.text;
-            font-size: 14px;
+            color: root.entry.kind == 2 ? Theme.text-2 : root.held ? Theme.primary : Theme.text;
+            font-size: Theme.desktop ? 13px : 14px;
             vertical-alignment: center;
+            font-weight: root.entry.kind == 0 && root.entry.open ? 600 : 400;
             wrap: word-wrap;
             overflow: elide;
             horizontal-stretch: 1;
@@ -129,11 +167,12 @@ component EntryRow inherits Rectangle {
         if root.entry.kind == 0: Text {
             text: root.entry.count;
             color: Theme.text-2;
-            font-size: 14px;
+            font-size: 12px;
             vertical-alignment: center;
         }
     }
-    Rectangle {
+    // No computador só os grupos têm risco: entre as peças chega o espaço.
+    if !Theme.desktop || root.entry.kind == 0: Rectangle {
         y: parent.height - 1px;
         height: 1px;
         background: Theme.border;
@@ -175,11 +214,16 @@ export component LibraryPanel inherits Rectangle {
     // Muda para pôr o cursor na procura (a tecla "/").
     in property <int> search-request;
     changed search-request => { field.focus(); }
+    // O texto da procura. Fica na janela: este painel desaparece durante a simulação, e a
+    // lista ficava filtrada com o campo vazio.
+    in-out property <string> query;
     in property <int> domain;
     // Pouca altura (telemóvel deitado): só a procura e as peças.
     in property <bool> short;
     in property <[Chip]> used;
     in property <[LibraryRow]> rows;
+    // Linha da peça que se está a pôr na folha (-1: nenhuma).
+    in property <int> held: -1;
     callback pick-domain(int);
     callback search(string);
     callback row-clicked(int);
@@ -204,7 +248,11 @@ export component LibraryPanel inherits Rectangle {
             padding-bottom: 4px;
             spacing: 4px;
             field := Field {
+                icon: @image-url("icons/search.svg");
+                label: I18n.t("Procurar peça");
+                text <=> root.query;
                 placeholder: I18n.t("Procurar peça");
+                clear-label: I18n.t("Limpar a procura");
                 edited(t) => { root.search(t); }
             }
             HorizontalLayout {
@@ -215,10 +263,29 @@ export component LibraryPanel inherits Rectangle {
                 }
             }
         }
-        if !root.short && root.used.length > 0 && field.text == "": ChipRow {
+        if !root.short && root.used.length > 0 && field.text == "" && Theme.desktop: VerticalLayout {
+            padding: 12px;
+            padding-top: 8px;
+            spacing: 6px;
+            Heading { text: I18n.t("Usadas").to-uppercase(); }
+            HorizontalLayout {
+                spacing: 5px;
+                alignment: start;
+                for chip[i] in root.used: UsedTile {
+                    chip: chip;
+                    clicked => { root.used-clicked(i); }
+                }
+            }
+        }
+        if !root.short && root.used.length > 0 && field.text == "" && !Theme.desktop: ChipRow {
             title: I18n.t("Usadas").to-uppercase();
             chips: root.used;
             clicked(i) => { root.used-clicked(i); }
+        }
+        // Separa o topo, que fica, da lista, que desliza.
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
         }
         flick := Flickable {
             vertical-stretch: 1;
@@ -227,6 +294,7 @@ export component LibraryPanel inherits Rectangle {
                 alignment: start;
                 for r[i] in root.rows: EntryRow {
                     entry: r;
+                    held: i == root.held;
                     draggable: root.drag-to-sheet;
                     clicked => { root.row-clicked(i); }
                     dragged(x, y) => {
@@ -253,7 +321,8 @@ export component LibraryPanel inherits Rectangle {
                 }
             }
         }
-        if !root.short: VerticalLayout {
+        // No computador só enquanto o projeto está vazio: depois já se sabe.
+        if !root.short && (!Theme.desktop || root.used.length == 0): VerticalLayout {
             padding: 12px;
             Text {
                 text: root.drag-to-sheet ? I18n.t("Toque em uma peça e depois na folha, ou arraste-a para a folha.") : I18n.t("Toque em uma peça e depois na folha para colocá-la.");
@@ -262,6 +331,15 @@ export component LibraryPanel inherits Rectangle {
                 wrap: word-wrap;
             }
         }
+    }
+    // Onde se vai na lista; a barra não recebe toques.
+    if flick.content-height > flick.height + 1px: Rectangle {
+        x: root.width - 6px;
+        y: flick.y - flick.content-y / flick.content-height * flick.height;
+        width: 4px;
+        height: max(24px, flick.height * (flick.height / flick.content-height));
+        border-radius: 2px;
+        background: Theme.border-strong;
     }
     changed domain => { flick.content-y = 0; }
     changed rows => { root.previewing = false; }

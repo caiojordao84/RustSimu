@@ -129,7 +129,10 @@ pub fn view_sim_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
             col = col.push(
                 row![
                     text(reading.tag).size(12.5).font(UI).width(Length::Fill),
-                    text(reading.value).size(12.5).font(UI).color(t.accent),
+                    text(reading.value)
+                        .size(12.5)
+                        .font(UI)
+                        .color(if reading.active { t.accent } else { t.text2 }),
                 ]
                 .align_y(Alignment::Center),
             );

@@ -3,9 +3,11 @@ import { Palette } from "std-widgets.slint";
 
 // As cores dos mockups. O tema segue o do aparelho até o utilizador o trocar.
 export global Theme {
-    // 0 o do sistema (muda com ele), 1 claro, 2 escuro.
+    // 0 o do sistema (muda com ele), 1 claro, 2 escuro. Quem o muda acerta também
+    // `Palette.color-scheme`, para os menus e as peças do Slint irem com o tema.
     in-out property <int> mode;
-    out property <bool> dark: self.mode == 0 ? Palette.color-scheme != ColorScheme.light : self.mode == 2;
+    property <color> system: Palette.background;
+    out property <bool> dark: self.mode == 0 ? self.system.to-hsv().value < 0.5 : self.mode == 2;
     out property <color> canvas: self.dark ? #121316 : #E6E4DE;
     out property <color> surface-1: self.dark ? #1B1C20 : #F7F6F3;
     out property <color> surface-2: self.dark ? #1E2024 : #FFFFFF;
@@ -19,6 +21,16 @@ export global Theme {
     out property <color> primary: self.dark ? #5B8FE8 : #1D5FD1;
     out property <color> amber: self.dark ? #E0A23F : #A15C00;
     out property <color> danger: self.dark ? #E5484D : #B42318;
+    // O rato por cima, e o que está escolhido (ferramenta, separador, opção).
+    out property <color> hover: self.dark ? #25272C : #EFEDE8;
+    out property <color> selected: self.dark ? #24324A : #E1E9F7;
+    // Fundo da barra de estado com a simulação a correr.
+    out property <color> live: self.dark ? #33241B : #F6E3D9;
+    out property <duration> motion: 120ms;
+    // O que escurece o ecrã por trás de uma janela.
+    out property <color> scrim: self.dark ? #000000A0 : #1C1C1A70;
+    // No computador não há teclado no ecrã: as janelas podem ficar ao centro.
+    in-out property <bool> desktop;
 }
 
 // Textos da interface, pelo catálogo do núcleo. A chave é o texto em português do Brasil.
@@ -39,6 +51,10 @@ export global I18n {
 export component ToolButton inherits Rectangle {
     in property <string> text;
     in property <bool> primary;
+    // Cor do botão principal: laranja só para Simular e Parar, azul nas janelas.
+    in property <color> tint: Theme.accent;
+    // Deita alguma coisa fora: o texto fica a vermelho.
+    in property <bool> danger;
     // Ferramenta ou separador escolhido; `flat` tira a moldura aos outros.
     in property <bool> active;
     in property <bool> flat;
@@ -54,11 +70,14 @@ export component ToolButton inherits Rectangle {
     height: 34px;
     border-radius: 6px;
     opacity: root.enabled ? 1 : 0.4;
-    background: root.primary ? (touch.pressed ? Theme.accent.darker(0.2) : Theme.accent)
+    background: root.primary ? (touch.pressed ? root.tint.darker(0.2) : touch.has-hover ? root.tint.darker(0.08) : root.tint)
         : touch.pressed ? Theme.surface-3
-        : root.flat && !root.active ? transparent : Theme.surface-2;
-    border-width: root.primary || (root.flat && !root.active) ? 0 : 1px;
-    border-color: root.active ? Theme.text : Theme.border-strong;
+        : root.active ? Theme.selected
+        : touch.has-hover ? Theme.hover
+        : root.flat ? Theme.hover.with-alpha(0) : Theme.surface-2;
+    animate background { duration: Theme.motion; }
+    border-width: root.primary || root.flat ? 0 : 1px;
+    border-color: root.active ? Theme.primary : Theme.border-strong;
     accessible-role: button;
     accessible-label: root.text;
     accessible-action-default => { root.clicked(); }
@@ -73,13 +92,14 @@ export component ToolButton inherits Rectangle {
                 width: 16px;
                 height: 16px;
                 source: root.icon;
-                colorize: root.primary ? Theme.on-accent : Theme.text;
+                colorize: root.primary ? Theme.on-accent : root.active ? Theme.primary : Theme.text;
             }
         }
         if root.text != "": Text {
             text: root.text;
-            color: root.primary ? Theme.on-accent : Theme.text;
+            color: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.active ? Theme.primary : Theme.text;
             font-size: 14px;
+            font-weight: root.primary ? 600 : 400;
             vertical-alignment: center;
             horizontal-alignment: center;
         }
@@ -95,7 +115,17 @@ export component ToolButton inherits Rectangle {
     }
 }
 
-// Botão só com ícone, com área de toque de 40 px.
+// Risco vertical entre os grupos de uma barra.
+export component BarDivider inherits Rectangle {
+    width: 13px;
+    Rectangle {
+        width: 1px;
+        height: 22px;
+        background: Theme.border-strong;
+    }
+}
+
+// Botão só com ícone, com área de toque de 40 px. O nome aparece ao parar o rato em cima.
 export component IconButton inherits Rectangle {
     in property <image> icon;
     in property <string> label;
@@ -104,7 +134,8 @@ export component IconButton inherits Rectangle {
     width: 40px;
     height: 40px;
     border-radius: 6px;
-    background: touch.pressed ? Theme.surface-3 : transparent;
+    background: touch.pressed ? Theme.surface-3 : touch.has-hover ? Theme.hover : Theme.hover.with-alpha(0);
+    animate background { duration: Theme.motion; }
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
@@ -119,6 +150,38 @@ export component IconButton inherits Rectangle {
         enabled: root.enabled;
         clicked => { root.clicked(); }
     }
+    Tooltip { text: @markdown("\{root.label}"); }
+}
+
+// Uma opção entre várias; as opções seguem umas às outras e passam de linha.
+export component OptionChip inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    in property <length> limit;
+    callback clicked();
+    width: min(root.limit, label.preferred-width + 24px);
+    height: 36px;
+    border-radius: 6px;
+    background: touch.pressed ? Theme.surface-3
+        : root.on ? Theme.selected
+        : touch.has-hover ? Theme.hover : Theme.surface-2;
+    animate background { duration: Theme.motion; }
+    border-width: 1px;
+    border-color: root.on ? Theme.primary : Theme.border-strong;
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checked: root.on;
+    accessible-action-default => { root.clicked(); }
+    label := Text {
+        width: min(self.preferred-width, root.width - 12px);
+        text: root.text;
+        color: root.on ? Theme.primary : Theme.text;
+        font-size: 13px;
+        overflow: elide;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
 }
 
 // Uma linha do menu de projetos.
@@ -128,9 +191,9 @@ export component MenuRow inherits Rectangle {
     callback clicked();
     height: 44px;
     border-radius: 6px;
-    background: touch.pressed ? Theme.surface-3 : Theme.surface-2;
+    background: touch.pressed ? Theme.surface-3 : root.active ? Theme.selected : touch.has-hover ? Theme.hover : Theme.surface-2;
     border-width: 1px;
-    border-color: root.active ? Theme.text : Theme.border;
+    border-color: root.active ? Theme.primary : Theme.border;
     HorizontalLayout {
         padding-left: 12px;
         padding-right: 12px;
@@ -149,8 +212,9 @@ export component MenuRow inherits Rectangle {
 
 export component Heading inherits Text {
     color: Theme.text-2;
-    font-size: 12px;
-    letter-spacing: 1.2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
 }
 
 // Campo de texto. `edited` dá o texto a cada letra.
@@ -159,6 +223,12 @@ export component Field inherits Rectangle {
     in property <string> label;
     in property <string> placeholder;
     in property <bool> multiline;
+    // Um ícone antes do texto (a lupa da procura).
+    in property <image> icon;
+    // Com texto, mostra um X que o apaga (o nome do botão).
+    in property <string> clear-label;
+    property <length> end: root.clear-label != "" ? 36px : 10px;
+    property <length> start: root.icon.width > 0 ? 36px : 10px;
     in-out property <string> text <=> input.text;
     callback edited(string);
     callback accepted();
@@ -168,27 +238,34 @@ export component Field inherits Rectangle {
         input.focus();
         input.select-all();
     }
-    height: root.multiline ? 96px : 42px;
+    height: root.multiline ? 96px : Theme.desktop ? 36px : 42px;
     border-radius: 6px;
     background: Theme.surface-2;
     border-width: 1px;
     border-color: input.has-focus ? Theme.primary : Theme.border-strong;
     clip: true;
+    if root.icon.width > 0: Image {
+        x: 11px;
+        width: 16px;
+        height: 16px;
+        source: root.icon;
+        colorize: Theme.text-2;
+    }
     Text {
-        x: 10px;
-        width: parent.width - 20px;
-        height: 40px;
+        x: root.start;
+        width: parent.width - root.start - root.end;
+        height: root.multiline ? 40px : root.height;
         vertical-alignment: center;
         text: root.placeholder;
         visible: input.text == "";
         color: Theme.text-2;
-        font-size: 15px;
+        font-size: Theme.desktop ? 14px : 15px;
         overflow: elide;
     }
     input := TextInput {
-        x: 10px;
+        x: root.start;
         y: root.multiline ? 10px : 0px;
-        width: parent.width - 20px;
+        width: parent.width - root.start - root.end;
         height: parent.height - self.y;
         accessible-label: root.label;
         single-line: !root.multiline;
@@ -197,9 +274,21 @@ export component Field inherits Rectangle {
         color: Theme.text;
         selection-background-color: Theme.primary;
         selection-foreground-color: #FFFFFF;
-        font-size: 15px;
+        font-size: Theme.desktop ? 14px : 15px;
         edited => { root.edited(self.text); }
         accepted => { root.accepted(); }
+    }
+    if root.clear-label != "" && input.text != "": IconButton {
+        x: root.width - self.width - 2px;
+        width: 32px;
+        height: 32px;
+        icon: @image-url("icons/close.svg");
+        label: root.clear-label;
+        clicked => {
+            input.text = "";
+            root.edited("");
+            input.focus();
+        }
     }
 }
 
@@ -213,14 +302,14 @@ export component BottomTab inherits Rectangle {
     min-width: 0;
     preferred-width: 0;
     horizontal-stretch: 1;
-    background: root.active ? Theme.surface-3 : transparent;
+    background: tab-touch.pressed ? Theme.surface-3 : transparent;
     accessible-role: tab;
     accessible-label: root.text;
     accessible-action-default => { root.clicked(); }
     Rectangle {
         y: 0;
         height: 2px;
-        background: root.active ? Theme.text : transparent;
+        background: root.active ? Theme.primary : transparent;
     }
     VerticalLayout {
         alignment: center;
@@ -231,18 +320,19 @@ export component BottomTab inherits Rectangle {
                 width: 19px;
                 height: 19px;
                 source: root.icon;
-                colorize: root.active ? Theme.text : Theme.text-2;
+                colorize: root.active ? Theme.primary : Theme.text-2;
             }
         }
         Text {
             text: root.text;
-            color: root.active ? Theme.text : Theme.text-2;
+            color: root.active ? Theme.primary : Theme.text-2;
+            font-weight: root.active ? 600 : 400;
             font-size: 13px;
             horizontal-alignment: center;
             overflow: elide;
         }
     }
-    TouchArea {
+    tab-touch := TouchArea {
         clicked => { root.clicked(); }
     }
 }

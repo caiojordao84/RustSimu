@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Monta o APK do protótipo (arm64) com as ferramentas do SDK, sem Gradle.
+# Monta o APK da aplicação (arm64) com as ferramentas do SDK, sem Gradle.
 # Assina com uma chave de testes local: serve para instalar por adb, não para a Play Store.
 #
 # Uso: packaging/android/build-apk.sh [pasta de saída]
@@ -23,9 +23,10 @@ TARGET=aarch64-linux-android
 TOOLS="${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS_VERSION}"
 PLATFORM_JAR="${ANDROID_HOME}/platforms/${ANDROID_PLATFORM}/android.jar"
 LLVM="${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin"
-VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' crates/rustsimu-mobile/Cargo.toml | head -1)"
+VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
-VERSION_CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+# O Android recusa atualizar para um código menor: os testes anteriores (0.4.0) tinham 400.
+VERSION_CODE=$((1000 + MAJOR * 10000 + MINOR * 100 + PATCH))
 
 for f in "$PLATFORM_JAR" "$TOOLS/aapt2" "$TOOLS/d8" "$LLVM/${TARGET}${MIN_SDK}-clang"; do
   [ -e "$f" ] || { echo "Falta: $f" >&2; exit 1; }
@@ -35,15 +36,15 @@ export CC_aarch64_linux_android="$LLVM/${TARGET}${MIN_SDK}-clang"
 export CXX_aarch64_linux_android="$LLVM/${TARGET}${MIN_SDK}-clang++"
 export AR_aarch64_linux_android="$LLVM/llvm-ar"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
-cargo build --release --lib -p rustsimu-mobile --target "$TARGET"
+cargo build --release --lib -p rustsimu-app --target "$TARGET"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/apk/lib/arm64-v8a" "$WORK/apk/assets" "$WORK/res/mipmap-xxxhdpi"
-"$LLVM/llvm-strip" -o "$WORK/apk/lib/arm64-v8a/librustsimu_mobile.so" \
-  "target/${TARGET}/release/librustsimu_mobile.so"
+"$LLVM/llvm-strip" -o "$WORK/apk/lib/arm64-v8a/librustsimu_app.so" \
+  "target/${TARGET}/release/librustsimu_app.so"
 # O Skia usa a biblioteca padrão de C++ do NDK, que tem de ir no APK.
-if "$LLVM/llvm-readelf" -d "$WORK/apk/lib/arm64-v8a/librustsimu_mobile.so" | grep -q 'libc++_shared.so'; then
+if "$LLVM/llvm-readelf" -d "$WORK/apk/lib/arm64-v8a/librustsimu_app.so" | grep -q 'libc++_shared.so'; then
   cp "$LLVM/../sysroot/usr/lib/${TARGET}/libc++_shared.so" "$WORK/apk/lib/arm64-v8a/"
 fi
 # A atividade em Java que mostra o seletor de ficheiros.

@@ -85,7 +85,11 @@ fn show_language(ui: &AppWindow, state: &State) {
     ui.set_hint(
         state
             .lang
-            .tr("Também pode tocar nos botões diretamente na folha. Dois dedos ampliam; um dedo arrasta.")
+            .tr(if cfg!(target_os = "android") {
+                "Também pode tocar nos botões diretamente na folha. Dois dedos ampliam; um dedo arrasta."
+            } else {
+                "Você também pode manter um botão pressionado na folha."
+            })
             .into(),
     );
 }
@@ -178,16 +182,34 @@ fn open_file(ui: &AppWindow, state: &mut State, path: &Path) -> bool {
             true
         }
         Err(e) => {
-            ui.set_status(
-                (state.lang)
-                    .format(
-                        "Não abriu {}: {}",
-                        &[&file_name(path), &e.text_in(state.lang)],
-                    )
-                    .into(),
-            );
+            not_opened(ui, state, path, &e);
             false
         }
+    }
+}
+
+fn not_opened(ui: &AppWindow, state: &State, path: &Path, error: &rustsimu_core::failure::Failure) {
+    let reason = error.text_in(state.lang);
+    let text = (state.lang).format("Não abriu {}: {}", &[&file_name(path), &reason]);
+    ui.set_status(text.into());
+}
+
+/// O nome de um exemplo: o do ficheiro, sem a extensão.
+fn example_name(path: &Path) -> String {
+    path.file_stem()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// Abre uma cópia de um exemplo. Fica sem ficheiro: os exemplos podem estar numa pasta do
+/// sistema, e o Salvar pergunta onde guardar.
+fn open_sample(ui: &AppWindow, state: &mut State, path: &Path) {
+    match rustsimu_core::io::load_project(path) {
+        Ok(project) => {
+            show_project(ui, state, &example_name(path), None, project);
+            report::opened(ui, state, path, path.to_path_buf());
+        }
+        Err(e) => not_opened(ui, state, path, &e),
     }
 }
 
@@ -236,6 +258,7 @@ pub(crate) fn proceed(ui: &AppWindow, state: &mut State, next: Pending) {
         Pending::Open(path) => {
             open_file(ui, state, &path);
         }
+        Pending::Sample(path) => open_sample(ui, state, &path),
         Pending::Received(path) => open_received(ui, state, &path),
         Pending::Example => show_example(ui, state),
         Pending::Quit => {
@@ -294,7 +317,12 @@ fn refresh_projects(ui: &AppWindow, state: &mut State) {
     let mut listed = state.recents();
     let recents: Vec<SharedString> = listed.iter().map(|p| file_name(p).into()).collect();
     ui.set_recents(ModelRc::new(VecModel::from(recents)));
-    for path in projects::list(&state.folders.projects) {
+    let in_folder = if state.folders.device || state.folders.listed {
+        projects::list(&state.folders.projects)
+    } else {
+        Vec::new()
+    };
+    for path in in_folder {
         let same = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
         if !listed.contains(&same) {
             listed.push(path);
@@ -355,6 +383,7 @@ fn command_rows(state: &State) -> Vec<Command> {
                     on: on && group < 2,
                     test: test.into(),
                     drive: group == 2,
+                    alert: on && group == 1,
                 });
             }
         }
@@ -411,6 +440,7 @@ fn refresh_panel(ui: &AppWindow, state: &State) {
             tag: r.tag.into(),
             value: r.value.into(),
             timer: r.timer,
+            active: r.active,
         })
         .collect();
     sync_model(&state.panel.readings, readings);
@@ -1177,7 +1207,8 @@ fn build(path: Option<PathBuf>, folders: Folders) -> Result<AppWindow, slint::Pl
     on!(on_theme_changed, |ui, s| {
         s.set_theme(ui.get_dark());
         redraw(&ui, s, true);
-        screens::refresh_library(&ui, s)
+        screens::refresh_library(&ui, s);
+        screens::refresh_chips(&ui, s)
     });
 
     on!(on_theme_picked, |ui, s| view::theme_picked(&ui, s));
@@ -1474,6 +1505,14 @@ fn build(path: Option<PathBuf>, folders: Folders) -> Result<AppWindow, slint::Pl
             request(&ui, s, next);
         }
     });
+    on!(on_open_example, |ui, s, index| {
+        let path = usize::try_from(index)
+            .ok()
+            .and_then(|i| s.folders.examples.get(i).cloned());
+        if let Some(path) = path {
+            request(&ui, s, Pending::Sample(path));
+        }
+    });
     on!(on_received, |ui, s, path, error| {
         let path = PathBuf::from(path.as_str());
         if screens::wants_sheet_image(s, &path) {
@@ -1615,13 +1654,20 @@ fn auto_save(ui: &AppWindow, s: &mut State) {
 
 /// Abre a aplicação no computador, com um projeto ou uma pasta de projetos.
 pub fn run(path: Option<PathBuf>) -> Result<(), slint::PlatformError> {
+    use rustsimu_core::paths;
+    let examples = paths::find_bundled_projects_dir();
+    let listed = path.is_some();
     let (file, dir) = match path {
         Some(p) if p.is_dir() => (None, p),
         Some(p) => {
             let dir = p.parent().map(Path::to_path_buf).unwrap_or_default();
             (Some(p), dir)
         }
-        None => (None, PathBuf::from(".")),
+        // Aberto pelo menu do sistema: a pasta de trabalho pode ser qualquer uma.
+        None => {
+            let dir = paths::default_writable_dir(Some(&examples));
+            (None, dir)
+        }
     };
     // Preferências, recentes e cópias de recuperação, à parte das do programa Iced.
     let private = rustsimu_core::recovery::state_dir().join("slint");
@@ -1632,10 +1678,23 @@ pub fn run(path: Option<PathBuf>) -> Result<(), slint::PlatformError> {
         projects: dir,
         private: Some(private),
         device: false,
+        listed,
+        examples: projects::examples(&examples),
     };
+    let names: Vec<SharedString> = (folders.examples.iter())
+        .map(|p| example_name(p).into())
+        .collect();
     let ui = build(file, folders)?;
+    // Igual ao StartupWMClass do `rustsimu.desktop`: o ambiente associa a janela ao ícone.
+    // Só depois de criar a janela, que é quando o Slint escolhe a plataforma, e antes de a mostrar.
+    if let Err(e) = slint::set_xdg_app_id("RustSimu") {
+        eprintln!("Sem nome da aplicação para o ambiente: {e}");
+    }
+    ui.set_examples(ModelRc::new(VecModel::from(names)));
     ui.set_can_pick(true);
-    ui.set_desktop(true);
+    // `RUSTSIMU_APARELHO=1` mostra a interface dos aparelhos (sem barra de menus), para a ver
+    // sem um tablet.
+    ui.set_desktop(std::env::var_os("RUSTSIMU_APARELHO").is_none());
     // Fechar a janela com alterações por salvar pergunta primeiro, como trocar de projeto.
     let weak = ui.as_weak();
     ui.window().on_close_requested(move || {

@@ -15,13 +15,16 @@ export struct PartLine {
 export component CheckBox inherits Rectangle {
     in property <bool> checked;
     in property <string> label;
+    // Encostada à esquerda, alinhada com os nomes dos campos por cima dela.
+    in property <bool> flush;
     callback clicked();
-    width: 40px;
+    width: root.flush ? 32px : 40px;
     accessible-role: checkbox;
     accessible-label: root.label;
     accessible-checked: root.checked;
     accessible-action-default => { root.clicked(); }
     Rectangle {
+        x: root.flush ? 0px : (parent.width - self.width) / 2;
         width: 22px;
         height: 22px;
         border-radius: 5px;
@@ -125,55 +128,90 @@ component NarrowLine inherits Line {
     }
 }
 
-// Uma linha de tabela.
-component WideLine inherits Line {
+// As colunas da tabela, com a mesma largura no cabeçalho e nas linhas.
+global Columns {
+    out property <length> tags: 110px;
+    out property <length> quantity: 56px;
+    out property <length> field: 100px;
+}
+
+component Cell inherits Text {
+    color: Theme.text;
+    font-size: 14px;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+component HeadCell inherits Text {
+    color: Theme.text-2;
+    font-size: 12px;
+    font-weight: 600;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+component TableHead inherits Rectangle {
+    height: 36px;
     HorizontalLayout {
-        padding-right: 10px;
-        spacing: 8px;
-        height: 52px;
+        padding-left: 56px;
+        padding-right: 14px;
+        spacing: 12px;
+        HeadCell { width: Columns.tags; text: "TAG"; }
+        HeadCell { min-width: 60px; horizontal-stretch: 1; text: I18n.t("Descrição"); }
+        HeadCell { width: Columns.quantity; horizontal-alignment: right; text: I18n.t("Qtd."); }
+        Rectangle { width: 8px; }
+        HeadCell { width: Columns.field; text: I18n.t("Modelo"); }
+        HeadCell { width: Columns.field; text: I18n.t("Marca"); }
+        HeadCell { width: Columns.field; horizontal-alignment: right; text: I18n.t("Preço"); }
+    }
+}
+
+// Uma linha de tabela; tocar nela edita-a.
+component WideLine inherits Rectangle {
+    in property <PartLine> line;
+    callback toggled();
+    callback clicked();
+    height: 44px;
+    background: touch.pressed ? Theme.surface-3 : touch.has-hover ? Theme.hover : Theme.hover.with-alpha(0);
+    accessible-role: button;
+    accessible-label: root.line.tags + " " + root.line.description;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        y: 0;
+        height: 1px;
+        background: Theme.border;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-right: 14px;
+        spacing: 12px;
+        // A caixa e o espaço a seguir ocupam os 56 px que o cabeçalho deixa.
         CheckBox {
+            width: 44px;
             checked: root.line.included;
             label: I18n.f("Incluir {}", root.line.tags);
             clicked => { root.toggled(); }
         }
-        Text {
-            width: 90px;
-            text: root.line.tags;
-            color: Theme.text;
-            font-size: 14px;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-        Text {
-            text: root.line.description == "" ? I18n.t("Sem descrição") : root.line.description;
-            color: Theme.text;
-            font-size: 14px;
-            vertical-alignment: center;
-            wrap: word-wrap;
-            overflow: elide;
+        Cell { width: Columns.tags; text: root.line.tags; font-weight: 600; }
+        Cell {
             min-width: 60px;
             horizontal-stretch: 1;
+            text: root.line.description == "" ? I18n.t("Sem descrição") : root.line.description;
         }
-        Text {
-            width: 34px;
-            text: root.line.quantity;
-            color: Theme.text;
-            font-size: 14px;
-            vertical-alignment: center;
+        Cell { width: Columns.quantity; horizontal-alignment: right; text: root.line.quantity; }
+        Rectangle { width: 8px; }
+        for field in [root.line.model, root.line.brand]: Cell {
+            width: Columns.field;
+            text: field == "" ? "–" : field;
+            color: field == "" ? Theme.text-2 : Theme.text;
+        }
+        Cell {
+            width: Columns.field;
             horizontal-alignment: right;
-        }
-        for field in [
-            { name: I18n.t("Modelo"), text: root.line.model, problem: false },
-            { name: I18n.t("Marca"), text: root.line.brand, problem: false },
-            { name: I18n.t("Preço"), text: root.line.price, problem: root.line.bad-price },
-        ]: VerticalLayout {
-            alignment: center;
-            Value {
-                width: 92px;
-                name: field.name;
-                text: field.text;
-                problem: field.problem;
-            }
+            text: root.line.price == "" ? "–" : root.line.price;
+            color: root.line.bad-price ? Theme.danger : root.line.price == "" ? Theme.text-2 : Theme.text;
         }
     }
 }
@@ -193,7 +231,7 @@ export component PartsScreen inherits Rectangle {
     background: Theme.canvas;
     TouchArea { }
     VerticalLayout {
-        padding: 12px;
+        padding: root.wide ? 20px : 12px;
         padding-bottom: 0;
         spacing: 8px;
         Text {
@@ -250,10 +288,21 @@ export component PartsScreen inherits Rectangle {
                     toggled => { root.toggled(i); }
                     clicked => { root.clicked(i); }
                 }
-                for line[i] in root.wide ? root.lines : []: WideLine {
-                    line: line;
-                    toggled => { root.toggled(i); }
-                    clicked => { root.clicked(i); }
+                if root.wide && root.lines.length > 0: Rectangle {
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    background: Theme.surface-1;
+                    clip: true;
+                    VerticalLayout {
+                        padding: 1px;
+                        TableHead { }
+                        for line[i] in root.lines: WideLine {
+                            line: line;
+                            toggled => { root.toggled(i); }
+                            clicked => { root.clicked(i); }
+                        }
+                    }
                 }
             }
         }

@@ -108,6 +108,8 @@ pub struct Reading {
     pub value: String,
     /// Temporizador: pode recomeçar a contar ([`super::timers::reset_timer`]).
     pub timer: bool,
+    /// Está a trabalhar: ligado, a girar, a contar ou fora da posição de repouso.
+    pub active: bool,
 }
 
 /// Leituras de uma folha, no máximo `limit`.
@@ -124,6 +126,10 @@ pub fn readings(lang: AppLanguage, doc: &SchematicDocument, limit: usize) -> Vec
                 tag: i.tag.trim().to_string(),
                 value,
                 timer: super::timers::TimerStatus::of(i, &state).is_some(),
+                active: state.active
+                    || state.motor_dir != 0
+                    || super::fluids::cylinder_position(i, &state)
+                        .map_or(state.actuator_pos_permille > 0, |pos| pos > 0),
             })
         })
         .filter(|r| seen.insert(r.tag.to_uppercase()))
@@ -354,6 +360,18 @@ mod tests {
         doc.sim_state_mut(4).manual_latched = true;
         assert!(SimTest::Rcd.run(&mut doc, 4));
         assert!(doc.sim.get(4).fault);
+    }
+
+    #[test]
+    fn a_leitura_diz_se_o_aparelho_esta_a_trabalhar() {
+        let mut doc = crate::io::build_dol_starter_preset();
+        let lang = AppLanguage::default();
+        let all = readings(lang, &doc, 30);
+        assert!(!all.is_empty() && all.iter().all(|r| !r.active));
+        let id = all[0].id;
+        doc.sim_state_mut(id).active = true;
+        let on = readings(lang, &doc, 30);
+        assert!(on.iter().all(|r| r.active == (r.id == id)));
     }
 
     #[test]

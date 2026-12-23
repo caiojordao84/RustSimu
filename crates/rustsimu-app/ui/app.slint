@@ -1,5 +1,6 @@
 // RustSimu para tablet e telemóvel (Fase 11). Os ecrãs seguem Docs/mockups/RustSimu Mobile.
-import { Theme, I18n, ToolButton, IconButton, MenuRow, Heading, BottomTab } from "controls.slint";
+import { Palette } from "std-widgets.slint";
+import { BarDivider, Theme, I18n, ToolButton, IconButton, MenuRow, Heading, BottomTab } from "controls.slint";
 import { SimPanel, DriveDialog, Command, Reading } from "simulation.slint";
 import { LibraryPanel, LibraryRow, Chip, ChipRow } from "library.slint";
 import { PartsScreen, PartLine } from "parts.slint";
@@ -35,8 +36,7 @@ component PageTab inherits Rectangle {
     callback moved-by(int);
     min-width: tab.min-width;
     preferred-width: tab.preferred-width;
-    min-height: tab.min-height;
-    preferred-height: tab.preferred-height;
+    height: 32px;
     // No Android o botão fica com o toque e o menu não abriria com um toque longo:
     // depois de segurar, o menu abre ao levantar o dedo (aberto antes, fechava-se aí).
     property <bool> held;
@@ -137,11 +137,20 @@ export struct WirePiece {
 
 export component AppWindow inherits Window {
     title: "RustSimu";
-    preferred-width: 1024px;
-    preferred-height: 1366px;
-    min-width: 320px;
+    icon: @image-url("icons/logo.svg");
+    preferred-width: 1280px;
+    preferred-height: 720px;
+    // No computador, o que a barra de menus precisa para não ficar cortada.
+    min-width: root.desktop ? 440px : 320px;
     min-height: 320px;
-    background: Theme.canvas;
+    // É também o fundo da barra de menus.
+    background: Theme.surface-1;
+    // Os menus e as peças do Slint seguem o tema escolhido aqui.
+    function match-palette() {
+        Palette.color-scheme = root.theme-mode == 1 ? ColorScheme.light : root.theme-mode == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+    changed theme-mode => { root.match-palette(); }
+    init => { root.match-palette(); }
 
     in property <string> file-name;
     in property <bool> running;
@@ -192,13 +201,18 @@ export component AppWindow inherits Window {
     // Há seletor de ficheiros (Android).
     in property <bool> can-pick;
     // No computador: janelas do sistema para abrir e salvar, e os recentes no menu.
-    in property <bool> desktop;
+    in-out property <bool> desktop <=> Theme.desktop;
     property <bool> menu-open;
     // O mesmo programa serve ao telemóvel e ao tablet: decide o espaço da janela, não o
     // aparelho. Estreita, os comandos ficam por baixo da folha; estreita ou baixa (o
     // telemóvel deitado), as duas barras de cima juntam-se numa.
     property <bool> narrow: root.width < 600px;
     out property <bool> compact: root.narrow || root.height < 500px;
+    // Com largura para isso (computador, tablet deitado), o menu, o nome e o Salvar vão para
+    // a barra das ferramentas e a barra do projeto não aparece.
+    property <bool> one-bar: !root.compact && root.width >= (root.desktop ? 1080px : 1120px);
+    // Sendo a primeira barra, fica por baixo da barra de estado do aparelho.
+    property <length> bar-inset: root.one-bar ? root.safe-area-insets.top : 0px;
 
     // Tamanho da área da folha, em píxeis lógicos.
     out property <length> sheet-width: sheet-area.width;
@@ -347,6 +361,8 @@ export component AppWindow inherits Window {
     in property <int> library-domain;
     in property <[Chip]> used-parts;
     in property <[LibraryRow]> library-rows;
+    in property <int> library-held: -1;
+    property <string> library-query;
     callback library-pick-domain(int);
     callback library-search(string);
     callback library-row(int);
@@ -455,6 +471,7 @@ export component AppWindow inherits Window {
     // Ajuda: atalhos e Sobre.
     in-out property <bool> help-open;
     in property <[HelpRow]> help-rows;
+    in property <[HelpRow]> help-more-rows;
     in-out property <bool> about-open;
     in property <[string]> about-lines;
     // Os recentes (só no computador): são também os primeiros de `projects`.
@@ -489,9 +506,15 @@ export component AppWindow inherits Window {
     callback unsaved-discard();
 
     property <string> shown-name: root.file-name + (root.modified ? " · " + I18n.t("por salvar") : "");
+    // Por baixo do nome, na barra do projeto. Nos tamanhos com barra da simulação, é ela que
+    // diz que não se edita.
+    property <string> title-note: root.running && root.compact ? I18n.t("Edição bloqueada") : root.modified ? I18n.t("por salvar") : "";
     callback show-page(int);
     // Índice na lista de projetos; -1 é o exemplo.
     callback open-project(int);
+    // Projetos que vêm com o programa; abrem-se como cópia, sem ficheiro.
+    in property <[string]> examples;
+    callback open-example(int);
     callback pick-file();
     callback save-copy();
     callback quit-requested();
@@ -530,7 +553,7 @@ export component AppWindow inherits Window {
                     title: I18n.t("Nenhum arquivo recente");
                     enabled: false;
                 }
-                // Os recentes primeiro, depois os projetos da pasta aberta.
+                // Os recentes primeiro, depois os projetos da pasta dada ao abrir.
                 for name[i] in root.projects: MenuItem {
                     title: name;
                     activated => { root.open-project(i); }
@@ -548,6 +571,14 @@ export component AppWindow inherits Window {
                     title: I18n.t("Limpar a lista");
                     enabled: root.recents.length > 0;
                     activated => { root.clear-recents(); }
+                }
+            }
+            Menu {
+                title: I18n.t("Exemplos");
+                enabled: root.menus-free && root.examples.length > 0;
+                for name[i] in root.examples: MenuItem {
+                    title: name;
+                    activated => { root.open-example(i); }
                 }
             }
             MenuSeparator { }
@@ -1114,10 +1145,12 @@ export component AppWindow inherits Window {
             }
             MenuItem {
                 title: I18n.t("Cores dos condutores…");
+                enabled: root.menus-free;
                 activated => { root.wire-colors-dialog(); }
             }
             MenuItem {
                 title: I18n.t("Configurações...");
+                enabled: root.menus-free;
                 activated => { root.view-dialog(); }
             }
             Menu {
@@ -1134,6 +1167,7 @@ export component AppWindow inherits Window {
             MenuItem {
                 title: I18n.t("Atalhos de teclado e mouse");
                 shortcut: @keys(F1);
+                enabled: root.menus-free;
                 activated => { root.help-dialog(); }
             }
             MenuItem {
@@ -1144,6 +1178,7 @@ export component AppWindow inherits Window {
             MenuSeparator { }
             MenuItem {
                 title: I18n.t("Sobre o RustSimu");
+                enabled: root.menus-free;
                 activated => { root.about-dialog(); }
             }
         }
@@ -1156,6 +1191,9 @@ export component AppWindow inherits Window {
     // janela toda: uma caixa de texto com o cursor fica com as teclas que usa (letras,
     // apagar, Ctrl+Z) e as outras chegam aqui.
     forward-focus: keys;
+    // Uma janela com o cursor num campo leva o foco consigo ao fechar: sem isto, os
+    // atalhos deixavam de responder até se clicar na folha.
+    changed menus-free => { if root.menus-free { keys.focus(); } }
     keys := FocusScope {
         // Sem modificadores, só com a folha à vista e sem nada aberto por cima.
         property <bool> free: !root.menu-open && !root.form-open && !root.unsaved-open && !root.report-open && !root.recovery-open && !root.xref-open && !root.wire-colors-open && !root.help-open && !root.about-open;
@@ -1319,29 +1357,40 @@ export component AppWindow inherits Window {
             height: root.height;
             padding-left: root.safe-area-insets.left;
             padding-right: root.safe-area-insets.right;
-            // Janela estreita ou baixa: uma só barra.
-            if root.compact: Rectangle {
+            // Barra do projeto: o menu (nos aparelhos), o nome do que está aberto e o que se faz
+            // com ele. Em janelas largas junta-se à das ferramentas.
+            if !root.one-bar: Rectangle {
                 height: 52px + root.safe-area-insets.top;
                 background: Theme.surface-1;
                 HorizontalLayout {
                     padding-top: root.safe-area-insets.top;
-                    padding-left: 12px;
-                    padding-right: 10px;
+                    padding-left: root.desktop || (root.running && root.narrow) ? 14px : 6px;
+                    padding-right: root.compact ? 10px : 14px;
                     spacing: 4px;
+                    // A simular, num telemóvel de pé, o espaço é para a Pausa e o Passo.
+                    if !root.desktop && !(root.running && root.narrow): VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: @image-url("icons/menu.svg");
+                            label: I18n.t("Projetos");
+                            clicked => { root.menu-open = true; }
+                        }
+                    }
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;
+                        spacing: 1px;
                         Text {
-                            text: "RustSimu";
+                            text: root.file-name;
                             color: Theme.text;
                             font-size: 15px;
-                            font-weight: 700;
+                            font-weight: 600;
                             overflow: elide;
                         }
-                        Text {
-                            text: root.running && root.narrow ? I18n.t("Edição bloqueada") : root.shown-name;
+                        if root.title-note != "": Text {
+                            text: root.title-note;
                             color: Theme.text-2;
-                            font-size: 13px;
+                            font-size: 12px;
                             overflow: elide;
                         }
                     }
@@ -1354,15 +1403,7 @@ export component AppWindow inherits Window {
                             clicked => { root.save(); }
                         }
                     }
-                    if (!root.running || !root.narrow) && !root.desktop: VerticalLayout {
-                        alignment: center;
-                        IconButton {
-                            icon: @image-url("icons/menu.svg");
-                            label: I18n.t("Projetos");
-                            clicked => { root.menu-open = true; }
-                        }
-                    }
-                    if root.running: VerticalLayout {
+                    if root.running && root.compact: VerticalLayout {
                         alignment: center;
                         IconButton {
                             icon: root.paused ? @image-url("icons/play.svg") : @image-url("icons/pause.svg");
@@ -1370,7 +1411,7 @@ export component AppWindow inherits Window {
                             clicked => { root.pause-sim(); }
                         }
                     }
-                    if root.running: VerticalLayout {
+                    if root.running && root.compact: VerticalLayout {
                         alignment: center;
                         IconButton {
                             icon: @image-url("icons/step.svg");
@@ -1381,7 +1422,7 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         alignment: center;
                         ToolButton {
-                            height: 40px;
+                            height: root.compact ? 40px : 34px;
                             icon: root.running ? @image-url("icons/stop.svg") : @image-url("icons/play.svg");
                             text: root.running ? I18n.t("Parar") : I18n.t("Simular");
                             primary: true;
@@ -1391,57 +1432,23 @@ export component AppWindow inherits Window {
                 }
             }
 
-            // Barra de título
-            if !root.compact: Rectangle {
-                height: 48px + root.safe-area-insets.top;
+            // Barra da simulação
+            if !root.compact && root.running: Rectangle {
+                height: 50px + root.bar-inset;
                 background: Theme.surface-1;
                 HorizontalLayout {
-                    padding-top: root.safe-area-insets.top;
-                    padding-left: 14px;
+                    padding-top: root.bar-inset;
+                    padding-left: root.one-bar && !root.desktop ? 6px : 14px;
                     padding-right: 14px;
-                    spacing: 14px;
-                    Text {
-                        text: "RustSimu";
-                        color: Theme.text;
-                        font-size: 17px;
-                        font-weight: 700;
-                        vertical-alignment: center;
-                    }
-                    if !root.desktop: VerticalLayout {
+                    spacing: 8px;
+                    if root.one-bar && !root.desktop: VerticalLayout {
                         alignment: center;
-                        ToolButton {
-                            text: I18n.t("Projetos");
+                        IconButton {
+                            icon: @image-url("icons/menu.svg");
+                            label: I18n.t("Projetos");
                             clicked => { root.menu-open = true; }
                         }
                     }
-                    if !root.running: VerticalLayout {
-                        alignment: center;
-                        ToolButton {
-                            text: I18n.t("Salvar");
-                            enabled: root.modified;
-                            clicked => { root.save(); }
-                        }
-                    }
-                    Text {
-                        horizontal-stretch: 1;
-                        horizontal-alignment: right;
-                        overflow: elide;
-                        text: root.shown-name;
-                        color: Theme.text-2;
-                        font-size: 14px;
-                        vertical-alignment: center;
-                    }
-                }
-            }
-
-            // Barra da simulação
-            if !root.compact && root.running: Rectangle {
-                height: 50px;
-                background: Theme.surface-1;
-                HorizontalLayout {
-                    padding-left: 14px;
-                    padding-right: 10px;
-                    spacing: 8px;
                     Text {
                         text: I18n.t("Edição bloqueada durante a simulação");
                         color: Theme.text-2;
@@ -1450,9 +1457,18 @@ export component AppWindow inherits Window {
                         overflow: elide;
                         horizontal-stretch: 1;
                     }
+                    if root.one-bar: Text {
+                        max-width: 280px;
+                        text: root.shown-name;
+                        color: Theme.text-2;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
                     VerticalLayout {
                         alignment: center;
                         ToolButton {
+                            icon: @image-url("icons/fit.svg");
                             text: I18n.t("Ajustar");
                             clicked => { root.fit(); }
                         }
@@ -1460,6 +1476,7 @@ export component AppWindow inherits Window {
                     if root.running: VerticalLayout {
                         alignment: center;
                         ToolButton {
+                            icon: root.paused ? @image-url("icons/play.svg") : @image-url("icons/pause.svg");
                             text: root.paused ? I18n.t("Retomar") : I18n.t("Pausa");
                             clicked => { root.pause-sim(); }
                         }
@@ -1467,13 +1484,15 @@ export component AppWindow inherits Window {
                     if root.running: VerticalLayout {
                         alignment: center;
                         ToolButton {
+                            icon: @image-url("icons/step.svg");
                             text: I18n.t("Passo");
                             clicked => { root.step-sim(); }
                         }
                     }
-                    VerticalLayout {
+                    if root.one-bar: VerticalLayout {
                         alignment: center;
                         ToolButton {
+                            icon: root.running ? @image-url("icons/stop.svg") : @image-url("icons/play.svg");
                             text: root.running ? I18n.t("Parar") : I18n.t("Simular");
                             primary: true;
                             clicked => { root.toggle-sim(); }
@@ -1484,9 +1503,10 @@ export component AppWindow inherits Window {
 
             // Ferramentas
             if !root.running && (!root.narrow || (root.screen == 0 && !root.props-open)): Rectangle {
-                height: 50px;
+                height: 50px + root.bar-inset;
                 background: Theme.surface-1;
                 HorizontalLayout {
+                    padding-top: root.bar-inset;
                     padding-right: root.compact ? 0px : 14px;
                     spacing: 8px;
                     Flickable {
@@ -1496,6 +1516,15 @@ export component AppWindow inherits Window {
                             padding-right: 8px;
                             spacing: 2px;
                             alignment: start;
+                            if root.one-bar && !root.desktop: VerticalLayout {
+                                alignment: center;
+                                IconButton {
+                                    icon: @image-url("icons/menu.svg");
+                                    label: I18n.t("Projetos");
+                                    clicked => { root.menu-open = true; }
+                                }
+                            }
+                            if root.one-bar && !root.desktop: BarDivider { }
                             if !root.narrow: HorizontalLayout {
                                 for entry[i] in [
                                     { label: I18n.t("Desfazer"), icon: @image-url("icons/undo.svg"), on: root.can-undo },
@@ -1516,6 +1545,16 @@ export component AppWindow inherits Window {
                                     }
                                 }
                             }
+                            if root.one-bar: VerticalLayout {
+                                alignment: center;
+                                IconButton {
+                                    icon: @image-url("icons/save.svg");
+                                    label: I18n.t("Salvar");
+                                    enabled: root.modified;
+                                    clicked => { root.save(); }
+                                }
+                            }
+                            if !root.narrow: BarDivider { }
                             for tool[i] in [
                                 { text: I18n.t("Selecionar"), icon: @image-url("icons/select.svg") },
                                 { text: I18n.t("Fio"), icon: @image-url("icons/wire.svg") },
@@ -1605,6 +1644,7 @@ export component AppWindow inherits Window {
                                     }
                                 }
                             }
+                            if !root.narrow: BarDivider { }
                             if !root.narrow: HorizontalLayout {
                                 for entry[i] in [
                                     { label: I18n.t("Rodar"), icon: @image-url("icons/rotate.svg") },
@@ -1631,6 +1671,7 @@ export component AppWindow inherits Window {
                                     }
                                 }
                             }
+                            if !root.compact: BarDivider { }
                             if !root.compact: VerticalLayout {
                                 alignment: center;
                                 IconButton {
@@ -1641,7 +1682,15 @@ export component AppWindow inherits Window {
                             }
                         }
                     }
-                    if !root.compact: VerticalLayout {
+                    if root.one-bar: Text {
+                        max-width: 280px;
+                        text: root.shown-name;
+                        color: Theme.text-2;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    if root.one-bar: VerticalLayout {
                         alignment: center;
                         ToolButton {
                             text: I18n.t("Simular");
@@ -2101,6 +2150,8 @@ export component AppWindow inherits Window {
                     domain: root.library-domain;
                     used: root.used-parts;
                     rows: root.library-rows;
+                    held: root.library-held;
+                    query <=> root.library-query;
                     pick-domain(i) => { root.library-pick-domain(i); }
                     search(t) => { root.library-search(t); }
                     row-clicked(i) => { root.library-row(i); }
@@ -2223,7 +2274,7 @@ export component AppWindow inherits Window {
             if root.narrow || !root.compact: Rectangle {
                 property <length> bottom: root.narrow && !root.running ? 0px : root.safe-area-insets.bottom;
                 height: 30px + self.bottom;
-                background: root.running ? Theme.accent : Theme.surface-1;
+                background: root.running ? Theme.live : Theme.surface-1;
                 HorizontalLayout {
                     padding-bottom: parent.bottom;
                     padding-left: 10px;
@@ -2232,28 +2283,28 @@ export component AppWindow inherits Window {
                     Text {
                         // Estreito, os tempos do desenho ocupam o lugar do estado enquanto a folha se move.
                         text: root.narrow && root.drawing-busy ? root.render-text : root.status;
-                        color: root.running ? Theme.on-accent : Theme.text-2;
-                        font-size: 13px;
+                        color: root.running ? Theme.accent : Theme.text-2;
+                        font-size: 12px;
                         vertical-alignment: center;
                         overflow: elide;
                         horizontal-stretch: 1;
                     }
                     if !root.narrow: Text {
                         text: root.render-text;
-                        color: root.running ? Theme.on-accent : Theme.text-2;
-                        font-size: 13px;
+                        color: root.running ? Theme.accent : Theme.text-2;
+                        font-size: 12px;
                         vertical-alignment: center;
                     }
                     if !root.narrow && root.cursor-text != "": Text {
                         text: root.cursor-text;
-                        color: root.running ? Theme.on-accent : Theme.text-2;
-                        font-size: 13px;
+                        color: root.running ? Theme.accent : Theme.text-2;
+                        font-size: 12px;
                         vertical-alignment: center;
                     }
                     Text {
                         text: root.zoom-text;
-                        color: root.running ? Theme.on-accent : Theme.text-2;
-                        font-size: 13px;
+                        color: root.running ? Theme.accent : Theme.text-2;
+                        font-size: 12px;
                         vertical-alignment: center;
                     }
                 }
@@ -2454,6 +2505,7 @@ export component AppWindow inherits Window {
         if root.help-open: HelpDialog {
             top: root.safe-area-insets.top;
             rows: root.help-rows;
+            more-rows: root.help-more-rows;
             close => { root.help-open = false; }
         }
 
@@ -2486,7 +2538,7 @@ export component AppWindow inherits Window {
 
         if root.report-open: ReportDialog {
             top: root.safe-area-insets.top;
-            title: root.report-title;
+            report-title: root.report-title;
             converted: root.report-converted;
             drawing-only: root.report-drawing-only;
             dropped: root.report-dropped;

@@ -725,7 +725,7 @@ impl Default for TitleBlock {
     fn default() -> Self {
         Self {
             drawn_date: "31/10/2026".to_string(),
-            drawn_by: "CADe_SIMU RS".to_string(),
+            drawn_by: "RustSimu".to_string(),
             checked_date: "31/10/2026".to_string(),
             checked_by: "Engenharia".to_string(),
             entity: "RustSimu".to_string(),

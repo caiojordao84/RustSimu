@@ -47,7 +47,7 @@ public final class RustSimuActivity extends NativeActivity {
     private String exportPath;
 
     static {
-        System.loadLibrary("rustsimu_mobile");
+        System.loadLibrary("rustsimu_app");
     }
 
     /** Um dos dois vem vazio. Implementado em `picker.rs`. */
