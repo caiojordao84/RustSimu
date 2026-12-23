@@ -34,12 +34,32 @@ Os pacotes estão na [página de versões](https://github.com/caiojordao84/RustS
 | Linux | `RustSimu-linux-x86_64.AppImage` | `chmod +x` e execute |
 | Linux | `.deb`, `.rpm`, `.tar.gz` | Debian 12 e Ubuntu 22.04 ou mais recentes, Fedora e openSUSE, ou versão portátil |
 | macOS 11 ou mais recente | `RustSimu-macos-universal.dmg` | Arraste para Aplicações (Apple Silicon e Intel) |
+| Android 8 ou mais recente | `RustSimu-android-arm64.apk` | Veja [Instalar no Android](#instalar-no-android) (aparelhos de 64 bits) |
 
 **Se o sistema avisar na primeira vez que abrir:**
 
 - **Windows (SmartScreen):** clique em «Mais informações» e em «Executar mesmo assim». O Controlo Inteligente de Aplicações do Windows 11 não dá essa opção e bloqueia programas sem assinatura digital.
 - **Computadores de escola com AppLocker:** peça ao administrador que execute o instalador uma vez e escolha a instalação para todos os utilizadores.
 - **macOS:** tente abrir uma vez e vá depois a Definições do Sistema → Privacidade e Segurança → «Abrir na mesma». Até ao macOS 14, basta clicar com o botão direito e escolher «Abrir».
+
+### Instalar no Android
+
+O RustSimu não está na Play Store. Instala-se com o ficheiro APK:
+
+1. No telemóvel ou tablet, abra a [página de versões](https://github.com/caiojordao84/RustSimu/releases) e descarregue `RustSimu-android-arm64.apk`.
+2. Abra o ficheiro na notificação ou na aplicação Ficheiros.
+3. O Android pede autorização: toque em **Definições**, ative **Permitir desta origem** e volte atrás.
+4. Toque em **Instalar**. Se o Play Protect avisar que não conhece a aplicação, escolha instalar mesmo assim.
+5. Depois de instalar, pode desligar a autorização em Definições → Aplicações → Acesso especial → Instalar apps desconhecidas.
+
+Os nomes dos menus mudam um pouco de marca para marca.
+
+**Se o Android disser que o programador não está verificado:** a Google está a introduzir [novas regras](https://developer.android.com/developer-verification), a começar pelo Brasil, Indonésia, Singapura e Tailândia. Há duas formas de instalar:
+
+- **No aparelho:** ative as Opções de programador (toque sete vezes no número da compilação, em Acerca do telefone), abra **Apps de programadores não verificados** e siga os passos. O Android pede para reiniciar e esperar um dia.
+- **Com um computador, sem espera:** ative a depuração USB, ligue o aparelho e execute `adb install -r RustSimu-android-arm64.apk`.
+
+**Atualizar:** instale o APK novo por cima; os projetos ficam. Se aparecer «App não instalada», a versão anterior tem outra assinatura e é preciso desinstalá-la. **Desinstalar apaga os projetos guardados na aplicação:** use antes **Guardar no aparelho…** em cada um.
 
 ## O que faz
 

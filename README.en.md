@@ -34,12 +34,32 @@ Packages are on the [releases page](https://github.com/caiojordao84/RustSimu/rel
 | Linux | `RustSimu-linux-x86_64.AppImage` | `chmod +x` and run |
 | Linux | `.deb`, `.rpm`, `.tar.gz` | Debian 12 and Ubuntu 22.04 or later, Fedora and openSUSE, or the portable version |
 | macOS 11 or later | `RustSimu-macos-universal.dmg` | Drag to Applications (Apple Silicon and Intel) |
+| Android 8 or later | `RustSimu-android-arm64.apk` | See [Install on Android](#install-on-android) (64-bit devices) |
 
 **If the system warns you the first time you open it:**
 
 - **Windows (SmartScreen):** click "More info", then "Run anyway". Smart App Control on Windows 11 does not offer that option and blocks programs without a digital signature.
 - **School computers with AppLocker:** ask the administrator to run the installer once and choose to install for all users.
 - **macOS:** try to open it once, then go to System Settings → Privacy & Security → "Open Anyway". Up to macOS 14, right-click and choose "Open".
+
+### Install on Android
+
+RustSimu is not on the Play Store. Install it from the APK file:
+
+1. On the phone or tablet, open the [releases page](https://github.com/caiojordao84/RustSimu/releases) and download `RustSimu-android-arm64.apk`.
+2. Open the file from the notification or the Files app.
+3. Android asks for permission: tap **Settings**, turn on **Allow from this source** and go back.
+4. Tap **Install**. If Play Protect says it does not know the app, choose to install anyway.
+5. After installing, you can turn the permission off in Settings → Apps → Special app access → Install unknown apps.
+
+Menu names vary a little between brands.
+
+**If Android says the developer is not verified:** Google is introducing [new rules](https://developer.android.com/developer-verification), starting with Brazil, Indonesia, Singapore and Thailand. There are two ways to install:
+
+- **On the device:** turn on Developer options (tap the build number seven times in About phone), open **Apps from unverified developers** and follow the steps. Android asks you to restart and wait one day.
+- **With a computer, no waiting:** turn on USB debugging, connect the device and run `adb install -r RustSimu-android-arm64.apk`.
+
+**Updating:** install the new APK over the old one; your projects stay. If you see "App not installed", the earlier version has a different signature and must be uninstalled first. **Uninstalling deletes the projects saved in the app:** use **Save to device…** on each one before that.
 
 ## What it does
 

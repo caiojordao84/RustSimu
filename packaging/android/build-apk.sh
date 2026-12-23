@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Monta o APK da aplicação (arm64) com as ferramentas do SDK, sem Gradle.
-# Assina com uma chave de testes local: serve para instalar por adb, não para a Play Store.
+# Assinatura: com ANDROID_KEYSTORE (ficheiro) e ANDROID_KEYSTORE_PASSWORD usa essa chave; sem
+# elas usa uma chave de testes local. O Android só atualiza a aplicação se a chave for a mesma.
 #
 # Uso: packaging/android/build-apk.sh [pasta de saída]
 # Precisa de: JDK, SDK (platforms;android-35, build-tools;35.0.1), NDK r30 e
@@ -36,7 +37,7 @@ export CC_aarch64_linux_android="$LLVM/${TARGET}${MIN_SDK}-clang"
 export CXX_aarch64_linux_android="$LLVM/${TARGET}${MIN_SDK}-clang++"
 export AR_aarch64_linux_android="$LLVM/llvm-ar"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
-cargo build --release --lib -p rustsimu-app --target "$TARGET"
+cargo build --release --locked --lib -p rustsimu-app --target "$TARGET"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -78,15 +79,23 @@ PY
 )
 "$TOOLS/zipalign" -f -P 16 4 "$WORK/base.apk" "$WORK/aligned.apk"
 
-# Chave só para testes, criada uma vez e fora do repositório.
-KEYSTORE="${ANDROID_DEBUG_KEYSTORE:-$HOME/.android/debug.keystore}"
+if [ -n "${ANDROID_KEYSTORE:-}" ]; then
+  KEYSTORE="$ANDROID_KEYSTORE"
+  : "${ANDROID_KEYSTORE_PASSWORD:?Falta a palavra-passe da chave}"
+else
+  # Chave só para testes, criada uma vez e fora do repositório.
+  KEYSTORE="${ANDROID_DEBUG_KEYSTORE:-$HOME/.android/debug.keystore}"
+  ANDROID_KEYSTORE_PASSWORD=android
+fi
+export ANDROID_KEYSTORE_PASSWORD
 if [ ! -f "$KEYSTORE" ]; then
+  [ -z "${ANDROID_KEYSTORE:-}" ] || { echo "Falta: $KEYSTORE" >&2; exit 1; }
   mkdir -p "$(dirname "$KEYSTORE")"
   keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android \
     -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" \
     -keyalg RSA -keysize 2048 -validity 10000
 fi
-APK="${OUT_DIR}/RustSimu-android-arm64-teste.apk"
-"$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android --out "$APK" "$WORK/aligned.apk"
+APK="${OUT_DIR}/RustSimu-android-arm64.apk"
+"$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --out "$APK" "$WORK/aligned.apk"
 "$TOOLS/apksigner" verify --verbose "$APK" | head -4
 echo "$APK"

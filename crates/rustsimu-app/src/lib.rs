@@ -1745,6 +1745,7 @@ fn android_main(app: slint::android::AndroidApp) {
         projects: dir.join("projetos"),
         private: Some(dir),
         device: true,
+        ..Default::default()
     });
     let ui = build(None, folders.unwrap_or_default()).expect("janela do RustSimu");
     ui.set_can_pick(true);

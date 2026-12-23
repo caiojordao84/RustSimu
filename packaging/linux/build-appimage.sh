@@ -22,6 +22,8 @@ TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
 
 APPDIR="${TMPDIR}/RustSimu.AppDir"
+# O appimagetool procura os metadados com o nome do .desktop, e o AppStream quer os dois com o id.
+APP_ID="io.github.caiojordao84.RustSimu"
 mkdir -p \
   "${APPDIR}/usr/bin" \
   "${APPDIR}/usr/lib" \
@@ -34,13 +36,14 @@ mkdir -p \
 install -m 0755 "$BIN_PATH" "${APPDIR}/usr/bin/rustsimu"
 cp -a "${REPO_ROOT}/symbols_qet" "${APPDIR}/usr/share/rustsimu/"
 cp -a "${REPO_ROOT}/Projetos" "${APPDIR}/usr/share/rustsimu/"
-install -m 0644 "${REPO_ROOT}/packaging/linux/rustsimu.desktop" "${APPDIR}/usr/share/applications/rustsimu.desktop"
-install -m 0644 "${REPO_ROOT}/packaging/linux/rustsimu.desktop" "${APPDIR}/rustsimu.desktop"
+install -m 0644 "${REPO_ROOT}/packaging/linux/rustsimu.desktop" "${APPDIR}/usr/share/applications/${APP_ID}.desktop"
+install -m 0644 "${REPO_ROOT}/packaging/linux/rustsimu.desktop" "${APPDIR}/${APP_ID}.desktop"
 install -m 0644 "${REPO_ROOT}/packaging/icons/rustsimu.svg" "${APPDIR}/usr/share/icons/hicolor/scalable/apps/rustsimu.svg"
 install -m 0644 "${REPO_ROOT}/packaging/icons/rustsimu.png" "${APPDIR}/usr/share/icons/hicolor/256x256/apps/rustsimu.png"
 install -m 0644 "${REPO_ROOT}/packaging/icons/rustsimu.png" "${APPDIR}/rustsimu.png"
 install -m 0644 "${REPO_ROOT}/packaging/icons/rustsimu.png" "${APPDIR}/.DirIcon"
-install -m 0644 "${REPO_ROOT}/packaging/linux/io.github.caiojordao84.RustSimu.metainfo.xml" "${APPDIR}/usr/share/metainfo/io.github.caiojordao84.RustSimu.metainfo.xml"
+sed "s/>rustsimu\.desktop</>${APP_ID}.desktop</" "${REPO_ROOT}/packaging/linux/${APP_ID}.metainfo.xml" \
+  > "${APPDIR}/usr/share/metainfo/${APP_ID}.appdata.xml"
 
 # Empacota apenas libxkbcommon.so.0 (opcional em algumas distros mínimas);
 # nunca empacotar libc, libfontconfig, libGL, libEGL, libX11, libwayland ou libvulkan.

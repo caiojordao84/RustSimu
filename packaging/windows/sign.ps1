@@ -8,7 +8,7 @@ param([Parameter(Mandatory = $true)][string[]]$Files)
 
 $ErrorActionPreference = 'Stop'
 if (-not $env:WINDOWS_CERT_PFX_BASE64) {
-    Write-Host "::warning::Sem certificado (WINDOWS_CERT_PFX_BASE64): ficheiros por assinar."
+    Write-Host "::notice::Sem certificado (WINDOWS_CERT_PFX_BASE64): ficheiros por assinar."
     exit 0
 }
 
