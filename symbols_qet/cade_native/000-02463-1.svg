@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="224" height="158" viewBox="-16 -16 224 158" data-generator="cade2svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="272" height="158" viewBox="-36 -16 272 158" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
   <title>Motor Monofásico 4 Fios (U1-U2 / Z1-Z2) (Ativo)</title>
-  <g stroke="#dc2626" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="0" y1="0" x2="0" y2="29" />
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="29" />
     <line x1="0" y1="29" x2="24" y2="29" />
     <line x1="24" y1="29" x2="24" y2="47.26" />
-    <line x1="48" y1="0" x2="48" y2="23.63" />
-    <line x1="96" y1="0" x2="96" y2="23.63" />
-    <line x1="144" y1="0" x2="144" y2="29" />
+    <line x1="48" y1="4" x2="48" y2="23.63" />
+    <line x1="96" y1="4" x2="96" y2="23.63" />
+    <line x1="144" y1="4" x2="144" y2="29" />
     <line x1="144" y1="29" x2="120" y2="29" />
     <line x1="120" y1="29" x2="120" y2="47.26" />
-    <line x1="192" y1="0" x2="192" y2="72" />
+    <line x1="192" y1="4" x2="192" y2="72" />
     <line x1="192" y1="72" x2="126" y2="72" />
-    <ellipse cx="72" cy="72" rx="54" ry="54" fill="white" />
-    <text x="58.28" y="72" font-size="32.94" data-texto="exato" fill="#dc2626" stroke="none">M</text>
-    <text x="59.8" y="98.68" font-size="21.41" data-texto="exato" fill="#dc2626" stroke="none">1~</text>
-    <path d="M 14.98 101.06 A 64 64 0 0 1 11.95 49.87" />
-    <polygon points="14.98,42.94 15.03,52.74 7.9,49.72 14.98,42.94" fill="#000" stroke="none" />
+    <circle cx="72" cy="72" r="54" />
+    <text x="58.28" y="72" font-size="32.94" data-texto="exato" fill="#111827" stroke="none">M</text>
+    <text x="59.8" y="98.68" font-size="21.41" data-texto="exato" fill="#111827" stroke="none">1~</text>
+    <path d="M 47.221 107.387 A 43.2 43.2 0 0 1 41.439 41.467" />
+    <polygon points="47.221,36.613 42.963,45.436 37.889,39.591" fill="#000" stroke="none" />
     <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="U1" />
     <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="U2" />
     <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="Z1" />

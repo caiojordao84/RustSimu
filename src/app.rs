@@ -331,8 +331,6 @@ pub enum Message {
     CancelDeleteRecentProject,
     DeleteRecentProject(String),
     SetLampColor(i32),
-    SetPulseDuration(String),
-    TogglePulsingSignaling(bool),
     SetCoilPattern(CoilPattern),
     SetTimerBaseValue(String),
     SetTimerScaleMultiplier(TimerScaleMultiplier),
@@ -1271,8 +1269,6 @@ impl CadeSimuApp {
             | Message::SelectPropTab(_)
             | Message::SetLampColor(_)
             | Message::SetWireCustomColor(_)
-            | Message::SetPulseDuration(_)
-            | Message::TogglePulsingSignaling(_)
             | Message::SetCoilPattern(_)
             | Message::SetTimerBaseValue(_)
             | Message::SetTimerScaleMultiplier(_)

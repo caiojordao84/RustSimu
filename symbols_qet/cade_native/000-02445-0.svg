@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="60.8" height="128.0" viewBox="-16.0 -16.0 60.8 128.0" data-generator="rustsimu-simbolos" data-standard="48px">
+<svg xmlns="http://www.w3.org/2000/svg" width="133" height="128" viewBox="-88 -16 133 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
   <title>Sensor Fim de Curso NF (Limit Switch NC)</title>
-  <g stroke="#111827" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <polyline points="0.0,0.0 0.0,28.8 28.8,28.8" />
-    <line x1="0.0" y1="72.0" x2="0.0" y2="96.0" />
-    <line x1="0.0" y1="72.0" x2="24.0" y2="24.0" />
-    <polygon points="8.6,54.7 1.0,43.1 14.9,42.2" />
-    <circle class="qet-terminal" cx="0.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="11" />
-    <circle class="qet-terminal" cx="0.0" cy="96.0" r="4.0" fill="#dc2626" stroke="none" data-label="12" />
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="34" />
+    <line x1="0" y1="34" x2="21" y2="34" />
+    <line x1="0" y1="72" x2="0" y2="92" />
+    <line x1="0" y1="72" x2="16.417" y2="26.895" />
+    <circle cx="-46" cy="48" r="3.2" />
+    <line x1="-47.92" y1="45.44" x2="-60.4" y2="28.8" />
+    <circle cx="-64" cy="24" r="6" />
+    <circle cx="-64" cy="24" r="1.8" stroke-width="1.2" />
+    <polyline points="10.787,42.362 -2.265,48 6.683,53.638" />
+    <line x1="-42.8" y1="48" x2="-2.265" y2="48" stroke-width="1.2" stroke-dasharray="4.943 3.955" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="11" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="12" />
   </g>
 </svg>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-64 -16 128 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Zumbador (Buzzer)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="0,4 0,40 14.144,40" />
+    <polyline points="0,92 0,56 14.144,56" />
+    <polygon points="28,64 24.879,63.693 21.877,62.782 19.111,61.304 16.686,59.314 14.696,56.889 13.218,54.123 12.307,51.121 12,48 12.307,44.879 13.218,41.877 14.696,39.111 16.686,36.686 19.111,34.696 21.877,33.218 24.879,32.307 28,32" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="X1" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="X2" />
+  </g>
+</svg>

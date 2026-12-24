@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="172" height="176" viewBox="-36 -16 172 176" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Soft-Starter CA (Estágio de Potência)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-24" y="28" width="144" height="88" />
+    <line x1="0" y1="4" x2="0" y2="50" />
+    <line x1="0" y1="82" x2="0" y2="140" />
+    <line x1="-8" y1="50" x2="8" y2="50" />
+    <line x1="-8" y1="82" x2="8" y2="82" />
+    <line x1="-8" y1="50" x2="-8" y2="61" />
+    <line x1="-8" y1="71" x2="-8" y2="82" />
+    <polygon points="-13.5,61 -2.5,61 -8,71" />
+    <line x1="-13.5" y1="71" x2="-2.5" y2="71" />
+    <line x1="-11.025" y1="71" x2="-17" y2="76" />
+    <line x1="8" y1="50" x2="8" y2="61" />
+    <line x1="8" y1="71" x2="8" y2="82" />
+    <polygon points="13.5,71 2.5,71 8,61" />
+    <line x1="13.5" y1="61" x2="2.5" y2="61" />
+    <line x1="11.025" y1="61" x2="17" y2="56" />
+    <line x1="48" y1="4" x2="48" y2="50" />
+    <line x1="48" y1="82" x2="48" y2="140" />
+    <line x1="40" y1="50" x2="56" y2="50" />
+    <line x1="40" y1="82" x2="56" y2="82" />
+    <line x1="40" y1="50" x2="40" y2="61" />
+    <line x1="40" y1="71" x2="40" y2="82" />
+    <polygon points="34.5,61 45.5,61 40,71" />
+    <line x1="34.5" y1="71" x2="45.5" y2="71" />
+    <line x1="36.975" y1="71" x2="31" y2="76" />
+    <line x1="56" y1="50" x2="56" y2="61" />
+    <line x1="56" y1="71" x2="56" y2="82" />
+    <polygon points="61.5,71 50.5,71 56,61" />
+    <line x1="61.5" y1="61" x2="50.5" y2="61" />
+    <line x1="59.025" y1="61" x2="65" y2="56" />
+    <line x1="96" y1="4" x2="96" y2="50" />
+    <line x1="96" y1="82" x2="96" y2="140" />
+    <line x1="88" y1="50" x2="104" y2="50" />
+    <line x1="88" y1="82" x2="104" y2="82" />
+    <line x1="88" y1="50" x2="88" y2="61" />
+    <line x1="88" y1="71" x2="88" y2="82" />
+    <polygon points="82.5,61 93.5,61 88,71" />
+    <line x1="82.5" y1="71" x2="93.5" y2="71" />
+    <line x1="84.975" y1="71" x2="79" y2="76" />
+    <line x1="104" y1="50" x2="104" y2="61" />
+    <line x1="104" y1="71" x2="104" y2="82" />
+    <polygon points="109.5,71 98.5,71 104,61" />
+    <line x1="109.5" y1="61" x2="98.5" y2="61" />
+    <line x1="107.025" y1="61" x2="113" y2="56" />
+    <polyline points="15,108 24,96 33,96" />
+    <polyline points="81,108 72,96 63,96" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L1" />
+    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L2" />
+    <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L3" />
+    <circle class="qet-terminal" cx="0" cy="144" r="4.0" fill="#dc2626" stroke="none" data-label="U" />
+    <circle class="qet-terminal" cx="48" cy="144" r="4.0" fill="#dc2626" stroke="none" data-label="V" />
+    <circle class="qet-terminal" cx="96" cy="144" r="4.0" fill="#dc2626" stroke="none" data-label="W" />
+  </g>
+</svg>

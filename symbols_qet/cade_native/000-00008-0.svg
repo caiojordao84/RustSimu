@@ -1,24 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="180.8" height="128.0" viewBox="-44.8 -16.0 180.8 128.0" data-generator="cade2svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="128" viewBox="-40 -16 208 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
   <title>Contator Disjuntor Trifásico 3P</title>
-  <g stroke="#111827" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="0.0" y1="0.0" x2="0.0" y2="24.0" />
-    <line x1="48.0" y1="0.0" x2="48.0" y2="24.0" />
-    <line x1="96.0" y1="0.0" x2="96.0" y2="24.0" />
-    <line x1="0.0" y1="72.0" x2="0.0" y2="96.0" />
-    <line x1="48.0" y1="72.0" x2="48.0" y2="96.0" />
-    <line x1="96.0" y1="72.0" x2="96.0" y2="96.0" />
-    <line x1="-24.0" y1="24.0" x2="0.0" y2="72.0" />
-    <line x1="24.0" y1="24.0" x2="48.0" y2="72.0" />
-    <line x1="72.0" y1="24.0" x2="96.0" y2="72.0" />
-    <line x1="-11.2" y1="48.0" x2="4.8" y2="48.0" />
-    <line x1="28.8" y1="48.0" x2="44.8" y2="48.0" />
-    <line x1="67.2" y1="48.0" x2="83.2" y2="48.0" />
-    <circle class="qet-terminal" cx="0.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="1" />
-    <circle class="qet-terminal" cx="48.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="3" />
-    <circle class="qet-terminal" cx="96.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="5" />
-    <circle class="qet-terminal" cx="0.0" cy="96.0" r="4.0" fill="#dc2626" stroke="none" data-label="2" />
-    <circle class="qet-terminal" cx="48.0" cy="96.0" r="4.0" fill="#dc2626" stroke="none" data-label="4" />
-    <circle class="qet-terminal" cx="96.0" cy="96.0" r="4.0" fill="#dc2626" stroke="none" data-label="6" />
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="24" />
+    <path d="M 0 12 A 6 6 0 0 0 0 24" />
+    <line x1="0" y1="72" x2="-24" y2="30.431" />
+    <line x1="0" y1="72" x2="0" y2="92" />
+    <polygon points="-20.964,43.689 -24.964,36.761 -18.036,32.761 -14.036,39.689" fill="#000" stroke="none" />
+    <line x1="48" y1="4" x2="48" y2="24" />
+    <path d="M 48 12 A 6 6 0 0 0 48 24" />
+    <line x1="48" y1="72" x2="24" y2="30.431" />
+    <line x1="48" y1="72" x2="48" y2="92" />
+    <polygon points="27.036,43.689 23.036,36.761 29.964,32.761 33.964,39.689" fill="#000" stroke="none" />
+    <line x1="96" y1="4" x2="96" y2="24" />
+    <path d="M 96 12 A 6 6 0 0 0 96 24" />
+    <line x1="96" y1="72" x2="72" y2="30.431" />
+    <line x1="96" y1="72" x2="96" y2="92" />
+    <polygon points="75.036,43.689 71.036,36.761 77.964,32.761 81.964,39.689" fill="#000" stroke="none" />
+    <line x1="-13.856" y1="48" x2="34.144" y2="48" stroke-width="1.2" stroke-dasharray="4.923 3.692" />
+    <line x1="34.144" y1="48" x2="82.144" y2="48" stroke-width="1.2" stroke-dasharray="4.923 3.692" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="1" />
+    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="3" />
+    <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="5" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="2" />
+    <circle class="qet-terminal" cx="48" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="4" />
+    <circle class="qet-terminal" cx="96" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="6" />
   </g>
 </svg>

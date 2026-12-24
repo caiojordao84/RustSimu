@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="128" viewBox="-32 -16 360 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Unidade de Controle VFD CA Estendida</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-14" y="22" width="316" height="52" />
+    <line x1="96" y1="4" x2="96" y2="22" />
+    <line x1="144" y1="4" x2="144" y2="22" />
+    <line x1="192" y1="4" x2="192" y2="22" />
+    <line x1="240" y1="4" x2="240" y2="22" />
+    <line x1="288" y1="4" x2="288" y2="22" />
+    <line x1="0" y1="4" x2="0" y2="22" />
+    <line x1="48" y1="4" x2="48" y2="22" />
+    <polyline points="91.404,41.596 90.371,40.25 89.721,38.682 89.5,37 89.721,35.318 90.371,33.75 91.404,32.404 92.75,31.371 94.318,30.721 96,30.5 97.682,30.721 99.25,31.371 100.596,32.404 101.629,33.75 102.279,35.318 102.5,37 102.279,38.682 101.629,40.25 100.596,41.596" />
+    <polyline points="104.496,38.896 100.596,41.596 99.996,36.796" />
+    <polyline points="148.596,41.596 149.629,40.25 150.279,38.682 150.5,37 150.279,35.318 149.629,33.75 148.596,32.404 147.25,31.371 145.682,30.721 144,30.5 142.318,30.721 140.75,31.371 139.404,32.404 138.371,33.75 137.721,35.318 137.5,37 137.721,38.682 138.371,40.25 139.404,41.596" />
+    <polyline points="135.504,38.896 139.404,41.596 140.004,36.796" />
+    <polyline points="183,42 191,42 191,36 201,36" />
+    <polyline points="231,42 236.5,42 236.5,36 243,36 243,30 249,30" />
+    <line x1="288" y1="22" x2="288" y2="40" />
+    <line x1="281" y1="40" x2="295" y2="40" />
+    <polyline points="0,22 0,36 13,36" />
+    <rect x="13" y="31" width="22" height="10" />
+    <polyline points="35,36 48,36 48,22" />
+    <polyline points="0,92 0,62 15,62" />
+    <line x1="15" y1="62" x2="33" y2="54" />
+    <polyline points="32,62 48,62 48,92" />
+    <polyline points="226,60 227,58.764 228,57.649 229,56.764 230,56.196 231,56 232,56.196 233,56.764 234,57.649 235,58.764 236,60 237,61.236 238,62.351 239,63.236 240,63.804 241,64 242,63.804 243,63.236 244,62.351 245,61.236 246,60" />
+    <line x1="226" y1="69" x2="246" y2="51" stroke-width="1.2" />
+    <polyline points="242.46,51.654 246,51 244.978,54.452" stroke-width="1.2" />
+    <polygon points="263,66 263,54 273,60" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="A1" />
+    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="A2" />
+    <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="I1" />
+    <circle class="qet-terminal" cx="144" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="I2" />
+    <circle class="qet-terminal" cx="192" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="I3" />
+    <circle class="qet-terminal" cx="240" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="I4" />
+    <circle class="qet-terminal" cx="288" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="COM" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="R1" />
+    <circle class="qet-terminal" cx="48" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="R2" />
+  </g>
+</svg>

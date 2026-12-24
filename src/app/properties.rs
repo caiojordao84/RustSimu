@@ -143,22 +143,6 @@ impl CadeSimuApp {
                         .format("Cor da lâmpada alterada para código {}.", &[&code]);
                 }
             }
-            Message::SetPulseDuration(dur) => {
-                self.change_selected(true, Change::Value(dur));
-            }
-            Message::TogglePulsingSignaling(pulsing) => {
-                if let Some(_item) = self.change_selected(true, Change::Pulsing(pulsing)) {
-                    self.status_msg = if pulsing {
-                        self.language
-                            .tr("Sinalizador configurado para modo pulsante.")
-                            .to_string()
-                    } else {
-                        self.language
-                            .tr("Sinalizador configurado para modo contínuo.")
-                            .to_string()
-                    };
-                }
-            }
             Message::SetCoilPattern(pat) => {
                 if let Some(_item) = self.change_selected(true, Change::Coil(pat)) {
                     self.status_msg = self.language.format(

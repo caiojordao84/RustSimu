@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fontes de ar · Estudo histórico do RustSimu</title>
+<style>
+  :root {
+    color-scheme:light dark;
+    --foreground:light-dark(#192632,#eef3f6);
+    --background:light-dark(#fff,#171b21);
+    --muted:light-dark(#536272,#b7c1ce);
+    --border:light-dark(#dce2e7,#39444e);
+    --green:light-dark(#007653,#5cdaac);
+    --red:light-dark(#df2936,#ff6974);
+    --accent:light-dark(#1d5e90,#87c6ff);
+    font:15px/1.5 system-ui,sans-serif;
+    color:var(--foreground);background:var(--background);
+  }
+  * {box-sizing:border-box}
+  body {margin:0 auto;width:min(920px,94%);padding:clamp(16px,5vw,56px) 0}
+  h3 {margin:0}
+  label {min-width:0}
+  input,select,button {font:inherit;color:inherit;accent-color:var(--accent)}
+  select,button,input[type="text"] {border:1px solid var(--border);background:var(--background);border-radius:7px;min-height:40px;padding:6px 10px}
+  select,input[type="text"] {width:100%;display:block}
+  button {display:grid;place-items:center;min-width:40px}
+  button,select,.form-check,summary {cursor:pointer}
+  button:hover, select:hover {border-color:var(--accent)}
+  .form-label {display:grid;gap:6px;font-weight:500}
+  .form-label input,.form-label select {font-weight:400}
+  .form-check {display:flex;align-items:center;gap:6px;font-size:14px}
+  .form-check input {height:16px;width:16px;margin:0}
+  .text-muted {color:var(--muted)}
+  .text-small {font-size:14px}
+  details {font-size:14px}
+  details[open] summary {font-weight:500}
+  footer {margin-top:12px;color:var(--muted)}
+  nav {display:flex;flex-wrap:wrap;gap:5px 18px;margin:10px 0}
+  a {color:var(--accent);text-underline-offset:3px}
+  @media(pointer:coarse){button,select,.form-check,input[type="text"] {min-height:44px}select,input[type="text"] {font-size:16px}}
+
+  :root {--font-size-base:15px}
+  [hidden] {display:none!important}
+  .viz-controls,.viz-row {display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin:10px 0}
+  .viz-controls label {flex:1 1 190px}
+  .viz-controls button {flex:1 1 auto}
+  .btn[aria-pressed=true] {border-color:var(--accent);box-shadow:inset 0 -2px var(--accent);font-weight:600}
+  .form-range {display:block;width:100%}
+  h1 {font-size:1.16em;margin:0 0 16px}
+  .tabular-nums {font-variant-numeric:tabular-nums}
+  footer {font-size:.88em;border-top:1px solid var(--border);padding-top:12px}
+  @media(max-width:540px){.viz-controls label{flex-basis:100%}.viz-controls select{max-width:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>Fontes de ar</h1>
+<div id="rustsimu-fontes-ar" lang="pt-BR">
+<style>
+#rustsimu-fontes-ar {container-type:inline-size;color:var(--foreground)}
+#rustsimu-fontes-ar [hidden] {display:none!important}
+#rustsimu-fontes-ar .fa-picker {margin-bottom:20px}
+#rustsimu-fontes-ar .fa-comparison {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+#rustsimu-fontes-ar .fa-comparison[data-part="PPE1"] {grid-template-columns:repeat(3,minmax(0,1fr))}
+#rustsimu-fontes-ar figure {margin:0;padding:0 6px;min-width:0;display:grid;grid-template-rows:auto 1fr auto;align-items:center;text-align:center;gap:12px}
+#rustsimu-fontes-ar figure+figure {border-inline-start:1px solid var(--border)}
+#rustsimu-fontes-ar .fa-pic {display:block;width:100%;height:auto;margin:auto}
+#rustsimu-fontes-ar [data-part="PAV1"] .fa-pic {max-width:392px}
+#rustsimu-fontes-ar [data-part="PPE1"] .fa-pic {max-width:156px}
+#rustsimu-fontes-ar .fa-legend {text-align:center;overflow-wrap:anywhere;margin-top:18px;font-family:ui-monospace,monospace}
+#rustsimu-fontes-ar .fa-marks {height:0;width:0;position:absolute}
+.fa-cls-1,.fa-cls-4,.fa-enclosure {fill:none;stroke:currentColor;stroke-linejoin:round}
+.fa-cls-2 {fill:currentColor}
+.fa-cls-3 {fill:var(--red)}
+.fa-cls-4 {stroke-dasharray:3 2}
+.fa-cls-5 {font:700 6.5px Arial,sans-serif;fill:currentColor}
+.fa-stem {stroke-linecap:round}
+.fa-enclosure {stroke-width:.8;stroke-dasharray:11 2 1 2;stroke-dashoffset:5.5}
+@container (max-width:630px) {
+  #rustsimu-fontes-ar .fa-comparison:not([data-part="PPE1"]) {grid-template-columns:100%;gap:16px}
+  #rustsimu-fontes-ar .fa-comparison:not([data-part="PPE1"]) figure+figure {border:0;border-top:1px solid var(--border);padding-top:14px}
+  #rustsimu-fontes-ar figure {padding:0 2px;gap:7px}
+  #rustsimu-fontes-ar .fa-pic {max-width:435px}
+  #rustsimu-fontes-ar [data-part="PAV1"] .fa-pic {max-width:296px}
+  #rustsimu-fontes-ar [data-part="PPE1"] h3 {font-size:var(--font-size-base)}
+  #rustsimu-fontes-ar [data-part="PPE1"] figcaption {min-height:3em}
+}
+</style>
+<div class="fa-picker">
+  <div class="viz-controls" role="group" aria-label="Componente">
+    <button class="btn" type="button" value="PRV" aria-pressed="true">Unidade de conservação</button>
+    <button class="btn" type="button" value="PPE1" aria-pressed="false">Fonte de ar</button>
+    <button class="btn" type="button" value="PAV1" aria-pressed="false">Gerador de vácuo</button>
+  </div>
+</div>
+<svg class="fa-marks" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<!-- ORIGINAIS -->
+  <g id="fa-old-air_service_unit">
+    <g>
+      <line x1="24.5" y1="16.5" x2="34" y2="16.5" class="fa-cls-1"/>
+      <line x1="36" y1="16.5" x2="37" y2="16.5" class="fa-cls-1"/>
+      <line x1="39" y1="16.5" x2="50" y2="16.5" class="fa-cls-1"/>
+      <line x1="52" y1="16.5" x2="53" y2="16.5" class="fa-cls-1"/>
+      <line x1="55" y1="16.5" x2="66" y2="16.5" class="fa-cls-1"/>
+      <line x1="68" y1="16.5" x2="69" y2="16.5" class="fa-cls-1"/>
+      <line x1="71" y1="16.5" x2="82" y2="16.5" class="fa-cls-1"/>
+      <line x1="84" y1="16.5" x2="85" y2="16.5" class="fa-cls-1"/>
+      <line x1="87" y1="16.5" x2="98" y2="16.5" class="fa-cls-1"/>
+      <line x1="100" y1="16.5" x2="101" y2="16.5" class="fa-cls-1"/>
+      <line x1="103" y1="16.5" x2="114" y2="16.5" class="fa-cls-1"/>
+      <line x1="116" y1="16.5" x2="117" y2="16.5" class="fa-cls-1"/>
+      <line x1="119" y1="16.5" x2="130" y2="16.5" class="fa-cls-1"/>
+      <line x1="132" y1="16.5" x2="133" y2="16.5" class="fa-cls-1"/>
+      <line x1="135" y1="16.5" x2="146" y2="16.5" class="fa-cls-1"/>
+      <line x1="148" y1="16.5" x2="149" y2="16.5" class="fa-cls-1"/>
+      <line x1="151" y1="16.5" x2="152.5" y2="16.5" class="fa-cls-1"/>
+      <line x1="152.5" y1="16.5" x2="152.5" y2="26" class="fa-cls-1"/>
+      <line x1="152.5" y1="28" x2="152.5" y2="29" class="fa-cls-1"/>
+      <line x1="152.5" y1="31" x2="152.5" y2="42" class="fa-cls-1"/>
+      <line x1="152.5" y1="44" x2="152.5" y2="45" class="fa-cls-1"/>
+      <line x1="152.5" y1="47" x2="152.5" y2="58" class="fa-cls-1"/>
+      <line x1="152.5" y1="60" x2="152.5" y2="61" class="fa-cls-1"/>
+      <line x1="152.5" y1="63" x2="152.5" y2="74" class="fa-cls-1"/>
+      <line x1="152.5" y1="76" x2="152.5" y2="77" class="fa-cls-1"/>
+      <line x1="152.5" y1="79" x2="152.5" y2="84.5" class="fa-cls-1"/>
+      <line x1="152.5" y1="84.5" x2="147" y2="84.5" class="fa-cls-1"/>
+      <line x1="145" y1="84.5" x2="144" y2="84.5" class="fa-cls-1"/>
+      <line x1="142" y1="84.5" x2="131" y2="84.5" class="fa-cls-1"/>
+      <line x1="129" y1="84.5" x2="128" y2="84.5" class="fa-cls-1"/>
+      <line x1="126" y1="84.5" x2="115" y2="84.5" class="fa-cls-1"/>
+      <line x1="113" y1="84.5" x2="112" y2="84.5" class="fa-cls-1"/>
+      <line x1="110" y1="84.5" x2="99" y2="84.5" class="fa-cls-1"/>
+      <line x1="97" y1="84.5" x2="96" y2="84.5" class="fa-cls-1"/>
+      <line x1="94" y1="84.5" x2="83" y2="84.5" class="fa-cls-1"/>
+      <line x1="81" y1="84.5" x2="80" y2="84.5" class="fa-cls-1"/>
+      <line x1="78" y1="84.5" x2="67" y2="84.5" class="fa-cls-1"/>
+      <line x1="65" y1="84.5" x2="64" y2="84.5" class="fa-cls-1"/>
+      <line x1="62" y1="84.5" x2="51" y2="84.5" class="fa-cls-1"/>
+      <line x1="49" y1="84.5" x2="48" y2="84.5" class="fa-cls-1"/>
+      <line x1="46" y1="84.5" x2="35" y2="84.5" class="fa-cls-1"/>
+      <line x1="33" y1="84.5" x2="32" y2="84.5" class="fa-cls-1"/>
+      <line x1="30" y1="84.5" x2="24.5" y2="84.5" class="fa-cls-1"/>
+      <line x1="24.5" y1="84.5" x2="24.5" y2="79" class="fa-cls-1"/>
+      <line x1="24.5" y1="77" x2="24.5" y2="76" class="fa-cls-1"/>
+      <line x1="24.5" y1="74" x2="24.5" y2="63" class="fa-cls-1"/>
+      <line x1="24.5" y1="61" x2="24.5" y2="60" class="fa-cls-1"/>
+      <line x1="24.5" y1="58" x2="24.5" y2="47" class="fa-cls-1"/>
+      <line x1="24.5" y1="45" x2="24.5" y2="44" class="fa-cls-1"/>
+      <line x1="24.5" y1="42" x2="24.5" y2="31" class="fa-cls-1"/>
+      <line x1="24.5" y1="29" x2="24.5" y2="28" class="fa-cls-1"/>
+      <line x1="24.5" y1="26" x2="24.5" y2="16.5" class="fa-cls-1"/>
+    </g>
+    <g>
+      <line x1="16.5" y1="56.5" x2="36.5" y2="56.5" class="fa-cls-1"/>
+      <line x1="68.5" y1="56.5" x2="92.5" y2="56.5" class="fa-cls-1"/>
+      <line x1="124.5" y1="56.5" x2="160.5" y2="56.5" class="fa-cls-1"/>
+    </g>
+    <g>
+      <line x1="36.5" y1="56.5" x2="52.5" y2="40.5" class="fa-cls-1"/>
+      <line x1="52.5" y1="40.5" x2="68.5" y2="56.5" class="fa-cls-1"/>
+      <line x1="68.5" y1="56.5" x2="52.5" y2="72.5" class="fa-cls-1"/>
+      <line x1="52.5" y1="72.5" x2="36.5" y2="56.5" class="fa-cls-1"/>
+      <line x1="52.5" y1="40.5" x2="52.5" y2="72.5" class="fa-cls-4"/>
+      <line x1="44.5" y1="64.5" x2="60.5" y2="64.5" class="fa-cls-1"/>
+    </g>
+    <g>
+      <rect x="92.5" y="40.5" width="32.00" height="32.00" class="fa-cls-1"/>
+      <line x1="96.5" y1="56.5" x2="114.5" y2="56.5" class="fa-cls-1"/>
+      <polygon points="120.5,56.5 114.5,58.9 114.5,54.1" class="fa-cls-2"/>
+      <line x1="102.5" y1="40.5" x2="114.5" y2="37.14" class="fa-cls-1"/>
+      <line x1="114.5" y1="37.14" x2="102.5" y2="35.38" class="fa-cls-1"/>
+      <line x1="102.5" y1="35.38" x2="114.5" y2="31.86" class="fa-cls-1"/>
+      <line x1="114.5" y1="31.86" x2="102.5" y2="30.1" class="fa-cls-1"/>
+      <line x1="102.5" y1="30.1" x2="114.5" y2="26.58" class="fa-cls-1"/>
+      <line x1="114.5" y1="26.58" x2="102.5" y2="24.5" class="fa-cls-1"/>
+      <line x1="100.5" y1="38.5" x2="114.26" y2="24.74" class="fa-cls-1"/>
+      <polygon points="118.5,20.5 115.95,26.44 112.56,23.05" class="fa-cls-2"/>
+      <line x1="128.5" y1="56.5" x2="128.5" y2="80.5" class="fa-cls-4"/>
+      <line x1="128.5" y1="80.5" x2="108.5" y2="80.5" class="fa-cls-4"/>
+      <line x1="108.5" y1="80.5" x2="108.5" y2="72.5" class="fa-cls-4"/>
+      <circle cx="128.5" cy="56.5" r="1.50" class="fa-cls-2"/>
+    </g>
+    <g>
+      <line x1="140.5" y1="56.5" x2="140.5" y2="42.5" class="fa-cls-1"/>
+      <circle cx="140.5" cy="35.5" r="7.00" class="fa-cls-1"/>
+      <line x1="136.5" y1="39.5" x2="140.76" y2="35.24" class="fa-cls-1"/>
+      <polygon points="145,31 142.45,36.94 139.06,33.55" class="fa-cls-2"/>
+      <circle cx="140.5" cy="56.5" r="1.50" class="fa-cls-2"/>
+    </g>
+    <g>
+      <text x="14.5" y="50.5" class="fa-cls-5">1</text>
+      <text x="158.5" y="50.5" class="fa-cls-5">2</text>
+    </g>
+    <g>
+      <circle class="qet-terminal fa-cls-3" cx="16.5" cy="56.5" r="4"/>
+      <circle class="qet-terminal fa-cls-3" cx="160.5" cy="56.5" r="4"/>
+    </g>
+  </g>
+  <g id="fa-old-compressed_air_source">
+    <g>
+      <line x1="24.5" y1="16.5" x2="24.5" y2="28.5" class="fa-cls-1"/>
+    </g>
+    <g>
+      <circle cx="24.5" cy="40.5" r="12.00" class="fa-cls-1"/>
+      <polygon points="24.5,32.5 18.5,44.5 30.5,44.5" class="fa-cls-1"/>
+    </g>
+    <g>
+      <circle class="qet-terminal fa-cls-3" cx="24.5" cy="16.5" r="4"/>
+    </g>
+  </g>
+  <g id="fa-old-vacuum_generator">
+    <g>
+      <line x1="16.5" y1="32.5" x2="40.5" y2="32.5" class="fa-cls-1"/>
+      <line x1="88.5" y1="32.5" x2="100.5" y2="32.5" class="fa-cls-1"/>
+      <line x1="64.5" y1="32.5" x2="64.5" y2="80.5" class="fa-cls-1"/>
+    </g>
+    <g>
+      <rect x="28.5" y="16.5" width="72.00" height="32.00" class="fa-cls-1"/>
+    </g>
+    <g>
+      <line x1="28.5" y1="32.5" x2="40.5" y2="32.5" class="fa-cls-1"/>
+      <line x1="40.5" y1="24.5" x2="56.5" y2="30.5" class="fa-cls-1"/>
+      <line x1="40.5" y1="40.5" x2="56.5" y2="34.5" class="fa-cls-1"/>
+      <line x1="72.5" y1="30.5" x2="88.5" y2="24.5" class="fa-cls-1"/>
+      <line x1="72.5" y1="34.5" x2="88.5" y2="40.5" class="fa-cls-1"/>
+      <line x1="64.5" y1="32.5" x2="64.5" y2="48.5" class="fa-cls-1"/>
+    </g>
+    <g>
+      <line x1="100.5" y1="32.5" x2="108.5" y2="32.5" class="fa-cls-1"/>
+      <polygon points="108.5,28.5 108.5,36.5 116.5,32.5" class="fa-cls-1"/>
+    </g>
+    <g>
+      <text x="14.5" y="26.5" class="fa-cls-5">1</text>
+      <text x="68.5" y="83.5" class="fa-cls-5">2</text>
+      <text x="106.5" y="46.5" class="fa-cls-5">3</text>
+    </g>
+    <g>
+      <circle class="qet-terminal fa-cls-3" cx="16.5" cy="32.5" r="4"/>
+      <circle class="qet-terminal fa-cls-3" cx="64.5" cy="80.5" r="4"/>
+    </g>
+  </g>
+<g id="fa-source">
+  <path class="fa-cls-1" d="M24.5 20.5V28.5"/>
+  <circle class="fa-cls-1" cx="24.5" cy="40.5" r="12"/>
+  <circle class="fa-cls-3" cx="24.5" cy="16.5" r="4"/>
+</g>
+<g id="fa-new-PPE1">
+  <use href="#fa-source"/>
+  <path class="fa-cls-1" d="M24.5 32.5L17.572 44.5H31.428Z"/>
+</g>
+<g id="fa-ring">
+  <use href="#fa-source"/>
+  <circle class="fa-cls-1" cx="24.5" cy="40.5" r="2.5"/>
+</g>
+<g id="fa-new-PRV">
+  <rect class="fa-enclosure" x="24.5" y="8.5" width="128" height="80"/>
+  <path class="fa-cls-1" d="M20.5 56.5H36.5M68.5 56.5H84.5M116.5 56.5H156.5"/>
+  <g id="fa-filter">
+    <path class="fa-cls-1" d="M36.5 56.5L52.5 40.5L68.5 56.5L52.5 72.5ZM44.5 64.5H60.5"/>
+    <path class="fa-cls-4" d="M52.5 40.5V72.5"/>
+  </g>
+  <g id="fa-regulator">
+    <rect class="fa-cls-1" x="84.5" y="40.5" width="32" height="32"/>
+    <path class="fa-cls-1 fa-stem" d="M88.5 56.5H104.5"/>
+    <path class="fa-cls-2" d="M112.5 56.5L104.5 53.7V59.3Z"/>
+    <polyline class="fa-cls-1" points="94.5,40.5 106.5,37.14 94.5,35.38 106.5,31.86 94.5,30.1 106.5,26.58 94.5,24.5"/>
+    <path class="fa-cls-1 fa-stem" d="M87.5 38.5L110.49 24.354"/>
+    <path class="fa-cls-2" d="M115.6 21.21L111.748 26.398L109.232 22.31Z"/>
+    <path class="fa-cls-4" stroke-dashoffset="2" d="M124.5 56.5V80.5H100.5V72.5"/>
+    <circle class="fa-cls-2" cx="124.5" cy="56.5" r="1.5"/>
+  </g>
+  <g id="fa-gauge">
+    <circle class="fa-cls-1" cx="136.5" cy="32.5" r="10"/>
+    <path class="fa-cls-1" d="M136.5 42.5V56.5"/>
+    <circle class="fa-cls-2" cx="136.5" cy="56.5" r="1.5"/>
+    <path class="fa-cls-1 fa-stem" d="M131 38L138.5 30.5"/>
+    <path class="fa-cls-2" d="M142 27L139.85 31.85L137.15 29.15Z"/>
+  </g>
+  <text class="fa-cls-5" x="14.5" y="50.5">1</text>
+  <text class="fa-cls-5" x="158.5" y="50.5">2</text>
+  <circle class="fa-cls-3" cx="16.5" cy="56.5" r="4"/>
+  <circle class="fa-cls-3" cx="160.5" cy="56.5" r="4"/>
+</g>
+<g id="fa-new-PAV1">
+  <rect class="fa-cls-1" x="28.5" y="16.5" width="72" height="32"/>
+  <path class="fa-cls-1" d="M20.5 32.5H108.5M47.5 23.5Q64.5 33.5 81.5 23.5M47.5 41.5Q64.5 31.5 81.5 41.5M64.5 36.5V76.5"/>
+  <path class="fa-cls-1" d="M108.5 28.5V36.5L116.5 32.5Z"/>
+  <circle class="fa-cls-3" cx="16.5" cy="32.5" r="4"/>
+  <circle class="fa-cls-3" cx="64.5" cy="80.5" r="4"/>
+  <text class="fa-cls-5" x="14.5" y="26.5">1</text>
+  <text class="fa-cls-5" x="71.5" y="83.5">2</text>
+  <text class="fa-cls-5" x="110.5" y="44.5">3</text>
+</g>
+</defs>
+</svg>
+<div aria-live="polite">
+  <div class="fa-comparison" data-part="PRV">
+    <figure>
+      <h3>Original</h3>
+      <svg class="fa-pic" role="img"><use/></svg>
+      <figcaption class="text-small"></figcaption>
+    </figure>
+    <figure>
+      <h3>Proposta</h3>
+      <svg class="fa-pic" role="img"><use/></svg>
+      <figcaption class="text-small"></figcaption>
+    </figure>
+    <figure hidden>
+      <h3>Opção B</h3>
+      <svg class="fa-pic" role="img"><use/></svg>
+      <figcaption class="text-small"></figcaption>
+    </figure>
+  </div>
+  <div class="fa-legend text-muted text-small"></div>
+</div>
+</div>
+<script>
+(() => {
+  const root=document.getElementById('rustsimu-fontes-ar');
+  const controls=[...root.querySelectorAll('.fa-picker button')];
+  const row=root.querySelector('.fa-comparison');
+  const panels=[...row.querySelectorAll('figure')];
+  const legend=root.querySelector('.fa-legend');
+  const components={
+    PRV:{file:'air_service_unit',box:'4 0 168.5 96.5',names:['52 segmentos · manômetro Ø 14 px','Moldura única · manômetro Ø 20 px']},
+    PPE1:{file:'compressed_air_source',box:'3 5 42.5 55.5',names:['Triângulo isósceles','Triângulo equilátero','Anel central']},
+    PAV1:{file:'vacuum_generator',box:'2 4 124.5 92.5',names:['Dois trechos com traços sobrepostos','Bocal em arcos · passagem contínua']}
+  };
+  function show(part){
+    if(!Object.hasOwn(components,part))part='PRV';
+    const data=components[part];
+    row.dataset.part=part;
+    panels[1].querySelector('h3').textContent=part==='PPE1'?'Opção A':'Proposta';
+    for (const button of controls) button.setAttribute('aria-pressed',String(button.value===part));
+    const symbols=['#fa-old-'+data.file,'#fa-new-'+part,'#fa-ring'];
+    panels.forEach((panel,index)=>{
+      panel.hidden=index>=data.names.length;
+      if(panel.hidden)return;
+      const pic=panel.querySelector('svg');
+      pic.setAttribute('viewBox',data.box);
+      pic.setAttribute('aria-label',controls.find(b=>b.value===part).textContent+' · '+panel.querySelector('h3').textContent+' · '+data.names[index]);
+      pic.querySelector('use').setAttribute('href',symbols[index]);
+      panel.querySelector('figcaption').textContent=data.names[index];
+    });
+    legend.textContent=part+' · '+data.file+'.svg';
+  }
+  for (const btn of controls) btn.addEventListener('click',()=>{
+    show(btn.value);
+    window.openai?.setWidgetState?.({modelContent:{componente:btn.value},privateContent:null}).catch(()=>{});
+  });
+  window.addEventListener('openai:set_globals',event=>{
+    const globals=event.detail?.globals;
+    if(globals && 'widgetState' in globals)show(globals.widgetState?.modelContent?.componente);
+  });
+  show(window.openai?.widgetState?.modelContent?.componente);
+})();
+</script>
+
+</main>
+<footer>Estudo histórico. Para a versão final do ejetor, consulte o SVG do gerador. A via 2 é a tomada de vácuo.</footer>
+</body>
+</html>

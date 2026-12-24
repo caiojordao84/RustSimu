@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="224" height="158" viewBox="-16 -16 224 158" data-generator="cade2svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="272" height="158" viewBox="-36 -16 272 158" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
   <title>Motor de Passo Unipolar (5 Fios) (Ativo)</title>
-  <g stroke="#dc2626" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="0" y1="0" x2="0" y2="29" />
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="29" />
     <line x1="0" y1="29" x2="48" y2="29" />
     <line x1="48" y1="29" x2="48" y2="47.26" />
-    <line x1="48" y1="0" x2="48" y2="14" />
+    <line x1="48" y1="4" x2="48" y2="14" />
     <line x1="48" y1="14" x2="72" y2="14" />
     <line x1="72" y1="14" x2="72" y2="23.63" />
-    <line x1="96" y1="0" x2="96" y2="18" />
-    <line x1="144" y1="0" x2="144" y2="14" />
+    <line x1="96" y1="4" x2="96" y2="18" />
+    <line x1="144" y1="4" x2="144" y2="14" />
     <line x1="144" y1="14" x2="120" y2="14" />
     <line x1="120" y1="14" x2="120" y2="23.63" />
-    <line x1="192" y1="0" x2="192" y2="29" />
+    <line x1="192" y1="4" x2="192" y2="29" />
     <line x1="192" y1="29" x2="144" y2="29" />
     <line x1="144" y1="29" x2="144" y2="47.26" />
-    <ellipse cx="96" cy="72" rx="54" ry="54" fill="white" />
-    <text x="67.45" y="81.88" font-size="26.35" data-texto="exato" fill="#dc2626" stroke="none">MPP</text>
-    <path d="M 38.98 101.06 A 64 64 0 0 1 35.95 49.87" />
-    <polygon points="38.98,42.94 39.03,52.74 31.9,49.72 38.98,42.94" fill="#000" stroke="none" />
+    <circle cx="96" cy="72" r="54" />
+    <text x="67.45" y="81.88" font-size="26.35" data-texto="exato" fill="#111827" stroke="none">MPP</text>
+    <path d="M 71.221 107.387 A 43.2 43.2 0 0 1 65.439 41.467" />
+    <polygon points="71.221,36.613 66.963,45.436 61.889,39.591" fill="#000" stroke="none" />
     <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="A" />
     <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="B" />
     <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="C" />

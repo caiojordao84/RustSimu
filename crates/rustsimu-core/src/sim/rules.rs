@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::canonical::CanonicalKind;
-use crate::model::{Potential, SchematicDocument, SchematicItem, SimState};
+use crate::model::{ItemSimState, Potential, SchematicDocument, SchematicItem, SimState};
 
 /// Verifica se `label` contém qualquer uma das palavras/tokens fornecidos como palavra inteira (delimitada por pontuação, barra ou underline).
 pub fn has_any_token(label: &str, tokens: &[&str]) -> bool {
@@ -101,6 +101,7 @@ pub fn is_item_manual(item: &SchematicItem) -> bool {
             | 2004
             | 2005
             | 2007
+            | 2008
             | 5000..=5009
             | 6000..=6014
             | 7500..=7600
@@ -189,6 +190,15 @@ pub fn is_momentary_button(tipo: i32) -> bool {
     matches!(tipo, 8000..=8007 | 8012..=8015 | 8023)
 }
 
+/// Posição de uma seletora 8020/8021 (0 = circuito aberto). Acionada pela etiqueta, sem posição
+/// escolhida, está na I.
+pub fn selector_position(state: &crate::model::ItemSimState) -> u8 {
+    match state.switch_pos {
+        0 if state.manual_latched => 1,
+        pos => pos,
+    }
+}
+
 pub fn is_item_momentary(item: &SchematicItem) -> bool {
     if matches!(item.tipo, 7500..=7600) {
         return false;
@@ -253,9 +263,19 @@ pub fn is_item_momentary(item: &SchematicItem) -> bool {
     false
 }
 
+/// Contactor disjuntor (`2008`): fecha com a bobina da sua etiqueta e abre pelo disparo, que o
+/// clique ou um curto-circuito provocam. `manual_latched` diz que está disparado, ao contrário dos
+/// disjuntores, em que diz que estão ligados.
+pub fn is_contactor_breaker(item: &SchematicItem) -> bool {
+    item.tipo == 2008
+}
+
 /// Verifica se o item representa um disjuntor ou chave seccionadora de proteção
 /// que conduz quando acionado manualmente (`sim_manual_latched == true`).
 pub fn is_circuit_breaker(item: &SchematicItem) -> bool {
+    if is_contactor_breaker(item) {
+        return false;
+    }
     if matches!(
         item.tipo,
         5005..=5009 | 6000..=6006 | 6008..=6012 | 9044 | 9045
@@ -339,10 +359,31 @@ pub fn protective_device_poles(tipo: i32) -> &'static [(usize, usize)] {
         // Bipolar 2P / I+N: polos 1-2 e 3-4 / N-N (pinos 0-2 e 1-3)
         5001 | 5002 | 5006 | 5007 | 6001 | 6002 | 6005 | 6008 | 6011 | 9044 => &[(0, 2), (1, 3)],
         // Tripolar 3P: polos 1-2, 3-4, 5-6 (pinos 0-3, 1-4, 2-5)
-        5003 | 5008 | 6003 | 6009 => &[(0, 3), (1, 4), (2, 5)],
+        2008 | 5003 | 5008 | 6003 | 6009 => &[(0, 3), (1, 4), (2, 5)],
         // Tetrapolar 4P / IIIN: N-N e 1-2, 3-4, 5-6 (pinos 0-4, 1-5, 2-6, 3-7)
         5004 | 5009 | 6004 | 6006 | 6012 | 9045 => &[(0, 4), (1, 5), (2, 6), (3, 7)],
         _ => &[],
+    }
+}
+
+/// Polos com cartucho nos fusíveis simples `5000..=5004`: as fases, que vêm primeiro. O neutro do
+/// 5001 e do 5004 é contínuo e nunca abre.
+pub fn fused_poles(tipo: i32) -> usize {
+    match tipo {
+        5000 | 5001 => 1,
+        5002 => 2,
+        5003 | 5004 => 3,
+        _ => 0,
+    }
+}
+
+/// Polos abertos de um fusível simples, um bit por fase. O clique funde a primeira fase; um
+/// curto-circuito funde as fases por onde passa.
+pub fn blown_poles(tipo: i32, state: &ItemSimState) -> u8 {
+    if fused_poles(tipo) == 0 || !state.manual_latched {
+        0
+    } else {
+        state.blown_poles.max(1)
     }
 }
 
@@ -566,7 +607,9 @@ pub fn detect_and_trip_protective_devices(
     node_potentials: &[Potential],
 ) -> bool {
     let mut tripped_tags = HashSet::new();
+    let mut blown_by_tag: HashMap<String, u8> = HashMap::new();
     let mut tripped_indices = HashSet::new();
+    let mut tripped_contactors = Vec::new();
 
     for (idx, item) in items.iter().enumerate() {
         let Some(p) = item_pin_nodes.get(&idx) else {
@@ -577,7 +620,17 @@ pub fn detect_and_trip_protective_devices(
         let is_fu = is_fuse(item);
         let s = sim.get(item.id);
 
-        if is_cb && s.manual_latched {
+        if is_contactor_breaker(item) {
+            let shorted = protective_device_poles(item.tipo).iter().any(|&(a, b)| {
+                [a, b].iter().any(|&pin| {
+                    p.get(pin)
+                        .is_some_and(|&n| node_potentials[n] == Potential::ShortCircuit)
+                })
+            });
+            if s.active && shorted {
+                tripped_contactors.push(item.id);
+            }
+        } else if is_cb && s.manual_latched {
             let poles = protective_device_poles(item.tipo);
             let has_sc = if !poles.is_empty() {
                 poles.iter().any(|&(a, b)| {
@@ -593,6 +646,28 @@ pub fn detect_and_trip_protective_devices(
                 tripped_indices.insert(idx);
                 let tag = item.tag.trim().to_uppercase();
                 if !tag.is_empty() {
+                    tripped_tags.insert(tag);
+                }
+            }
+        } else if fused_poles(item.tipo) > 0 {
+            let blown = blown_poles(item.tipo, &s);
+            let shorted = protective_device_poles(item.tipo)[..fused_poles(item.tipo)]
+                .iter()
+                .enumerate()
+                .filter(|&(pole, _)| blown & (1 << pole) == 0)
+                .filter(|(_, &(a, b))| {
+                    [a, b].iter().any(|&pin| {
+                        p.get(pin)
+                            .is_some_and(|&n| node_potentials[n] == Potential::ShortCircuit)
+                    })
+                })
+                .fold(0u8, |mask, (pole, _)| mask | 1 << pole);
+            if shorted != 0 {
+                sim.get_mut(item.id).blown_poles = blown | shorted;
+                tripped_indices.insert(idx);
+                let tag = item.tag.trim().to_uppercase();
+                if !tag.is_empty() {
+                    *blown_by_tag.entry(tag.clone()).or_insert(0) |= shorted;
                     tripped_tags.insert(tag);
                 }
             }
@@ -618,11 +693,17 @@ pub fn detect_and_trip_protective_devices(
         }
     }
 
+    for &id in &tripped_contactors {
+        set_contactor_trip(items, sim, id, true);
+    }
     if tripped_indices.is_empty() {
-        return false;
+        return !tripped_contactors.is_empty();
     }
 
     for (idx, item) in items.iter().enumerate() {
+        if is_contactor_breaker(item) {
+            continue;
+        }
         let tag = item.tag.trim().to_uppercase();
         let is_match =
             tripped_indices.contains(&idx) || (!tag.is_empty() && tripped_tags.contains(&tag));
@@ -635,6 +716,7 @@ pub fn detect_and_trip_protective_devices(
                 s.active = false;
             } else if is_fuse(item) {
                 s.manual_latched = true; // Fusível queima (abre circuito)
+                s.blown_poles |= blown_by_tag.get(&tag).copied().unwrap_or(0);
                 s.fault = true;
                 s.active = false;
             } else {
@@ -715,6 +797,24 @@ pub fn release_component_on_sim(doc: &mut SchematicDocument, released_id: i32) {
     release_component_on_sim_state(&doc.items, &mut doc.sim, released_id);
 }
 
+/// Dispara ou rearma um contactor disjuntor, com os polos da mesma etiqueta.
+fn set_contactor_trip(items: &[SchematicItem], sim: &mut SimState, id: i32, tripped: bool) {
+    let tag = items
+        .iter()
+        .find(|i| i.id == id)
+        .map_or("", |i| i.tag.trim());
+    for item in items.iter().filter(|i| is_contactor_breaker(i)) {
+        if item.id == id || (!tag.is_empty() && item.tag.trim().eq_ignore_ascii_case(tag)) {
+            let s = sim.get_mut(item.id);
+            s.manual_latched = tripped;
+            s.fault = tripped;
+            if tripped {
+                s.active = false;
+            }
+        }
+    }
+}
+
 /// Alterna o estado manual de um componente clicado durante a simulação
 /// (disjuntores, chaves, botões pulsadores, comutadores 3 posições, relés térmicos) e sincroniza irmãos com a mesma tag.
 pub fn toggle_component_on_click_state(
@@ -729,6 +829,12 @@ pub fn toggle_component_on_click_state(
     let tipo = items[idx].tipo;
 
     if !is_item_manual(&items[idx]) {
+        return;
+    }
+
+    if is_contactor_breaker(&items[idx]) {
+        let tripped = !sim.get(clicked_id).manual_latched;
+        set_contactor_trip(items, sim, clicked_id, tripped);
         return;
     }
 
@@ -759,6 +865,7 @@ pub fn toggle_component_on_click_state(
     {
         let s = sim.get_mut(clicked_id);
         s.manual_latched = new_state;
+        s.blown_poles = 0;
         if new_state {
             s.fault = false;
         }
@@ -769,11 +876,12 @@ pub fn toggle_component_on_click_state(
             let is_match = if tipo == 8023 {
                 matches!(item.tipo, 8000..=8015 | 8023 | 8030..=8034)
             } else {
-                is_item_manual(item)
+                is_item_manual(item) && !is_contactor_breaker(item)
             };
             if item.tag.trim().eq_ignore_ascii_case(&tag) && is_match {
                 let s = sim.get_mut(item.id);
                 s.manual_latched = new_state;
+                s.blown_poles = 0;
                 if new_state {
                     s.fault = false;
                 }
@@ -795,9 +903,13 @@ pub fn set_manual_by_tag_state(
 ) {
     let target = tag.trim();
     for item in items {
-        if item.tag.trim().eq_ignore_ascii_case(target) && is_item_manual(item) {
+        if item.tag.trim().eq_ignore_ascii_case(target)
+            && is_item_manual(item)
+            && !is_contactor_breaker(item)
+        {
             let s = sim.get_mut(item.id);
             s.manual_latched = pressed;
+            s.blown_poles = 0;
             if pressed {
                 s.fault = false;
             }

@@ -5,9 +5,9 @@ use crate::model::{MotorMode, Potential, SchematicDocument, SchematicItem, SimSt
 use crate::sim::cache::NetworkCache;
 use crate::sim::graph::NetworkGraph;
 use crate::sim::rules::{
-    detect_and_trip_protective_devices, detect_and_trip_rcd_earth_leakage, is_fuse,
+    blown_poles, detect_and_trip_protective_devices, detect_and_trip_rcd_earth_leakage, is_fuse,
     is_qet_connector_or_terminal, is_qet_load, is_qet_source_dc_pos, is_qet_source_ground,
-    is_qet_splitter_or_passive, is_qet_switch_or_button,
+    is_qet_splitter_or_passive, is_qet_switch_or_button, protective_device_poles,
 };
 use crate::sim::timers::{
     advance_timers, collect_initial_timers, weekly_timer_is_on, ActiveTimers,
@@ -33,6 +33,16 @@ fn split_interlock_pair(raw: &str) -> Option<(String, String)> {
         }
     }
     None
+}
+
+/// TAGs dos contactores disjuntores (`2008`) disparados.
+fn tripped_contactors(items: &[SchematicItem], sim: &SimState) -> HashSet<String> {
+    items
+        .iter()
+        .filter(|i| super::rules::is_contactor_breaker(i) && sim.get(i.id).manual_latched)
+        .map(|i| i.tag.trim().to_uppercase())
+        .filter(|tag| !tag.is_empty())
+        .collect()
 }
 
 fn compute_interlock_pairs(items: &[SchematicItem]) -> Vec<(String, String)> {
@@ -124,6 +134,8 @@ pub struct ExternalSimContext {
     pub ton_tof_triggered: HashSet<String>,
     pub flasher_triggered: HashSet<String>,
     pub thermal_faults: HashSet<String>,
+    /// TAGs dos contactores disjuntores disparados.
+    pub tripped_contactors: HashSet<String>,
     pub cross_sheet_potentials: HashMap<String, Potential>,
     /// Cilindros de ar e de óleo das outras folhas, para os fins de curso.
     pub cylinders: Vec<crate::sim::fluids::CylinderState>,
@@ -224,16 +236,22 @@ fn resolve_cascade_inner(
             }
         }
 
+        // O disparo abre os polos e os contactos do mesmo aparelho, com a bobina alimentada ou não.
+        let mut tripped = tripped_contactors(items, sim);
+        if let Some(e) = ext {
+            tripped.extend(e.tripped_contactors.iter().cloned());
+        }
+
         let mut interlocked_blocked: HashSet<String> = HashSet::new();
         for (a, b) in &interlock_pairs {
-            let want_a = coils.contains(a)
-                || ton_trig.contains(a)
-                || flasher_trig.contains(a)
-                || breakers_active.contains(a);
-            let want_b = coils.contains(b)
-                || ton_trig.contains(b)
-                || flasher_trig.contains(b)
-                || breakers_active.contains(b);
+            let wants = |tag: &String| {
+                !tripped.contains(tag)
+                    && (coils.contains(tag)
+                        || ton_trig.contains(tag)
+                        || flasher_trig.contains(tag)
+                        || breakers_active.contains(tag))
+            };
+            let (want_a, want_b) = (wants(a), wants(b));
             if want_a && want_b {
                 if initially_closed.contains(b) && !initially_closed.contains(a) {
                     interlocked_blocked.insert(a.clone());
@@ -259,8 +277,9 @@ fn resolve_cascade_inner(
                 // Contatos auxiliares de relé térmico (8016 NA, 8017 NF, 8018 NA+NF, 8019 CON):
                 // Ativam se manuseados manualmente OU se o relé térmico pai tripou (breakers_active)
                 8016..=8019 => {
-                    s.active =
-                        s.manual_latched || (!tag.is_empty() && breakers_active.contains(&tag));
+                    s.active = s.manual_latched
+                        || (!tag.is_empty()
+                            && (breakers_active.contains(&tag) || tripped.contains(&tag)));
                 }
                 // Fins de curso mecânicos (8012..=8015): acionamento manual OU por atuador nativo com mesmo tag
                 8012..=8015 => {
@@ -283,7 +302,10 @@ fn resolve_cascade_inner(
                 }
                 // Contatores de potência e contatos auxiliares instantâneos (respeitando intertravamento 2009)
                 2000 | 2001 | 2002 | 2006 | 2008 | 7000..=7003 => {
-                    let blocked = !tag.is_empty() && interlocked_blocked.contains(&tag);
+                    let blocked = interlocked_blocked.contains(&tag) || tripped.contains(&tag);
+                    if item.tipo == 2008 {
+                        s.fault = s.manual_latched;
+                    }
                     s.active = !blocked
                         && !tag.is_empty()
                         && (coils.contains(&tag)
@@ -354,8 +376,23 @@ fn resolve_cascade_inner(
                 4011 | 4012 => {
                     connect_pair(0, 1);
                 }
-                5000 | 5005 | 6000 | 6010 | 2006 | 2007 | 7000 | 7004 | 7008 | 7012 | 8000
-                | 8004 | 8008 | 8012 | 8016 | 8031 => {
+                // Fusíveis simples: abrem só as fases fundidas; o neutro é contínuo.
+                5000..=5004 => {
+                    let blown = blown_poles(item.tipo, &s);
+                    for (pole, &(a, b)) in protective_device_poles(item.tipo).iter().enumerate() {
+                        if blown & (1 << pole) == 0 {
+                            connect_pair(a, b);
+                        }
+                    }
+                }
+                // Tomada: cada entrada segue para a saída da mesma coluna (L, PE, N).
+                3020 => {
+                    connect_pair(0, 3);
+                    connect_pair(1, 4);
+                    connect_pair(2, 5);
+                }
+                5005 | 6000 | 6010 | 2006 | 2007 | 7000 | 7004 | 7008 | 7012 | 8000 | 8004
+                | 8008 | 8012 | 8016 | 8031 => {
                     if s.active {
                         connect_pair(0, 1);
                     }
@@ -384,22 +421,16 @@ fn resolve_cascade_inner(
                     }
                 }
                 // Chave Seletora 3 Posições (I-0-II): pos 1 fecha polo 0-2; pos 2 fecha polo 1-3
-                8020 => {
-                    if s.switch_pos == 1 || (s.switch_pos == 0 && s.manual_latched) {
-                        connect_pair(0, 2);
-                    } else if s.switch_pos == 2 {
-                        connect_pair(1, 3);
-                    }
-                }
+                8020 => match crate::sim::selector_position(&s) {
+                    1 => connect_pair(0, 2),
+                    2 => connect_pair(1, 3),
+                    _ => {}
+                },
                 // Chave Seletora 3 Posições (I-II-III): pos 1/2/3 fecha polos 0-3, 1-4, 2-5
-                8021 => match s.switch_pos {
+                8021 => match crate::sim::selector_position(&s) {
                     1 => connect_pair(0, 3),
                     2 => connect_pair(1, 4),
                     3 => connect_pair(2, 5),
-                    0 if s.manual_latched => {
-                        connect_pair(0, 3);
-                        connect_pair(1, 4);
-                    }
                     _ => {}
                 },
                 // Chave Inversora / Crossover: em repouso direto (0-2 e 1-3), em ativo cruzado (0-3 e 1-2)
@@ -429,14 +460,14 @@ fn resolve_cascade_inner(
                     connect_pair(3, 7);
                 }
                 // Elementos Bipolares 2P / I+N (1-2, 3-4 / N-N)
-                2000 | 2003 | 5001 | 5002 | 5006 | 5007 | 6001 | 6002 | 6005 | 6008 | 6011 => {
+                2000 | 2003 | 5006 | 5007 | 6001 | 6002 | 6005 | 6008 | 6011 => {
                     if s.active {
                         connect_pair(0, 2);
                         connect_pair(1, 3);
                     }
                 }
                 // Elementos Tripolares 3P (1-2, 3-4, 5-6)
-                5003 | 5008 | 6003 | 6009 | 2001 | 2004 | 2008 => {
+                5008 | 6003 | 6009 | 2001 | 2004 | 2008 => {
                     if s.active {
                         connect_pair(0, 3);
                         connect_pair(1, 4);
@@ -444,7 +475,7 @@ fn resolve_cascade_inner(
                     }
                 }
                 // Elementos Tetrapolares 4P / IIIN (N-N, 1-2, 3-4, 5-6 / 7-8)
-                2002 | 2005 | 5004 | 5009 | 6004 | 6006 | 6012 => {
+                2002 | 2005 | 5009 | 6004 | 6006 | 6012 => {
                     if s.active {
                         connect_pair(0, 4);
                         connect_pair(1, 5);
@@ -1301,6 +1332,7 @@ pub fn step_simulation(doc: &mut SchematicDocument, dt_ms: u64) {
 /// Utiliza cache topológico da rede para evitar reconstruções $O(N^2)$ a cada tick.
 pub fn step_simulation_state(items: &[SchematicItem], sim: &mut SimState, dt_ms: u64) {
     step_simulation_state_with_context(items, sim, dt_ms, None);
+    crate::sim::drives::turn_motor_shafts(items, sim, dt_ms);
 }
 
 /// Executa um passo de simulação recebendo contexto opcional compartilhado de outras folhas do projeto.
@@ -1865,6 +1897,9 @@ fn collect_page_sim_snapshot(page: &crate::model::ProjectPage) -> ExternalSimCon
             6007 if s.fault || s.manual_latched => {
                 snap.thermal_faults.insert(tag);
             }
+            2008 if s.manual_latched => {
+                snap.tripped_contactors.insert(tag);
+            }
             4013 | 4014 if s.potential != Potential::None => {
                 snap.cross_sheet_potentials.insert(tag, s.potential);
             }
@@ -1933,6 +1968,8 @@ pub fn step_simulation_pages(pages: &mut [crate::model::ProjectPage], dt_ms: u64
                     .extend(snap.flasher_triggered.iter().cloned());
                 ext.thermal_faults
                     .extend(snap.thermal_faults.iter().cloned());
+                ext.tripped_contactors
+                    .extend(snap.tripped_contactors.iter().cloned());
                 ext.cylinders.extend(snap.cylinders.iter().cloned());
                 ext.pressure_switches
                     .extend(snap.pressure_switches.iter().cloned());
@@ -1959,6 +1996,11 @@ pub fn step_simulation_pages(pages: &mut [crate::model::ProjectPage], dt_ms: u64
             break;
         }
         prev_snaps = next_snaps;
+    }
+
+    // Só no fim: um motor alimentado por outra folha recebe a tensão numa das passagens sem tempo.
+    for page in pages {
+        crate::sim::drives::turn_motor_shafts(&page.doc.items, &mut page.doc.sim, dt_ms);
     }
 }
 

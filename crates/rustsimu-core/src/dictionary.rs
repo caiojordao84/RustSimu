@@ -872,7 +872,7 @@ fn builtin_concepts() -> Vec<CanonicalConcept> {
         seed("el.src.transformer.3ph", D::ElectricPower, K::Passive, None, None, 3, None, &[], "-T", &["1U", "1V", "1W", "2U", "2V", "2W"], "Transformador Trifásico III", "Three-Phase Transformer", Some(3017), None, &[]),
         seed("el.src.psu.3ph", D::ElectricPower, K::Source, None, None, 3, None, &[], "-G", &["L1", "L2", "L3", "PE", "+", "-"], "Fonte de Alimentação Trifásica CA/CC III", "Three-Phase AC/DC Power Supply", Some(3018), None, &[]),
         seed("el.src.battery", D::ElectricCommand, K::Source, None, None, 1, None, &[], "-G", &["+", "-"], "Bateria CC", "DC Battery", Some(3019), None, &[]),
-        seed("el.src.outlet.schuko", D::ElectricPower, K::Connector, None, None, 2, None, &[], "-X", &["L", "PE", "N"], "Tomada de Corrente (Schuko 2P+T)", "Schuko Socket Outlet 2P+E", Some(3020), None, &[]),
+        seed("el.src.outlet.schuko", D::ElectricPower, K::Connector, None, None, 2, None, &[], "-X", &["L", "PE", "N", "L", "PE", "N"], "Tomada de Corrente (Schuko 2P+T)", "Schuko Socket Outlet 2P+E", Some(3020), None, &[]),
 
         // Fusíveis e Seccionadores (5000..=5009)
         seed("el.prot.fuse.1p", D::ElectricPower, K::Fuse, None, None, 1, Some("00011"), &[], "-F", &["1", "2"], "Fusível 1P", "Single-Pole Fuse 1P", Some(5000), Some("embed://import/electric/10_allpole/110_network_supplies/fuse.elmt"), &["qet:protection/fuse.elmt", "fuse_10a.elmt", "fusible_nh00.elmt"]),

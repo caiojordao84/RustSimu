@@ -590,6 +590,8 @@ pub fn load_project(path: &Path) -> Result<ProjectDocument, Failure> {
 
 /// Migra `tipo` legados salvos em JSON/TOML do RustSimu antes do alinhamento
 /// com os códigos binários nativos do CADe_SIMU (`9014` -> `9003`, gráficos `4/5` -> `10/9`).
+/// Limpa também a marca de intermitente que os sinalizadores tinham nas propriedades, com o tempo
+/// que ela escrevia no valor: a simulação nunca os usou.
 pub fn migrate_legacy_rustsimu_items(items: &mut [SchematicItem]) {
     for item in items {
         if item.tipo == 9014 {
@@ -609,6 +611,11 @@ pub fn migrate_legacy_rustsimu_items(items: &mut [SchematicItem]) {
             item.tipo = 9;
         } else if item.tipo == 4 && item.aux_coords[1] != 0 {
             item.tipo = 10;
+        } else if item.extra_int1 == 1 && item.is_lamp_or_signaling() {
+            item.extra_int1 = 0;
+            if item.value.trim().replace(',', ".").parse::<f32>().is_ok() {
+                item.value.clear();
+            }
         }
     }
 }

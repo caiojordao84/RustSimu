@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="176" viewBox="-32 -16 216 176" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Driver Motor de Passo Bipolar (CLK/DIR) (Ativo)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="32" />
+    <line x1="48" y1="4" x2="48" y2="32" />
+    <line x1="96" y1="4" x2="96" y2="32" />
+    <line x1="144" y1="4" x2="144" y2="32" />
+    <rect x="-16" y="32" width="176" height="80" />
+    <line x1="-16" y1="72" x2="160" y2="72" />
+    <polyline points="0,32 0,50 13,50" />
+    <rect x="13" y="45" width="22" height="10" />
+    <polyline points="35,50 48,50 48,32" />
+    <polyline points="85,54 89,54 89,46 95,46 95,54 101,54 101,46 107,46" />
+    <line x1="134" y1="46" x2="154" y2="46" stroke-width="1.2" />
+    <polyline points="150.931,44.118 154,46 150.931,47.882" stroke-width="1.2" />
+    <line x1="154" y1="54" x2="134" y2="54" stroke-width="1.2" />
+    <polyline points="137.069,55.882 134,54 137.069,52.118" stroke-width="1.2" />
+    <polyline points="0,140 0,92 10,92" />
+    <polygon points="20,86 20,98 10,92" fill="#000" />
+    <line x1="20" y1="92" x2="28" y2="92" />
+    <polygon points="28,98 28,86 38,92" />
+    <polyline points="38,92 48,92 48,140" />
+    <polyline points="96,140 96,92 106,92" />
+    <polygon points="116,86 116,98 106,92" />
+    <line x1="116" y1="92" x2="124" y2="92" />
+    <polygon points="124,98 124,86 134,92" />
+    <polyline points="134,92 144,92 144,140" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="+V" />
+    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="0V" />
+    <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="CLK" />
+    <circle class="qet-terminal" cx="144" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="DIR" />
+    <circle class="qet-terminal" cx="0" cy="144" r="4.0" fill="#dc2626" stroke="none" data-label="A+" />
+    <circle class="qet-terminal" cx="48" cy="144" r="4.0" fill="#dc2626" stroke="none" data-label="A-" />
+    <circle class="qet-terminal" cx="96" cy="144" r="4.0" fill="#dc2626" stroke="none" data-label="B+" />
+    <circle class="qet-terminal" cx="144" cy="144" r="4.0" fill="#dc2626" stroke="none" data-label="B-" />
+  </g>
+</svg>

@@ -326,7 +326,7 @@ Limites conhecidos:
 
 - Exportar para `.qet` um projeto feito no RustSimu grava as nossas peças com o nosso desenho (o QElectroTech abre-as e mostra as ligações). Não passam a ser os elementos da coleção do QElectroTech, porque o programa não traz as definições `.elmt` dessa coleção. Só um ficheiro que veio do QElectroTech volta com os elementos deles.
 - Não há nenhum `.qet` de outro programa em `Projetos/`: a conversão está testada com um ficheiro mínimo nos testes. Falta experimentar com um projeto real do QElectroTech.
-- Na folha de prova há desenhos que merecem um olhar teu: a bomba de vácuo (PAV1) e o estrangulamento com retenção (PVS4) têm arcos soltos; alguns textos de valores sobrepõem-se ao desenho (10550, inversores).
+- Na folha de prova há desenhos que merecem um olhar teu: a bomba de vácuo (PAV1) e o estrangulamento com retenção (PVS4) têm arcos soltos; alguns textos de valores sobrepõem-se ao desenho (inversores).
 - Se rodares uma peça convertida e gravares de volta no mesmo `.qet`, o elemento original pode ficar um pouco deslocado (o desvio guardado é o da orientação inicial).
 
 ### Fase 10: Tubos e válvulas (feita em 18/12/2026; por testar pelo utilizador)
@@ -545,7 +545,7 @@ Uma só interface, em Slint, para Windows, Linux, macOS e Android. **Web, iPhone
 
    *Propriedades*
    - [x] Nome, função, valor, bornes e numerações normalizadas, temporizadores, sensores, atuadores, fontes de ar, válvulas configuráveis, lâmpadas, fios, textos, dados da lista de peças, contactos e ligações com "Ir"
-   - [x] Lâmpada intermitente (duração do pulso), padrão da bobina, temporizador cíclico, predefinições rápidas do temporizador
+   - [x] Padrão da bobina, temporizador cíclico, predefinições rápidas do temporizador
    - [x] Renumerar uma régua de bornes ou todas
    - [x] Procurar referências cruzadas
    - [x] Unidades de pressão e vazão
@@ -659,3 +659,6 @@ Uma só interface, em Slint, para Windows, Linux, macOS e Android. **Web, iPhone
 | Os símbolos de instalação residencial ficam? | Sim, por enquanto |
 | Exportar para FluidSIM (`.ct`) justifica a reparação? | Sim, mas só na Fase 6 |
 | Que travamentos acontecem na prática? | Por identificar com o utilizador |
+| O que faz uma bobina normal (9000) com o padrão "Retenção" das propriedades? Desde 24/12/2026 mostra a faixa da biestável, mas o simulador larga-a quando falta a tensão (`sim/solver.rs` trata a 9000 sem ver o `subvariant` 1), e com dois bornes não há por onde a desligar. | Adiado em 24/12/2026: fica como está. Proposta: escolher "Retenção" passa a peça a biestável (9001), com os bornes de set (A1, A2) e de reset (A3, A4) |
+| A caixa "Sinalizador intermitente" das lâmpadas, com o tempo de pulso, não fazia nada na simulação. | Tirada a 24/12/2026 das duas interfaces. O piloto intermitente (9009) é uma peça própria e pisca a cada 0,5 s; ao abrir projetos antigos, a marca e o tempo são limpos |
+| O contactor disjuntor (2008) aparecia em "Comandos" com um botão que a simulação ignorava. | Decidido a 24/12/2026: simula o disparo. Está em "Proteções" (armado/disparado); o clique ou um curto-circuito abrem os polos e os contactos da mesma etiqueta com a bobina alimentada, e outro clique rearma |

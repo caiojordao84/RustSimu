@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-64 -16 128 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Sirene Industrial (Ativo)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="0,4 0,40 14,40" />
+    <polyline points="0,92 0,56 14,56" />
+    <polygon points="14,32 14,64 34,48" fill="#000" />
+    <polyline points="36.049,34.222 37.448,36.766 38.554,39.449 39.354,42.24 39.838,45.102 40,48 39.838,50.898 39.354,53.76 38.554,56.551 37.448,59.234 36.049,61.778" />
+    <polyline points="41.138,31.043 42.859,34.173 44.22,37.476 45.205,40.91 45.801,44.433 46,48 45.801,51.567 45.205,55.09 44.22,58.524 42.859,61.827 41.138,64.957" />
+    <polyline points="46.226,27.863 48.27,31.581 49.886,35.503 51.056,39.581 51.763,43.764 52,48 51.763,52.236 51.056,56.419 49.886,60.497 48.27,64.419 46.226,68.137" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="X1" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="X2" />
+  </g>
+</svg>

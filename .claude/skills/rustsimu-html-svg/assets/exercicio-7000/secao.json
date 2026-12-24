@@ -1,0 +1,12 @@
+{
+  "id": "auxiliares",
+  "titulo": "Contatos auxiliares",
+  "comando": "Contato acionado",
+  "grupos": [
+    {"nome": "Exercício de continuação", "pecas": [
+      {"codigo": 7000, "nome": "Contato auxiliar NA",
+       "repouso": ["Lâmina inclinada no desenho original", "Lâmina à esquerda, afastada da barra fixa"],
+       "ativo": ["Fechamento com traço lateral", "A lâmina inclinada cruza a barra fixa à direita"]}
+    ]}
+  ]
+}

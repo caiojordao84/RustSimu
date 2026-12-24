@@ -644,6 +644,24 @@ fn phase3_electric_linear_actuator_10550_husillo() {
     step_simulation(&mut doc, 600);
     assert_eq!(doc.sim.get(5).actuator_pos_permille, 0);
     assert!(!doc.sim.get(7).active);
+
+    // O desenho mostra o comando e o curso: sem comando, a haste fica onde parou; com RET recua.
+    let key = |doc: &SchematicDocument| {
+        cade_simu_rs::pneu::atuadores::chave(10550, true, &doc.sim.get(5)).unwrap()
+    };
+    let hold = |doc: &mut SchematicDocument, adv: bool, ret: bool, ms: u64| {
+        doc.sim.get_mut(3).manual_latched = adv;
+        doc.sim.get_mut(4).manual_latched = ret;
+        step_simulation(doc, ms);
+    };
+    hold(&mut doc, true, false, 600);
+    assert_eq!(key(&doc), "ATUADOR:10550:1000:1");
+    hold(&mut doc, false, false, 50);
+    assert_eq!(key(&doc), "ATUADOR:10550:1000:0");
+    hold(&mut doc, false, true, 100);
+    let pos = doc.sim.get(5).actuator_pos_permille;
+    assert!(pos > 0 && pos < 1000, "{pos}");
+    assert_eq!(key(&doc), format!("ATUADOR:10550:{}:-1", pos / 20 * 20));
 }
 
 #[test]

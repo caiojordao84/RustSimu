@@ -330,6 +330,8 @@ pub struct ItemSimState {
     pub valve_spool: i8,
     pub vacuum_active: bool,
     pub sensor_triggered: bool,
+    /// Polos fundidos de um fusível (bit 0 = primeira fase). Ver `sim::rules::blown_poles`.
+    pub blown_poles: u8,
 }
 
 impl ItemSimState {

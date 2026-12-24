@@ -1077,14 +1077,15 @@ impl<'a> SheetView<'a> {
                     frame.stroke(&path, stroke);
                 }
                 VectorPrimitive::Text { x, y, text } => {
-                    let (rx, ry) =
-                        transform_offset_f32(x as f32 / 5.0, y as f32 / 5.0, orientation);
-                    let pos = self.world_to_screen(ox + rx - 1.2, oy + ry - 1.0);
+                    let chars = text.chars().count();
+                    let (cx, cy) = crate::labels::command_text(x, y, chars, orientation);
                     frame.fill_text(Text {
                         content: text,
-                        position: pos,
+                        position: self.world_to_screen(ox + cx, oy + cy),
                         color: stroke_color,
-                        size: (3.2 * self.zoom).clamp(8.0, 16.0),
+                        size: (crate::labels::COMMAND_TEXT * self.zoom).clamp(8.0, 16.0),
+                        horizontal_alignment: Horizontal::Center,
+                        vertical_alignment: Vertical::Center,
                         ..Text::default()
                     });
                 }
@@ -1165,7 +1166,21 @@ impl<'a> SheetView<'a> {
             }
         };
 
-        for shape in &parsed.shapes {
+        for (shape, pen) in parsed.shapes_with_pens() {
+            // Traço e cor desta forma: o vínculo mecânico é mais fino e o aviso é vermelho.
+            let stroke_color = if pen.alert { tok.danger } else { stroke_color };
+            let with_pen = |mut stroke: Stroke<'static>| {
+                stroke.color = stroke_color;
+                stroke.width *= pen.width;
+                stroke
+            };
+            let stroke_regular = with_pen(stroke_regular);
+            let stroke_dashed = with_pen(stroke_dashed);
+            let stroke_qet_housing = with_pen(stroke_qet_housing);
+            let resolve_shape_fill = |fill_mode| match fill_mode {
+                crate::svg_symbol::SvgFill::Solid => Some(stroke_color),
+                other => resolve_shape_fill(other),
+            };
             match shape {
                 crate::svg_symbol::SvgShape::Line {
                     x1,
@@ -1339,6 +1354,31 @@ impl<'a> SheetView<'a> {
                         (fs, -fs * 0.82)
                     };
 
+                    if orientation.rem_euclid(8) != 0 && !parsed.is_qet_native {
+                        let ((x, y), angle) = crate::labels::symbol_text(
+                            (raw_pos.x, raw_pos.y),
+                            offset_y,
+                            font_size,
+                            text.chars().count(),
+                            *rotation,
+                            orientation,
+                        );
+                        frame.with_save(|f| {
+                            f.translate(Vector::new(x, y));
+                            f.rotate(angle.to_radians());
+                            f.fill_text(Text {
+                                content: text.clone(),
+                                position: Point::ORIGIN,
+                                color: stroke_color,
+                                size: font_size,
+                                horizontal_alignment: Horizontal::Center,
+                                vertical_alignment: Vertical::Center,
+                                ..Text::default()
+                            });
+                        });
+                        continue;
+                    }
+
                     let total_rot_deg = match orientation.rem_euclid(4) {
                         1 => *rotation + 90.0,
                         2 => *rotation + 180.0,
@@ -1346,6 +1386,13 @@ impl<'a> SheetView<'a> {
                         _ => *rotation,
                     };
 
+                    // Letras exatas: a meia altura das maiúsculas, como na exportação e nas peças
+                    // rodadas.
+                    let (offset_y, vertical_alignment) = if *exata {
+                        (offset_y + 0.42 * font_size, Vertical::Center)
+                    } else {
+                        (offset_y, Vertical::Top)
+                    };
                     if total_rot_deg.abs() > 0.1 {
                         let rad = total_rot_deg.to_radians();
                         frame.with_save(|f| {
@@ -1356,6 +1403,7 @@ impl<'a> SheetView<'a> {
                                 position: Point::new(0.0, offset_y),
                                 color: stroke_color,
                                 size: font_size,
+                                vertical_alignment,
                                 ..Text::default()
                             });
                         });
@@ -1365,6 +1413,7 @@ impl<'a> SheetView<'a> {
                             position: Point::new(raw_pos.x, raw_pos.y + offset_y),
                             color: stroke_color,
                             size: font_size,
+                            vertical_alignment,
                             ..Text::default()
                         });
                     }
@@ -1910,13 +1959,14 @@ impl<'a> SheetView<'a> {
             // Bornes elétricos de pressostatos e conversores: o nome vem das propriedades.
             if self.show_texts && self.show_pin_numbers && self.doc.settings.show_pin_numbers_flag()
             {
-                for (nome, (lx, ly)) in crate::pneu::svg_editaveis::rotulos_eletricos_da_peca(item)
-                {
+                for (nome, at) in crate::labels::fluid_pin_labels(item) {
                     frame.fill_text(Text {
                         content: nome,
-                        position: self.world_to_screen(lx as f32 + 0.4, ly as f32 - 0.5),
+                        position: self.world_to_screen(at.x, at.y),
                         color: tok.text2,
                         size: (2.4 * self.zoom).clamp(6.5, 11.5),
+                        horizontal_alignment: at.h,
+                        vertical_alignment: at.v,
                         ..Text::default()
                     });
                 }
@@ -1928,14 +1978,16 @@ impl<'a> SheetView<'a> {
                 && item.show_tag == 1
                 && !item.tag.is_empty()
             {
-                let (lx, ly) = crate::pneu::symbols::posicao_rotulo(item);
-                let tpos = self.world_to_screen((item.x1 + lx) as f32, (item.y1 + ly) as f32);
+                let content = self.fluid_label(item);
+                let at = crate::labels::tag(item, &content);
                 let tag_color = tok.w_cmd;
                 frame.fill_text(Text {
-                    content: self.fluid_label(item),
-                    position: tpos,
+                    content,
+                    position: self.world_to_screen(at.x, at.y),
                     color: tag_color,
                     size: (3.0 * self.zoom).clamp(8.0, 15.0),
+                    horizontal_alignment: at.h,
+                    vertical_alignment: at.v,
                     ..Text::default()
                 });
             }
@@ -2018,15 +2070,16 @@ impl<'a> SheetView<'a> {
 
         let stroke_color = if is_selected {
             tok.focus
-        } else if self.sim_running && sim_st.fault {
+        } else if self.sim_running && sim_st.fault && crate::sim::fused_poles(item.tipo) == 0 {
+            // Num fusível, o vermelho fica só no polo fundido.
             tok.danger
-        } else if active_in_sim {
+        } else if active_in_sim && !crate::symbols::state_in_drawing(item.tipo) {
             if is_lamp {
                 tok.lamp_color(item.color)
             } else {
                 match item.tipo {
-                    1000..=1012 => tok.success,
-                    1053..=1067 | 10500..=10509 | 10550 => tok.primary,
+                    3000..=3020 => tok.success,
+                    10500..=10509 | 10550 => tok.primary,
                     7500..=7600 => {
                         if sim_st.sensor_triggered {
                             tok.success
@@ -2037,7 +2090,7 @@ impl<'a> SheetView<'a> {
                     _ => tok.danger,
                 }
             }
-        } else if item.color != 0 && !is_lamp {
+        } else if item.color != 0 && !is_lamp && item.tipo != 8023 {
             let r = ((item.color >> 16) & 0xFF) as f32 / 255.0;
             let g = ((item.color >> 8) & 0xFF) as f32 / 255.0;
             let b = (item.color & 0xFF) as f32 / 255.0;
@@ -2048,7 +2101,12 @@ impl<'a> SheetView<'a> {
             tok.ink
         };
 
-        let fill_active = if active_in_sim {
+        // Uma peça que mostra o estado no desenho não leva cor de fundo: um semicondutor vazado
+        // está bloqueado.
+        // A luz de uma lâmpada e a tecla do botão de painel são a exceção: têm a cor das propriedades.
+        let pilot_lamp = crate::symbols::is_pilot_lamp(item.tipo);
+        let glows = !crate::symbols::state_in_drawing(item.tipo) || pilot_lamp || item.tipo == 8023;
+        let fill_active = if active_in_sim && glows {
             if item.tipo == 9009 {
                 let alpha = if sim_st.timer_phase == 0 { 0.85 } else { 0.12 };
                 Some(Color {
@@ -2062,20 +2120,6 @@ impl<'a> SheetView<'a> {
                 })
             } else {
                 match item.tipo {
-                    9000 | 9001 | 9002 | 9004..=9007 | 9013..=9016 | 1070..=1076 | 9040..=9043 => {
-                        Some(Color {
-                            a: 0.35,
-                            ..tok.danger
-                        })
-                    }
-                    1053..=1067 => Some(Color {
-                        a: 0.22,
-                        ..tok.primary
-                    }),
-                    1000..=1012 => Some(Color {
-                        a: 0.30,
-                        ..tok.success
-                    }),
                     7500..=7600 => Some(Color {
                         a: 0.25,
                         ..if sim_st.sensor_triggered {
@@ -2091,12 +2135,12 @@ impl<'a> SheetView<'a> {
                     _ => None,
                 }
             }
-        } else if self.sim_running && sim_st.fault {
+        } else if self.sim_running && sim_st.fault && crate::sim::fused_poles(item.tipo) == 0 {
             Some(Color {
                 a: 0.30,
                 ..tok.danger
             })
-        } else if is_lamp || item.tipo == 8023 {
+        } else if (is_lamp && glows) || item.tipo == 8023 {
             // Em repouso (idle), preenchimento suave da lente/botão para indicar visualmente a cor configurada
             Some(Color {
                 a: if item.tipo == 8023 { 0.30 } else { 0.20 },
@@ -2107,14 +2151,8 @@ impl<'a> SheetView<'a> {
         };
 
         let mut drew_svg = false;
-        // Os atuadores com eletroválvula seguem a posição da simulação.
-        let atuador = crate::pneu::atuadores::chave(item.tipo, self.sim_running, &sim_st);
-        if let Some((svg_idle, svg_active)) = sym.svg_paths() {
-            let svg_path = match &atuador {
-                Some(chave) => chave.as_str(),
-                None if active_in_sim => svg_active,
-                None => svg_idle,
-            };
+        let atuador = crate::pneu::atuadores::e_atuador(item.tipo);
+        if let Some(svg_path) = sym.svg_for_item(item, self.sim_running, &sim_st, active_in_sim) {
             let max_pin_y = sym.pins.iter().map(|p| p.conn_pos.1).fold(0, i32::max) as f32;
             let target_span = if max_pin_y > 0.0 { max_pin_y } else { 12.0 };
             drew_svg = self.draw_svg_symbol(
@@ -2122,11 +2160,11 @@ impl<'a> SheetView<'a> {
                 item.x1,
                 item.y1,
                 item.orientation,
-                svg_path,
+                &svg_path,
                 stroke_color,
                 sym.svg_stroke_width(),
                 // A haste e o êmbolo dos atuadores tapam a mola com o fundo da folha, mesmo ativos.
-                if atuador.is_some() { None } else { fill_active },
+                if atuador { None } else { fill_active },
                 target_span,
             );
         }
@@ -2158,17 +2196,15 @@ impl<'a> SheetView<'a> {
                 && self.doc.settings.show_pin_numbers_flag()
                 && item.pin_visibility.get(idx).copied().unwrap_or(1) == 1
             {
-                let p_def = &sym.pins[idx];
-                let (lx, ly) =
-                    transform_offset(p_def.label_pos.0, p_def.label_pos.1, item.orientation);
-                let lpos =
-                    self.world_to_screen((item.x1 + lx) as f32 + 0.4, (item.y1 + ly) as f32 - 0.5);
+                let at = crate::labels::pin_label(sym, item, idx, &pin_label);
                 let pin_color = tok.text2;
                 frame.fill_text(Text {
                     content: pin_label,
-                    position: lpos,
+                    position: self.world_to_screen(at.x, at.y),
                     color: pin_color,
                     size: (2.4 * self.zoom).clamp(6.5, 11.5),
+                    horizontal_alignment: at.h,
+                    vertical_alignment: at.v,
                     ..Text::default()
                 });
             }
@@ -2180,14 +2216,15 @@ impl<'a> SheetView<'a> {
             && item.show_tag == 1
             && !item.tag.is_empty()
         {
-            let (tx, ty) = crate::symbols::tag_position(item);
-            let tpos = self.world_to_screen(tx, ty);
+            let at = crate::labels::tag(item, &item.tag);
             let tag_color = tok.w_cmd;
             frame.fill_text(Text {
                 content: item.tag.clone(),
-                position: tpos,
+                position: self.world_to_screen(at.x, at.y),
                 color: tag_color,
                 size: (3.0 * self.zoom).clamp(7.5, 14.0),
+                horizontal_alignment: at.h,
+                vertical_alignment: at.v,
                 ..Text::default()
             });
         }
@@ -2225,14 +2262,15 @@ impl<'a> SheetView<'a> {
             } else {
                 format!("{sec:.1}s/{preset:.1}s")
             };
-            let vpos = self.world_to_screen((item.x1 + 5) as f32, (item.y1 + 4) as f32);
-            frame.fill_text(Text {
-                content: display_txt,
-                position: vpos,
-                color: tok.danger,
-                size: (2.7 * self.zoom).clamp(7.0, 12.5),
-                ..Text::default()
-            });
+            let (vx, vy, _) = crate::symbols::value_label(item);
+            self.status_text(
+                frame,
+                item,
+                (vx, vy),
+                display_txt,
+                tok.danger,
+                (2.7, 7.0, 12.5),
+            );
         } else if self.sim_running && item.tipo == 9014 {
             let minutes = self.doc.sim.sim_clock_minutes % 1440;
             let hh = minutes / 60;
@@ -2243,89 +2281,69 @@ impl<'a> SheetView<'a> {
             } else {
                 "OFF"
             };
-            let vpos = self.world_to_screen((item.x1 + 5) as f32, (item.y1 + 4) as f32);
-            frame.fill_text(Text {
-                content: format!("{hh:02}:{mm:02} {state_str}"),
-                position: vpos,
-                color: tok.danger,
-                size: (2.7 * self.zoom).clamp(7.0, 12.5),
-                ..Text::default()
-            });
+            let (vx, vy, _) = crate::symbols::value_label(item);
+            let content = format!("{hh:02}:{mm:02} {state_str}");
+            self.status_text(frame, item, (vx, vy), content, tok.danger, (2.7, 7.0, 12.5));
         } else if self.sim_running && item.tipo == 9016 {
             let preset = item.value.trim().parse::<u32>().unwrap_or(5).max(1);
-            let vpos = self.world_to_screen((item.x1 + 5) as f32, (item.y1 + 4) as f32);
-            frame.fill_text(Text {
-                content: format!("{}/{preset}", sim_st.counter_value),
-                position: vpos,
-                color: tok.danger,
-                size: (2.7 * self.zoom).clamp(7.0, 12.5),
-                ..Text::default()
-            });
+            let (vx, vy, _) = crate::symbols::value_label(item);
+            let content = format!("{}/{preset}", sim_st.counter_value);
+            self.status_text(frame, item, (vx, vy), content, tok.danger, (2.7, 7.0, 12.5));
         } else if self.sim_running && (item.tipo == 8020 || item.tipo == 8021) {
-            let pos_lbl = if item.tipo == 8020 {
-                match sim_st.switch_pos % 3 {
-                    1 => "I",
-                    2 => "II",
-                    _ => "0",
-                }
-            } else {
-                match sim_st.switch_pos % 4 {
-                    1 => "I",
-                    2 => "II",
-                    3 => "III",
-                    _ => "0",
-                }
+            let pos_lbl = match crate::sim::selector_position(&sim_st) {
+                1 => "I",
+                2 => "II",
+                3 => "III",
+                _ => "0",
             };
-            let vpos = self.world_to_screen((item.x1 + 6) as f32, (item.y1 + 4) as f32);
+            // Por baixo da manopla.
+            let (dx, dy) = transform_offset_f32(-7.25, 9.6, item.orientation);
+            let vpos = self.world_to_screen(item.x1 as f32 + dx, item.y1 as f32 + dy);
             frame.fill_text(Text {
-                content: format!("[{pos_lbl}]"),
+                content: pos_lbl.to_string(),
                 position: vpos,
                 color: tok.primary,
                 size: (2.7 * self.zoom).clamp(7.0, 12.5),
+                horizontal_alignment: Horizontal::Center,
+                vertical_alignment: Vertical::Center,
                 ..Text::default()
             });
         } else if self.sim_running && matches!(item.tipo, 1011 | 1012) {
             let deg = sim_st.stepper_angle_tenths as f32 / 10.0;
-            let rad = deg.to_radians();
-            let cx = item.x1 as f32 + 9.0;
-            let cy = item.y1 as f32 + 9.6;
-            let r = 3.6;
-            let p_c = self.world_to_screen(cx, cy);
-            let p_t = self.world_to_screen(cx + r * rad.sin(), cy - r * rad.cos());
-            frame.stroke(
-                &Path::line(p_c, p_t),
-                Stroke::default().with_color(tok.danger).with_width(2.0),
+            let corner = ((item.x1 + 2) as f32, (item.y1 + 17) as f32);
+            let color = if sim_st.active {
+                tok.success
+            } else {
+                tok.text2
+            };
+            self.status_text(
+                frame,
+                item,
+                corner,
+                format!("{deg:.0}°"),
+                color,
+                (2.7, 7.0, 12.5),
             );
-            let spos = self.world_to_screen((item.x1 + 2) as f32, (item.y1 + 17) as f32);
-            frame.fill_text(Text {
-                content: format!("{deg:.0}°"),
-                position: spos,
-                color: if sim_st.active {
-                    tok.success
-                } else {
-                    tok.text2
-                },
-                size: (2.7 * self.zoom).clamp(7.0, 12.5),
-                ..Text::default()
-            });
         } else if self.sim_running && item.tipo == 1009 {
             let lbl = if sim_st.brake_released {
                 self.language.tr("LIBERADO")
             } else {
                 self.language.tr("FREADO")
             };
-            let spos = self.world_to_screen((item.x1 - 2) as f32, (item.y1 + 10) as f32);
-            frame.fill_text(Text {
-                content: lbl.to_string(),
-                position: spos,
-                color: if sim_st.brake_released {
-                    tok.success
-                } else {
-                    tok.amber
-                },
-                size: (2.6 * self.zoom).clamp(7.0, 12.0),
-                ..Text::default()
-            });
+            let color = if sim_st.brake_released {
+                tok.success
+            } else {
+                tok.amber
+            };
+            let content = lbl.to_string();
+            self.status_text(
+                frame,
+                item,
+                ((item.x1 - 2) as f32, (item.y1 + 10) as f32),
+                content,
+                color,
+                (2.6, 7.0, 12.0),
+            );
         } else if self.sim_running && matches!(item.tipo, 1053..=1055 | 1057..=1060) {
             let val = sim_st.drive_level_tenths as f32 / 10.0;
             let txt = match item.tipo {
@@ -2340,15 +2358,17 @@ impl<'a> SheetView<'a> {
                 }
                 _ => format!("{val:+.1} V"),
             };
-            let vpos = self.world_to_screen((item.x1 + 1) as f32, (item.y1 + 20) as f32);
-            frame.fill_text(Text {
-                content: txt,
-                position: vpos,
-                color: tok.primary,
-                size: (2.7 * self.zoom).clamp(7.5, 13.0),
-                ..Text::default()
-            });
+            let color = tok.primary;
+            self.status_text(
+                frame,
+                item,
+                ((item.x1 + 1) as f32, (item.y1 + 20) as f32),
+                txt,
+                color,
+                (2.7, 7.5, 13.0),
+            );
         } else if self.sim_running && matches!(item.tipo, 7500..=7600) {
+            let detected = crate::symbols::detector_detected(item, &sim_st);
             let mode = crate::sim::actuators::DetectorWiringMode::from_item(item);
             let txt = if item.tipo == 7551 {
                 if sim_st.active {
@@ -2358,7 +2378,7 @@ impl<'a> SheetView<'a> {
                 } else {
                     "OFF"
                 }
-            } else if sim_st.sensor_triggered {
+            } else if detected {
                 match mode {
                     crate::sim::actuators::DetectorWiringMode::Npn => "NPN!",
                     crate::sim::actuators::DetectorWiringMode::TwoWire => self.language.tr("2F!"),
@@ -2367,35 +2387,13 @@ impl<'a> SheetView<'a> {
             } else {
                 mode.code()
             };
-            let spos = self.world_to_screen((item.x1 - 3) as f32, (item.y1 + 12) as f32);
-            frame.fill_text(Text {
-                content: txt.to_string(),
-                position: spos,
-                color: if sim_st.sensor_triggered {
-                    tok.success
-                } else {
-                    tok.text2
-                },
-                size: (2.5 * self.zoom).clamp(7.0, 11.5),
-                ..Text::default()
-            });
+            // O estado toma o lugar do valor (PNP, NPN), que diz o mesmo.
+            let (tx, ty, _) = crate::symbols::value_label(item);
+            let color = if detected { tok.success } else { tok.text2 };
+            let content = txt.to_string();
+            self.status_text(frame, item, (tx, ty), content, color, (2.5, 7.0, 11.5));
         } else if self.sim_running && matches!(item.tipo, 10500..=10509 | 10550) {
             let frac = (sim_st.actuator_pos_permille as f32 / 1000.0).clamp(0.0, 1.0);
-            // Nos atuadores com eletroválvula, o próprio desenho mostra a posição.
-            if item.tipo == 10550 {
-                let (ox, oy) = crate::model::transform_offset(2, 1, item.orientation);
-                let px_start = self.world_to_screen((item.x1 + ox) as f32, (item.y1 + oy) as f32);
-                let bar_w = (12.0 * frac * self.zoom).max(2.0);
-                let bar_h = (3.5 * self.zoom).max(3.0);
-                frame.fill_rectangle(
-                    px_start,
-                    Size::new(bar_w, bar_h),
-                    Color {
-                        a: 0.45,
-                        ..tok.success
-                    },
-                );
-            }
             let lbl = if item.tipo == 10507 {
                 if sim_st.vacuum_active {
                     self.language.tr("VÁCUO!").to_string()
@@ -2409,36 +2407,32 @@ impl<'a> SheetView<'a> {
                 format!("{:.0}%", frac * 100.0)
             };
             let (lx, ly) = crate::symbols::actuator_text_pos(item);
-            let spos = self.world_to_screen(lx, ly);
-            frame.fill_text(Text {
-                content: lbl,
-                position: spos,
-                color: if sim_st.active || frac > 0.05 || sim_st.vacuum_active {
-                    tok.primary
-                } else {
-                    tok.text2
-                },
-                size: (2.6 * self.zoom).clamp(7.0, 12.0),
-                ..Text::default()
-            });
+            let color = if sim_st.active || frac > 0.05 || sim_st.vacuum_active {
+                tok.primary
+            } else {
+                tok.text2
+            };
+            self.status_text(frame, item, (lx, ly), lbl, color, (2.6, 7.0, 12.0));
         } else if self.sim_running && matches!(item.tipo, 9040..=9043) {
             if sim_st.active || sim_st.fault {
-                let spos = self.world_to_screen((item.x1 + 2) as f32, (item.y1 + 13) as f32);
-                frame.fill_text(Text {
-                    content: if sim_st.active {
-                        "OK".to_string()
-                    } else {
-                        self.language.tr("FALHA!").to_string()
-                    },
-                    position: spos,
-                    color: if sim_st.active {
-                        tok.success
-                    } else {
-                        tok.danger
-                    },
-                    size: (2.6 * self.zoom).clamp(7.0, 12.0),
-                    ..Text::default()
-                });
+                let color = if sim_st.active {
+                    tok.success
+                } else {
+                    tok.danger
+                };
+                let content = if sim_st.active {
+                    "OK".to_string()
+                } else {
+                    self.language.tr("FALHA!").to_string()
+                };
+                self.status_text(
+                    frame,
+                    item,
+                    ((item.x1 + 2) as f32, (item.y1 + 13) as f32),
+                    content,
+                    color,
+                    (2.6, 7.0, 12.0),
+                );
             }
         } else if self.sim_running && matches!(item.tipo, 1000..=1010) {
             let status_txt = if sim_st.fault {
@@ -2459,20 +2453,21 @@ impl<'a> SheetView<'a> {
                 String::new()
             };
             if !status_txt.is_empty() {
-                let spos = self.world_to_screen((item.x1 - 2) as f32, (item.y1 + 25) as f32);
-                frame.fill_text(Text {
-                    content: status_txt,
-                    position: spos,
-                    color: if sim_st.fault {
-                        tok.danger
-                    } else if sim_st.motor_mode == crate::model::MotorMode::Braked {
-                        tok.amber
-                    } else {
-                        tok.success
-                    },
-                    size: (2.8 * self.zoom).clamp(7.5, 13.0),
-                    ..Text::default()
-                });
+                let color = if sim_st.fault {
+                    tok.danger
+                } else if sim_st.motor_mode == crate::model::MotorMode::Braked {
+                    tok.amber
+                } else {
+                    tok.success
+                };
+                self.status_text(
+                    frame,
+                    item,
+                    crate::symbols::motor_status_pos(item),
+                    status_txt,
+                    color,
+                    (2.8, 7.5, 13.0),
+                );
             }
         } else if self.show_texts
             && self.doc.settings.show_values_flag()
@@ -2480,16 +2475,31 @@ impl<'a> SheetView<'a> {
             && !item.value.is_empty()
         {
             let (vx, vy, texto) = crate::symbols::value_label(item);
-            let vpos = self.world_to_screen(vx, vy);
-            let val_color = tok.text2;
-            frame.fill_text(Text {
-                content: texto,
-                position: vpos,
-                color: val_color,
-                size: (2.7 * self.zoom).clamp(7.0, 12.5),
-                ..Text::default()
-            });
+            self.status_text(frame, item, (vx, vy), texto, tok.text2, (2.7, 7.0, 12.5));
         }
+    }
+
+    /// Texto do estado de uma peça em simulação; `corner` é o canto com a peça em pé e `size` a
+    /// altura da letra em unidades, com o mínimo e o máximo em pixels.
+    fn status_text(
+        &self,
+        frame: &mut Frame,
+        item: &SchematicItem,
+        corner: (f32, f32),
+        content: String,
+        color: Color,
+        size: (f32, f32, f32),
+    ) {
+        let at = crate::labels::status(item, corner, &content);
+        frame.fill_text(Text {
+            content,
+            position: self.world_to_screen(at.x, at.y),
+            color,
+            size: (size.0 * self.zoom).clamp(size.1, size.2),
+            horizontal_alignment: at.h,
+            vertical_alignment: at.v,
+            ..Text::default()
+        });
     }
 
     /// Desenha a folha inteira em `frame`, do tamanho da área visível.

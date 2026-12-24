@@ -933,37 +933,37 @@ fn test_svg_push_button_rendering_and_animation() {
     assert!((t0_x - 0.0).abs() < 1e-4 && (t0_y - 0.0).abs() < 1e-4);
     assert!((t1_x - 0.0).abs() < 1e-4 && (t1_y - 12.0).abs() < 1e-4);
 
-    // A lâmina parte do borne de baixo (0,72). Em repouso fica afastada do contacto fixo;
-    // premido, encosta-lhe e fica ligada ao borne de cima pelo troço (x,24)-(0,24).
-    let blade_tops = |svg: &cade_simu_rs::svg_symbol::ParsedSvgSymbol| -> Vec<(f32, f32)> {
-        svg.shapes
-            .iter()
-            .filter_map(|s| match s {
-                SvgShape::Line { x1, y1, x2, y2, .. }
-                    if x1.abs() < 0.1 && (y1 - 72.0).abs() < 0.1 =>
-                {
-                    Some((*x2, *y2))
-                }
-                _ => None,
-            })
-            .collect()
+    // A lâmina parte do borne de baixo (0,72) e a barra fixa do borne de cima (0,34). Fechado, a
+    // lâmina cruza a barra; aberto, passa-lhe ao lado.
+    let closed = |svg: &cade_simu_rs::svg_symbol::ParsedSvgSymbol| -> bool {
+        let line_from = |x: f32, y: f32, slanted: bool| {
+            svg.shapes
+                .iter()
+                .find_map(|s| match s {
+                    SvgShape::Line { x1, y1, x2, y2, .. }
+                        if (x1 - x).abs() < 0.1
+                            && (y1 - y).abs() < 0.1
+                            && (x2 - x1).abs() > 0.1
+                            && ((y2 - y1).abs() > 0.1) == slanted =>
+                    {
+                        Some((*x2, *y2))
+                    }
+                    _ => None,
+                })
+                .expect("lâmina e barra fixa")
+        };
+        let (bar_end, bar_y) = line_from(0.0, 34.0, false);
+        let (tip_x, tip_y) = line_from(0.0, 72.0, true);
+        let at_bar = tip_x * (72.0 - bar_y) / (72.0 - tip_y);
+        tip_y < bar_y && (0.0..=bar_end).contains(&at_bar)
     };
-    let has_open_blade = blade_tops(&no_idle).iter().any(|(x, _)| *x < -16.0);
     assert!(
-        has_open_blade,
+        !closed(&no_idle),
         "Lâmina do botão NA deve estar aberta em repouso"
     );
-
-    let has_closed_blade = blade_tops(&no_active).iter().any(|&(bx, by)| {
-        bx.abs() <= 8.0
-            && no_active.shapes.iter().any(|s| {
-                matches!(s, SvgShape::Line { x1, y1, x2, y2, .. }
-                    if (*x1 - bx).abs() < 0.1 && (*y1 - by).abs() < 0.1 && x2.abs() < 0.1 && (*y2 - by).abs() < 0.1)
-            })
-    });
     assert!(
-        has_closed_blade,
-        "Lâmina do botão NA deve fechar sobre o borne de cima quando premido"
+        closed(&no_active),
+        "Lâmina do botão NA deve fechar sobre a barra fixa quando premido"
     );
 
     // Verifica botão NF (8001)
@@ -983,17 +983,12 @@ fn test_svg_push_button_rendering_and_animation() {
         "{top}..{bottom}"
     );
 
-    // O NF em repouso encosta a lâmina ao gancho (que acaba em x=28.8); premido, a lâmina
-    // passa para lá do gancho e o circuito abre.
     assert!(
-        blade_tops(&nc_idle)
-            .iter()
-            .any(|(x, _)| *x > 0.0 && *x < 28.8),
-        "Lâmina do botão NF deve encostar ao gancho em repouso"
+        closed(&nc_idle),
+        "Lâmina do botão NF deve cruzar a barra fixa em repouso"
     );
-    let has_pushed_blade = blade_tops(&nc_active).iter().any(|(x, _)| *x > 28.8);
     assert!(
-        has_pushed_blade,
+        !closed(&nc_active),
         "Lâmina do botão NF deve ser empurrada para abrir quando pressionada"
     );
 
@@ -1003,10 +998,13 @@ fn test_svg_push_button_rendering_and_animation() {
     let m_idle = get_parsed_svg(m_idle_path).expect("Motor idle deve carregar");
     let m_act = get_parsed_svg(m_act_path).expect("Motor active deve carregar");
     assert!(
-        m_idle
-            .shapes
-            .iter()
-            .any(|s| matches!(s, SvgShape::Ellipse { .. })),
+        m_idle.shapes.iter().any(|s| matches!(
+            s,
+            SvgShape::Circle {
+                is_terminal: false,
+                ..
+            }
+        )),
         "Motor deve conter elipse/círculo principal de carcaça"
     );
     assert!(
@@ -1016,10 +1014,13 @@ fn test_svg_push_button_rendering_and_animation() {
             .any(|s| matches!(s, SvgShape::Text { .. })),
         "Motor deve conter textos informativos (ex: M, 3~)"
     );
-    assert!(m_act
-        .shapes
-        .iter()
-        .any(|s| matches!(s, SvgShape::Ellipse { .. })));
+    assert!(m_act.shapes.iter().any(|s| matches!(
+        s,
+        SvgShape::Circle {
+            is_terminal: false,
+            ..
+        }
+    )));
 
     // Verifica que o Relé Térmico Tripolar 6007 (desenho próprio) mapeia os 3 polos (0, 6, 12) e tem a caixa que junta os elementos térmicos
     let sym_thermal = find_symbol(6007).expect("Relé térmico 6007 deve existir");
@@ -1540,14 +1541,10 @@ fn test_multipage_menus_iec_undo_redo_toolbar() {
     assert_eq!(item.pins[0], "A1");
     assert_eq!(item.pins[1], "A2");
 
-    // 5) Cores de lâmpada e pulso
+    // 5) Cores de lâmpada
     let _ = app.update(Message::SetLampColor(2)); // Vermelho
     let item = app.doc.items.iter().find(|i| i.id == first_id).unwrap();
     assert_eq!(item.color, 2);
-
-    let _ = app.update(Message::SetPulseDuration("0.5".to_string()));
-    let item = app.doc.items.iter().find(|i| i.id == first_id).unwrap();
-    assert_eq!(item.value, "0.5");
 
     // 6) Área de transferência: Copiar, Colar, Duplicar
     let _ = app.update(Message::Copy);
@@ -4719,6 +4716,7 @@ fn test_qet_connector_two_pin_conduction_and_multi_pin_isolation() {
     let sym_2pin = ParsedSvgSymbol {
         view_box: (0.0, 0.0, 100.0, 100.0),
         shapes: vec![term_circle(0.0, 0.0), term_circle(20.0, 0.0)],
+        pens: Vec::new(),
         term_top_y: 0.0,
         term_bottom_y: 0.0,
         min_term_x: 0.0,
@@ -4738,6 +4736,7 @@ fn test_qet_connector_two_pin_conduction_and_multi_pin_isolation() {
             term_circle(40.0, 0.0),
             term_circle(60.0, 0.0),
         ],
+        pens: Vec::new(),
         term_top_y: 0.0,
         term_bottom_y: 0.0,
         min_term_x: 0.0,
@@ -7003,7 +7002,7 @@ fn test_properties_special_coil_patterns_and_timers() {
 }
 
 #[test]
-fn test_properties_signaling_colors_and_pulsing_duration() {
+fn test_properties_signaling_colors_and_pins() {
     let (mut app, _) = CadeSimuApp::new();
     let item = SchematicItem::new_symbol(301, 9008, 300, 300, "-H1");
     app.doc.items.push(item);
@@ -7034,19 +7033,7 @@ fn test_properties_signaling_colors_and_pulsing_duration() {
     let tok = theme::tokens(&app.theme());
     assert_eq!(tok.lamp_color(5), tok.lamp_orange);
 
-    // 2. Modo Pulsante e tempo de pulso
-    let _ = app.update(Message::TogglePulsingSignaling(true));
-    let item_pulsing = app.doc.items.iter().find(|i| i.id == 301).unwrap();
-    assert_eq!(item_pulsing.extra_int1, 1);
-    assert_eq!(item_pulsing.value, "0.5");
-
-    let _ = app.update(Message::SetPulseDuration("1.25".to_string()));
-    assert_eq!(
-        app.doc.items.iter().find(|i| i.id == 301).unwrap().value,
-        "1.25"
-    );
-
-    // 3. Preset de Bornes X1-X2
+    // 2. Preset de Bornes X1-X2
     let _ = app.update(Message::ApplyIecNumberingPreset("lamp"));
     let item_lamp_pins = app.doc.items.iter().find(|i| i.id == 301).unwrap();
     assert_eq!(item_lamp_pins.pins[0], "X1");

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128" viewBox="-40 -16 256 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Contator Tetrapolar IIII (4P) (Ativo)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="24" />
+    <path d="M 0 12 A 6 6 0 0 0 0 24" />
+    <line x1="0" y1="72" x2="0" y2="24" />
+    <line x1="0" y1="72" x2="0" y2="92" />
+    <line x1="48" y1="4" x2="48" y2="24" />
+    <path d="M 48 12 A 6 6 0 0 0 48 24" />
+    <line x1="48" y1="72" x2="48" y2="24" />
+    <line x1="48" y1="72" x2="48" y2="92" />
+    <line x1="96" y1="4" x2="96" y2="24" />
+    <path d="M 96 12 A 6 6 0 0 0 96 24" />
+    <line x1="96" y1="72" x2="96" y2="24" />
+    <line x1="96" y1="72" x2="96" y2="92" />
+    <line x1="144" y1="4" x2="144" y2="24" />
+    <path d="M 144 12 A 6 6 0 0 0 144 24" />
+    <line x1="144" y1="72" x2="144" y2="24" />
+    <line x1="144" y1="72" x2="144" y2="92" />
+    <line x1="0" y1="48" x2="48" y2="48" stroke-width="1.2" stroke-dasharray="4.923 3.692" />
+    <line x1="48" y1="48" x2="96" y2="48" stroke-width="1.2" stroke-dasharray="4.923 3.692" />
+    <line x1="96" y1="48" x2="144" y2="48" stroke-width="1.2" stroke-dasharray="4.923 3.692" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="1" />
+    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="3" />
+    <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="5" />
+    <circle class="qet-terminal" cx="144" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="7" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="2" />
+    <circle class="qet-terminal" cx="48" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="4" />
+    <circle class="qet-terminal" cx="96" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="6" />
+    <circle class="qet-terminal" cx="144" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="8" />
+  </g>
+</svg>

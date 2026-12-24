@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="128" viewBox="-32 -16 168 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Relé Eletrônico SPDT (Comutador)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="32" />
+    <rect x="-16" y="32" width="32" height="32" />
+    <line x1="0" y1="64" x2="0" y2="92" />
+    <polygon points="-6,43 6,43 0,53" />
+    <line x1="-6" y1="53" x2="6" y2="53" />
+    <polyline points="48,4 48,22 72,22" />
+    <polyline points="65,60 48,60 48,92" />
+    <polyline points="79,60 96,60 96,92" />
+    <line x1="72" y1="22" x2="55.583" y2="67.105" />
+    <line x1="16" y1="48" x2="62.537" y2="48" stroke-width="1.2" stroke-dasharray="5.818 4.364" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="A1" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="A2" />
+    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="11" />
+    <circle class="qet-terminal" cx="48" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="12" />
+    <circle class="qet-terminal" cx="96" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="14" />
+  </g>
+</svg>

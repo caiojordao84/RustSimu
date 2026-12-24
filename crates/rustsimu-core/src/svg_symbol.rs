@@ -66,11 +66,32 @@ pub enum SvgShape {
     },
 }
 
+/// Traço de uma forma, nos desenhos que declaram o traço de base (`data-traco`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SvgPen {
+    /// Espessura em relação ao traço de base da peça; `0` numa forma só com preenchimento.
+    pub width: f32,
+    /// `data-aviso`: fica a vermelho (fusível fundido, relé disparado, descarga), seja qual for
+    /// a cor da peça.
+    pub alert: bool,
+}
+
+impl Default for SvgPen {
+    fn default() -> Self {
+        Self {
+            width: 1.0,
+            alert: false,
+        }
+    }
+}
+
 /// Símbolo vetorial SVG pronto para ser renderizado no Canvas do CADe_SIMU.
 #[derive(Debug, Clone)]
 pub struct ParsedSvgSymbol {
     pub view_box: (f32, f32, f32, f32),
     pub shapes: Vec<SvgShape>,
+    /// Traço de cada forma, pela mesma ordem. Vazio se o desenho só usa o traço de base.
+    pub pens: Vec<SvgPen>,
     pub term_top_y: f32,
     pub term_bottom_y: f32,
     pub min_term_x: f32,
@@ -84,6 +105,14 @@ pub struct ParsedSvgSymbol {
 }
 
 impl ParsedSvgSymbol {
+    /// As formas com o traço de cada uma.
+    pub fn shapes_with_pens(&self) -> impl Iterator<Item = (&SvgShape, SvgPen)> {
+        self.shapes
+            .iter()
+            .enumerate()
+            .map(|(i, shape)| (shape, self.pens.get(i).copied().unwrap_or_default()))
+    }
+
     /// Posição dos bornes relativa à origem, em unidades de folha.
     pub fn terminals(&self) -> Vec<(f32, f32)> {
         self.shapes
@@ -230,6 +259,46 @@ pub fn get_parsed_svg(path_str: &str) -> Option<ParsedSvgSymbol> {
         return Some(parsed);
     }
 
+    // Fusíveis: os polos fundidos trocam de desenho um a um.
+    if let Some((intact, poles)) = path_str.split_once(BLOWN_POLES) {
+        let parsed = with_blown_poles(intact, poles.parse().ok()?)?;
+        register_parsed_svg(path_str, parsed.clone());
+        return Some(parsed);
+    }
+
+    // Motores: a seta de giro no ângulo e no sentido da simulação. Não vai para a cache, que
+    // ficaria com um desenho por ângulo.
+    if let Some((turning, at)) = path_str.split_once(TURNING) {
+        let (tenths, dir) = at.split_once(':')?;
+        return with_turned_arrow(turning, tenths.parse().ok()?, dir.parse().ok()?);
+    }
+
+    // Eletrónica de potência: cada triângulo é cheio ou vazado conforme conduz ou não.
+    if let Some((idle, on)) = path_str.split_once(CONDUCTING) {
+        let parsed = with_conducting(idle, on.parse().ok()?)?;
+        register_parsed_svg(path_str, parsed.clone());
+        return Some(parsed);
+    }
+
+    // Detetores com saída NPN ou de dois fios.
+    let output = (path_str.strip_suffix(NPN_OUTPUT).map(with_npn_output)).or_else(|| {
+        path_str
+            .strip_suffix(TWO_WIRE_OUTPUT)
+            .map(with_two_wire_output)
+    });
+    if let Some(parsed) = output {
+        let parsed = parsed?;
+        register_parsed_svg(path_str, parsed.clone());
+        return Some(parsed);
+    }
+
+    // Bobina com retenção.
+    if let Some(coil) = path_str.strip_suffix(LATCHING_COIL) {
+        let parsed = with_latching_band(coil)?;
+        register_parsed_svg(path_str, parsed.clone());
+        return Some(parsed);
+    }
+
     // Válvulas configuráveis: o desenho sai do código, gerado a pedido.
     if crate::pneu::valvula::e_configuravel(path_str) {
         let parsed = parse_svg_content(&crate::pneu::valvula::svg_da_chave(path_str)?).ok()?;
@@ -256,6 +325,176 @@ pub fn get_parsed_svg(path_str: &str) -> Option<ParsedSvgSymbol> {
     }
 
     Some(parsed)
+}
+
+/// Separa, na chave de um desenho, o ficheiro do fusível intacto da máscara dos polos fundidos.
+pub(crate) const BLOWN_POLES: &str = "#fundidos=";
+
+/// Fusível com os polos de `mask` fundidos (bit 0 = primeira fase). O ficheiro `-1` traz o
+/// primeiro polo fundido; os outros são esse polo, um módulo (48 px) mais à direita cada.
+fn with_blown_poles(intact: &str, mask: u8) -> Option<ParsedSvgSymbol> {
+    const MODULE: f32 = 48.0;
+    let mut symbol = get_parsed_svg(intact)?;
+    let blown = get_parsed_svg(&intact.replace("-0.svg", "-1.svg"))?;
+    // Módulo em que a forma está; os bornes não mudam.
+    let pole = |shape: &SvgShape| -> Option<u8> {
+        let x = match shape {
+            SvgShape::Line { x1, x2, .. } => (x1 + x2) / 2.0,
+            SvgShape::Rect { x, w, .. } => x + w / 2.0,
+            _ => return None,
+        };
+        Some((x / MODULE).round() as u8)
+    };
+    let mut drawn: Vec<(SvgShape, SvgPen)> = symbol
+        .shapes_with_pens()
+        .filter(|(s, _)| pole(s).is_none_or(|p| mask & (1 << p) == 0))
+        .map(|(s, pen)| (s.clone(), pen))
+        .collect();
+    for p in (0..8u8).filter(|p| mask & (1 << p) != 0) {
+        for (shape, pen) in blown.shapes_with_pens().filter(|(s, _)| pole(s) == Some(0)) {
+            let mut shape = shape.clone();
+            let dx = MODULE * f32::from(p);
+            match &mut shape {
+                SvgShape::Line { x1, x2, .. } => {
+                    *x1 += dx;
+                    *x2 += dx;
+                }
+                SvgShape::Rect { x, .. } => *x += dx,
+                _ => {}
+            }
+            drawn.push((shape, pen));
+        }
+    }
+    (symbol.shapes, symbol.pens) = drawn.into_iter().unzip();
+    Some(symbol)
+}
+
+/// Separa o ficheiro de repouso dos semicondutores a conduzir. Ver [`with_conducting`].
+/// Separa o desenho do motor a girar do ângulo (décimos de grau) e do sentido da seta.
+pub(crate) const TURNING: &str = "#giro=";
+
+/// O motor com a seta rodada `tenths` décimos de grau em torno do eixo. O ficheiro tem a seta no
+/// sentido horário; no outro (`dir` negativo) é espelhada antes de rodar. O eixo é o centro do
+/// círculo mais pequeno: a carcaça ou, no rotor bobinado, o rotor.
+fn with_turned_arrow(turning: &str, tenths: i32, dir: i32) -> Option<ParsedSvgSymbol> {
+    let mut symbol = get_parsed_svg(turning)?;
+    let (cx, cy, _) = symbol
+        .shapes
+        .iter()
+        .filter_map(|shape| match shape {
+            SvgShape::Circle {
+                cx,
+                cy,
+                r,
+                is_terminal: false,
+                ..
+            } => Some((*cx, *cy, *r)),
+            _ => None,
+        })
+        .min_by(|a, b| a.2.total_cmp(&b.2))?;
+    let (sin, cos) = (tenths as f32 / 10.0).to_radians().sin_cos();
+    for shape in &mut symbol.shapes {
+        // Nestes desenhos só a seta é feita de um arco e de um triângulo.
+        if let SvgShape::Polyline { points } | SvgShape::Polygon { points, .. } = shape {
+            for (x, y) in points {
+                let (dx, dy) = (*x - cx, (*y - cy) * if dir < 0 { -1.0 } else { 1.0 });
+                (*x, *y) = (cx + dx * cos - dy * sin, cy + dx * sin + dy * cos);
+            }
+        }
+    }
+    Some(symbol)
+}
+
+pub(crate) const CONDUCTING: &str = "#conduz=";
+
+/// Desenho de repouso com os semicondutores de `mask` cheios (bit 0 = primeiro triângulo).
+fn with_conducting(idle: &str, mask: u16) -> Option<ParsedSvgSymbol> {
+    let mut symbol = get_parsed_svg(idle)?;
+    let triangles = symbol.shapes.iter_mut().filter_map(|shape| match shape {
+        SvgShape::Polygon { fill, .. } => Some(fill),
+        _ => None,
+    });
+    for (i, fill) in triangles.enumerate() {
+        if mask & (1 << i) != 0 {
+            *fill = SvgFill::Solid;
+        }
+    }
+    Some(symbol)
+}
+
+/// Marca o desenho de uma bobina normal com retenção. Ver [`with_latching_band`].
+pub(crate) const LATCHING_COIL: &str = "#retencao";
+
+/// Bobina normal com a faixa da biestável (diagonal) encostada à esquerda da caixa.
+fn with_latching_band(coil: &str) -> Option<ParsedSvgSymbol> {
+    /// Lado esquerdo da caixa, largura da faixa, topo e fundo (px).
+    const BOX: (f32, f32, f32, f32) = (-24.0, 16.0, 32.0, 64.0);
+    let (right, width, top, bottom) = BOX;
+    let left = right - width;
+    let mut symbol = get_parsed_svg(coil)?;
+    symbol.shapes.push(SvgShape::Polyline {
+        points: vec![(right, top), (left, top), (left, bottom), (right, bottom)],
+    });
+    symbol.shapes.push(SvgShape::Line {
+        x1: left,
+        y1: bottom,
+        x2: right,
+        y2: top,
+        dashed: false,
+    });
+    symbol.pens.extend([SvgPen::default(); 2]);
+    Some(symbol)
+}
+
+/// Marca o desenho de um detetor com saída NPN. Ver [`with_npn_output`].
+pub(crate) const NPN_OUTPUT: &str = "#npn";
+
+/// Detetor com o contacto entre a saída e o `−`: o mesmo contacto do ficheiro PNP, virado ao
+/// contrário na altura. A marca, o losango e a caixa, à esquerda do contacto, ficam como estão.
+fn with_npn_output(pnp: &str) -> Option<ParsedSvgSymbol> {
+    /// O contacto e os condutores estão à direita desta coordenada (px).
+    const CONTACT_LEFT: f32 = -12.0;
+    const HEIGHT: f32 = 96.0;
+    let mut symbol = get_parsed_svg(pnp)?;
+    for shape in &mut symbol.shapes {
+        match shape {
+            SvgShape::Line { x1, y1, x2, y2, .. } if x1.min(*x2) > CONTACT_LEFT => {
+                (*y1, *y2) = (HEIGHT - *y1, HEIGHT - *y2);
+            }
+            SvgShape::Polyline { points } if points.iter().all(|p| p.0 > CONTACT_LEFT) => {
+                for p in points {
+                    p.1 = HEIGHT - p.1;
+                }
+            }
+            _ => {}
+        }
+    }
+    Some(symbol)
+}
+
+/// Marca o desenho de um detetor de três bornes ligado a dois fios. Ver [`with_two_wire_output`].
+pub(crate) const TWO_WIRE_OUTPUT: &str = "#2fios";
+
+/// Detetor de três bornes ligado a dois fios: o contacto fica entre o `+` e o `−`, e o borne da
+/// saída fica solto na borda da caixa.
+fn with_two_wire_output(pnp: &str) -> Option<ParsedSvgSymbol> {
+    /// Borda direita e borda de baixo da caixa (px).
+    const BOX: (f32, f32) = (34.0, 76.0);
+    let mut symbol = get_parsed_svg(pnp)?;
+    // O condutor que vai do eixo da lâmina à saída.
+    let output = symbol.shapes.iter().position(
+        |s| matches!(s, SvgShape::Polyline { points } if points.last() == Some(&(44.0, 48.0))),
+    )?;
+    let SvgShape::Polyline { points } = &mut symbol.shapes[output] else {
+        return None;
+    };
+    let (hinge, pin) = (points[0], *points.last()?);
+    *points = vec![(BOX.0, pin.1), pin];
+    symbol.shapes.push(SvgShape::Polyline {
+        points: vec![hinge, (hinge.0, BOX.1)],
+    });
+    symbol.pens.push(SvgPen::default());
+    Some(symbol)
 }
 
 /// Obtém um símbolo SVG compilado do cache ou disco a partir do ID canônico/slug e estado ('0', '1', etc.).
@@ -315,6 +554,8 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
 
     let is_qet_native = false;
 
+    let base_width: Option<f32> = root.attribute("data-traco").and_then(|v| v.parse().ok());
+    let mut pens: Vec<SvgPen> = Vec::new();
     let mut shapes = Vec::new();
     let mut terminal_points: Vec<(f32, f32)> = Vec::new();
 
@@ -324,7 +565,18 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
             continue;
         }
 
-        let fill = parse_svg_fill_attr(node.attribute("fill"));
+        let mut fill = parse_svg_fill_attr(node.attribute("fill"));
+        let pen = base_width.map_or_else(SvgPen::default, |base| SvgPen {
+            width: match (node.attribute("stroke"), node.attribute("stroke-width")) {
+                (Some("none"), _) => 0.0,
+                (_, Some(w)) => w.parse().map_or(1.0, |w: f32| w / base),
+                _ => 1.0,
+            },
+            alert: node.attribute("data-aviso").is_some(),
+        });
+        if pen.alert && fill == SvgFill::Tint {
+            fill = SvgFill::Solid;
+        }
 
         match node.tag_name().name() {
             "line" => {
@@ -510,12 +762,14 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
             }
             _ => {}
         }
+        pens.resize(shapes.len(), pen);
     }
 
     // Por omissão, fundos primeiro, depois traços e por fim cheios e textos. Um desenho com
     // `data-ordem="documento"` (a haste à frente da mola) desenha-se pela ordem em que está.
     let por_ordem = root.attribute("data-ordem") == Some("documento");
-    shapes.sort_by_key(|s| match s {
+    let mut drawn: Vec<(SvgShape, SvgPen)> = shapes.into_iter().zip(pens).collect();
+    drawn.sort_by_key(|(s, _)| match s {
         _ if por_ordem => 0,
         SvgShape::Rect { dashed: true, .. } => 0,
         SvgShape::Circle {
@@ -554,6 +808,10 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
         SvgShape::Text { .. } => 5,
         _ => 3,
     });
+    let (mut shapes, mut pens): (Vec<_>, Vec<_>) = drawn.into_iter().unzip();
+    if base_width.is_none() {
+        pens.clear();
+    }
 
     let legacy_scale = calculate_normalized_scale(&terminal_points, is_cade_svg);
     let mut normalized_scale = legacy_scale;
@@ -590,6 +848,7 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
     Ok(ParsedSvgSymbol {
         view_box,
         shapes,
+        pens,
         term_top_y,
         term_bottom_y,
         min_term_x,

@@ -1,0 +1,478 @@
+version = 1
+active_page_index = 0
+
+[[pages]]
+id = 1
+name = "Gerador de vácuo"
+
+[pages.doc]
+pin_grid_version = 4
+
+[[pages.doc.items]]
+id = 1
+tipo = 20000
+tag = "F1"
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 60
+y1 = 111
+x2 = 60
+y2 = 111
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+qet_type = "PPE1"
+symbol_id = "PPE1"
+concept_id = "pneu.source.air"
+
+[[pages.doc.items]]
+id = 2
+tipo = 20000
+tag = "V1"
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 84
+y1 = 90
+x2 = 84
+y2 = 90
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+qet_type = "PAV1"
+symbol_id = "PAV1"
+concept_id = "pneu.vacuum.pump"
+
+[[pages.doc.items]]
+id = 3
+tipo = 20000
+tag = "S1"
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 78
+y1 = 105
+x2 = 78
+y2 = 105
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+qet_type = "PVWM1"
+symbol_id = "PVWM1"
+concept_id = "pneu.valve.3_2"
+
+[[pages.doc.items]]
+id = 4
+tipo = 20000
+tag = "S2"
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 60
+y1 = 90
+x2 = 60
+y2 = 90
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+qet_type = "PVWM1"
+symbol_id = "PVWM1"
+concept_id = "pneu.valve.3_2"
+
+[[pages.doc.items]]
+id = 5
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 60
+y1 = 111
+x2 = 60
+y2 = 99
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 6
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 60
+y1 = 90
+x2 = 84
+y2 = 90
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 7
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 90
+y1 = 96
+x2 = 90
+y2 = 120
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 8
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 90
+y1 = 120
+x2 = 78
+y2 = 120
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 9
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 78
+y1 = 120
+x2 = 78
+y2 = 114
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[pages.doc.settings]
+format_code = 1
+format_orientation = 1
+border_ref = 1
+show_pin_refs = 2
+line_thickness = 4
+color_mode = 0
+sim_speed = 1
+auto_number = 0
+displace_lines = 0
+custom_height_mm = 279
+custom_width_mm = 210
+view_flags = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+grid_cols = 8
+grid_rows = 6
+
+[pages.doc.title_block]
+drawn_date = "31/10/2026"
+drawn_by = "CADe_SIMU RS"
+checked_date = "31/10/2026"
+checked_by = "Engenharia"
+entity = "RustSimu"
+title = "Partida Direta Trifasica"
+subtitle = "Potencia e Comando"
+sheet = "1 / 1"
+file_ref = "DOL_3F.cad"
+signature = ""

@@ -67,7 +67,7 @@ Os nomes dos menus mudam um pouco de marca para marca.
 
 - **Comando e potência:** alimentação trifásica, monofásica e em corrente contínua; contactores, temporizadores, relés, sensores, variadores de frequência e arrancadores suaves.
 - **Motores:** sentido de rotação, estrela-triângulo, Dahlander, rotor bobinado, corrente contínua e motor passo a passo.
-- **Proteções:** os disjuntores e fusíveis atuam em curto-circuito, o diferencial atua em fuga à terra e o relé térmico pode ser disparado durante a simulação.
+- **Proteções:** os disjuntores, os fusíveis e o contactor disjuntor atuam em curto-circuito, o diferencial atua em fuga à terra, e o relé térmico e o contactor disjuntor podem ser disparados durante a simulação.
 - **Pneumática e hidráulica:** ar e óleo em circuitos separados, com cilindros, bombas, válvulas e pressostatos. A cor do tubo mostra a pressão, e a leitura aparece ao passar o rato.
 - **Circuitos mistos:** a TAG liga solenoides, fins de curso e pressostatos ao comando elétrico, mesmo em folhas diferentes.
 - **Painel da simulação:** os comandos e as proteções de todas as folhas ficam à mão, com o estado dos aparelhos da folha aberta sempre à vista. Pode pausar e avançar passo a passo.

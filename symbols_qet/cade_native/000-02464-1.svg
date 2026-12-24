@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="104" height="112" viewBox="-28 -16 104 112" data-generator="cade2svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="112" viewBox="-36 -16 128 112" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
   <title>Freio Eletromagnético de Motor (Ativo)</title>
-  <g stroke="#dc2626" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="0" y1="0" x2="0" y2="32" />
-    <line x1="48" y1="0" x2="48" y2="32" />
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="32" />
+    <line x1="48" y1="4" x2="48" y2="32" />
     <line x1="-12" y1="32" x2="60" y2="32" />
     <line x1="60" y1="32" x2="60" y2="80" />
     <line x1="60" y1="80" x2="-12" y2="80" />

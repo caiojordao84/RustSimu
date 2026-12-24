@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-64 -16 128 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Timbre / Campainha</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="0,4 0,40 14,40" />
+    <polyline points="0,92 0,56 14,56" />
+    <polygon points="14,32 17.121,32.307 20.123,33.218 22.889,34.696 25.314,36.686 27.304,39.111 28.782,41.877 29.693,44.879 30,48 29.693,51.121 28.782,54.123 27.304,56.889 25.314,59.314 22.889,61.304 20.123,62.782 17.121,63.693 14,64" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="X1" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="X2" />
+  </g>
+</svg>

@@ -105,7 +105,6 @@ pub enum Change {
     /// Soma às velocidades de avanço e de recuo, em percentagem.
     ActuatorSpeed(i32, i32),
     LampColor(i32),
-    Pulsing(bool),
     /// Cor própria do fio (`0xRRGGBB`); 0 volta à do condutor.
     WireColor(u32),
     PressureUnit(PneuPressureUnit),
@@ -400,12 +399,6 @@ pub fn apply(item: &mut SchematicItem, change: Change) {
             change_actuator(item, change);
         }
         Change::LampColor(code) => item.color = code,
-        Change::Pulsing(on) => {
-            item.extra_int1 = i32::from(on);
-            if on && item.value.trim().is_empty() {
-                item.value = "0.5".to_string();
-            }
-        }
         Change::WireColor(rgb) => {
             if item.is_wire() {
                 item.color = rgb as i32;

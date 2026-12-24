@@ -1957,7 +1957,7 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             );
                         }
 
-                        // 4. Sinalizadores Luminosos e Pulsantes (IEC / EN 60073)
+                        // 4. Sinalizadores Luminosos (IEC / EN 60073)
                         let is_lamp = item.is_lamp_or_signaling();
                         if is_lamp {
                             body_col = body_col.push(horizontal_rule(1));
@@ -1993,34 +1993,6 @@ pub fn view_properties_panel<'a>(app: &'a CadeSimuApp) -> Element<'a, Message> {
                             .spacing(3);
 
                             lamp_box = lamp_box.push(colors_row);
-
-                            let is_pulsing = item.extra_int1 == 1;
-                            lamp_box = lamp_box.push(
-                                checkbox(
-                                    app.language.tr("Sinalizador Pulsante (Intermitente)"),
-                                    is_pulsing,
-                                )
-                                .on_toggle(Message::TogglePulsingSignaling)
-                                .text_size(11.0),
-                            );
-
-                            if is_pulsing {
-                                lamp_box = lamp_box.push(
-                                    row![
-                                        text(app.language.tr("Tempo de Pulso (s):"))
-                                            .size(11.0)
-                                            .color(t.text2),
-                                        text_input(app.language.tr("ex: 0.5"), &item.value)
-                                            .on_input(Message::SetPulseDuration)
-                                            .padding(Padding::from([3.0, 6.0]))
-                                            .size(11.5)
-                                            .width(80)
-                                            .style(theme::field),
-                                    ]
-                                    .spacing(6)
-                                    .align_y(Alignment::Center),
-                                );
-                            }
 
                             lamp_box = lamp_box.push(
                                 row![

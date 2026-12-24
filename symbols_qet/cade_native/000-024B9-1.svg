@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="136" height="128" viewBox="-72 -16 136 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Gerador de Pulsos (Ativo)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-52" y="32" width="76" height="32" />
+    <line x1="-24" y1="32" x2="-24" y2="64" />
+    <line x1="0" y1="4" x2="0" y2="32" />
+    <line x1="0" y1="64" x2="0" y2="92" />
+    <polyline points="-35.006,38.606 -36.857,37.455 -39.027,37.241 -41.067,38.009 -42.557,39.6 -43.19,41.686 -42.835,43.837 -41.565,45.609 -39.642,46.636 -37.464,46.708 -35.478,45.808 -34.095,44.123 -33.6,42 -37.4,42" />
+    <polyline points="-46,58.5 -43,58.5 -43,51.5 -35,51.5 -35,58.5 -32,58.5" />
+    <polygon points="-19,37 19,37 19,59 -19,59" fill="#000" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="A1" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="A2" />
+  </g>
+</svg>

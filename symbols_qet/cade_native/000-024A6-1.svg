@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="128" viewBox="-84 -16 156 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Detector Capacitivo NF (Ativo)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-74" y="20" width="108" height="56" />
+    <line x1="-59" y1="37" x2="-59" y2="45.4" />
+    <line x1="-66" y1="45.4" x2="-52" y2="45.4" />
+    <line x1="-66" y1="50.6" x2="-52" y2="50.6" />
+    <line x1="-59" y1="50.6" x2="-59" y2="59" />
+    <polygon points="-45,48 -35,35 -25,48 -35,61" fill="#000" />
+    <line x1="0" y1="76" x2="0" y2="92" />
+    <polyline points="0,60 0,66 26,66 26,48 44,48" />
+    <polyline points="0,4 0,32 14,32" />
+    <line x1="0" y1="60" x2="20.994" y2="35.849" />
+    <line x1="-25" y1="48" x2="10.431" y2="48" stroke-width="1.2" stroke-dasharray="5.818 4.364" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="+" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="-" />
+    <circle class="qet-terminal" cx="48" cy="48" r="4.0" fill="#dc2626" stroke="none" data-label="Q" />
+  </g>
+</svg>

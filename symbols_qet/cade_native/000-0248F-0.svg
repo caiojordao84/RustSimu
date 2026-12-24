@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="264" height="128" viewBox="-32 -16 264 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Unidade de Controle Variador CC</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-14" y="22" width="220" height="52" />
+    <line x1="0" y1="4" x2="0" y2="22" />
+    <line x1="48" y1="4" x2="48" y2="22" />
+    <line x1="96" y1="4" x2="96" y2="22" />
+    <line x1="144" y1="4" x2="144" y2="22" />
+    <line x1="192" y1="4" x2="192" y2="22" />
+    <line x1="0" y1="74" x2="0" y2="92" />
+    <polyline points="-4.596,41.596 -5.629,40.25 -6.279,38.682 -6.5,37 -6.279,35.318 -5.629,33.75 -4.596,32.404 -3.25,31.371 -1.682,30.721 0,30.5 1.682,30.721 3.25,31.371 4.596,32.404 5.629,33.75 6.279,35.318 6.5,37 6.279,38.682 5.629,40.25 4.596,41.596" />
+    <polyline points="8.496,38.896 4.596,41.596 3.996,36.796" />
+    <polyline points="52.596,41.596 53.629,40.25 54.279,38.682 54.5,37 54.279,35.318 53.629,33.75 52.596,32.404 51.25,31.371 49.682,30.721 48,30.5 46.318,30.721 44.75,31.371 43.404,32.404 42.371,33.75 41.721,35.318 41.5,37 41.721,38.682 42.371,40.25 43.404,41.596" />
+    <polyline points="39.504,38.896 43.404,41.596 44.004,36.796" />
+    <polyline points="87,42 95,42 95,36 105,36" />
+    <polyline points="135,42 140.5,42 140.5,36 147,36 147,30 153,30" />
+    <line x1="192" y1="22" x2="192" y2="40" />
+    <line x1="185" y1="40" x2="199" y2="40" />
+    <polyline points="-6,60 -1.5,65 7,54" />
+    <line x1="130" y1="57" x2="150" y2="57" />
+    <line x1="130" y1="63" x2="134.667" y2="63" />
+    <line x1="137.667" y1="63" x2="142.333" y2="63" />
+    <line x1="145.333" y1="63" x2="150" y2="63" />
+    <line x1="130" y1="69" x2="150" y2="51" stroke-width="1.2" />
+    <polyline points="146.46,51.654 150,51 148.978,54.452" stroke-width="1.2" />
+    <polygon points="167,66 167,54 177,60" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="FWD" />
+    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="REV" />
+    <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="V1" />
+    <circle class="qet-terminal" cx="144" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="V2" />
+    <circle class="qet-terminal" cx="192" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="COM" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="OK" />
+  </g>
+</svg>

@@ -1,5 +1,5 @@
 //! Cilindros de ar e de óleo, com o desenho feito pelo utilizador (as peças-base do novo estilo).
-//! Os de óleo têm o mesmo corpo, com os triângulos das vias cheios e as vias `A` e `B`.
+//! O ar tem as vias `1` e `2` com triângulos vazios; o óleo, `A` e `B` com triângulos cheios.
 //!
 //! Cada parte tem o nome da camada do desenho original (`Casing_Internal`, `Piston`, `Rod`...).
 //! As medidas estão nas coordenadas desse desenho e passam para a folha tirando [`ORIGEM`], o
@@ -19,28 +19,12 @@ const CURSO: f64 = 80.0;
 const EMBOLO_X: f64 = 32.5;
 const EMBOLO_LARGURA: f64 = 16.0;
 const HASTE_COMPRIMENTO: f64 = 112.0;
-/// Interior do corpo: esquerda, direita, topo e base.
-const INTERIOR: (f64, f64, f64, f64) = (8.5, 152.5, 8.5, 56.5);
+/// Interior do corpo: esquerda, direita, topo e base. A parede tem 8 px a toda a volta.
+const INTERIOR: (f64, f64, f64, f64) = (8.5, 144.5, 8.5, 56.5);
 /// Topo e base da haste.
 const HASTE: (f64, f64) = (24.5, 40.5);
 /// Distância do borne de recuo ao de avanço: 15 unidades.
 const ENTRE_BORNES: f64 = 120.0;
-/// Pontos da mola: fração do espaço entre o êmbolo e o fundo, e altura.
-const MOLA: [(f64, f64); 13] = [
-    (0.0, 10.9),
-    (0.104_21, 56.5),
-    (0.159_42, 8.5),
-    (0.269_84, 56.5),
-    (0.325_05, 8.5),
-    (0.435_47, 56.5),
-    (0.5, 8.5),
-    (0.604_21, 56.5),
-    (0.659_42, 8.5),
-    (0.769_84, 56.5),
-    (0.825_05, 8.5),
-    (0.935_47, 56.5),
-    (1.0, 11.85),
-];
 
 pub fn e_cilindro(classe: &str) -> bool {
     matches!(classe, SIMPLES | DUPLO)
@@ -64,102 +48,19 @@ fn tipo(classe: &str) -> Option<(bool, bool)> {
 }
 
 /// SVG e bornes de um cilindro de ar ou de óleo; `None` para as outras classes.
+///
+/// Proposta A da revisão: a haste e o êmbolo, com o fundo da folha, passam à frente das paredes e
+/// da mola; o respiro do simples efeito fica fora do corpo. As vias do ar são `1` e `2`, com
+/// triângulos vazios, e as do óleo `A` e `B`, com triângulos cheios. Desenha-se pela ordem do
+/// documento.
 pub fn svg_cilindro(classe: &str, pos: f64) -> Option<(String, Vec<TerminalSimbolo>)> {
     let (duplo, oleo) = tipo(classe)?;
-    if oleo {
-        return Some(svg_oleo(duplo, pos));
-    }
     let embolo = EMBOLO_X + CURSO * pos.clamp(0.0, 1.0);
     let face = embolo + EMBOLO_LARGURA;
     let ponta = face + HASTE_COMPRIMENTO;
     let x = |v: f64| v - ORIGEM.0;
     let y = |v: f64| v - ORIGEM.1;
     let (esq, dir, topo, base) = INTERIOR;
-
-    let mut corpo = String::new();
-    let mut caixa = |id: &str, cx: f64, cy: f64, w: f64, h: f64, estilo: &str| {
-        corpo.push_str(&format!(
-            "    <rect id=\"{id}\" x=\"{:.2}\" y=\"{:.2}\" width=\"{w:.2}\" height=\"{h:.2}\" {estilo}/>\n",
-            x(cx),
-            y(cy)
-        ));
-    };
-    let vazio = r#"fill="none""#;
-    caixa("Casing_Internal", esq, topo, dir - esq, base - topo, vazio);
-    caixa("Piston", embolo, topo, EMBOLO_LARGURA, base - topo, vazio);
-    let haste_h = HASTE.1 - HASTE.0;
-    caixa("Rod", face, HASTE.0, HASTE_COMPRIMENTO, haste_h, vazio);
-    caixa("Casing_External", 0.5, 0.5, 152.0, 64.0, vazio);
-    let vedante = r##"fill="#000" stroke="none""##;
-    caixa("Piston_Seal", embolo + 7.0, topo, 2.0, base - topo, vedante);
-    caixa("Rod_Tip", ponta, 16.5, 16.0, 32.0, vazio);
-
-    let mut triangulo = |id: &str, cx: f64, cy: f64, cheio: bool| {
-        let enchimento = if cheio { "#000" } else { "none" };
-        corpo.push_str(&format!(
-            "    <polygon id=\"{id}\" points=\"{:.2},{:.2} {:.2},{:.2} {:.2},{:.2}\" fill=\"{enchimento}\"/>\n",
-            x(cx - 4.0),
-            y(cy),
-            x(cx + 4.0),
-            y(cy),
-            x(cx),
-            y(cy + 8.0)
-        ));
-    };
-    triangulo("Pump_Flow", ORIGEM.0, 64.5, oleo);
-    let recuo = ORIGEM.0 + ENTRE_BORNES;
-    let (via_avanco, via_recuo) = if oleo { ("A", "B") } else { ("1", "2") };
-    let mut bornes = vec![(via_avanco, 0.0)];
-    if duplo {
-        triangulo("Return_Flow", recuo, 64.5, oleo);
-        bornes.push((via_recuo, ENTRE_BORNES));
-    } else {
-        triangulo("Vent", recuo, base, false);
-        let pontos: Vec<String> = MOLA
-            .iter()
-            .map(|&(f, my)| format!("{:.2},{:.2}", x(face + f * (dir - face)), y(my)))
-            .collect();
-        corpo.push_str(&format!(
-            "    <polyline id=\"Spring\" points=\"{}\" fill=\"none\"/>\n",
-            pontos.join(" ")
-        ));
-    }
-    let raio = TERMINAL_RADIUS_PX_300DPI;
-    for (nome, bx) in &bornes {
-        corpo.push_str(&format!(
-            "    <circle class=\"qet-terminal\" cx=\"{bx}\" cy=\"0\" r=\"{raio}\" fill=\"#dc2626\" stroke=\"none\" data-name=\"{nome}\"/>\n"
-        ));
-    }
-
-    let (vx, vy) = (x(0.5) - 4.0, y(0.5) - 4.0);
-    let vw = x(ponta + 16.0) + 4.0 - vx;
-    let vh = f64::from(raio) + 4.0 - vy;
-    let svg = format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" data-generator=\"cade2svg\" data-standard=\"48px\" viewBox=\"{vx:.2} {vy:.2} {vw:.2} {vh:.2}\" width=\"{vw:.2}\" height=\"{vh:.2}\">\n  <g fill=\"none\" stroke=\"#111827\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n{corpo}  </g>\n</svg>\n"
-    );
-    let por_px = f64::from(GRID_MODULE_UNITS) / 48.0;
-    let terminais = bornes
-        .iter()
-        .map(|(nome, bx)| TerminalSimbolo {
-            nome: (*nome).into(),
-            x: (bx * por_px).round() as i32,
-            y: 0,
-        })
-        .collect();
-    Some((svg, terminais))
-}
-
-/// Cilindro de óleo (proposta A da revisão): a haste e o êmbolo, com o fundo da folha, passam à
-/// frente das paredes e da mola; o respiro do simples efeito fica fora do corpo; as vias têm as
-/// letras `A` e `B`. Desenha-se pela ordem do documento.
-fn svg_oleo(duplo: bool, pos: f64) -> (String, Vec<TerminalSimbolo>) {
-    let embolo = EMBOLO_X + CURSO * pos.clamp(0.0, 1.0);
-    let face = embolo + EMBOLO_LARGURA;
-    let ponta = face + HASTE_COMPRIMENTO;
-    let x = |v: f64| v - ORIGEM.0;
-    let y = |v: f64| v - ORIGEM.1;
-    // Interior com a parede do cabeçote: 8 px de cada lado.
-    let (esq, dir, topo, base) = (8.5, 144.5, 8.5, 56.5);
     let mut corpo = String::new();
     let caixa = |corpo: &mut String, id: &str, cx: f64, cy: f64, w: f64, h: f64, estilo: &str| {
         corpo.push_str(&format!(
@@ -230,15 +131,16 @@ fn svg_oleo(duplo: bool, pos: f64) -> (String, Vec<TerminalSimbolo>) {
     );
 
     let recuo = ORIGEM.0 + ENTRE_BORNES;
-    let mut bornes = vec![("A", 0.0)];
-    let vias: &[(&str, f64, bool)] = if duplo {
-        bornes.push(("B", ENTRE_BORNES));
-        &[("A", ORIGEM.0, true), ("B", recuo, true)]
-    } else {
-        // Respiro: triângulo vazio por baixo do corpo, sem borne.
-        &[("A", ORIGEM.0, true), ("Vent", recuo, false)]
-    };
-    for &(nome, cx, cheio) in vias {
+    let (avanco, retorno) = if oleo { ("A", "B") } else { ("1", "2") };
+    let mut bornes = vec![(avanco, 0.0)];
+    if duplo {
+        bornes.push((retorno, ENTRE_BORNES));
+    }
+    // Sem retorno, a segunda via é o respiro: triângulo vazio por baixo do corpo, sem borne.
+    let segunda = if duplo { retorno } else { "Vent" };
+    for (nome, cx) in [(avanco, ORIGEM.0), (segunda, recuo)] {
+        let com_borne = nome != "Vent";
+        let cheio = oleo && com_borne;
         let enchimento = if cheio { "#000" } else { "none" };
         corpo.push_str(&format!(
             "    <polygon id=\"Port_{nome}\" points=\"{:.2},{:.2} {:.2},{:.2} {:.2},{:.2}\" fill=\"{enchimento}\"/>\n",
@@ -249,7 +151,7 @@ fn svg_oleo(duplo: bool, pos: f64) -> (String, Vec<TerminalSimbolo>) {
             x(cx),
             y(72.5)
         ));
-        if cheio {
+        if com_borne {
             corpo.push_str(&format!(
                 "    <text id=\"Port_Names_Label_{nome}\" x=\"{:.2}\" y=\"2.5\" font-size=\"7\" font-weight=\"bold\" data-texto=\"exato\" fill=\"#000\" stroke=\"none\">{nome}</text>\n",
                 x(cx + 8.0)
@@ -277,7 +179,7 @@ fn svg_oleo(duplo: bool, pos: f64) -> (String, Vec<TerminalSimbolo>) {
             y: 0,
         })
         .collect();
-    (svg, terminais)
+    Some((svg, terminais))
 }
 
 /// Zona de uma câmara com ar, para pintar por baixo do desenho.
@@ -337,16 +239,16 @@ mod tests {
             .collect()
     }
 
-    /// As posições das extremidades são as dos quatro SVG originais.
+    /// As posições das extremidades são as dos quatro SVG originais, com a parede do cabeçote.
     #[test]
-    fn repouso_e_atuado_sao_os_desenhos_originais() {
+    fn repouso_e_atuado_tem_o_curso_dos_desenhos_originais() {
         for classe in [SIMPLES, DUPLO] {
             for (pos, embolo, haste, ponta) in
                 [(0.0, 32.5, 48.5, 160.5), (1.0, 112.5, 128.5, 240.5)]
             {
                 let c = caixas(classe, pos);
                 for parte in [
-                    (8.5, 144.0),
+                    (8.5, 136.0),
                     (0.5, 152.0),
                     (embolo, 16.0),
                     (haste, 112.0),
@@ -360,8 +262,11 @@ mod tests {
 
     #[test]
     fn a_mola_vai_sempre_do_embolo_ao_fundo() {
-        for pos in [0.0, 0.3, 1.0] {
-            let (svg, _) = svg_cilindro(SIMPLES, pos).unwrap();
+        for (classe, pos) in [SIMPLES, crate::pneu::hidraulica::CILINDRO_SIMPLES]
+            .into_iter()
+            .flat_map(|c| [0.0, 0.3, 1.0].map(|p| (c, p)))
+        {
+            let (svg, _) = svg_cilindro(classe, pos).unwrap();
             let mola = parse_svg_content(&svg)
                 .unwrap()
                 .shapes
@@ -371,11 +276,44 @@ mod tests {
                     _ => None,
                 })
                 .expect("mola");
-            assert_eq!(mola.len(), 13);
             assert!((mola[0].0 + 20.5 - (48.5 + 80.0 * pos as f32)).abs() < 0.02);
-            assert!((mola[12].0 + 20.5 - 152.5).abs() < 0.02);
+            assert!((mola.last().unwrap().0 + 20.5 - 144.5).abs() < 0.02);
         }
         assert!(!svg_cilindro(DUPLO, 0.0).unwrap().0.contains("Spring"));
+    }
+
+    /// Cada via tem o nome escrito e o triângulo do seu fluido: vazio no ar, cheio no óleo.
+    #[test]
+    fn cada_via_tem_o_nome_e_o_triangulo_do_seu_fluido() {
+        use crate::pneu::hidraulica as h;
+        for (classe, vias, cheio) in [
+            (SIMPLES, &["1"][..], "none"),
+            (DUPLO, &["1", "2"], "none"),
+            (h::CILINDRO_SIMPLES, &["A"], "#000"),
+            (h::CILINDRO_DUPLO, &["A", "B"], "#000"),
+        ] {
+            let (svg, bornes) = svg_cilindro(classe, 0.0).unwrap();
+            let nomes: Vec<&str> = bornes.iter().map(|b| b.nome.as_str()).collect();
+            assert_eq!(nomes, vias, "{classe}");
+            assert_eq!(svg.matches("<text").count(), vias.len(), "{classe}");
+            for via in vias {
+                assert!(svg.contains(&format!(">{via}</text>")), "{classe} {via}");
+                let linha = svg.lines().find(|l| l.contains(&format!("\"Port_{via}\"")));
+                let fill = format!("fill=\"{cheio}\"");
+                assert!(linha.unwrap().contains(&fill), "{classe} {via}");
+            }
+            assert_eq!(svg.contains("Port_Vent"), vias.len() == 1, "{classe}");
+        }
+    }
+
+    /// O ar pinta-se até à parede do cabeçote, não por cima dela.
+    #[test]
+    fn a_camara_de_retorno_acaba_na_parede_do_cabecote() {
+        let (_, dir, _, _) = INTERIOR;
+        let (svg, _) = svg_cilindro(DUPLO, 0.5).unwrap();
+        let interior = format!("width=\"{:.2}\"", dir - INTERIOR.0);
+        let linha = svg.lines().find(|l| l.contains("Casing_Internal")).unwrap();
+        assert!(linha.contains(&interior), "{linha}");
     }
 
     #[test]

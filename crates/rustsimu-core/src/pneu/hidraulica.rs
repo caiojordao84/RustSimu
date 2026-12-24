@@ -437,6 +437,18 @@ impl Desenho {
         self
     }
 
+    /// `M` de um motor elétrico, centrado em `(cx, cy)`. É texto, e não traços, para a folha o manter
+    /// direito numa peça rodada.
+    pub(super) fn letra_motor(&mut self, cx: f64, cy: f64) -> &mut Self {
+        // A folha centra as letras rodadas por uma largura média; o `M` é mais largo, e a origem
+        // reparte a diferença pelos dois casos.
+        let (x, y) = (cx - 8.7, cy + 8.6);
+        self.corpo.push_str(&format!(
+            "    <text x=\"{x:.2}\" y=\"{y:.2}\" font-size=\"24\" font-family=\"Arial, sans-serif\" fill=\"#000\" stroke=\"none\" data-texto=\"exato\">M</text>\n"
+        ));
+        self
+    }
+
     /// Borne em px; tem de cair na grelha de 24 px.
     pub(super) fn borne_px(&mut self, nome: &str, x: f64, y: f64) -> &mut Self {
         debug_assert!(

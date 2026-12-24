@@ -1745,7 +1745,7 @@ pub(crate) fn phase2_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,-006,+030,+028,+030",
                 "TEXT,-018,+024,>U",
             ],
-            bounds: (-22, 0, 40, 60),
+            bounds: (-38, 0, 40, 60),
         },
         // 9045: Proteção contra Sobretensões IGA + POP 4P - RE: 0x2355 / 0x8241
         SymbolDef {
@@ -1805,7 +1805,7 @@ pub(crate) fn phase2_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,-006,+030,+088,+030",
                 "TEXT,-018,+024,>U",
             ],
-            bounds: (-22, 0, 100, 60),
+            bounds: (-38, 0, 100, 60),
         },
     ]
 }

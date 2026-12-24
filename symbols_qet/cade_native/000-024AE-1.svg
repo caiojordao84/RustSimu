@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="128" viewBox="-84 -16 156 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Detector Final de Curso 2 Fios NA (Ativo)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-56" y="18" width="90" height="60" />
+    <polygon points="-50,48 -40,35 -30,48 -40,61" fill="#000" />
+    <line x1="0" y1="4" x2="0" y2="34" />
+    <line x1="0" y1="34" x2="21" y2="34" />
+    <line x1="0" y1="72" x2="0" y2="92" />
+    <line x1="0" y1="72" x2="16.417" y2="26.895" />
+    <polyline points="5.438,57.058 -1.906,48 9.543,45.782" />
+    <line x1="-30" y1="48" x2="-1.906" y2="48" stroke-width="1.2" stroke-dasharray="5.818 4.364" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="1" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="2" />
+  </g>
+</svg>

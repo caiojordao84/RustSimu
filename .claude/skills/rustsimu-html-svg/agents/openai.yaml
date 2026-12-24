@@ -1,0 +1,4 @@
+interface:
+  display_name: "RustSimu · Revisão de símbolos"
+  short_description: "Desenhar e validar SVGs em comparadores do RustSimu"
+  default_prompt: "Use $rustsimu-html-svg para revisar a próxima família no mesmo HTML, com a proposta A e bornes editáveis."

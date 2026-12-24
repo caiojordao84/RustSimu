@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="192.1" height="158" viewBox="-32.1 -16 192.1 158" data-generator="cade2svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="158" viewBox="-36 -16 224 158" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
   <title>Motor Trifásico Ligação Monofásica (Steinmetz) (Ativo)</title>
-  <g stroke="#dc2626" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="0" y1="0" x2="0" y2="47.26" />
-    <line x1="48" y1="0" x2="48" y2="18" />
-    <line x1="96" y1="0" x2="96" y2="47.26" />
-    <line x1="144" y1="0" x2="144" y2="72" />
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="47.26" />
+    <line x1="48" y1="4" x2="48" y2="18" />
+    <line x1="96" y1="4" x2="96" y2="47.26" />
+    <line x1="144" y1="4" x2="144" y2="72" />
     <line x1="144" y1="72" x2="102" y2="72" />
-    <ellipse cx="48" cy="72" rx="54" ry="54" fill="white" />
-    <text x="34.28" y="72" font-size="32.94" data-texto="exato" fill="#dc2626" stroke="none">M</text>
-    <text x="26.87" y="98.68" font-size="21.41" data-texto="exato" fill="#dc2626" stroke="none">1/3~</text>
-    <path d="M -9.02 101.06 A 64 64 0 0 1 -12.05 49.87" />
-    <polygon points="-9.02,42.94 -8.97,52.74 -16.1,49.72 -9.02,42.94" fill="#000" stroke="none" />
+    <circle cx="48" cy="72" r="54" />
+    <text x="34.28" y="72" font-size="32.94" data-texto="exato" fill="#111827" stroke="none">M</text>
+    <text x="26.87" y="98.68" font-size="21.41" data-texto="exato" fill="#111827" stroke="none">1/3~</text>
+    <path d="M 23.221 107.387 A 43.2 43.2 0 0 1 17.439 41.467" />
+    <polygon points="23.221,36.613 18.963,45.436 13.889,39.591" fill="#000" stroke="none" />
     <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="U1" />
     <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="V1" />
     <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="W1" />

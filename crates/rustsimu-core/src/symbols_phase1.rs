@@ -425,6 +425,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
             bounds: (-16, 0, 16, 60),
         },
         // 3020: Tomada de Corrente Schuko 2P+T - RE: 0x0049dec0
+        // As saídas (bornes de baixo) são nossas: a tomada liga cada entrada à saída da mesma coluna.
         SymbolDef {
             tipo: 3020,
             category: SymbolCategory::PowerSupply,
@@ -436,24 +437,41 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 nume_pin(0, "L", 5, 0),
                 nume_pin(1, "PE", 35, 0),
                 nume_pin(2, "N", 65, 0),
+                nume_pin(3, "L", 5, 45),
+                nume_pin(4, "PE", 35, 45),
+                nume_pin(5, "N", 65, 45),
             ],
             idle_cmds: &[
-                "LINE,+000,+000,+000,+015",
-                "LINE,+030,+000,+030,+015",
-                "LINE,+060,+000,+060,+015",
-                "ELIP,+008,+015,+052,+055",
-                "LINE,+022,+035,+022,+038",
-                "LINE,+038,+035,+038,+038",
+                "LINE,+000,+000,+000,+019",
+                "LINE,+000,+019,+015,+019",
+                "LINE,+030,+000,+030,+011",
+                "LINE,+060,+000,+060,+019",
+                "LINE,+060,+019,+045,+019",
+                "LINE,+000,+060,+000,+041",
+                "LINE,+000,+041,+015,+041",
+                "LINE,+030,+060,+030,+049",
+                "LINE,+060,+060,+060,+041",
+                "LINE,+060,+041,+045,+041",
+                "ELIP,+011,+011,+049,+049",
+                "ELIP,+019,+027,+024,+032",
+                "ELIP,+036,+027,+041,+032",
             ],
             active_cmds: &[
-                "LINE,+000,+000,+000,+015",
-                "LINE,+030,+000,+030,+015",
-                "LINE,+060,+000,+060,+015",
-                "ELIP,+008,+015,+052,+055",
-                "LINE,+022,+035,+022,+038",
-                "LINE,+038,+035,+038,+038",
+                "LINE,+000,+000,+000,+019",
+                "LINE,+000,+019,+015,+019",
+                "LINE,+030,+000,+030,+011",
+                "LINE,+060,+000,+060,+019",
+                "LINE,+060,+019,+045,+019",
+                "LINE,+000,+060,+000,+041",
+                "LINE,+000,+041,+015,+041",
+                "LINE,+030,+060,+030,+049",
+                "LINE,+060,+060,+060,+041",
+                "LINE,+060,+041,+045,+041",
+                "ELIP,+011,+011,+049,+049",
+                "ELIP,+019,+027,+024,+032",
+                "ELIP,+036,+027,+041,+032",
             ],
-            bounds: (-5, 0, 68, 58),
+            bounds: (-5, 0, 65, 60),
         },
         // ======================== BARRA 2: FUSÍVEIS E SECCIONADORES (+7) ========================
         // 5001: Fusível IN (1P+N)
@@ -844,7 +862,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,-020,+036,-003,+036",
                 "TEXT,-018,+027,T",
             ],
-            bounds: (-26, 0, 42, 60),
+            bounds: (-43, 0, 42, 60),
         },
         // 6006: Diferencial DR IIIN (4P: 1-2, 3-4, 5-6, N-N)
         SymbolDef {
@@ -906,7 +924,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,-020,+036,-003,+036",
                 "TEXT,-018,+027,T",
             ],
-            bounds: (-26, 0, 102, 60),
+            bounds: (-43, 0, 102, 60),
         },
         // 6010: Disjuntor Termomagnético 1P
         SymbolDef {
@@ -933,7 +951,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,+006,+088,-006,+088",
                 "LINE,-006,+088,-006,+066",
             ],
-            bounds: (-18, 0, 14, 105),
+            bounds: (-43, 0, 14, 105),
         },
         // 6011: Disjuntor Termomagnético I+N
         SymbolDef {
@@ -977,7 +995,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,+036,+088,+024,+088",
                 "LINE,+024,+088,+024,+066",
             ],
-            bounds: (-18, 0, 42, 105),
+            bounds: (-43, 0, 42, 105),
         },
         // 6012: Disjuntor Termomagnético IIIN (3P+N)
         SymbolDef {
@@ -1043,7 +1061,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,+066,+088,+054,+088",
                 "LINE,+054,+088,+054,+066",
             ],
-            bounds: (-18, 0, 102, 105),
+            bounds: (-43, 0, 102, 105),
         },
         // 6013: Limitador de Sobretensão DPS IN (1P+N -> PE)
         SymbolDef {
@@ -1553,7 +1571,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,+015,+018,+015,+042",
                 "LINE,-010,+030,+040,+030",
             ],
-            bounds: (-18, 0, 48, 60),
+            bounds: (-27, 0, 47, 60),
         },
         // 9002: Telerruptor (relé de impulso)
         SymbolDef {
@@ -1584,7 +1602,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,-008,+026,+008,+026",
                 "LINE,-008,+034,+008,+034",
             ],
-            bounds: (-18, 0, 18, 60),
+            bounds: (-34, 0, 17, 60),
         },
         // 9006: Temporizador TON + TOF
         SymbolDef {
@@ -1617,7 +1635,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,-005,+018,-005,+042",
                 "POLI,-015,+018,+025,+018,+025,+042,-015,+042",
             ],
-            bounds: (-18, 0, 28, 60),
+            bounds: (-37, 0, 17, 60),
         },
         // 9007: Relé Intermitente (Pisca-pisca)
         SymbolDef {
@@ -1647,7 +1665,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,-015,+042,-015,+018",
                 "POLI,-015,+018,+025,+018,+025,+042,-015,+042",
             ],
-            bounds: (-18, 0, 28, 60),
+            bounds: (-34, 0, 17, 60),
         },
         // 9009: Piloto de Sinalização Intermitente
         SymbolDef {
@@ -1678,7 +1696,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,-022,+048,-015,+042",
                 "LINE,+015,+042,+022,+048",
             ],
-            bounds: (-24, 0, 24, 60),
+            bounds: (-31, 0, 17, 60),
         },
         // 9010: Timbre (Campainha)
         SymbolDef {
@@ -1703,7 +1721,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,-020,+022,-016,+026",
                 "LINE,+016,+026,+020,+022",
             ],
-            bounds: (-22, 0, 22, 60),
+            bounds: (-5, 0, 32, 60),
         },
         // 9011: Zumbador (Buzzer)
         SymbolDef {
@@ -1734,7 +1752,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,-018,+024,-014,+028",
                 "LINE,+014,+028,+018,+024",
             ],
-            bounds: (-20, 0, 20, 60),
+            bounds: (-5, 0, 32, 60),
         },
         // 9012: Sirene Industrial
         SymbolDef {
@@ -1770,7 +1788,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,+022,+030,+028,+030",
                 "LINE,+022,+040,+027,+043",
             ],
-            bounds: (-16, 0, 30, 60),
+            bounds: (-5, 0, 32, 60),
         },
         // 9014: Interruptor Horário Semanal - RE: 0x004a5210 (Interruptor_horario.cpp)
         SymbolDef {
@@ -1803,7 +1821,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,+005,+030,+005,+024",
                 "LINE,+005,+030,+012,+034",
             ],
-            bounds: (-18, 0, 28, 60),
+            bounds: (-37, 0, 17, 60),
         },
         // 9015: Gerador de Pulsos - RE: 0x004a4d70
         SymbolDef {
@@ -1840,7 +1858,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,+008,+034,+008,+024",
                 "LINE,+008,+024,+018,+024",
             ],
-            bounds: (-18, 0, 28, 60),
+            bounds: (-34, 0, 17, 60),
         },
         // 9016: Contador de Pulsos Eletromecânico - RE: 0x004a5260 (Editar_contador.cpp)
         SymbolDef {
@@ -1881,7 +1899,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "TEXT,-006,+024,C",
                 "TEXT,+024,+024,R",
             ],
-            bounds: (-18, 0, 48, 60),
+            bounds: (-27, 0, 47, 60),
         },
         // ======================== BARRA 19: BORNES DE RÉGUA (+5) ========================
         // 4011: Borne Quadrado 1P
@@ -1948,7 +1966,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "ELIP,-006,+009,+006,+021",
                 "ELIP,+024,+009,+036,+021",
             ],
-            bounds: (-10, 0, 40, 30),
+            bounds: (-13, 0, 43, 30),
         },
         // 4016: Régua de Bornes 3P
         SymbolDef {
@@ -1982,7 +2000,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "ELIP,+024,+009,+036,+021",
                 "ELIP,+054,+009,+066,+021",
             ],
-            bounds: (-10, 0, 70, 30),
+            bounds: (-13, 0, 73, 30),
         },
         // 4017: Régua de Bornes 4P
         SymbolDef {
@@ -2022,7 +2040,7 @@ pub(crate) fn phase1_symbol_defs() -> Vec<SymbolDef> {
                 "ELIP,+054,+009,+066,+021",
                 "ELIP,+084,+009,+096,+021",
             ],
-            bounds: (-10, 0, 100, 30),
+            bounds: (-13, 0, 103, 30),
         },
     ]
 }

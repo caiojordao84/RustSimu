@@ -50,7 +50,8 @@ Todas as medidas em px do SVG; entre parênteses, unidades da folha (`conn_pos`)
 ```
 
 - **À esquerda (x de −8 a −72)** ficam os comandos: "E" do botão, cogumelo, punho ⊞, degrau térmico. O tracejado sai deles e chega à lâmina.
-- **A etiqueta** (-Q1, -KM1) começa a 8 u à esquerda da âncora, 3 u abaixo (`symbols::tag_position`, usada pela folha, exportações e DXF). Uma peça com comando à esquerda tem a etiqueta alinhada pela direita, a acabar antes do comando: acrescenta o tipo em `tag_right_edge` (x do fim da etiqueta, em u: lado esquerdo do desenho menos 1 u) em vez de apertar o desenho.
+- **A etiqueta** (-Q1, -KM1) começa a 8 u à esquerda da âncora, 3 u abaixo (`symbols::tag_position`, usada pela folha, exportações e DXF). Uma peça com comando à esquerda tem a etiqueta alinhada pela direita, a acabar antes do comando: acrescenta o tipo em `tag_right_edge` (x do fim da etiqueta, em u: lado esquerdo do desenho menos 1 u) em vez de apertar o desenho. Nas outras, `labels::tag_clear_of_drawing` empurra para a esquerda só a etiqueta que chegaria ao desenho.
+- **Peça rodada ou espelhada:** quem decide é `labels.rs` (`pin_label`, `tag`, `value`, `status`), para a folha, o SVG/PNG/PDF e o DXF. As regras acima são só da peça em pé. Nunca rodar o canto de um texto com `transform_offset`: as letras continuam na horizontal. O teste `textos_das_pecas_tests` mede as sobreposições de todas as peças nas 8 orientações.
 - **Os números dos bornes** ficam em `label_pos`, 1 u à direita do condutor. Nas peças de 168 px, os de baixo ficam entre 144 e 168 px. Deixa essa faixa livre (as caixas "|>" do guardamotor acabam em 128 px por isso).
 
 ### Multipolo
@@ -69,6 +70,20 @@ O 3P é o 1P repetido a cada 48 px, com o comando tracejado a ligar as lâminas 
 | Texto | Só o que faz parte do símbolo (`M 3~`). Nunca números nem nomes de bornes (Y1+, A1, 13, AV...) nem etiqueta: o nome do borne é uma propriedade que o utilizador muda, e a folha escreve-o em `label_pos`. Vale também para os SVG editados à mão (apaga os `Ports_Label_*`) e é vigiado por `nenhum_desenho_escreve_o_nome_de_um_borne`. Prefere traço a texto: o "\|>" do termomagnético é o condutor mais um ">". |
 | Estados | `-0` repouso, `-1` acionado, mesmos bornes. Acionado: `<g stroke="#dc2626"`, título acabado em ` (Ativo)`; caixas e bobinas com fundo `#fee2e2`. Contacto acionado muda de posição; bobina só muda de cor. |
 | Raiz | `data-generator="rustsimu-simbolos"`, `data-standard="48px"`, `viewBox` com 16 px de margem. |
+
+**Proposta A (motores e freio 1000–1012, alimentações 3000–3020, fusíveis 5000–5009, disjuntores 6000–6014, contactores e interruptores 2000–2009, contactos auxiliares 7000–7015 e 8016–8019, potência e acionamentos 1050–1067, relés eletrónicos 1070–1076 e 9040–9045, detetores 7500–7600 menos 7576 e 7588, bobinas, temporizadores, lâmpadas e sinais sonoros 9000–9016, botões e comandos 8000–8034, bornes e réguas 4011, 4012 e 4015–4017).** Estas 180 peças vêm do comparador `Docs/Estilo-Valvulas-SVG/revisao-alimentacoes.html` e entram com `.claude/skills/rustsimu-html-svg/scripts/integrar.py`. Não as geres com `desenho.py`: os modelos antigos dessas peças escreviam por cima. O que muda nelas:
+
+- **Motores:** o ficheiro `-1` tem a seta de giro no sentido horário, dentro da carcaça. O programa roda-a (`svg_symbol::with_turned_arrow`) pelo ângulo `stepper_angle_tenths` e pelo sentido `motor_dir`; a seta tem de ser o único `path` e o único `polygon` do desenho. Só nestas peças se aceita texto (`M`, `3~`, `MPP`), com `data-texto="exato"`.
+
+- Traço de 1.6 (vínculo mecânico 1.2), com `data-traco="1.6"` na raiz e `stroke-width` em cada forma: só assim o leitor guarda a espessura relativa (`SvgPen`).
+- `data-aviso="1"` numa forma: fica vermelha na folha e na exportação (elo fundido, disparo, descarga). O resto do desenho mantém a cor da peça na simulação, porque o estado se vê na lâmina (`symbols::state_in_drawing`).
+- Fusíveis 5000–5004: o ficheiro `-1` tem só o primeiro polo fundido; os outros são compostos a partir dele (`svg_symbol::with_blown_poles`). O neutro é contínuo.
+- Potência e relés eletrónicos: triângulo vazado está bloqueado, cheio conduz. O ficheiro `-1` mostra o avanço ou a primeira fase; recuo, passos do motor de passo e campo sem armadura são compostos do ficheiro `-0`, enchendo os triângulos da máscara de `symbols::conducting_mask` (um bit por `<polygon>`, pela ordem do ficheiro). Mudar a ordem dos polígonos no SVG obriga a mudar a máscara.
+- Detetores: losango cheio quer dizer que detetou. Os ficheiros têm a saída PNP; a NPN (`#npn`) e a de dois fios (`#2fios`) são compostas a partir deles em `svg_symbol.rs`, conforme o valor da peça (`SymbolDef::svg_for_item`). O contacto tem de ficar à direita de x = −12 e o condutor da saída tem de acabar em (44, 48).
+- Bobinas e temporizadores: a faixa à esquerda diz o tipo e o núcleo cheio quer dizer atuada. A bobina com retenção (`#retencao`) é composta em `svg_symbol.rs` e o temporizador cíclico usa o desenho do intermitente (`SymbolDef::svg_for_item`). A luz de uma lâmpada não vai no ficheiro: a folha e a exportação enchem a lente com a cor das propriedades, e o ficheiro leva `data-ordem="documento"` para o X ficar por cima.
+- Seletoras 8020 e 8021: um ficheiro por posição (`-0` aberta, `-1` I, `-2` II, `-3` III), escolhido por `sim::selector_position`, a mesma função que a simulação usa para ligar os polos. No botão de painel 8023 só a tecla é um `<circle>`, porque o programa enche os círculos com a cor da peça; o aro vai em arcos.
+- Os números de baixo descem para junto do borne quando o corpo chega à faixa deles (`SymbolDef::label_offset`).
+- Folha de prova: `RUSTSIMU_PROVA=<pasta> cargo test --test proposta_a_tests prova -- --ignored`.
 
 O `data-generator` não é decoração: o leitor (`svg_symbol::parse`) só lê "à nossa escala" (1 u = 8 px, sem normalizar) os SVG com `rustsimu-simbolos` ou `cade2svg`. Com outro valor, o desenho passa pela normalização dos símbolos externos e uma peça de um polo encolhe.
 

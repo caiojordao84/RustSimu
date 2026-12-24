@@ -67,7 +67,7 @@ Menu names vary a little between brands.
 
 - **Control and power:** three-phase, single-phase and DC supplies; contactors, timers, relays, sensors, variable-frequency drives and soft starters.
 - **Motors:** direction of rotation, star-delta, Dahlander, wound rotor, DC and stepper motors.
-- **Protection:** circuit breakers and fuses act on short circuits, the RCD acts on earth leakage, and the thermal relay can be tripped during the simulation.
+- **Protection:** circuit breakers, fuses and the contactor circuit breaker act on short circuits, the RCD acts on earth leakage, and the thermal relay and the contactor circuit breaker can be tripped during the simulation.
 - **Pneumatics and hydraulics:** air and oil in separate circuits, with cylinders, pumps, valves and pressure switches. The tube color shows the pressure, and the reading appears on hover.
 - **Mixed circuits:** the TAG links solenoids, limit switches and pressure switches to the electrical control, even across sheets.
 - **Simulation panel:** the controls and protective devices of every sheet are at hand, with the state of the devices on the open sheet always in view. You can pause and advance step by step.

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="128" viewBox="-32 -16 168 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Relé Supervisor Falta de Fase (Ativo)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="18" />
+    <line x1="48" y1="4" x2="48" y2="18" />
+    <line x1="96" y1="4" x2="96" y2="18" />
+    <rect x="-16" y="18" width="128" height="24" />
+    <polyline points="31,34.4 31,26.4 33,25.8 35,27 35,34.4 35,27 37,25.8 39,27 39,34.4" />
+    <polyline points="52,25.5 44,30 52,34.5" />
+    <polyline points="57.288,24.6 63.768,24.6 59.808,28.92 61.608,28.92 63.048,29.64 63.984,30.72 64.272,32.232 63.768,33.888 62.688,34.824 61.248,35.4 59.448,35.4 58.008,34.896 57,33.96" />
+    <polyline points="0,92 0,52 72,52" />
+    <polyline points="48,92 48,72 66,72" />
+    <polyline points="96,92 96,72 78,72" />
+    <line x1="72" y1="52" x2="83.833" y2="77.377" />
+    <line x1="106" y1="42" x2="106" y2="61" stroke-width="1.2" stroke-dasharray="5.818 4.364" />
+    <line x1="106" y1="61" x2="76.197" y2="61" stroke-width="1.2" stroke-dasharray="5.818 4.364" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L1" />
+    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L2" />
+    <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L3" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="11" />
+    <circle class="qet-terminal" cx="48" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="12" />
+    <circle class="qet-terminal" cx="96" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="14" />
+  </g>
+</svg>

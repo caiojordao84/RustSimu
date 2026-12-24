@@ -761,6 +761,7 @@ fn parse_definition_node<'a>(
     let parsed_symbol = ParsedSvgSymbol {
         view_box,
         shapes,
+        pens: Vec::new(),
         term_top_y,
         term_bottom_y,
         min_term_x,
@@ -2701,11 +2702,11 @@ fn synthesize_cade_elmt_definition(
         }
     }
 
-    for pin in &sym.pins {
+    for (idx, pin) in sym.pins.iter().enumerate() {
+        let label = sym.label_offset(idx);
         let (tx, ty) =
             crate::model::transform_offset(pin.conn_pos.0 * 5, pin.conn_pos.1 * 5, mirror_ori);
-        let (lx, ly) =
-            crate::model::transform_offset(pin.label_pos.0 * 5, pin.label_pos.1 * 5, mirror_ori);
+        let (lx, ly) = crate::model::transform_offset(label.0 * 5, label.1 * 5, mirror_ori);
         min_x = min_x.min(tx).min(lx);
         max_x = max_x.max(tx).max(lx + 10);
         min_y = min_y.min(ty).min(ly - 6);

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="128" viewBox="-84 -16 156 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Detector Indutivo NA (Proximidade) (Ativo)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-74" y="20" width="108" height="56" />
+    <polyline points="-61.5,42.4 -67.5,42.4 -67.5,53.6" />
+    <line x1="-67.5" y1="47.6" x2="-62.5" y2="47.6" />
+    <polyline points="-59.4,49.8 -51.8,49.8 -52.029,48.5 -53.107,46.932 -54.81,46.083 -56.711,46.166 -58.333,47.16 -59.271,48.816 -59.287,50.719 -58.379,52.392 -56.774,53.414 -54.875,53.53 -53.157,52.711" />
+    <polygon points="-45,48 -35,35 -25,48 -35,61" fill="#000" />
+    <line x1="0" y1="76" x2="0" y2="92" />
+    <polyline points="0,60 0,66 26,66 26,48 44,48" />
+    <polyline points="0,4 0,32 14,32" />
+    <line x1="0" y1="60" x2="10.945" y2="29.93" />
+    <line x1="-25" y1="48" x2="4.368" y2="48" stroke-width="1.2" stroke-dasharray="5.818 4.364" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="+" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="-" />
+    <circle class="qet-terminal" cx="48" cy="48" r="4.0" fill="#dc2626" stroke="none" data-label="Q" />
+  </g>
+</svg>

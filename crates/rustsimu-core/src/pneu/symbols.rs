@@ -169,7 +169,7 @@ pub fn posicao_rotulo(item: &crate::model::SchematicItem) -> (i32, i32) {
         return crate::model::transform_offset(x - 9, 12, item.orientation);
     }
     let (x, y) = match slug {
-        "PVS4" => (1, -4),
+        "PVS4" => (1, -5),
         h::CILINDRO_DUPLO | h::CILINDRO_SIMPLES | "PAL1" | "PAL2" => (-2, -14),
         h::MOTOR | "PAR2" => (4, 1),
         // Desenhos de `svg_editaveis`: à direita do corpo, fora da mola e dos bornes elétricos.

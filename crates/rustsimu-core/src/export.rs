@@ -545,6 +545,73 @@ pub fn drawn_region_bounds(doc: &SchematicDocument) -> Option<(f32, f32, f32, f3
     ))
 }
 
+/// Retângulo `[x0, y0, x1, y1]`, em unidades da folha, dos traços e textos que a folha desenha para
+/// estes elementos, no estado em que estão.
+fn drawn_extent(
+    doc: &SchematicDocument,
+    items: &[&SchematicItem],
+    simulation: bool,
+) -> Option<[f32; 4]> {
+    use crate::scene::{Frame, Horizontal, PathStep, Shape, Size, Vector, Vertical};
+    let (chosen, colors) = (
+        std::collections::HashSet::new(),
+        crate::wires::WireColors::default(),
+    );
+    let view = crate::sheet_view::SheetView {
+        zoom: SVG_SCALE,
+        pan: Vector::new(0.0, 0.0),
+        sim_running: simulation,
+        ..crate::sheet_view::SheetView::new(doc, &chosen, &colors)
+    };
+    let (w, h) = sheet_dimensions_cad(doc);
+    let mut frame = Frame::new(Size::new(w * SVG_SCALE, h * SVG_SCALE));
+    for item in items {
+        view.draw_item(&mut frame, item);
+    }
+    let mut r = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
+    let mut add = |x0: f32, y0: f32, x1: f32, y1: f32| {
+        r = [r[0].min(x0), r[1].min(y0), r[2].max(x1), r[3].max(y1)];
+    };
+    // Entre `Save` e `Restore` as coordenadas são as das letras rodadas do próprio símbolo.
+    let mut turned = 0;
+    for shape in &frame.shapes {
+        match shape {
+            Shape::Save => turned += 1,
+            Shape::Restore => turned -= 1,
+            Shape::Stroke(path, _) if turned == 0 => {
+                for step in &path.steps {
+                    match *step {
+                        PathStep::MoveTo(p) | PathStep::LineTo(p) => add(p.x, p.y, p.x, p.y),
+                        PathStep::Arc { center, radius, .. } => add(
+                            center.x - radius,
+                            center.y - radius,
+                            center.x + radius,
+                            center.y + radius,
+                        ),
+                        PathStep::Close => {}
+                    }
+                }
+            }
+            Shape::Text(t) if turned == 0 && !t.content.is_empty() => {
+                let width = t.content.chars().count() as f32 * t.size * 0.6;
+                let x = match t.horizontal_alignment {
+                    Horizontal::Left => t.position.x,
+                    Horizontal::Center => t.position.x - width / 2.0,
+                    Horizontal::Right => t.position.x - width,
+                };
+                let y = match t.vertical_alignment {
+                    Vertical::Top => t.position.y,
+                    Vertical::Center => t.position.y - 0.6 * t.size,
+                    Vertical::Bottom => t.position.y - 1.2 * t.size,
+                };
+                add(x, y, x + width, y + 1.2 * t.size);
+            }
+            _ => {}
+        }
+    }
+    (r[0] <= r[2]).then(|| r.map(|v| v / SVG_SCALE))
+}
+
 /// Calcula centro, raios e ângulos (em graus) de um arco gráfico (`tipo == 10`).
 pub fn graphic_arc_params(item: &SchematicItem) -> (f32, f32, f32, f32, f32, f32) {
     let cx = (item.x1 + item.x2) as f32 * 0.5;
@@ -824,6 +891,7 @@ fn render_svg_symbol_to_svg(
     stroke_color: &str,
     stroke_width: f32,
     fill_active: Option<&str>,
+    monochrome: bool,
     target_span: f32,
     scale: f32,
 ) -> bool {
@@ -852,7 +920,18 @@ fn render_svg_symbol_to_svg(
         }
     };
 
-    for shape in &parsed.shapes {
+    for (shape, pen) in parsed.shapes_with_pens() {
+        // Traço e cor desta forma, como na folha.
+        let stroke_color = if pen.alert && !monochrome {
+            "#d32f2f"
+        } else {
+            stroke_color
+        };
+        let stroke_width = stroke_width * pen.width;
+        let resolve_fill = |fill_mode| match fill_mode {
+            crate::svg_symbol::SvgFill::Solid => Some(stroke_color.to_string()),
+            other => resolve_fill(other),
+        };
         match shape {
             crate::svg_symbol::SvgShape::Line {
                 x1,
@@ -875,7 +954,7 @@ fn render_svg_symbol_to_svg(
                     ""
                 };
                 out.push_str(&format!(
-                    r###"  <line x1="{ax:.2}" y1="{ay:.2}" x2="{bx:.2}" y2="{by:.2}" stroke="{stroke_color}" stroke-width="{stroke_width:.1}"{dash_attr}/>"###
+                    r###"  <line x1="{ax:.2}" y1="{ay:.2}" x2="{bx:.2}" y2="{by:.2}" stroke="{stroke_color}" stroke-width="{stroke_width:.2}"{dash_attr}/>"###
                 ));
                 out.push('\n');
             }
@@ -892,7 +971,7 @@ fn render_svg_symbol_to_svg(
                     })
                     .collect();
                 out.push_str(&format!(
-                    r###"  <polyline points="{}" stroke="{stroke_color}" stroke-width="{stroke_width:.1}" fill="none"/>"###,
+                    r###"  <polyline points="{}" stroke="{stroke_color}" stroke-width="{stroke_width:.2}" fill="none"/>"###,
                     pts.join(" ")
                 ));
                 out.push('\n');
@@ -914,7 +993,7 @@ fn render_svg_symbol_to_svg(
                     None => " fill=\"none\"".to_string(),
                 };
                 out.push_str(&format!(
-                    r###"  <polygon points="{}" stroke="{stroke_color}" stroke-width="{stroke_width:.1}"{fill_attr}/>"###,
+                    r###"  <polygon points="{}" stroke="{stroke_color}" stroke-width="{stroke_width:.2}"{fill_attr}/>"###,
                     pts.join(" ")
                 ));
                 out.push('\n');
@@ -940,7 +1019,7 @@ fn render_svg_symbol_to_svg(
                     None => " fill=\"none\"".to_string(),
                 };
                 out.push_str(&format!(
-                    r###"  <circle cx="{center_x:.2}" cy="{center_y:.2}" r="{rad:.2}" stroke="{stroke_color}" stroke-width="{stroke_width:.1}"{fill_attr}/>"###
+                    r###"  <circle cx="{center_x:.2}" cy="{center_y:.2}" r="{rad:.2}" stroke="{stroke_color}" stroke-width="{stroke_width:.2}"{fill_attr}/>"###
                 ));
                 out.push('\n');
             }
@@ -969,7 +1048,7 @@ fn render_svg_symbol_to_svg(
                     None => " fill=\"none\"".to_string(),
                 };
                 out.push_str(&format!(
-                    r###"  <ellipse cx="{sc_cx:.2}" cy="{sc_cy:.2}" rx="{m_rx:.2}" ry="{m_ry:.2}" stroke="{stroke_color}" stroke-width="{stroke_width:.1}"{fill_attr}/>"###
+                    r###"  <ellipse cx="{sc_cx:.2}" cy="{sc_cy:.2}" rx="{m_rx:.2}" ry="{m_ry:.2}" stroke="{stroke_color}" stroke-width="{stroke_width:.2}"{fill_attr}/>"###
                 ));
                 out.push('\n');
             }
@@ -1004,7 +1083,7 @@ fn render_svg_symbol_to_svg(
                     ""
                 };
                 out.push_str(&format!(
-                    r###"  <polygon points="{}" stroke="{stroke_color}" stroke-width="{stroke_width:.1}"{fill_attr}{dash_attr}/>"###,
+                    r###"  <polygon points="{}" stroke="{stroke_color}" stroke-width="{stroke_width:.2}"{fill_attr}{dash_attr}/>"###,
                     pts.join(" ")
                 ));
                 out.push('\n');
@@ -1034,6 +1113,24 @@ fn render_svg_symbol_to_svg(
                     let fs = (size * parsed.scale_factor() * scale).clamp(5.0, 16.0);
                     (fs, -fs * 0.82)
                 };
+
+                if orientation.rem_euclid(8) != 0 && !parsed.is_qet_native {
+                    let ((x, y), angle) = crate::labels::symbol_text(
+                        (raw_pos_x, raw_pos_y),
+                        offset_y,
+                        font_size,
+                        text.chars().count(),
+                        *rotation,
+                        orientation,
+                    );
+                    out.push_str(&format!(
+                        r###"  <text transform="translate({x:.2}, {y:.2}) rotate({angle:.1})" y="{:.2}" text-anchor="middle" font-size="{font_size:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{stroke_color}">{}</text>"###,
+                        font_size * 0.36,
+                        xml_escape(text)
+                    ));
+                    out.push('\n');
+                    continue;
+                }
 
                 let total_rot_deg = match orientation.rem_euclid(4) {
                     1 => *rotation + 90.0,
@@ -1177,13 +1274,12 @@ fn render_symbol_primitives_to_svg(
                 out.push('\n');
             }
             crate::symbols::VectorPrimitive::Text { x, y, text } => {
-                let (rx, ry) = transform_offset_f32(x as f32 / 5.0, y as f32 / 5.0, orientation);
-                let pos_x = (ox + rx - 1.2) * scale;
-                let pos_y = (oy + ry - 1.0) * scale;
-                let font_size = (3.2 * scale).clamp(8.0, 16.0);
-                let baseline_y = pos_y + font_size * 0.78;
+                let font_size = (crate::labels::COMMAND_TEXT * scale).clamp(8.0, 16.0);
+                let (cx, cy) = crate::labels::command_text(x, y, text.chars().count(), orientation);
+                let pos_x = (ox + cx) * scale;
+                let baseline_y = (oy + cy) * scale + font_size * 0.36;
                 out.push_str(&format!(
-                    r###"  <text x="{pos_x:.2}" y="{baseline_y:.2}" font-size="{font_size:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{stroke_color}">{}</text>"###,
+                    r###"  <text x="{pos_x:.2}" y="{baseline_y:.2}" text-anchor="middle" font-size="{font_size:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{stroke_color}">{}</text>"###,
                     xml_escape(&text)
                 ));
                 out.push('\n');
@@ -1336,25 +1432,31 @@ fn sim_item_stroke(
     if !opts.simulation || opts.monochrome {
         return None;
     }
-    if st.fault {
+    // Num fusível, o vermelho fica só no polo fundido.
+    if st.fault && crate::sim::fused_poles(item.tipo) == 0 {
         return Some("#d32f2f".to_string());
     }
-    if !sim_item_active(item, st) {
+    if !sim_item_active(item, st) || crate::symbols::state_in_drawing(item.tipo) {
         return None;
     }
     let hex = if item.is_lamp_or_signaling() {
-        match item.color {
-            2 => "#e5484d",
-            3 => "#e0a23f",
-            4 => "#2563eb",
-            5 => "#e07a3f",
-            0 => "#94a3b8",
-            _ => "#16a34a",
-        }
+        lamp_hex(item.color)
     } else {
         "#16a34a"
     };
     Some(hex.to_string())
+}
+
+/// Cor de uma lâmpada acesa, conforme a cor das propriedades.
+fn lamp_hex(color: i32) -> &'static str {
+    match color {
+        2 => "#e5484d",
+        3 => "#e0a23f",
+        4 => "#2563eb",
+        5 => "#e07a3f",
+        0 => "#94a3b8",
+        _ => "#16a34a",
+    }
 }
 
 /// Gera uma representação SVG pura a partir de um `SchematicDocument`.
@@ -1435,7 +1537,7 @@ pub fn export_to_svg(
                     max_y = max_y.max((item.y1 + p1y.max(p2y)) as f32);
 
                     // Inclui posições de pinos e rótulos de bornes
-                    for (idx, _lbl, (wx, wy)) in sym.world_pins(item) {
+                    for (idx, lbl, (wx, wy)) in sym.world_pins(item) {
                         min_x = min_x.min(wx as f32);
                         max_x = max_x.max(wx as f32);
                         min_y = min_y.min(wy as f32);
@@ -1443,16 +1545,12 @@ pub fn export_to_svg(
                         if doc.settings.show_pin_numbers_flag()
                             && item.pin_visibility.get(idx).copied().unwrap_or(1) == 1
                         {
-                            let p_def = &sym.pins[idx];
-                            let (lx, ly) = transform_offset(
-                                p_def.label_pos.0,
-                                p_def.label_pos.1,
-                                item.orientation,
-                            );
-                            min_x = min_x.min((item.x1 + lx) as f32 - 1.0);
-                            max_x = max_x.max((item.x1 + lx) as f32 + 4.0);
-                            min_y = min_y.min((item.y1 + ly) as f32 - 1.0);
-                            max_y = max_y.max((item.y1 + ly) as f32 + 3.0);
+                            let (lx, ly) = crate::labels::pin_label(sym, item, idx, &lbl)
+                                .top_left(lbl.chars().count(), 2.4);
+                            min_x = min_x.min(lx - 1.0);
+                            max_x = max_x.max(lx + 4.0);
+                            min_y = min_y.min(ly - 1.0);
+                            max_y = max_y.max(ly + 3.0);
                         }
                     }
                 } else if item.is_graphic_object() {
@@ -1473,9 +1571,25 @@ pub fn export_to_svg(
                     max_y = max_y.max(item.y1 as f32 + 10.0);
                 }
 
+                // O valor, que a exportação escreve também na simulação, quando a folha mostra o estado.
+                if doc.settings.show_values_flag()
+                    && item.show_value == 1
+                    && !item.value.is_empty()
+                    && find_symbol_ref(item.tipo).is_some()
+                {
+                    let (at, text) = crate::labels::value(item);
+                    let chars = text.chars().count();
+                    let (x, y) = at.top_left(chars, 2.7);
+                    min_x = min_x.min(x);
+                    max_x = max_x.max(x + chars as f32 * 2.7 * 0.6);
+                    min_y = min_y.min(y);
+                    max_y = max_y.max(y + 2.7 * 1.2);
+                }
+
                 // Inclui tag do componente no bounding box para evitar corte
                 if doc.settings.show_tags_flag() && item.show_tag == 1 && !item.tag.is_empty() {
-                    let (tx, ty) = crate::symbols::tag_position(item);
+                    let (tx, ty) =
+                        crate::labels::tag(item, &item.tag).top_left(item.tag.chars().count(), 3.0);
                     let tag_width =
                         item.tag.chars().count() as f32 * crate::symbols::TAG_CHAR_WIDTH;
                     min_x = min_x.min(tx - 1.0);
@@ -1483,6 +1597,14 @@ pub fn export_to_svg(
                     min_y = min_y.min(ty - 1.0);
                     max_y = max_y.max(ty + 4.0);
                 }
+            }
+
+            // O que se desenha pode passar da caixa da peça: uma haste avançada, um valor comprido.
+            if let Some([x0, y0, x1, y1]) = drawn_extent(doc, &sel_items, opts.simulation) {
+                min_x = min_x.min(x0);
+                min_y = min_y.min(y0);
+                max_x = max_x.max(x1);
+                max_y = max_y.max(y1);
             }
 
             let pad = 6.0;
@@ -2123,6 +2245,7 @@ pub fn export_to_svg(
                 &stroke_col,
                 1.5,
                 None,
+                opts.monochrome,
                 1.0,
                 scale,
             );
@@ -2141,19 +2264,18 @@ pub fn export_to_svg(
             }
 
             if item.show_tag == 1 && !item.tag.is_empty() {
-                let (lx, ly) = crate::pneu::symbols::posicao_rotulo(item);
-                let tpos_x = (item.x1 + lx) as f32 * scale;
-                let tpos_y = (item.y1 + ly) as f32 * scale;
+                let texto = crate::pneu::symbols::rotulo_com_vinculos(item);
                 let font_sz = (3.0 * scale).clamp(8.0, 15.0);
-                let baseline_y = tpos_y + font_sz * 0.78;
+                let (tpos_x, baseline_y, anchor) =
+                    crate::labels::tag(item, &texto).svg(scale, font_sz);
                 let tag_col = if opts.monochrome {
                     "#000000"
                 } else {
                     "#8c2e1f"
                 };
                 out.push_str(&format!(
-                    r###"  <text x="{tpos_x:.1}" y="{baseline_y:.1}" font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{tag_col}">{}</text>"###,
-                    xml_escape(&crate::pneu::symbols::rotulo_com_vinculos(item))
+                    r###"  <text x="{tpos_x:.1}" y="{baseline_y:.1}"{anchor} font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{tag_col}">{}</text>"###,
+                    xml_escape(&texto)
                 ));
                 out.push('\n');
             }
@@ -2164,13 +2286,11 @@ pub fn export_to_svg(
                 } else {
                     "#5c6675"
                 };
-                for (nome, (lx, ly)) in crate::pneu::svg_editaveis::rotulos_eletricos_da_peca(item)
-                {
-                    let lpos_x = (lx as f32 + 0.4) * scale;
+                for (nome, at) in crate::labels::fluid_pin_labels(item) {
                     let font_sz = (2.4 * scale).clamp(6.5, 11.5);
-                    let baseline_y = (ly as f32 - 0.5) * scale + font_sz * 0.78;
+                    let (lpos_x, baseline_y, anchor) = at.svg(scale, font_sz);
                     out.push_str(&format!(
-                        r###"  <text x="{lpos_x:.1}" y="{baseline_y:.1}" font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{text_col}">{}</text>"###,
+                        r###"  <text x="{lpos_x:.1}" y="{baseline_y:.1}"{anchor} font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{text_col}">{}</text>"###,
                         xml_escape(&nome)
                     ));
                     out.push('\n');
@@ -2235,7 +2355,8 @@ pub fn export_to_svg(
         let active_in_sim = opts.simulation && sim_item_active(item, &sim_st);
         let stroke_color = sim_item_stroke(item, &sim_st, &opts).unwrap_or_else(|| {
             resolve_item_stroke_color(
-                if item.is_lamp_or_signaling() {
+                // Nas lâmpadas e no botão de painel, a cor é a da luz ou da tecla.
+                if item.is_lamp_or_signaling() || item.tipo == 8023 {
                     0
                 } else {
                     item.color
@@ -2245,14 +2366,12 @@ pub fn export_to_svg(
             )
         });
         let mut drew_svg = false;
-        // Os atuadores com eletroválvula seguem a posição da simulação.
-        let atuador = crate::pneu::atuadores::chave(item.tipo, opts.simulation, &sim_st);
-        if let Some((svg_idle, svg_active)) = sym.svg_paths() {
-            let svg_idle = match &atuador {
-                Some(chave) => chave.as_str(),
-                None if active_in_sim => svg_active,
-                None => svg_idle,
-            };
+        // A lâmpada acesa leva a sua cor; a intermitente, só na meia fase em que está acesa.
+        let lit = active_in_sim
+            && crate::symbols::is_pilot_lamp(item.tipo)
+            && !(item.tipo == 9009 && sim_st.timer_phase != 0)
+            && !opts.monochrome;
+        if let Some(svg_path) = sym.svg_for_item(item, opts.simulation, &sim_st, active_in_sim) {
             let max_pin_y = sym.pins.iter().map(|p| p.conn_pos.1).fold(0, i32::max) as f32;
             let target_span = if max_pin_y > 0.0 { max_pin_y } else { 12.0 };
             drew_svg = render_svg_symbol_to_svg(
@@ -2260,10 +2379,11 @@ pub fn export_to_svg(
                 item.x1,
                 item.y1,
                 item.orientation,
-                svg_idle,
+                &svg_path,
                 &stroke_color,
                 sym.svg_stroke_width(),
-                None,
+                lit.then(|| lamp_hex(item.color)),
+                opts.monochrome,
                 target_span,
                 scale,
             );
@@ -2308,20 +2428,16 @@ pub fn export_to_svg(
         if doc.settings.show_pin_numbers_flag() {
             for (idx, pin_label, (_wx, _wy)) in sym.world_pins(item) {
                 if item.pin_visibility.get(idx).copied().unwrap_or(1) == 1 {
-                    let p_def = &sym.pins[idx];
-                    let (lx, ly) =
-                        transform_offset(p_def.label_pos.0, p_def.label_pos.1, item.orientation);
-                    let lpos_x = ((item.x1 + lx) as f32 + 0.4) * scale;
-                    let lpos_y = ((item.y1 + ly) as f32 - 0.5) * scale;
                     let font_sz = (2.4 * scale).clamp(6.5, 11.5);
-                    let baseline_y = lpos_y + font_sz * 0.78;
+                    let (lpos_x, baseline_y, anchor) =
+                        crate::labels::pin_label(sym, item, idx, &pin_label).svg(scale, font_sz);
                     let text_col = if opts.monochrome {
                         "#374151"
                     } else {
                         "#5c6675"
                     };
                     out.push_str(&format!(
-                        r###"  <text x="{lpos_x:.1}" y="{baseline_y:.1}" font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{text_col}">{}</text>"###,
+                        r###"  <text x="{lpos_x:.1}" y="{baseline_y:.1}"{anchor} font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{text_col}">{}</text>"###,
                         xml_escape(&pin_label)
                     ));
                     out.push('\n');
@@ -2331,18 +2447,16 @@ pub fn export_to_svg(
 
         // Tag do componente (-KM1, -Q1, -S1, -M1)
         if doc.settings.show_tags_flag() && item.show_tag == 1 && !item.tag.is_empty() {
-            let (tx, ty) = crate::symbols::tag_position(item);
-            let tpos_x = tx * scale;
-            let tpos_y = ty * scale;
             let font_sz = (3.0 * scale).clamp(7.5, 14.0);
-            let baseline_y = tpos_y + font_sz * 0.78;
+            let (tpos_x, baseline_y, anchor) =
+                crate::labels::tag(item, &item.tag).svg(scale, font_sz);
             let tag_col = if opts.monochrome {
                 "#000000"
             } else {
                 "#8c2e1f"
             };
             out.push_str(&format!(
-                r###"  <text x="{tpos_x:.1}" y="{baseline_y:.1}" font-size="{font_sz:.1}" font-weight="bold" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{tag_col}">{}</text>"###,
+                r###"  <text x="{tpos_x:.1}" y="{baseline_y:.1}"{anchor} font-size="{font_sz:.1}" font-weight="bold" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{tag_col}">{}</text>"###,
                 xml_escape(&item.tag)
             ));
             out.push('\n');
@@ -2350,17 +2464,16 @@ pub fn export_to_svg(
 
         // Valor do componente (tempo em segundos, ohms, etc.)
         if doc.settings.show_values_flag() && item.show_value == 1 && !item.value.is_empty() {
-            let (vx, vy, texto) = crate::symbols::value_label(item);
-            let (vpos_x, vpos_y) = (vx * scale, vy * scale);
+            let (at, texto) = crate::labels::value(item);
             let font_sz = (2.7 * scale).clamp(7.0, 12.5);
-            let baseline_y = vpos_y + font_sz * 0.78;
+            let (vpos_x, baseline_y, anchor) = at.svg(scale, font_sz);
             let val_col = if opts.monochrome {
                 "#374151"
             } else {
                 "#5c6675"
             };
             out.push_str(&format!(
-                r###"  <text x="{vpos_x:.1}" y="{baseline_y:.1}" font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
+                r###"  <text x="{vpos_x:.1}" y="{baseline_y:.1}"{anchor} font-size="{font_sz:.1}" font-family="Inter, Arial, DejaVu Sans, sans-serif" fill="{val_col}">{}</text>"###,
                 xml_escape(&texto)
             ));
             out.push('\n');
@@ -2938,26 +3051,44 @@ pub fn export_to_dxf(
                         );
                     }
                 } else if let Some(sym) = find_symbol_ref(item.tipo) {
-                    emit_dxf_symbol_primitives(
-                        &mut dxf,
-                        sym.idle_cmds,
-                        ox,
-                        oy,
-                        item.orientation,
-                        aci,
-                    );
+                    // O mesmo desenho da folha; os comandos são só para as peças sem SVG.
+                    let drawn = sym
+                        .svg_for_item(item, false, &Default::default(), false)
+                        .and_then(|key| crate::svg_symbol::get_parsed_svg(&key));
+                    if let Some(parsed) = drawn {
+                        emit_dxf_qet_shapes(
+                            &mut dxf,
+                            &parsed,
+                            ox,
+                            oy,
+                            item.orientation,
+                            aci,
+                            false,
+                        );
+                    } else {
+                        emit_dxf_symbol_primitives(
+                            &mut dxf,
+                            sym.idle_cmds,
+                            ox,
+                            oy,
+                            item.orientation,
+                            aci,
+                        );
+                    }
                     if opts.show_terminals {
                         for (_, _, (wx, wy)) in sym.world_pins(item) {
                             dxf.circle("SYMBOLS", 1, wx as f32, wy as f32, 0.7);
                         }
                     }
                     if doc.settings.show_tags_flag() && item.show_tag == 1 && !item.tag.is_empty() {
-                        let (tx, ty) = crate::symbols::tag_position(item);
+                        let (tx, ty) = crate::labels::tag(item, &item.tag)
+                            .top_left(item.tag.chars().count(), 2.8);
                         let tag_aci = if opts.monochrome { 7 } else { 1 };
                         dxf.text("TEXT", tag_aci, tx, ty + 3.0, 2.8, &item.tag);
                     }
                     if item.show_value == 1 && !item.value.is_empty() {
-                        let (vx, vy, texto) = crate::symbols::value_label(item);
+                        let (at, texto) = crate::labels::value(item);
+                        let (vx, vy) = at.top_left(texto.chars().count(), 2.5);
                         dxf.text("TEXT", 7, vx, vy + 3.0, 2.5, &texto);
                     }
                 } else if crate::symbols_retired::is_retired_item(item) {
@@ -3141,8 +3272,10 @@ fn emit_dxf_symbol_primitives(
                 }
             }
             crate::symbols::VectorPrimitive::Text { x, y, text } => {
-                let (rx, ry) = transform_offset_f32(x as f32 / 5.0, y as f32 / 5.0, orientation);
-                dxf.text("TEXT", aci, ox + rx - 1.2, oy + ry + 1.0, 2.5, &text);
+                let chars = text.chars().count();
+                let (cx, cy) = crate::labels::command_text(x, y, chars, orientation);
+                let half = chars as f32 * 2.5 * 0.31;
+                dxf.text("TEXT", aci, ox + cx - half, oy + cy + 1.25, 2.5, &text);
             }
         }
     }
@@ -3513,20 +3646,16 @@ mod tests {
 
     #[test]
     fn test_export_vector_primitives_arc_and_ellipse() {
-        use crate::model::{SchematicDocument, SchematicItem};
+        // Comandos ARCO do botão cogumelo, desenhados sem passar pelo SVG da peça.
+        let mut arc = String::new();
+        let cmds = crate::symbols::find_symbol(8004).unwrap().idle_cmds;
+        render_symbol_primitives_to_svg(&mut arc, 50, 50, 0, cmds, "#111827", None, 1.6, 8.0);
+        assert!(arc.contains("<path d=\"M ") && arc.contains(" A "));
 
-        let mut doc = SchematicDocument::default();
-        // Item com tipo 8004 (Botão Cogumelo NA, contém comando ARCO nativo sem SVG pré-compilado)
-        doc.items
-            .push(SchematicItem::new_symbol(1, 8004, 50, 50, "-S1"));
-        // Item com tipo 3000 (Alimentação Fase, contém comando ELIP nos idle_cmds)
-        doc.items
-            .push(SchematicItem::new_symbol(2, 3000, 20, 20, "-X1"));
-
-        let svg = export_to_svg(&doc, None, false);
-        // Deve conter o path com arco vetorial (A rx ry ...) e NÃO circle
-        assert!(svg.contains("<path d=\"M "));
-        assert!(svg.contains(" A "));
+        // Comandos ELIP do interruptor, também sem passar pelo SVG da peça.
+        let mut svg = String::new();
+        let cmds = crate::symbols::find_symbol(2007).unwrap().idle_cmds;
+        render_symbol_primitives_to_svg(&mut svg, 20, 20, 0, cmds, "#111827", None, 1.6, 8.0);
         // Deve conter ellipse com rx e ry reais e NÃO circle
         assert!(svg.contains("<ellipse "));
         assert!(svg.contains("rx=\""));

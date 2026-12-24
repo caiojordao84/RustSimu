@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-64 -16 128 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Sirene Industrial</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="0,4 0,40 14,40" />
+    <polyline points="0,92 0,56 14,56" />
+    <polygon points="14,32 14,64 34,48" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="X1" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="X2" />
+  </g>
+</svg>

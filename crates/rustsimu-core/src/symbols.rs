@@ -263,16 +263,201 @@ impl SymbolDef {
     /// A ventosa usa o mesmo traço das peças da paleta pneumática.
     pub fn svg_stroke_width(&self) -> f32 {
         match self.tipo {
-            10500..=10509 => 1.5,
+            10500..=10509 | 10550 => 1.5,
+            t if fine_line(t) => 1.5,
             _ => 1.8,
         }
+    }
+
+    /// Desenho de uma peça da folha: o da simulação e, nos detetores e nas bobinas, o das
+    /// propriedades (saída PNP, NPN ou dois fios; bobina com retenção, temporizador cíclico).
+    pub fn svg_for_item(
+        &self,
+        item: &SchematicItem,
+        running: bool,
+        state: &crate::model::ItemSimState,
+        active: bool,
+    ) -> Option<std::borrow::Cow<'static, str>> {
+        use crate::sim::actuators::DetectorWiringMode;
+        if matches!(self.tipo, 9000..=9016) {
+            // O sinaleiro intermitente apaga-se a cada meio período.
+            let dark = self.tipo == 9009 && state.timer_phase != 0;
+            let (idle, act) = find_symbol_ref(coil_drawn_as(item))?.svg_paths()?;
+            let file = if running && active && !dark {
+                act
+            } else {
+                idle
+            };
+            return Some(if latching_coil(item) {
+                format!("{file}{}", crate::svg_symbol::LATCHING_COIL).into()
+            } else {
+                file.into()
+            });
+        }
+        // Motores: a seta gira para o lado em que o motor roda. Parado, travado ou em falta de fase,
+        // não há seta.
+        if crate::sim::drives::turns(self.tipo) {
+            let (idle, act) = self.svg_paths()?;
+            if !running || state.motor_dir == 0 {
+                return Some(idle.into());
+            }
+            // Numa peça espelhada a folha inverte o desenho: a seta compensa, para o sentido que se
+            // vê ser o do motor.
+            let side = if item.orientation.rem_euclid(8) >= 4 {
+                -1
+            } else {
+                1
+            };
+            return Some(
+                format!(
+                    "{act}{}{}:{}",
+                    crate::svg_symbol::TURNING,
+                    side * state.stepper_angle_tenths,
+                    side * i32::from(state.motor_dir)
+                )
+                .into(),
+            );
+        }
+        if !detector_in_drawing(self.tipo) {
+            return self.svg_in_state(running, state, active);
+        }
+        let (idle, act) = self.svg_paths()?;
+        let file = if running && detector_detected(item, state) {
+            act
+        } else {
+            idle
+        };
+        let output = match DetectorWiringMode::from_item(item) {
+            _ if self.pins.len() < 3 => "",
+            DetectorWiringMode::Pnp => "",
+            DetectorWiringMode::Npn => crate::svg_symbol::NPN_OUTPUT,
+            DetectorWiringMode::TwoWire => crate::svg_symbol::TWO_WIRE_OUTPUT,
+        };
+        Some(if output.is_empty() {
+            file.into()
+        } else {
+            format!("{file}{output}").into()
+        })
+    }
+
+    /// Desenho da peça no estado da simulação: o ficheiro ou a chave que `get_parsed_svg` entende.
+    /// `active` é o estado acionado, tal como a folha ou a exportação o entendem.
+    pub fn svg_in_state(
+        &self,
+        running: bool,
+        state: &crate::model::ItemSimState,
+        active: bool,
+    ) -> Option<std::borrow::Cow<'static, str>> {
+        let (idle, act) = self.svg_paths()?;
+        // Os atuadores com eletroválvula seguem a posição da simulação.
+        if let Some(key) = crate::pneu::atuadores::chave(self.tipo, running, state) {
+            return Some(key.into());
+        }
+        // Um fusível conduz em repouso: o segundo desenho é o do elo fundido.
+        if crate::sim::fused_poles(self.tipo) > 0 {
+            return Some(match crate::sim::blown_poles(self.tipo, state) {
+                blown if !running || blown == 0 => idle.into(),
+                1 => act.into(),
+                blown => format!("{idle}{}{blown}", crate::svg_symbol::BLOWN_POLES).into(),
+            });
+        }
+        // Seletoras de várias posições: um desenho por posição.
+        if matches!(self.tipo, 8020 | 8021) && running {
+            return Some(match crate::sim::selector_position(state) {
+                0 => idle.into(),
+                1 => act.into(),
+                pos => idle.replace("-0.svg", &format!("-{pos}.svg")).into(),
+            });
+        }
+        // Conversores, contator inversor e motores de passo: conduz o semicondutor do sentido ou da
+        // fase em que a simulação está.
+        if let Some(on) = conducting_mask(self.tipo, state).filter(|_| running) {
+            return Some(format!("{idle}{}{on}", crate::svg_symbol::CONDUCTING).into());
+        }
+        Some(if active { act } else { idle }.into())
+    }
+
+    /// Canto do nome do borne, em relação à peça. Nas peças da proposta A cujo corpo chega à faixa
+    /// dos números de baixo, o nome desce para junto do borne.
+    pub fn label_offset(&self, idx: usize) -> (i32, i32) {
+        let pin = &self.pins[idx];
+        let (x, y) = pin.label_pos;
+        match self.tipo {
+            // O círculo da terra é maior do que os das fases.
+            3002 | 3005 | 3007 | 3011 if pin.default_label == "PE" => (x, y - 1),
+            // A barra do PE faz o símbolo mais alto do que as outras alimentações.
+            3015 => (x, y - 2),
+            // Bornes e réguas: o nome fica à altura do borne, por fora do contorno.
+            4011 | 4012 | 4015..=4017 if pin.conn_pos.1 == 0 => (x, y - 1),
+            4011 | 4012 | 4015..=4017 => (x, pin.conn_pos.1),
+            1050..=1063
+            | 1065..=1067
+            | 1070..=1076
+            | 3012..=3014
+            | 3017
+            | 3018
+            | 3020
+            | 5005..=5009
+            | 6000..=6006
+            | 6013
+            | 6014
+            | 7003
+            | 7007
+            | 7011
+            | 7015
+            | 7500..=7570
+            | 7582
+            | 7594
+            | 7600
+            | 8003
+            | 8007
+            | 8011
+            | 8015
+            | 8019
+            | 9000..=9016
+            | 9040..=9045
+                // A saída dos detetores está ao meio da altura e fica com o nome por cima.
+                if pin.conn_pos.1 != 6 && pin.conn_pos.1 > 0 =>
+            {
+                (x, pin.conn_pos.1 - 1)
+            }
+            _ => (x, y),
+        }
+    }
+
+    /// Centro do círculo de um polo de corrente contínua, se o nome do borne for um sinal: o sinal
+    /// escreve-se lá dentro. Outro nome fica por cima, como nas restantes alimentações.
+    pub fn sign_center(&self, idx: usize, label: &str) -> Option<(i32, i32)> {
+        let (x, y) = self.pins[idx].conn_pos;
+        (matches!(self.tipo, 3008..=3010) && matches!(label.trim(), "+" | "-" | "−"))
+            .then_some((x, y - 3))
     }
 
     /// Caminhos para os arquivos SVG vetoriais (estado de repouso e estado animado/acionado).
     pub fn svg_paths(&self) -> Option<(&'static str, &'static str)> {
         match self.tipo {
-            // 8000/8001: botões pulsadores com desenho próprio no padrão (bornes em 0 e 96 px).
-            // Os do QElectroTech estavam noutra escala e apareciam esticados.
+            // Bornes e réguas (proposta A): um só desenho, porque conduzem sempre.
+            4011 => Some((
+                "symbols_qet/cade_native/000-024BB-0.svg",
+                "symbols_qet/cade_native/000-024BB-0.svg",
+            )),
+            4012 => Some((
+                "symbols_qet/cade_native/000-024BC-0.svg",
+                "symbols_qet/cade_native/000-024BC-0.svg",
+            )),
+            4015 => Some((
+                "symbols_qet/cade_native/000-024BD-0.svg",
+                "symbols_qet/cade_native/000-024BD-0.svg",
+            )),
+            4016 => Some((
+                "symbols_qet/cade_native/000-024BE-0.svg",
+                "symbols_qet/cade_native/000-024BE-0.svg",
+            )),
+            4017 => Some((
+                "symbols_qet/cade_native/000-024BF-0.svg",
+                "symbols_qet/cade_native/000-024BF-0.svg",
+            )),
+            // Botões, seletoras, fins de curso e emergências (proposta A).
             8000 => Some((
                 "symbols_qet/cade_native/000-00021-0.svg",
                 "symbols_qet/cade_native/000-00021-1.svg",
@@ -356,6 +541,28 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-00008-0.svg",
                 "symbols_qet/cade_native/000-00008-1.svg",
             )),
+            // 2002, 2003, 2005, 2007 e 2009: até aqui desenhados pelos comandos. O intertravamento tem um
+            // só desenho e nenhum borne.
+            2002 => Some((
+                "symbols_qet/cade_native/000-024C0-0.svg",
+                "symbols_qet/cade_native/000-024C0-1.svg",
+            )),
+            2003 => Some((
+                "symbols_qet/cade_native/000-024C1-0.svg",
+                "symbols_qet/cade_native/000-024C1-1.svg",
+            )),
+            2005 => Some((
+                "symbols_qet/cade_native/000-024C2-0.svg",
+                "symbols_qet/cade_native/000-024C2-1.svg",
+            )),
+            2007 => Some((
+                "symbols_qet/cade_native/000-024C3-0.svg",
+                "symbols_qet/cade_native/000-024C3-1.svg",
+            )),
+            2009 => Some((
+                "symbols_qet/cade_native/000-024C4-0.svg",
+                "symbols_qet/cade_native/000-024C4-0.svg",
+            )),
             3000 => Some((
                 "symbols_qet/cade_native/000-00009-0.svg",
                 "symbols_qet/cade_native/000-00009-1.svg",
@@ -404,18 +611,18 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-00014-0.svg",
                 "symbols_qet/cade_native/000-00014-1.svg",
             )),
-            // 6003: guardamotor 3P ("disjuntor" no CADe_SIMU) (quadrado cheio na lâmina, polos ligados);
-            // antes usava o mesmo ficheiro do termomagnético 6009.
+            // 6000-6004: guardamotor ("disjuntor" no CADe_SIMU): quadrado cheio na lâmina e caixa com
+            // o disparo magnético (|>). O neutro (6001, 6004) passa sem proteção.
             6003 => Some((
                 "symbols_qet/cade_native/000-02452-0.svg",
                 "symbols_qet/cade_native/000-02452-1.svg",
             )),
-            // 6004: guardamotor 4P ("disjuntor" no CADe_SIMU): três polos com o quadrado e o quarto sem ele.
             6004 => Some((
                 "symbols_qet/cade_native/000-02453-0.svg",
                 "symbols_qet/cade_native/000-02453-1.svg",
             )),
-            // 6007: relé térmico 3P como no CADe_SIMU: degrau térmico em cada polo e bloco à esquerda.
+            // 6007: relé térmico 3P: caixa com o degrau térmico em cada polo e indicador de disparo à
+            // esquerda, que fica vermelho.
             6007 => Some((
                 "symbols_qet/cade_native/000-00016-0.svg",
                 "symbols_qet/cade_native/000-00016-1.svg",
@@ -445,7 +652,6 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-02457-0.svg",
                 "symbols_qet/cade_native/000-02457-1.svg",
             )),
-            // 6001/6002: guardamotor ("disjuntor" no CADe_SIMU), quadrado cheio na lâmina (o N do 6001 sem ele).
             6001 => Some((
                 "symbols_qet/cade_native/000-02458-0.svg",
                 "symbols_qet/cade_native/000-02458-1.svg",
@@ -463,7 +669,8 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-0245B-0.svg",
                 "symbols_qet/cade_native/000-0245B-1.svg",
             )),
-            // 6013/6014: limitador de sobretensão como no CADe_SIMU: ▼▲ por linha, barramento até PE.
+            // 6013/6014: limitador de sobretensão: elemento com seta por linha, barramento até PE e
+            // moldura tracejada. A descarga fica a vermelho.
             6013 => Some((
                 "symbols_qet/cade_native/000-0245C-0.svg",
                 "symbols_qet/cade_native/000-0245C-1.svg",
@@ -512,12 +719,10 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-00024-0.svg",
                 "symbols_qet/cade_native/000-00024-1.svg",
             )),
-            // 8008: Chave Seletora / Interruptor NA padronizada (96 px / 12 unidades CADe)
             8008 => Some((
                 "symbols_qet/cade_native/000-02440-0.svg",
                 "symbols_qet/cade_native/000-02440-1.svg",
             )),
-            // 8012 e 8013: fins de curso com desenho próprio (triângulo na lâmina, IEC 60617).
             8012 => Some((
                 "symbols_qet/cade_native/000-02444-0.svg",
                 "symbols_qet/cade_native/000-02444-1.svg",
@@ -526,8 +731,6 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-02445-0.svg",
                 "symbols_qet/cade_native/000-02445-1.svg",
             )),
-            // 8030, 8033, 8034: emergências com desenho próprio (cogumelo, trinco, abertura
-            // positiva; o 8033 com a seta de girar e o 8034 com a chave). O acionado fica premido.
             8030 => Some((
                 "symbols_qet/cade_native/000-0244D-0.svg",
                 "symbols_qet/cade_native/000-0244D-1.svg",
@@ -540,8 +743,64 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-02451-0.svg",
                 "symbols_qet/cade_native/000-02451-1.svg",
             )),
-            // 8016-8019: contactos do relé térmico como no CADe_SIMU: "Π" do rearme à esquerda,
-            // tracejado até à lâmina e degrau térmico à direita.
+            8004 => Some((
+                "symbols_qet/cade_native/000-0243C-0.svg",
+                "symbols_qet/cade_native/000-0243C-1.svg",
+            )),
+            8005 => Some((
+                "symbols_qet/cade_native/000-0243D-0.svg",
+                "symbols_qet/cade_native/000-0243D-1.svg",
+            )),
+            8006 => Some((
+                "symbols_qet/cade_native/000-0243E-0.svg",
+                "symbols_qet/cade_native/000-0243E-1.svg",
+            )),
+            8007 => Some((
+                "symbols_qet/cade_native/000-0243F-0.svg",
+                "symbols_qet/cade_native/000-0243F-1.svg",
+            )),
+            8009 => Some((
+                "symbols_qet/cade_native/000-02441-0.svg",
+                "symbols_qet/cade_native/000-02441-1.svg",
+            )),
+            8010 => Some((
+                "symbols_qet/cade_native/000-02442-0.svg",
+                "symbols_qet/cade_native/000-02442-1.svg",
+            )),
+            8011 => Some((
+                "symbols_qet/cade_native/000-02443-0.svg",
+                "symbols_qet/cade_native/000-02443-1.svg",
+            )),
+            8014 => Some((
+                "symbols_qet/cade_native/000-02446-0.svg",
+                "symbols_qet/cade_native/000-02446-1.svg",
+            )),
+            8015 => Some((
+                "symbols_qet/cade_native/000-02447-0.svg",
+                "symbols_qet/cade_native/000-02447-1.svg",
+            )),
+            8020 => Some((
+                "symbols_qet/cade_native/000-0244A-0.svg",
+                "symbols_qet/cade_native/000-0244A-1.svg",
+            )),
+            8021 => Some((
+                "symbols_qet/cade_native/000-0244B-0.svg",
+                "symbols_qet/cade_native/000-0244B-1.svg",
+            )),
+            8022 => Some((
+                "symbols_qet/cade_native/000-0244C-0.svg",
+                "symbols_qet/cade_native/000-0244C-1.svg",
+            )),
+            8031 => Some((
+                "symbols_qet/cade_native/000-0244E-0.svg",
+                "symbols_qet/cade_native/000-0244E-1.svg",
+            )),
+            8032 => Some((
+                "symbols_qet/cade_native/000-0244F-0.svg",
+                "symbols_qet/cade_native/000-0244F-1.svg",
+            )),
+            // 8016-8019: contactos do relé térmico: "Π" do rearme e degrau térmico à esquerda, com o
+            // tracejado até à lâmina.
             8016 => Some((
                 "symbols_qet/cade_native/000-00026-0.svg",
                 "symbols_qet/cade_native/000-00026-1.svg",
@@ -562,6 +821,7 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-00028-0.svg",
                 "symbols_qet/cade_native/000-00028-1.svg",
             )),
+            // Bobinas, temporizadores, lâmpadas e sinais sonoros (proposta A).
             9000 => Some((
                 "symbols_qet/cade_native/000-00029-0.svg",
                 "symbols_qet/cade_native/000-00029-1.svg",
@@ -582,12 +842,347 @@ impl SymbolDef {
                 "symbols_qet/cade_native/000-0002D-0.svg",
                 "symbols_qet/cade_native/000-0002D-1.svg",
             )),
+            9001 => Some((
+                "symbols_qet/cade_native/000-024B0-0.svg",
+                "symbols_qet/cade_native/000-024B0-1.svg",
+            )),
+            9002 => Some((
+                "symbols_qet/cade_native/000-024B1-0.svg",
+                "symbols_qet/cade_native/000-024B1-1.svg",
+            )),
+            9006 => Some((
+                "symbols_qet/cade_native/000-024B2-0.svg",
+                "symbols_qet/cade_native/000-024B2-1.svg",
+            )),
+            9007 => Some((
+                "symbols_qet/cade_native/000-024B3-0.svg",
+                "symbols_qet/cade_native/000-024B3-1.svg",
+            )),
+            9009 => Some((
+                "symbols_qet/cade_native/000-024B4-0.svg",
+                "symbols_qet/cade_native/000-024B4-1.svg",
+            )),
+            9010 => Some((
+                "symbols_qet/cade_native/000-024B5-0.svg",
+                "symbols_qet/cade_native/000-024B5-1.svg",
+            )),
+            9011 => Some((
+                "symbols_qet/cade_native/000-024B6-0.svg",
+                "symbols_qet/cade_native/000-024B6-1.svg",
+            )),
+            9012 => Some((
+                "symbols_qet/cade_native/000-024B7-0.svg",
+                "symbols_qet/cade_native/000-024B7-1.svg",
+            )),
+            9014 => Some((
+                "symbols_qet/cade_native/000-024B8-0.svg",
+                "symbols_qet/cade_native/000-024B8-1.svg",
+            )),
+            9015 => Some((
+                "symbols_qet/cade_native/000-024B9-0.svg",
+                "symbols_qet/cade_native/000-024B9-1.svg",
+            )),
+            9016 => Some((
+                "symbols_qet/cade_native/000-024BA-0.svg",
+                "symbols_qet/cade_native/000-024BA-1.svg",
+            )),
             // 9003: Bobina de Eletroválvula / Solenoide (RE: 0x004a4be0 -> 0x232B = 9003)
-            // Desenho próprio no padrão (bornes A1/A2 a 96 px, como a bobina 9000); o elemento do
-            // QElectroTech tinha os bornes a 48 px e ficava esticado.
             9003 => Some((
                 "symbols_qet/cade_native/000-02454-0.svg",
                 "symbols_qet/cade_native/000-02454-1.svg",
+            )),
+            // Potência e acionamentos e relés eletrónicos (proposta A). As resistências e o
+            // autotransformador têm um só desenho.
+            1050 => Some((
+                "symbols_qet/cade_native/000-02484-0.svg",
+                "symbols_qet/cade_native/000-02484-0.svg",
+            )),
+            1051 => Some((
+                "symbols_qet/cade_native/000-02485-0.svg",
+                "symbols_qet/cade_native/000-02485-0.svg",
+            )),
+            1052 => Some((
+                "symbols_qet/cade_native/000-02486-0.svg",
+                "symbols_qet/cade_native/000-02486-0.svg",
+            )),
+            1053 => Some((
+                "symbols_qet/cade_native/000-02487-0.svg",
+                "symbols_qet/cade_native/000-02487-1.svg",
+            )),
+            1054 => Some((
+                "symbols_qet/cade_native/000-02488-0.svg",
+                "symbols_qet/cade_native/000-02488-1.svg",
+            )),
+            1055 => Some((
+                "symbols_qet/cade_native/000-02489-0.svg",
+                "symbols_qet/cade_native/000-02489-1.svg",
+            )),
+            1056 => Some((
+                "symbols_qet/cade_native/000-0248A-0.svg",
+                "symbols_qet/cade_native/000-0248A-1.svg",
+            )),
+            1057 => Some((
+                "symbols_qet/cade_native/000-0248B-0.svg",
+                "symbols_qet/cade_native/000-0248B-1.svg",
+            )),
+            1058 => Some((
+                "symbols_qet/cade_native/000-0248C-0.svg",
+                "symbols_qet/cade_native/000-0248C-1.svg",
+            )),
+            1059 => Some((
+                "symbols_qet/cade_native/000-0248D-0.svg",
+                "symbols_qet/cade_native/000-0248D-1.svg",
+            )),
+            1060 => Some((
+                "symbols_qet/cade_native/000-0248E-0.svg",
+                "symbols_qet/cade_native/000-0248E-1.svg",
+            )),
+            1061 => Some((
+                "symbols_qet/cade_native/000-0248F-0.svg",
+                "symbols_qet/cade_native/000-0248F-1.svg",
+            )),
+            1062 => Some((
+                "symbols_qet/cade_native/000-02490-0.svg",
+                "symbols_qet/cade_native/000-02490-1.svg",
+            )),
+            1063 => Some((
+                "symbols_qet/cade_native/000-02491-0.svg",
+                "symbols_qet/cade_native/000-02491-1.svg",
+            )),
+            1065 => Some((
+                "symbols_qet/cade_native/000-02492-0.svg",
+                "symbols_qet/cade_native/000-02492-1.svg",
+            )),
+            1066 => Some((
+                "symbols_qet/cade_native/000-02493-0.svg",
+                "symbols_qet/cade_native/000-02493-1.svg",
+            )),
+            1067 => Some((
+                "symbols_qet/cade_native/000-02494-0.svg",
+                "symbols_qet/cade_native/000-02494-1.svg",
+            )),
+            1070 => Some((
+                "symbols_qet/cade_native/000-02495-0.svg",
+                "symbols_qet/cade_native/000-02495-1.svg",
+            )),
+            1071 => Some((
+                "symbols_qet/cade_native/000-02496-0.svg",
+                "symbols_qet/cade_native/000-02496-1.svg",
+            )),
+            1072 => Some((
+                "symbols_qet/cade_native/000-02497-0.svg",
+                "symbols_qet/cade_native/000-02497-1.svg",
+            )),
+            1073 => Some((
+                "symbols_qet/cade_native/000-02498-0.svg",
+                "symbols_qet/cade_native/000-02498-1.svg",
+            )),
+            1074 => Some((
+                "symbols_qet/cade_native/000-02499-0.svg",
+                "symbols_qet/cade_native/000-02499-1.svg",
+            )),
+            1075 => Some((
+                "symbols_qet/cade_native/000-0249A-0.svg",
+                "symbols_qet/cade_native/000-0249A-1.svg",
+            )),
+            1076 => Some((
+                "symbols_qet/cade_native/000-0249B-0.svg",
+                "symbols_qet/cade_native/000-0249B-1.svg",
+            )),
+            9040 => Some((
+                "symbols_qet/cade_native/000-0249C-0.svg",
+                "symbols_qet/cade_native/000-0249C-1.svg",
+            )),
+            9041 => Some((
+                "symbols_qet/cade_native/000-0249D-0.svg",
+                "symbols_qet/cade_native/000-0249D-1.svg",
+            )),
+            9042 => Some((
+                "symbols_qet/cade_native/000-0249E-0.svg",
+                "symbols_qet/cade_native/000-0249E-1.svg",
+            )),
+            9043 => Some((
+                "symbols_qet/cade_native/000-0249F-0.svg",
+                "symbols_qet/cade_native/000-0249F-1.svg",
+            )),
+            9044 => Some((
+                "symbols_qet/cade_native/000-024A0-0.svg",
+                "symbols_qet/cade_native/000-024A0-1.svg",
+            )),
+            9045 => Some((
+                "symbols_qet/cade_native/000-024A1-0.svg",
+                "symbols_qet/cade_native/000-024A1-1.svg",
+            )),
+            // Detetores e sensores (proposta A), com a saída PNP. A NPN e a de dois fios são compostas.
+            7500 => Some((
+                "symbols_qet/cade_native/000-024A2-0.svg",
+                "symbols_qet/cade_native/000-024A2-1.svg",
+            )),
+            7506 => Some((
+                "symbols_qet/cade_native/000-024A3-0.svg",
+                "symbols_qet/cade_native/000-024A3-1.svg",
+            )),
+            7512 => Some((
+                "symbols_qet/cade_native/000-024A4-0.svg",
+                "symbols_qet/cade_native/000-024A4-1.svg",
+            )),
+            7520 => Some((
+                "symbols_qet/cade_native/000-024A5-0.svg",
+                "symbols_qet/cade_native/000-024A5-1.svg",
+            )),
+            7526 => Some((
+                "symbols_qet/cade_native/000-024A6-0.svg",
+                "symbols_qet/cade_native/000-024A6-1.svg",
+            )),
+            7532 => Some((
+                "symbols_qet/cade_native/000-024A7-0.svg",
+                "symbols_qet/cade_native/000-024A7-1.svg",
+            )),
+            7550 => Some((
+                "symbols_qet/cade_native/000-024A8-0.svg",
+                "symbols_qet/cade_native/000-024A8-1.svg",
+            )),
+            7551 => Some((
+                "symbols_qet/cade_native/000-024A9-0.svg",
+                "symbols_qet/cade_native/000-024A9-1.svg",
+            )),
+            7553 => Some((
+                "symbols_qet/cade_native/000-024AA-0.svg",
+                "symbols_qet/cade_native/000-024AA-1.svg",
+            )),
+            7559 => Some((
+                "symbols_qet/cade_native/000-024AB-0.svg",
+                "symbols_qet/cade_native/000-024AB-1.svg",
+            )),
+            7570 => Some((
+                "symbols_qet/cade_native/000-024AC-0.svg",
+                "symbols_qet/cade_native/000-024AC-1.svg",
+            )),
+            7582 => Some((
+                "symbols_qet/cade_native/000-024AD-0.svg",
+                "symbols_qet/cade_native/000-024AD-1.svg",
+            )),
+            7594 => Some((
+                "symbols_qet/cade_native/000-024AE-0.svg",
+                "symbols_qet/cade_native/000-024AE-1.svg",
+            )),
+            7600 => Some((
+                "symbols_qet/cade_native/000-024AF-0.svg",
+                "symbols_qet/cade_native/000-024AF-1.svg",
+            )),
+            // Restantes peças da proposta A (alimentações, fusíveis e contactos auxiliares). As
+            // alimentações têm um só desenho.
+            3006 => Some((
+                "symbols_qet/cade_native/000-02468-0.svg",
+                "symbols_qet/cade_native/000-02468-0.svg",
+            )),
+            3007 => Some((
+                "symbols_qet/cade_native/000-02469-0.svg",
+                "symbols_qet/cade_native/000-02469-0.svg",
+            )),
+            3010 => Some((
+                "symbols_qet/cade_native/000-0246A-0.svg",
+                "symbols_qet/cade_native/000-0246A-0.svg",
+            )),
+            3011 => Some((
+                "symbols_qet/cade_native/000-0246B-0.svg",
+                "symbols_qet/cade_native/000-0246B-0.svg",
+            )),
+            3012 => Some((
+                "symbols_qet/cade_native/000-0246C-0.svg",
+                "symbols_qet/cade_native/000-0246C-0.svg",
+            )),
+            3013 => Some((
+                "symbols_qet/cade_native/000-0246D-0.svg",
+                "symbols_qet/cade_native/000-0246D-0.svg",
+            )),
+            3014 => Some((
+                "symbols_qet/cade_native/000-0246E-0.svg",
+                "symbols_qet/cade_native/000-0246E-0.svg",
+            )),
+            3015 => Some((
+                "symbols_qet/cade_native/000-0246F-0.svg",
+                "symbols_qet/cade_native/000-0246F-0.svg",
+            )),
+            3016 => Some((
+                "symbols_qet/cade_native/000-02470-0.svg",
+                "symbols_qet/cade_native/000-02470-0.svg",
+            )),
+            3017 => Some((
+                "symbols_qet/cade_native/000-02471-0.svg",
+                "symbols_qet/cade_native/000-02471-0.svg",
+            )),
+            3018 => Some((
+                "symbols_qet/cade_native/000-02472-0.svg",
+                "symbols_qet/cade_native/000-02472-0.svg",
+            )),
+            3019 => Some((
+                "symbols_qet/cade_native/000-02473-0.svg",
+                "symbols_qet/cade_native/000-02473-0.svg",
+            )),
+            3020 => Some((
+                "symbols_qet/cade_native/000-02474-0.svg",
+                "symbols_qet/cade_native/000-02474-0.svg",
+            )),
+            5001 => Some((
+                "symbols_qet/cade_native/000-02475-0.svg",
+                "symbols_qet/cade_native/000-02475-1.svg",
+            )),
+            5002 => Some((
+                "symbols_qet/cade_native/000-02476-0.svg",
+                "symbols_qet/cade_native/000-02476-1.svg",
+            )),
+            5004 => Some((
+                "symbols_qet/cade_native/000-02477-0.svg",
+                "symbols_qet/cade_native/000-02477-1.svg",
+            )),
+            5005 => Some((
+                "symbols_qet/cade_native/000-02478-0.svg",
+                "symbols_qet/cade_native/000-02478-1.svg",
+            )),
+            5006 => Some((
+                "symbols_qet/cade_native/000-02479-0.svg",
+                "symbols_qet/cade_native/000-02479-1.svg",
+            )),
+            5007 => Some((
+                "symbols_qet/cade_native/000-0247A-0.svg",
+                "symbols_qet/cade_native/000-0247A-1.svg",
+            )),
+            5009 => Some((
+                "symbols_qet/cade_native/000-0247B-0.svg",
+                "symbols_qet/cade_native/000-0247B-1.svg",
+            )),
+            7003 => Some((
+                "symbols_qet/cade_native/000-0247C-0.svg",
+                "symbols_qet/cade_native/000-0247C-1.svg",
+            )),
+            7007 => Some((
+                "symbols_qet/cade_native/000-0247D-0.svg",
+                "symbols_qet/cade_native/000-0247D-1.svg",
+            )),
+            7010 => Some((
+                "symbols_qet/cade_native/000-0247E-0.svg",
+                "symbols_qet/cade_native/000-0247E-1.svg",
+            )),
+            7011 => Some((
+                "symbols_qet/cade_native/000-0247F-0.svg",
+                "symbols_qet/cade_native/000-0247F-1.svg",
+            )),
+            7012 => Some((
+                "symbols_qet/cade_native/000-02480-0.svg",
+                "symbols_qet/cade_native/000-02480-1.svg",
+            )),
+            7013 => Some((
+                "symbols_qet/cade_native/000-02481-0.svg",
+                "symbols_qet/cade_native/000-02481-1.svg",
+            )),
+            7014 => Some((
+                "symbols_qet/cade_native/000-02482-0.svg",
+                "symbols_qet/cade_native/000-02482-1.svg",
+            )),
+            7015 => Some((
+                "symbols_qet/cade_native/000-02483-0.svg",
+                "symbols_qet/cade_native/000-02483-1.svg",
             )),
             10507 => Some((crate::svg_symbol::CUP_REST, crate::svg_symbol::CUP_ACTIVE)),
             7576 => Some((
@@ -666,6 +1261,111 @@ pub fn parse_vector_cmd(cmd: &str) -> Option<VectorPrimitive> {
 /// Constrói um `SymbolPin` usando a fórmula exata de `NUME,+nx,+ny` em `0x0084c0e9` de `CADe_SIMU.exe`
 /// convertida pela constante `ds:0xb4d278 = 5.0` para a escala `.cad`:
 /// `conn_x = (nx - 5) / 5`, `conn_y = if ny <= 0 { ny / 5 } else { (ny + 15) / 5 }`.
+/// Peças com o traço fino da revisão em HTML (proposta A): motores, alimentações, fusíveis, disjuntores,
+/// contactores, interruptores, contactos auxiliares, potência e acionamentos, relés eletrónicos, detetores, bobinas,
+/// temporizadores, lâmpadas, sinais sonoros, botões, comandos, bornes e réguas.
+pub fn fine_line(tipo: i32) -> bool {
+    matches!(tipo, 1050..=1052 | 2009 | 3000..=3020 | 4011 | 4012 | 4015..=4017)
+        || state_in_drawing(tipo)
+}
+
+/// Peças da proposta A cujo desenho mostra o estado (a lâmina muda de lugar, o elo abre, o
+/// semicondutor que conduz fica cheio, a seta do motor gira): na simulação ficam com a sua cor, sem o vermelho de peça acionada.
+pub fn state_in_drawing(tipo: i32) -> bool {
+    matches!(
+        tipo,
+        1000..=1012
+            | 1053..=1063
+            | 1065..=1067
+            | 1070..=1076
+            | 2000..=2008
+            | 5000..=5009
+            | 6000..=6014
+            | 7000..=7015
+            | 8000..=8023
+            | 8030..=8034
+            | 9000..=9016
+            | 9040..=9045
+    ) || detector_in_drawing(tipo)
+}
+
+/// Peça da proposta A que acende: a luz leva a cor escolhida nas propriedades.
+pub(crate) fn is_pilot_lamp(tipo: i32) -> bool {
+    matches!(tipo, 9008 | 9009)
+}
+
+/// Bobina normal passada a retenção nas propriedades: leva a faixa da biestável.
+fn latching_coil(item: &SchematicItem) -> bool {
+    use crate::properties::CoilPattern;
+    item.tipo == 9000 && CoilPattern::from_item(item) == CoilPattern::Latching
+}
+
+/// Tipo cujo desenho a peça usa: um temporizador passado a cíclico é um intermitente.
+fn coil_drawn_as(item: &SchematicItem) -> i32 {
+    use crate::properties::CoilPattern;
+    if item.tipo == 9004 && CoilPattern::from_item(item) == CoilPattern::Cyclic {
+        9007
+    } else {
+        item.tipo
+    }
+}
+
+/// O detetor mostra que detetou (o emissor 7551, que emite). Sem alimentação, um detetor de três
+/// fios fica em repouso, mesmo com o objeto à frente.
+pub(crate) fn detector_detected(item: &SchematicItem, state: &crate::model::ItemSimState) -> bool {
+    match item.tipo {
+        7551 => state.active,
+        _ => {
+            state.sensor_triggered
+                && (crate::sim::actuators::is_detector_two_wire(item)
+                    || state.potential.is_energized())
+        }
+    }
+}
+
+/// Detetores da proposta A. O pressostato/vacuostato 7576 e 7588 tem desenho próprio.
+pub(crate) fn detector_in_drawing(tipo: i32) -> bool {
+    matches!(
+        tipo,
+        7500 | 7506
+            | 7512
+            | 7520
+            | 7526
+            | 7532
+            | 7550
+            | 7551
+            | 7553
+            | 7559
+            | 7570
+            | 7582
+            | 7594
+            | 7600
+    )
+}
+
+/// Semicondutores a conduzir, quando não são os do desenho de repouso nem os do acionado: um bit por
+/// triângulo, pela ordem do ficheiro.
+fn conducting_mask(tipo: i32, state: &crate::model::ItemSimState) -> Option<u16> {
+    let field_only = state.drive_level_tenths == 0 && state.potential.is_energized();
+    match tipo {
+        // Ponte da armadura e díodo do campo, que tem tensão mesmo com o motor parado.
+        1057 | 1059 if field_only => Some(0b10),
+        // Ponte de avanço, ponte de recuo e díodo do campo.
+        1058 | 1060 if field_only => Some(0b100),
+        1058 | 1060 if state.drive_level_tenths < 0 => Some(0b110),
+        // Fases A, B, C e D.
+        1065 if state.active => Some(1 << (state.stepper_phase % 4)),
+        // Bobina A (um triângulo por sentido) e bobina B.
+        1066 | 1067 if state.active => {
+            Some([0b1, 0b100, 0b10, 0b1000][state.stepper_phase as usize % 4])
+        }
+        // LED de avanço, LED de recuo e os seis tiristores. Com as duas ordens, a saída bloqueia.
+        1073 if state.fault => Some(0b11),
+        1073 if state.active && state.motor_dir < 0 => Some(0b1111_1110),
+        _ => None,
+    }
+}
+
 /// Largura estimada de um carácter da etiqueta, em unidades da folha (letra de 3 u).
 pub const TAG_CHAR_WIDTH: f32 = 2.2;
 
@@ -674,36 +1374,82 @@ pub const TAG_CHAR_WIDTH: f32 = 2.2;
 /// nunca ficar por cima do comando, seja "-F" ou "-KM10".
 fn tag_right_edge(tipo: i32) -> Option<i32> {
     match tipo {
-        6008..=6012 => Some(-10),
-        6005 | 6006 | 8030 | 8033 | 8034 => Some(-9),
-        6007 | 8000..=8003 | 8016..=8019 => Some(-7),
-        8012 | 8013 => Some(-4),
+        6005 | 6006 | 6008..=6012 => Some(-10),
+        // Bobinas e temporizadores: antes da faixa que diz o tipo.
+        9000 | 9003 | 9008 => Some(-4),
+        9001 | 9004 | 9005 | 9016 => Some(-6),
+        9002 | 9006 | 9007 | 9014 | 9015 => Some(-8),
+        9009 => Some(-7),
+        9010..=9013 => Some(-3),
+        // Detetores: a caixa leva a marca da tecnologia à esquerda.
+        7551 => Some(-3),
+        7594 | 7600 => Some(-8),
+        7500..=7570 | 7582 => Some(-10),
+        // Caixa da sobretensão, à esquerda do primeiro polo.
+        9044 | 9045 => Some(-9),
+        // Potência e relés eletrónicos: a caixa começa 2 a 3 u à esquerda da âncora.
+        1053 | 1070 | 1071 => Some(-4),
+        1050 | 1051 | 1054..=1063 | 1065..=1067 | 1072..=1076 | 9040..=9043 => Some(-3),
+        // Botões e comandos: a cabeça, a manopla ou o rolete fica à esquerda dos contactos.
+        8020 | 8021 | 8033 => Some(-11),
+        8008..=8015 | 8022 | 8030..=8032 | 8034 => Some(-10),
+        8004..=8007 => Some(-9),
+        // Bornes e réguas: antes do contorno.
+        4011 | 4012 => Some(-3),
+        4015..=4017 => Some(-4),
+        8016..=8019 => Some(-8),
+        8023 => Some(-6),
+        6007 | 8000..=8003 => Some(-7),
+        // Contactos temporizados: antes do arco do retardo.
+        7008..=7015 => Some(-6),
+        7004..=7007 => Some(-5),
+        // Interruptores e seccionadora: antes do comando manual.
+        2003..=2005 | 2007 => Some(-7),
+        // Seccionadores com fusível: a lâmina aberta sai 3 u para a esquerda.
+        5005..=5009 => Some(-4),
         // A haste de trás do cilindro de dupla haste sai 13,5 u para a esquerda.
         10505 => Some(-15),
-        // Motores: a etiqueta acaba antes da seta de giro, que fica por fora da carcaça à esquerda.
+        // Motores: a etiqueta acaba antes da carcaça.
         1000..=1008 | 1010..=1012 => Some(-4),
-        // O motor do atuador linear começa 4,8 u à esquerda da âncora.
-        10550 => Some(-6),
+        // O motor do atuador linear começa 8,5 u à esquerda da âncora.
+        10550 => Some(-10),
         _ => None,
     }
 }
 
 /// Canto superior esquerdo da etiqueta (-Q1, -KM1) de uma peça, em unidades da folha.
-/// Por omissão, 8 u à esquerda da âncora e 3 u abaixo, como no CADe_SIMU.
+/// Por omissão, 8 u à esquerda da âncora e 3 u abaixo, como no CADe_SIMU; uma etiqueta comprida
+/// começa mais à esquerda, para acabar antes do desenho.
 pub fn tag_position(item: &SchematicItem) -> (f32, f32) {
+    crate::labels::tag_clear_of_drawing(item, tag_corner(item))
+}
+
+fn tag_corner(item: &SchematicItem) -> (f32, f32) {
     let (x, y) = (item.x1 as f32, item.y1 as f32);
-    if let Some(right) = tag_right_edge(item.tipo) {
+    let drawn = if latching_coil(item) {
+        9001
+    } else {
+        coil_drawn_as(item)
+    };
+    if let Some(right) = tag_right_edge(drawn) {
         let w = item.tag.chars().count() as f32 * TAG_CHAR_WIDTH;
         return (x + right as f32 - w, y + 3.0);
     }
     match item.tipo {
-        3000..=3009 => (x - 5.0, y - 5.0),
+        // Alimentações: à altura do círculo, a acabar antes dele.
+        3000..=3011 => {
+            let w = item.tag.chars().count() as f32 * TAG_CHAR_WIDTH;
+            (x - 2.0 - w, y - 5.0)
+        }
         // Vacuostatos: à esquerda do corpo, que fica por cima da tomada de vácuo.
         7576 | 7588 => {
             let w = item.tag.chars().count() as f32 * TAG_CHAR_WIDTH;
             (x - 4.0 - w, y - 5.0)
         }
         1000..=1012 => (x - 8.0, y + 9.0),
+        // Intertravamento: ao centro, à altura do topo dos contactores. A etiqueta leva os dois
+        // (-KM1/-KM2); à esquerda cairia sobre o primeiro, e mais abaixo sobre os nomes dos bornes.
+        2009 => (x - crate::labels::tag_width(&item.tag) / 2.0, y - 3.0),
         _ => (x - 8.0, y + 3.0),
     }
 }
@@ -717,20 +1463,29 @@ pub fn first_fluid_port(tipo: i32) -> Option<usize> {
     }
 }
 
-/// Canto do texto de um atuador (o valor fora da simulação, o curso durante ela). Nos que têm a
-/// eletroválvula embutida, os solenoides ocupam o espaço por cima do corpo: o texto fica debaixo da
-/// etiqueta. No atuador linear elétrico (`10550`) fica por cima do corpo.
+/// Canto do texto de um atuador (o valor fora da simulação, o curso durante ela): debaixo da
+/// etiqueta, porque os solenoides ou a haste ocupam o espaço à volta do corpo.
 pub fn actuator_text_pos(item: &SchematicItem) -> (f32, f32) {
-    if crate::pneu::atuadores::bornes_eletricos(item.tipo).is_some() {
-        let (x, y) = tag_position(item);
-        (x, y + 2.0)
-    } else {
-        (item.x1 as f32 + 1.0, item.y1 as f32 - 5.0)
-    }
+    let (x, y) = tag_position(item);
+    (x, y + 2.4)
+}
+
+/// Canto do estado de um motor (`DIRETA (CW)`, `FALTA DE FASE!`): logo por baixo da carcaça ou, se
+/// há bornes por baixo, a seguir aos nomes deles.
+pub fn motor_status_pos(item: &SchematicItem) -> (f32, f32) {
+    let (dx, dy) = match item.tipo {
+        1001 => (-2.0, 26.5),
+        1003..=1005 => (-2.0, 20.5),
+        1006 => (-2.0, 13.5),
+        1007 => (-2.0, 14.5),
+        1008 | 1010 => (-1.0, 16.5),
+        _ => (-2.0, 21.5),
+    };
+    (item.x1 as f32 + dx, item.y1 as f32 + dy)
 }
 
 /// Texto e canto do valor de uma peça. Nos atuadores (10500–10550) o valor é a válvula (`5/2B`)
-/// ou a tensão (`24V`); nas outras peças é um tempo, em segundos.
+/// ou a tensão (`24V`); nas outras peças é um tempo, em segundos, ou um valor com a sua unidade.
 pub fn value_label(item: &SchematicItem) -> (f32, f32, String) {
     if matches!(item.tipo, 10500..=10509 | 10550) {
         let (x, y) = actuator_text_pos(item);
@@ -739,11 +1494,34 @@ pub fn value_label(item: &SchematicItem) -> (f32, f32, String) {
         // Vacuostatos: o tipo de saída (PNP), à direita da mola de ajuste.
         let (x, y) = (item.x1 as f32, item.y1 as f32);
         (x + 6.0, y - 5.0, item.value.clone())
+    } else if detector_in_drawing(item.tipo) {
+        // Detetores: a saída (PNP, NPN) por baixo da caixa, à esquerda do borne. O emissor, sem
+        // saída, tem o texto à direita da caixa.
+        let (dx, dy) = match item.tipo {
+            7551 => (5.0, 5.0),
+            7594 | 7600 => (-7.0, 10.0),
+            _ => (-9.0, 10.0),
+        };
+        (item.x1 as f32 + dx, item.y1 as f32 + dy, item.value.clone())
     } else {
+        // Nas peças da proposta A, à direita do corpo.
+        let right = find_symbol_ref(item.tipo)
+            .filter(|s| fine_line(s.tipo))
+            .map_or(5.0, |s| (s.bounds.2 as f32 / 5.0 + 1.0).max(5.0));
+        // Um número sozinho leva a unidade da peça; `24VCC` ou `30mA` já a trazem.
+        let number = item.value.trim().replace(',', ".").parse::<f32>().is_ok();
+        let unit = match item.tipo {
+            _ if !number => "",
+            // O contador conta pulsos, não segundos.
+            9016 => "",
+            1054 | 1055 => " Hz",
+            1057..=1060 => " V",
+            _ => "s",
+        };
         (
-            item.x1 as f32 + 5.0,
+            item.x1 as f32 + right,
             item.y1 as f32 + 5.0,
-            format!("{}s", item.value),
+            format!("{}{unit}", item.value),
         )
     }
 }
@@ -770,7 +1548,8 @@ pub(crate) fn supply_pin(
         index,
         default_label,
         conn_pos: (conn_x / 5, conn_y / 5),
-        label_pos: ((conn_x - 6) / 5, (conn_y - 32) / 5),
+        // Centrado por cima do círculo, à mesma distância em todas as fases.
+        label_pos: (conn_x / 5 - 1, conn_y / 5 - 6),
     }
 }
 
@@ -1182,7 +1961,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "POLI,-010,+024,-002,+020,+002,+028,-006,+032",
                 "POLI,+020,+024,+028,+020,+032,+028,+024,+032",
             ],
-            bounds: (-20, 0, 45, 60),
+            bounds: (-43, 0, 45, 60),
         },
         // 6003: Disjuntor-Motor Guardamotor 3P
         SymbolDef {
@@ -1396,7 +2175,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "POLI,-015,+045,+075,+045,+075,+090,-015,+090",
                 "LINE,-015,+065,+075,+065",
             ],
-            bounds: (-20, 0, 80, 105),
+            bounds: (-43, 0, 80, 105),
         },
         // ======================== 4. CONTATORES E CHAVES (2000..2004) ========================
         SymbolDef {
@@ -2095,7 +2874,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-020,+023,-013,+023",
                 "LINE,-020,+037,-013,+037",
             ],
-            bounds: (-32, 0, 58, 60),
+            bounds: (-32, 0, 60, 60),
         },
         SymbolDef {
             tipo: 8003,
@@ -2170,7 +2949,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "ARCO,-020,+020,+000,+040,-010,+020,-010,+040",
                 "LINE,-010,+020,-010,+040",
             ],
-            bounds: (-32, 0, 15, 60),
+            bounds: (-36, 0, 15, 60),
         },
         SymbolDef {
             tipo: 8005,
@@ -2202,7 +2981,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "ARCO,-020,+020,+000,+040,-010,+020,-010,+040",
                 "LINE,-010,+020,-010,+040",
             ],
-            bounds: (-32, 0, 22, 60),
+            bounds: (-36, 0, 22, 60),
         },
         SymbolDef {
             tipo: 8006,
@@ -2252,7 +3031,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "ARCO,-020,+020,+000,+040,-010,+020,-010,+040",
                 "LINE,-010,+020,-010,+040",
             ],
-            bounds: (-32, 0, 58, 60),
+            bounds: (-36, 0, 60, 60),
         },
         SymbolDef {
             tipo: 8007,
@@ -2296,7 +3075,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "ARCO,-020,+020,+000,+040,-010,+020,-010,+040",
                 "LINE,-010,+020,-010,+040",
             ],
-            bounds: (-32, 0, 42, 60),
+            bounds: (-36, 0, 42, 60),
         },
         SymbolDef {
             tipo: 8008,
@@ -2325,7 +3104,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-020,+020,-020,+040",
                 "LINE,-020,+020,-027,+020",
             ],
-            bounds: (-38, 0, 15, 60),
+            bounds: (-43, 0, 15, 60),
         },
         SymbolDef {
             tipo: 8009,
@@ -2357,7 +3136,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-020,+020,-020,+040",
                 "LINE,-020,+020,-027,+020",
             ],
-            bounds: (-38, 0, 22, 60),
+            bounds: (-43, 0, 22, 60),
         },
         SymbolDef {
             tipo: 8010,
@@ -2407,7 +3186,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-020,+020,-020,+040",
                 "LINE,-020,+020,-027,+020",
             ],
-            bounds: (-38, 0, 58, 60),
+            bounds: (-43, 0, 60, 60),
         },
         SymbolDef {
             tipo: 8011,
@@ -2451,7 +3230,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-020,+020,-020,+040",
                 "LINE,-020,+020,-027,+020",
             ],
-            bounds: (-38, 0, 42, 60),
+            bounds: (-43, 0, 42, 60),
         },
         SymbolDef {
             tipo: 8012,
@@ -2478,7 +3257,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-005,+030,+001,+030",
                 "ARCO,-020,+020,+000,+040,-010,+040,-010,+020",
             ],
-            bounds: (-32, 0, 15, 60),
+            bounds: (-44, 0, 15, 60),
         },
         SymbolDef {
             tipo: 8013,
@@ -2508,7 +3287,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-005,+030,+005,+030",
                 "ARCO,-020,+020,+000,+040,-010,+040,-010,+020",
             ],
-            bounds: (-32, 0, 22, 60),
+            bounds: (-44, 0, 22, 60),
         },
         SymbolDef {
             tipo: 8014,
@@ -2556,7 +3335,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,+040,+030,+048,+030",
                 "ARCO,-020,+020,+000,+040,-010,+040,-010,+020",
             ],
-            bounds: (-32, 0, 58, 60),
+            bounds: (-44, 0, 60, 60),
         },
         SymbolDef {
             tipo: 8015,
@@ -2598,7 +3377,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,+010,+030,+020,+030",
                 "ARCO,-020,+020,+000,+040,-010,+040,-010,+020",
             ],
-            bounds: (-32, 0, 42, 60),
+            bounds: (-44, 0, 42, 60),
         },
         SymbolDef {
             tipo: 8016,
@@ -2637,7 +3416,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-020,+030,-020,+040",
                 "LINE,-013,+030,-013,+040",
             ],
-            bounds: (-32, 0, 28, 60),
+            bounds: (-35, 0, 28, 60),
         },
         SymbolDef {
             tipo: 8017,
@@ -2679,7 +3458,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,+019,+035,+025,+035",
                 "LINE,+019,+035,+019,+040",
             ],
-            bounds: (-32, 0, 28, 60),
+            bounds: (-35, 0, 28, 60),
         },
         SymbolDef {
             tipo: 8018,
@@ -2739,7 +3518,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,+019,+035,+025,+035",
                 "LINE,+019,+035,+019,+040",
             ],
-            bounds: (-32, 0, 58, 60),
+            bounds: (-35, 0, 58, 60),
         },
         SymbolDef {
             tipo: 8019,
@@ -2793,7 +3572,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,+019,+035,+025,+035",
                 "LINE,+019,+035,+019,+040",
             ],
-            bounds: (-32, 0, 42, 60),
+            bounds: (-35, 0, 42, 60),
         },
         SymbolDef {
             tipo: 8020,
@@ -2887,7 +3666,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-020,+020,-027,+020",
                 "TEXT,-035,+030,II",
             ],
-            bounds: (-48, 0, 75, 60),
+            bounds: (-49, 0, 75, 60),
         },
         SymbolDef {
             tipo: 8022,
@@ -2926,7 +3705,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-020,+020,-020,+040",
                 "LINE,-020,+020,-027,+020",
             ],
-            bounds: (-38, 0, 45, 60),
+            bounds: (-43, 0, 45, 60),
         },
         // ======================== 8. BOBINAS, TEMPORIZADORES E SINALIZAÇÃO (9000..9013) ========================
         SymbolDef {
@@ -2954,7 +3733,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-020,+020,-020,+040",
                 "LINE,+020,+020,+020,+040",
             ],
-            bounds: (-22, 0, 22, 60),
+            bounds: (-17, 0, 17, 60),
         },
         SymbolDef {
             tipo: 9004,
@@ -2987,7 +3766,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-020,+040,-005,+020",
                 "LINE,-020,+020,-005,+040",
             ],
-            bounds: (-22, 0, 35, 60),
+            bounds: (-27, 0, 17, 60),
         },
         SymbolDef {
             tipo: 9005,
@@ -3016,7 +3795,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,+020,+020,+020,+040",
                 "POLI,-020,+020,-005,+020,-005,+040,-020,+040",
             ],
-            bounds: (-22, 0, 35, 60),
+            bounds: (-27, 0, 17, 60),
         },
         SymbolDef {
             tipo: 9008,
@@ -3044,7 +3823,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-016,+014,-012,+018",
                 "LINE,+012,+018,+016,+014",
             ],
-            bounds: (-22, 0, 22, 60),
+            bounds: (-17, 0, 17, 60),
         },
         SymbolDef {
             tipo: 9013,
@@ -3071,7 +3850,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,+000,+000,+000,+020",
                 "LINE,+000,+040,+000,+060",
             ],
-            bounds: (-15, 0, 45, 60),
+            bounds: (-8, 0, 32, 60),
         },
         // RE: 0x004a4be0 -> 0x232B = 9003 (Bobina de Eletroválvula / Solenoide)
         SymbolDef {
@@ -3109,7 +3888,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,+022,+022,+022,+038",
                 "LINE,+030,+022,+030,+038",
             ],
-            bounds: (-22, 0, 32, 60),
+            bounds: (-17, 0, 36, 60),
         },
         SymbolDef {
             tipo: 2008,
@@ -3207,7 +3986,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-015,+020,-015,+025",
                 "LINE,-020,+025,-015,+025",
             ],
-            bounds: (-35, 0, 22, 60),
+            bounds: (-43, 0, 22, 60),
         },
         SymbolDef {
             tipo: 8031,
@@ -3242,7 +4021,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-015,+020,-015,+025",
                 "LINE,-020,+025,-015,+025",
             ],
-            bounds: (-35, 0, 15, 60),
+            bounds: (-43, 0, 15, 60),
         },
         SymbolDef {
             tipo: 8032,
@@ -3298,7 +4077,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-015,+020,-015,+025",
                 "LINE,-020,+025,-015,+025",
             ],
-            bounds: (-35, 0, 58, 60),
+            bounds: (-43, 0, 60, 60),
         },
         SymbolDef {
             tipo: 8033,
@@ -3334,7 +4113,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "ARCO,-016,+010,-004,+022,-010,+010,-010,+022",
                 "LINE,-010,+010,-007,+008",
             ],
-            bounds: (-35, 0, 22, 60),
+            bounds: (-49, 0, 22, 60),
         },
         SymbolDef {
             tipo: 8034,
@@ -3372,7 +4151,7 @@ fn build_symbol_catalog() -> Vec<SymbolDef> {
                 "LINE,-015,+012,-015,+018",
                 "ELIP,-019,+015,-015,+021",
             ],
-            bounds: (-35, 0, 22, 60),
+            bounds: (-44, 0, 22, 60),
         },
     ];
     defs.extend(crate::symbols_phase1::phase1_symbol_defs());

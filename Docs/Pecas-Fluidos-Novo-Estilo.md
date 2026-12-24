@@ -18,8 +18,8 @@ Entre `_rest` e `_act` o programa calcula as posições intermédias. As peças 
 
 ## Feito
 
-- [x] Cilindro de ar de simples efeito (`PAL1`)
-- [x] Cilindro de ar de duplo efeito (`PAL2`)
+- [x] Cilindro de ar de simples efeito (`PAL1`), opção A: o corpo comum aos de óleo, via 1 e respiro por fora do corpo
+- [x] Cilindro de ar de duplo efeito (`PAL2`), opção A: o corpo comum aos de óleo, vias 1 e 2 com triângulos vazios
 
 ## 1. Válvulas direcionais: um conjunto de partes
 
@@ -104,7 +104,9 @@ SVG para rever em `Docs/Estilo-Valvulas-SVG/cilindros-motores/`.
 
 O módulo `pneu/atuadores.rs` desenha os cilindros, a garra e o atuador rotativo e incorpora os SVGs do motor reversível. Os solenoides ficam sob o corpo, entre os bornes Y1± e Y2±, que mantêm as posições originais. A haste, o carro, as maxilas e o ponteiro acompanham a simulação em passos de 2% do curso. O código da válvula fica por cima do corpo. Os SVGs de referência ficam em `atuadores-eletrovalvula/`.
 
-Revisão dos motores (opção A, 2026-12-22): a haste e o êmbolo têm o fundo da folha e ficam à frente da mola e das paredes (o SVG leva `data-ordem="documento"`); a mola ajusta o passo ao curso; o cilindro sem haste tem guia; o magnético tem a faixa isolada; a garra tem mordentes em L; o atuador rotativo tem o corpo semicircular e o curso de 180°. Os cilindros de óleo `HCILD`/`HCILS` seguem o mesmo desenho, com as letras A e B nas vias e o respiro do simples efeito por fora do corpo. Os motores elétricos 1000–1012 e o atuador linear 10550 também foram redesenhados, com a seta de giro por fora da carcaça. Os nomes dos bornes elétricos vêm sempre das propriedades.
+Revisão dos motores (opção A, 2026-12-22): a haste e o êmbolo têm o fundo da folha e ficam à frente da mola e das paredes (o SVG leva `data-ordem="documento"`); a mola ajusta o passo ao curso; o cilindro sem haste tem guia; o magnético tem a faixa isolada; a garra tem mordentes em L; o atuador rotativo tem o corpo semicircular e o curso de 180°. Os cilindros de óleo `HCILD`/`HCILS` seguem o mesmo desenho, com as letras A e B nas vias e o respiro do simples efeito por fora do corpo. Os motores elétricos 1000–1012 também foram redesenhados, com a seta de giro por fora da carcaça. Os nomes dos bornes elétricos vêm sempre das propriedades.
+
+Atuador linear elétrico 10550 (opção A, 2026-12-24): tem o corpo, a haste, a ponteira e o curso dos cilindros, e é desenhado em `pneu/atuadores.rs`. O motor roda o fuso e a porca leva a haste, que deixa o fuso à vista. Na caixa de comando, por baixo, o triângulo cheio é o comando ativo (`AV` ou `RET`); a haste fica onde parou quando o comando acaba. Os bornes não mudaram de sítio.
 
 Vias de ar dos atuadores com eletroválvula (2026-12-22): os atuadores 10500–10509 passaram a ter os bornes dos solenoides por cima do corpo e, por baixo, a alimentação 1 e os escapes 3/5 da válvula embutida, no estilo das válvulas; só se movem com ar comprimido na via 1. A ventosa 10507 recebe ar comprimido na via 1 para o ejetor e solta-o pelo escape 3. Regra permanente: nenhuma peça de ar ou óleo fica sem as vias desenhadas (teste `todas_as_pecas_de_ar_e_oleo_mostram_as_vias`).
 

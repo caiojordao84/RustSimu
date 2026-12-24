@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-64 -16 128 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Timbre / Campainha (Ativo)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="0,4 0,40 14,40" />
+    <polyline points="0,92 0,56 14,56" />
+    <polygon points="14,32 17.121,32.307 20.123,33.218 22.889,34.696 25.314,36.686 27.304,39.111 28.782,41.877 29.693,44.879 30,48 29.693,51.121 28.782,54.123 27.304,56.889 25.314,59.314 22.889,61.304 20.123,62.782 17.121,63.693 14,64" fill="#000" />
+    <polyline points="32.657,36.342 33.84,38.494 34.776,40.765 35.453,43.126 35.863,45.548 36,48 35.863,50.452 35.453,52.874 34.776,55.235 33.84,57.506 32.657,59.658" />
+    <polyline points="37.745,33.162 39.251,35.902 40.443,38.792 41.304,41.797 41.826,44.879 42,48 41.826,51.121 41.304,54.203 40.443,57.208 39.251,60.098 37.745,62.838" />
+    <polyline points="42.834,29.983 44.662,33.309 46.109,36.819 47.155,40.467 47.788,44.21 48,48 47.788,51.79 47.155,55.533 46.109,59.181 44.662,62.691 42.834,66.017" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="X1" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="X2" />
+  </g>
+</svg>

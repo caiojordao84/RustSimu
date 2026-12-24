@@ -19,6 +19,7 @@ pub mod grid_norm;
 pub mod help;
 pub mod i18n;
 pub mod io;
+pub mod labels;
 pub mod lib_format;
 pub mod library;
 pub mod model;

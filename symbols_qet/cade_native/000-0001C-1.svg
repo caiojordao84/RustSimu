@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="107.2" height="128.0" viewBox="-67.2 -16.0 107.2 128.0" data-generator="cade2svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="128" viewBox="-56 -16 104 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
   <title>Contato Temporizado NA (On-Delay) (Ativo)</title>
-  <g stroke="#dc2626" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="0.0" y1="0.0" x2="0.0" y2="24.0" />
-    <line x1="0.0" y1="72.0" x2="0.0" y2="96.0" />
-    <line x1="-8.0" y1="24.0" x2="0.0" y2="72.0" />
-    <line x1="-8.0" y1="24.0" x2="0.0" y2="24.0" />
-    <line x1="-32.0" y1="44.8" x2="-3.2" y2="44.8" />
-    <line x1="-32.0" y1="51.2" x2="-4.8" y2="51.2" />
-    <path d="M -6.41 6.46 A 3.20 3.20 0 1 0 -6.41 12.74" />
-    <circle class="qet-terminal" cx="0.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="67" />
-    <circle class="qet-terminal" cx="0.0" cy="96.0" r="4.0" fill="#dc2626" stroke="none" data-label="68" />
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="34" />
+    <line x1="0" y1="34" x2="21" y2="34" />
+    <line x1="0" y1="72" x2="0" y2="92" />
+    <line x1="0" y1="72" x2="16.417" y2="26.895" />
+    <path d="M -24 40 A 8 8 0 0 0 -24 56" />
+    <line x1="-31.746" y1="46" x2="9.463" y2="46" stroke-width="1.2" />
+    <line x1="-31.746" y1="50" x2="8.007" y2="50" stroke-width="1.2" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="67" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="68" />
   </g>
 </svg>

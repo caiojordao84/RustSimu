@@ -20,9 +20,10 @@ pub fn one_per_tag<'a>(items: impl Iterator<Item = &'a SchematicItem>) -> Vec<&'
         .collect()
 }
 
-/// Proteções: o clique simula uma avaria (fusível fundido, térmico disparado).
+/// Proteções: o clique simula uma avaria (fusível fundido, térmico ou contactor disjuntor
+/// disparado).
 pub fn is_protection(item: &SchematicItem) -> bool {
-    if matches!(item.tipo, 5000..=5004) {
+    if matches!(item.tipo, 5000..=5004) || super::rules::is_contactor_breaker(item) {
         return true;
     }
     let name = crate::parts::part_name(item).to_lowercase();
@@ -70,7 +71,8 @@ pub fn reading(lang: AppLanguage, item: &SchematicItem, state: &ItemSimState) ->
         return Some(format!("{} %", pos / 10));
     }
     let name = crate::parts::part_name(item).to_lowercase();
-    if name.contains("cilindro") {
+    // O curso dos cilindros, da garra, do atuador rotativo e do atuador linear elétrico.
+    if name.contains("cilindro") || matches!(item.tipo, 10506 | 10508 | 10550) {
         return Some(format!("{} %", state.actuator_pos_permille / 10));
     }
     match find_symbol(item.tipo).map(|s| s.category) {
@@ -372,6 +374,25 @@ mod tests {
         doc.sim_state_mut(id).active = true;
         let on = readings(lang, &doc, 30);
         assert!(on.iter().all(|r| r.active == (r.id == id)));
+    }
+
+    #[test]
+    fn os_atuadores_mostram_o_curso() {
+        // Todos os que têm curso: os cilindros, a garra, o rotativo e o linear elétrico.
+        for tipo in (10500..=10506).chain([10508, 10550]) {
+            let mut doc = SchematicDocument::default();
+            doc.items.clear();
+            doc.items
+                .push(SchematicItem::new_symbol(1, tipo, 100, 100, "-A1"));
+            let read = |doc: &SchematicDocument| {
+                let r = readings(AppLanguage::default(), doc, 30).remove(0);
+                (r.tag, r.value, r.active)
+            };
+            assert_eq!(read(&doc), ("-A1".into(), "0 %".into(), false), "{tipo}");
+            // Parado a meio do curso, sem comando, continua fora do repouso.
+            doc.sim_state_mut(1).actuator_pos_permille = 420;
+            assert_eq!(read(&doc), ("-A1".into(), "42 %".into(), true), "{tipo}");
+        }
     }
 
     #[test]

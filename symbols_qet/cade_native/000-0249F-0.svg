@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="128" viewBox="-32 -16 168 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Relé Supervisor Sequência de Fase</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="18" />
+    <line x1="48" y1="4" x2="48" y2="18" />
+    <line x1="96" y1="4" x2="96" y2="18" />
+    <rect x="-16" y="18" width="128" height="24" />
+    <polyline points="23.288,24.6 29.768,24.6 25.808,28.92 27.608,28.92 29.048,29.64 29.984,30.72 30.272,32.232 29.768,33.888 28.688,34.824 27.248,35.4 25.448,35.4 24.008,34.896 23,33.96" />
+    <polyline points="34,30 34.9,28.888 35.8,27.884 36.7,27.088 37.6,26.576 38.5,26.4 39.4,26.576 40.3,27.088 41.2,27.884 42.1,28.888 43,30 43.9,31.112 44.8,32.116 45.7,32.912 46.6,33.424 47.5,33.6 48.4,33.424 49.3,32.912 50.2,32.116 51.1,31.112 52,30" />
+    <polyline points="65.757,35.243 64.804,34 64.204,32.553 64,31 64.204,29.447 64.804,28 65.757,26.757 67,25.804 68.447,25.204 70,25 71.553,25.204 73,25.804 74.243,26.757 75.196,28 75.796,29.447 76,31 75.796,32.553 75.196,34 74.243,35.243" />
+    <polyline points="78.143,32.543 74.243,35.243 73.643,30.443" />
+    <polyline points="0,92 0,52 72,52" />
+    <polyline points="48,92 48,72 66,72" />
+    <polyline points="96,92 96,72 78,72" />
+    <line x1="72" y1="52" x2="60.167" y2="77.377" />
+    <line x1="106" y1="42" x2="106" y2="61" stroke-width="1.2" stroke-dasharray="5.818 4.364" />
+    <line x1="106" y1="61" x2="67.803" y2="61" stroke-width="1.2" stroke-dasharray="5.818 4.364" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L1" />
+    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L2" />
+    <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L3" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="11" />
+    <circle class="qet-terminal" cx="48" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="12" />
+    <circle class="qet-terminal" cx="96" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="14" />
+  </g>
+</svg>

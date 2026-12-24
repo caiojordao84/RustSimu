@@ -552,6 +552,12 @@ pub(crate) fn update_drives_and_steppers_step(
                 let s = sim.get_mut(item.id);
                 let old_sign = s.drive_level_tenths.signum();
                 let old_active = s.active;
+                // O campo tem tensão sempre que o variador está alimentado.
+                s.potential = if powered {
+                    Potential::DcPos
+                } else {
+                    Potential::None
+                };
                 if !powered {
                     s.drive_level_tenths = 0;
                     s.motor_dir = 0;
@@ -682,6 +688,36 @@ fn compute_components_without_resistor_banks(
         }
     }
     comp
+}
+
+/// Motores elétricos com veio: o freio (1009) não gira.
+pub(crate) fn turns(tipo: i32) -> bool {
+    matches!(tipo, 1000..=1008 | 1010..=1012)
+}
+
+/// Roda o veio dos motores contínuos, para a seta do desenho. A velocidade é ilustrativa: uma
+/// volta em 2 s; nos motores de duas velocidades, a alta anda ao dobro da baixa. Os motores de
+/// passo avançam 90° por pulso em [`advance_stepper_motor_state`].
+pub(crate) fn turn_motor_shafts(items: &[SchematicItem], sim: &mut SimState, dt_ms: u64) {
+    /// Mais do que isto num só passo da simulação e deixava de se perceber o sentido.
+    const LARGEST_STEP: i32 = 600;
+    for item in items {
+        if !turns(item.tipo) || matches!(item.tipo, 1011 | 1012) {
+            continue;
+        }
+        let state = sim.get(item.id);
+        if state.motor_dir == 0 {
+            continue;
+        }
+        let degrees_per_second = match state.motor_mode {
+            MotorMode::LowSpeed => 120,
+            MotorMode::HighSpeed => 240,
+            _ => 180,
+        };
+        let step = (dt_ms.min(1000) as i32 * degrees_per_second / 100).min(LARGEST_STEP);
+        let angle = state.stepper_angle_tenths + i32::from(state.motor_dir) * step;
+        sim.get_mut(item.id).stepper_angle_tenths = angle.rem_euclid(3600);
+    }
 }
 
 fn advance_stepper_motor_state(s: &mut crate::model::ItemSimState, ph_u8: u8) {

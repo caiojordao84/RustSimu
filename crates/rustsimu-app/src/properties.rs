@@ -697,16 +697,6 @@ fn lamp_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
             })
             .into(),
     });
-    let pulsing = item.extra_int1 == 1;
-    rows.push(Row::Check {
-        label: lang.tr("Sinalizador Pulsante (Intermitente)").to_string(),
-        on: pulsing,
-        change: Change::Pulsing(!pulsing),
-    });
-    if pulsing {
-        let label = tr(lang, "Tempo de Pulso (s):");
-        rows.push(field(label, &item.value, "0.5", Input::Value));
-    }
 }
 
 /// Dados de uma peça de ar ou de óleo; `false` se não é das que os têm.

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="152841" viewBox="-40 -76 80 92" data-generator="rustsimu-simbolos" data-standard="48px" width="80" height="92" color="#000000">
+  <title>Manômetro de ar · Repouso</title>
+  <defs>
+    <style>.rs-line{fill:none;stroke:currentColor;stroke-width:1;stroke-linecap:round;stroke-linejoin:round} .rs-solid{fill:currentColor;stroke:none} .qet-terminal{fill:#ff0000;stroke:none}</style>
+  </defs>
+  <g class="rs-line" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" id="Layer_1">
+    <g id="Body">
+      <circle cx="0" cy="-36" r="24" id="Body_circle_1"/>
+      <line x1="0" y1="-12" x2="0" y2="-4" id="Body_line_2"/>
+    </g>
+    <g id="Pointer">
+      <line x1="12" y1="-24" x2="-9.75" y2="-45.75" id="Pointer_line_1"/>
+      <polygon points="-15,-51 -7.65,-47.87 -11.87,-43.65" fill="#000000" stroke="none" class="rs-solid" id="Pointer_polygon_2"/>
+    </g>
+    <g id="Medium">
+      <polygon points="-4,-13 4,-13 0,-21" id="Medium_polygon_1"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="7" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato" id="Port_Names_Label_1">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" data-pin="0" data-orientation="s" data-kind="fluid" data-name="1" id="Connectors_circle_1"/>
+  </g>
+</svg>

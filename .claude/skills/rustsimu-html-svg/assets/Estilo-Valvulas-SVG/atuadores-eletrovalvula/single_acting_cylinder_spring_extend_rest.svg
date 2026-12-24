@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280.5 152.5">
+  <defs>
+    <style>
+      .cls-1{fill:none;stroke:#000000;stroke-linejoin:round}
+      .cls-2{fill:#000000}
+      .cls-3{fill:#ff0000}
+      .cls-4{fill:none;stroke:#000000;stroke-dasharray:3 2;stroke-linejoin:round}
+      .cls-5{font-family:Arial, sans-serif;font-size:6.5px;font-weight:bold;fill:#000000}
+      .cls-6{fill:#ffffff;stroke:#000000;stroke-linejoin:round}
+    </style>
+  </defs>
+  <title>Cilindro de avanço por mola com eletroválvula 3/2, avançado</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="Solenoid">
+      <line id="Solenoid_Line_1" x1="32.5" y1="24.5" x2="48.5" y2="24.5" class="cls-1"/>
+      <line id="Solenoid_Line_2" x1="48.5" y1="24.5" x2="48.5" y2="40.5" class="cls-1"/>
+      <line id="Solenoid_Line_3" x1="48.5" y1="40.5" x2="32.5" y2="40.5" class="cls-1"/>
+      <line id="Solenoid_Line_4" x1="32.5" y1="40.5" x2="32.5" y2="24.5" class="cls-1"/>
+      <line id="Solenoid_Line_5" x1="32.5" y1="40.5" x2="48.5" y2="24.5" class="cls-1"/>
+      <line id="Solenoid_Line_6" x1="16.5" y1="16.5" x2="16.5" y2="32.5" class="cls-1"/>
+      <line id="Solenoid_Line_7" x1="16.5" y1="32.5" x2="32.5" y2="32.5" class="cls-1"/>
+      <line id="Solenoid_Line_8" x1="48.5" y1="32.5" x2="64.5" y2="32.5" class="cls-1"/>
+      <line id="Solenoid_Line_9" x1="64.5" y1="32.5" x2="64.5" y2="16.5" class="cls-1"/>
+      <line id="Solenoid_Line_10" x1="40.5" y1="40.5" x2="40.5" y2="48.5" class="cls-4"/>
+    </g>
+    <g id="Casing">
+      <line id="Casing_Line_1" x1="12.5" y1="48.5" x2="164.5" y2="48.5" class="cls-1"/>
+      <line id="Casing_Line_2" x1="164.5" y1="48.5" x2="164.5" y2="112.5" class="cls-1"/>
+      <line id="Casing_Line_3" x1="164.5" y1="112.5" x2="12.5" y2="112.5" class="cls-1"/>
+      <line id="Casing_Line_4" x1="12.5" y1="112.5" x2="12.5" y2="48.5" class="cls-1"/>
+      <line id="Casing_Line_5" x1="20.5" y1="56.5" x2="156.5" y2="56.5" class="cls-1"/>
+      <line id="Casing_Line_6" x1="156.5" y1="56.5" x2="156.5" y2="104.5" class="cls-1"/>
+      <line id="Casing_Line_7" x1="156.5" y1="104.5" x2="20.5" y2="104.5" class="cls-1"/>
+      <line id="Casing_Line_8" x1="20.5" y1="104.5" x2="20.5" y2="56.5" class="cls-1"/>
+    </g>
+    <g id="Spring">
+      <line id="Spring_Line_1" x1="20.5" y1="80.5" x2="22.5" y2="80.5" class="cls-1"/>
+      <line id="Spring_Line_2" x1="22.5" y1="80.5" x2="26.67" y2="62.5" class="cls-1"/>
+      <line id="Spring_Line_3" x1="26.67" y1="62.5" x2="35" y2="98.5" class="cls-1"/>
+      <line id="Spring_Line_4" x1="35" y1="98.5" x2="43.33" y2="62.5" class="cls-1"/>
+      <line id="Spring_Line_5" x1="43.33" y1="62.5" x2="51.67" y2="98.5" class="cls-1"/>
+      <line id="Spring_Line_6" x1="51.67" y1="98.5" x2="60" y2="62.5" class="cls-1"/>
+      <line id="Spring_Line_7" x1="60" y1="62.5" x2="68.33" y2="98.5" class="cls-1"/>
+      <line id="Spring_Line_8" x1="68.33" y1="98.5" x2="76.67" y2="62.5" class="cls-1"/>
+      <line id="Spring_Line_9" x1="76.67" y1="62.5" x2="85" y2="98.5" class="cls-1"/>
+      <line id="Spring_Line_10" x1="85" y1="98.5" x2="93.33" y2="62.5" class="cls-1"/>
+      <line id="Spring_Line_11" x1="93.33" y1="62.5" x2="101.67" y2="98.5" class="cls-1"/>
+      <line id="Spring_Line_12" x1="101.67" y1="98.5" x2="110" y2="62.5" class="cls-1"/>
+      <line id="Spring_Line_13" x1="110" y1="62.5" x2="118.33" y2="98.5" class="cls-1"/>
+      <line id="Spring_Line_14" x1="118.33" y1="98.5" x2="122.5" y2="80.5" class="cls-1"/>
+      <line id="Spring_Line_15" x1="122.5" y1="80.5" x2="124.5" y2="80.5" class="cls-1"/>
+    </g>
+    <g id="Rod">
+      <rect id="Rod_Body_1" x="140.5" y="72.5" width="112.00" height="16.00" class="cls-6"/>
+      <rect id="Rod_Body_2" x="252.5" y="64.5" width="16.00" height="32.00" class="cls-6"/>
+    </g>
+    <g id="Piston">
+      <rect id="Piston_Body_1" x="124.5" y="56.5" width="16.00" height="48.00" class="cls-6"/>
+      <rect id="Piston_Body_2" x="131.5" y="56.5" width="2.00" height="48.00" class="cls-2"/>
+    </g>
+    <g id="Ports">
+      <line id="Ports_Line_1" x1="40.5" y1="112.5" x2="40.5" y2="136.5" class="cls-1"/>
+      <line id="Ports_Line_2" x1="64.5" y1="112.5" x2="64.5" y2="124.5" class="cls-1"/>
+      <polygon id="Ports_Triangle_1" points="60.5,124.5 68.5,124.5 64.5,132.5" class="cls-1"/>
+    </g>
+    <g id="Connectors">
+      <circle id="Connector_Y1+" class="qet-terminal cls-3" cx="16.5" cy="16.5" r="4"/>
+      <circle id="Connector_Y1-" class="qet-terminal cls-3" cx="64.5" cy="16.5" r="4"/>
+      <circle id="Connector_1" class="qet-terminal cls-3" cx="40.5" cy="136.5" r="4"/>
+      <circle id="Connector_3" class="qet-terminal cls-3" cx="64.5" cy="136.5" r="4"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="152" height="128" viewBox="-64 -16 152 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Bobina Biestável (Set / Reset)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-40" y="32" width="112" height="32" />
+    <line x1="-24" y1="32" x2="-24" y2="64" />
+    <line x1="24" y1="32" x2="24" y2="64" />
+    <line x1="0" y1="4" x2="0" y2="32" />
+    <line x1="0" y1="64" x2="0" y2="92" />
+    <line x1="48" y1="4" x2="48" y2="32" />
+    <line x1="48" y1="64" x2="48" y2="92" />
+    <line x1="-40" y1="64" x2="-24" y2="32" />
+    <polyline points="-11.5,44 -13.3,42.962 -15,42.6 -16.7,42.962 -17.944,43.95 -18.4,45.3 -17.944,46.65 -16.7,47.638 -15,48 -13.25,48.362 -11.969,49.35 -11.5,50.7 -11.969,52.05 -13.25,53.038 -15,53.4 -16.75,53.038 -18.5,52" />
+    <polyline points="31,53.4 31,42.6 34.6,42.6 36.05,42.989 37.111,44.05 37.5,45.5 37.111,46.95 36.05,48.011 34.6,48.4 31,48.4 34.4,48.4 37.8,53.4" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="A1" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="A2" />
+    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="A3" />
+    <circle class="qet-terminal" cx="48" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="A4" />
+  </g>
+</svg>

@@ -42,7 +42,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,-015,+030,+015,+030",
                 "TEXT,+002,+033,ON",
             ],
-            bounds: (-20, 0, 34, 60),
+            bounds: (-47, 0, 34, 60),
         },
         // 7520: Detector Indutivo NF
         SymbolDef {
@@ -75,7 +75,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-018,+015,+018,+045",
                 "TEXT,-008,+033,OFF",
             ],
-            bounds: (-20, 0, 34, 60),
+            bounds: (-47, 0, 34, 60),
         },
         // 7506: Detector Capacitivo NA
         SymbolDef {
@@ -110,7 +110,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,-004,+023,-004,+037",
                 "TEXT,+002,+033,ON",
             ],
-            bounds: (-20, 0, 34, 60),
+            bounds: (-47, 0, 34, 60),
         },
         // 7526: Detector Capacitivo NF
         SymbolDef {
@@ -141,7 +141,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-018,+015,+018,+045",
                 "TEXT,-006,+033,OFF",
             ],
-            bounds: (-20, 0, 34, 60),
+            bounds: (-47, 0, 34, 60),
         },
         // 7512: Detector Magnético (Reed) NA
         SymbolDef {
@@ -173,7 +173,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "ELIP,-006,+022,+006,+038",
                 "LINE,-012,+030,+012,+030",
             ],
-            bounds: (-20, 0, 34, 60),
+            bounds: (-47, 0, 34, 60),
         },
         // 7532: Detector Magnético (Reed) NF
         SymbolDef {
@@ -205,7 +205,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "ELIP,-006,+022,+006,+038",
                 "LINE,-012,+025,+002,+032",
             ],
-            bounds: (-20, 0, 34, 60),
+            bounds: (-47, 0, 34, 60),
         },
         // 7550: Detector Fotoelétrico Difuso NA
         SymbolDef {
@@ -239,7 +239,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-018,+015,+018,+045",
                 "TEXT,-006,+033,ON",
             ],
-            bounds: (-20, 0, 34, 60),
+            bounds: (-47, 0, 34, 60),
         },
         // 7551: Barreira Fotoelétrica — Emissor (2 fios: +, -)
         SymbolDef {
@@ -301,7 +301,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-018,+015,+018,+045",
                 "TEXT,-006,+033,ON",
             ],
-            bounds: (-20, 0, 34, 60),
+            bounds: (-47, 0, 34, 60),
         },
         // 7559: Detector Fotoelétrico Reflexivo (Espelho)
         SymbolDef {
@@ -332,7 +332,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-018,+015,+018,+045",
                 "TEXT,-006,+033,ON",
             ],
-            bounds: (-20, 0, 34, 60),
+            bounds: (-47, 0, 34, 60),
         },
         // 7570: Detector Ultrassônico NA
         SymbolDef {
@@ -363,7 +363,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-018,+015,+018,+045",
                 "TEXT,-006,+033,ON",
             ],
-            bounds: (-20, 0, 34, 60),
+            bounds: (-47, 0, 34, 60),
         },
         // 7582: Detector Ultrassônico NF
         SymbolDef {
@@ -393,7 +393,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "RECT,-018,+015,+018,+045",
                 "TEXT,-008,+033,OFF",
             ],
-            bounds: (-20, 0, 34, 60),
+            bounds: (-47, 0, 34, 60),
         },
         // 7576: Pressostato / Vacuostato NA
         SymbolDef {
@@ -475,7 +475,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,+000,+015,+000,+045",
                 "TEXT,+004,+033,2F",
             ],
-            bounds: (-18, 0, 20, 60),
+            bounds: (-36, 0, 22, 60),
         },
         // 7600: Detector Final de Curso 2 Fios NF
         SymbolDef {
@@ -503,7 +503,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,+000,+039,+000,+045",
                 "LINE,+009,+023,+000,+039",
             ],
-            bounds: (-18, 0, 20, 60),
+            bounds: (-36, 0, 22, 60),
         },
         // ======================== BARRA 16 + 10550: ATUADORES ELETROPNEUMÁTICOS & LINEAR (11) ========================
         // 10500: Cilindro Simples Efeito (Retorno por Mola)
@@ -862,25 +862,20 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             short_label: "At. Linear Elét.",
             default_tag: "-M1",
             default_value: "24V",
-            // Proposta A da revisão dos motores: o motor com o eixo aparente, o fuso e o carro, e a
-            // caixa de bornes por baixo. Os nomes AV, RET e COM vêm das propriedades.
-            pins: vec![
-                crate::symbols::SymbolPin {
-                    label_pos: (-1, 9),
-                    ..nume_pin(0, "AV", 5, 45)
-                },
-                crate::symbols::SymbolPin {
-                    label_pos: (5, 9),
-                    ..nume_pin(1, "RET", 35, 45)
-                },
-                crate::symbols::SymbolPin {
-                    label_pos: (11, 9),
-                    ..nume_pin(2, "COM", 65, 45)
-                },
-            ],
+            // Desenho em `pneu::atuadores`. Os nomes AV, RET e COM vêm das propriedades.
+            pins: crate::pneu::atuadores::BORNES_LINEAR
+                .iter()
+                .enumerate()
+                .map(|(index, &(default_label, x))| crate::symbols::SymbolPin {
+                    index,
+                    default_label,
+                    conn_pos: (x, crate::pneu::atuadores::Y_LINEAR),
+                    label_pos: (x + 1, crate::pneu::atuadores::Y_LINEAR),
+                })
+                .collect(),
             idle_cmds: &[
                 "ELIP,-025,+003,+000,+028",
-                "TEXT,-017,+018,M",
+                "TEXT,-011,+011,M",
                 "LINE,+000,+013,+010,+013",
                 "LINE,+000,+017,+010,+017",
                 "RECT,+010,+000,+085,+030",
@@ -894,7 +889,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
             ],
             active_cmds: &[
                 "ELIP,-025,+003,+000,+028",
-                "TEXT,-017,+018,M",
+                "TEXT,-011,+011,M",
                 "LINE,+000,+013,+010,+013",
                 "LINE,+000,+017,+010,+017",
                 "RECT,+010,+000,+085,+030",
@@ -906,7 +901,7 @@ pub(crate) fn phase3_symbol_defs() -> Vec<SymbolDef> {
                 "LINE,+030,+053,+030,+060",
                 "LINE,+060,+053,+060,+060",
             ],
-            bounds: (-26, 0, 88, 60),
+            bounds: (-43, -2, 112, 62),
         },
     ]
 }

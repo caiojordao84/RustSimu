@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="264" height="128" viewBox="-32 -16 264 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Contator de Estado Sólido SSR Trifásico (Ativo)</title>
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-16" y="20" width="232" height="56" />
+    <polyline points="0,4 0,48 19,48" />
+    <polyline points="29,48 48,48 48,4" />
+    <polygon points="19,54 19,42 29,48" fill="#000" />
+    <line x1="29" y1="54" x2="29" y2="42" />
+    <line x1="55" y1="44" x2="69" y2="44" stroke-width="1.2" />
+    <polyline points="66.101,42.223 69,44 66.101,45.777" stroke-width="1.2" />
+    <line x1="55" y1="52" x2="69" y2="52" stroke-width="1.2" />
+    <polyline points="66.101,50.223 69,52 66.101,53.777" stroke-width="1.2" />
+    <line x1="96" y1="4" x2="96" y2="33" />
+    <line x1="96" y1="63" x2="96" y2="92" />
+    <line x1="88" y1="33" x2="104" y2="33" />
+    <line x1="88" y1="63" x2="104" y2="63" />
+    <line x1="88" y1="33" x2="88" y2="43" />
+    <line x1="88" y1="53" x2="88" y2="63" />
+    <polygon points="82.5,43 93.5,43 88,53" fill="#000" />
+    <line x1="82.5" y1="53" x2="93.5" y2="53" />
+    <line x1="84.975" y1="53" x2="79" y2="58" />
+    <line x1="104" y1="33" x2="104" y2="43" />
+    <line x1="104" y1="53" x2="104" y2="63" />
+    <polygon points="109.5,53 98.5,53 104,43" fill="#000" />
+    <line x1="109.5" y1="43" x2="98.5" y2="43" />
+    <line x1="107.025" y1="43" x2="113" y2="38" />
+    <line x1="144" y1="4" x2="144" y2="33" />
+    <line x1="144" y1="63" x2="144" y2="92" />
+    <line x1="136" y1="33" x2="152" y2="33" />
+    <line x1="136" y1="63" x2="152" y2="63" />
+    <line x1="136" y1="33" x2="136" y2="43" />
+    <line x1="136" y1="53" x2="136" y2="63" />
+    <polygon points="130.5,43 141.5,43 136,53" fill="#000" />
+    <line x1="130.5" y1="53" x2="141.5" y2="53" />
+    <line x1="132.975" y1="53" x2="127" y2="58" />
+    <line x1="152" y1="33" x2="152" y2="43" />
+    <line x1="152" y1="53" x2="152" y2="63" />
+    <polygon points="157.5,53 146.5,53 152,43" fill="#000" />
+    <line x1="157.5" y1="43" x2="146.5" y2="43" />
+    <line x1="155.025" y1="43" x2="161" y2="38" />
+    <line x1="192" y1="4" x2="192" y2="33" />
+    <line x1="192" y1="63" x2="192" y2="92" />
+    <line x1="184" y1="33" x2="200" y2="33" />
+    <line x1="184" y1="63" x2="200" y2="63" />
+    <line x1="184" y1="33" x2="184" y2="43" />
+    <line x1="184" y1="53" x2="184" y2="63" />
+    <polygon points="178.5,43 189.5,43 184,53" fill="#000" />
+    <line x1="178.5" y1="53" x2="189.5" y2="53" />
+    <line x1="180.975" y1="53" x2="175" y2="58" />
+    <line x1="200" y1="33" x2="200" y2="43" />
+    <line x1="200" y1="53" x2="200" y2="63" />
+    <polygon points="205.5,53 194.5,53 200,43" fill="#000" />
+    <line x1="205.5" y1="43" x2="194.5" y2="43" />
+    <line x1="203.025" y1="43" x2="209" y2="38" />
+    <line x1="115" y1="48" x2="125" y2="48" stroke-width="1.2" stroke-dasharray="5.818 4.364" />
+    <line x1="163" y1="48" x2="173" y2="48" stroke-width="1.2" stroke-dasharray="5.818 4.364" />
+    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="A1" />
+    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="A2" />
+    <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L1" />
+    <circle class="qet-terminal" cx="144" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L2" />
+    <circle class="qet-terminal" cx="192" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L3" />
+    <circle class="qet-terminal" cx="96" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="T1" />
+    <circle class="qet-terminal" cx="144" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="T2" />
+    <circle class="qet-terminal" cx="192" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="T3" />
+  </g>
+</svg>

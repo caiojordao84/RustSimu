@@ -7,6 +7,9 @@
 //! maxilas, o ponteiro do atuador rotativo e a marca do motor. Cada posição é uma chave
 //! `ATUADOR:<tipo>:<posição>:<sentido>`, gerada a pedido e guardada como as outras. A ventosa
 //! `10507` e o motor `10509` são desenhos SVG em `Docs/Estilo-Valvulas-SVG`, com os mesmos bornes.
+//!
+//! O atuador linear elétrico `10550` não tem ar: um motor roda o fuso e a porca leva a haste. Tem o
+//! corpo, a haste e o curso dos cilindros, e o sentido da chave é o do comando (`AV` ou `RET`).
 
 use crate::model::ItemSimState;
 use crate::pneu::hidraulica::Desenho;
@@ -16,7 +19,7 @@ const PREFIXO: &str = "ATUADOR:";
 
 /// Atuadores desenhados aqui.
 pub fn e_atuador(tipo: i32) -> bool {
-    matches!(tipo, 10500..=10506 | 10508 | 10509)
+    matches!(tipo, 10500..=10506 | 10508 | 10509 | 10550)
 }
 
 /// Quantos bornes elétricos (`Y1±`, e `Y2±` com dois solenoides) tem um atuador com eletroválvula
@@ -94,6 +97,7 @@ pub fn chaves_fixas(tipo: i32) -> Option<(&'static str, &'static str)> {
         10506 => ("ATUADOR:10506:0:0", "ATUADOR:10506:1000:0"),
         10508 => ("ATUADOR:10508:0:0", "ATUADOR:10508:1000:0"),
         10509 => ("ATUADOR:10509:0:0", "ATUADOR:10509:250:1"),
+        10550 => ("ATUADOR:10550:0:0", "ATUADOR:10550:1000:1"),
         _ => return None,
     })
 }
@@ -108,10 +112,10 @@ pub fn chave(tipo: i32, simulando: bool, st: &ItemSimState) -> Option<String> {
     }
     // O motor inclui os quartos de volta e fecha o círculo na mesma chave de 0°.
     let curso = st.actuator_pos_permille.clamp(0, 1000);
-    let (pos, sentido) = if tipo == 10509 {
-        (((curso + 5) / 10 * 10) % 1000, st.motor_dir)
-    } else {
-        (curso / 20 * 20, 0)
+    let (pos, sentido) = match tipo {
+        10509 => (((curso + 5) / 10 * 10) % 1000, st.motor_dir),
+        10550 => (curso / 20 * 20, st.valve_spool),
+        _ => (curso / 20 * 20, 0),
     };
     Some(format!("{PREFIXO}{tipo}:{pos}:{sentido}"))
 }
@@ -125,6 +129,9 @@ pub fn svg_da_chave(chave: &str) -> Option<String> {
     let pos = f64::from(pos.clamp(0, 1000)) / 1000.0;
     if tipo == 10509 {
         return crate::pneu::motores::motor_reversivel(pos, sentido);
+    }
+    if tipo == 10550 {
+        return Some(linear_eletrico(pos, sentido));
     }
     svg(tipo, pos)
 }
@@ -223,6 +230,73 @@ fn mola(d: &mut Desenho, de: f64, ate: f64) {
     pontos.extend([(ate - 2.0, 16.0), (ate, 16.0)]);
     d.abre("Spring").linha(&pontos);
     d.encerra();
+}
+
+/// Bornes do atuador linear elétrico `(nome, x)` em unidades, na linha [`Y_LINEAR`].
+pub const BORNES_LINEAR: [(&str, i32); 3] = [("AV", 0), ("RET", 6), ("COM", 12)];
+/// Linha dos bornes do atuador linear elétrico, em unidades abaixo da âncora.
+pub const Y_LINEAR: i32 = 12;
+
+/// Atuador linear elétrico (proposta A): o motor roda o fuso e a porca empurra ou puxa a haste oca,
+/// que deixa o fuso à vista atrás dela. Na caixa de comando, por baixo, há um triângulo por sentido,
+/// cheio quando esse comando está ativo, e a barra do comum.
+fn linear_eletrico(pos: f64, comando: i32) -> String {
+    let mut d = Desenho::fino();
+    let (p, eixo) = (28.0 + 80.0 * pos, 32.0);
+    d.abre("Casing");
+    contorno(&mut d, -4.0, 0.0, 152.0, 64.0);
+    contorno(&mut d, 4.0, 8.0, 136.0, 48.0);
+    d.encerra();
+
+    d.abre("Motor")
+        .circulo(-44.0, eixo, 24.0)
+        .letra_motor(-44.0, eixo)
+        .linha(&[(-20.0, eixo - 3.0), (-4.0, eixo - 3.0)])
+        .linha(&[(-20.0, eixo + 3.0), (-4.0, eixo + 3.0)])
+        .linha(&[(-44.0, eixo + 24.0), (-44.0, 75.0), (-16.0, 75.0)]);
+    d.encerra();
+
+    // O fuso não sai do sítio: acaba na porca, e o resto fica dentro da haste.
+    d.abre("Screw")
+        .linha(&[(4.0, eixo - 5.0), (p, eixo - 5.0)])
+        .linha(&[(4.0, eixo + 5.0), (p, eixo + 5.0)]);
+    for i in 0..18 {
+        let x = 10.0 + 7.0 * f64::from(i);
+        if x + 2.2 < p {
+            d.linha(&[(x - 2.2, eixo + 5.0), (x + 2.2, eixo - 5.0)]);
+        }
+    }
+    d.encerra();
+
+    d.abre("Rod")
+        .caixa_fundo(p + 20.0, eixo - 8.0, 108.0, 16.0)
+        .caixa_fundo(p + 128.0, eixo - 16.0, 16.0, 32.0);
+    d.encerra();
+    d.abre("Nut")
+        .caixa_fundo(p, eixo - 18.0, 20.0, 36.0)
+        .caixa_cheia(p + 4.0, eixo - 13.0, 12.0, 5.0)
+        .caixa_cheia(p + 4.0, eixo + 8.0, 12.0, 5.0);
+    d.encerra();
+
+    d.abre("Drive");
+    contorno(&mut d, -16.0, 64.0, 128.0, 22.0);
+    for (base, bico, ativo) in [(-5.0, 5.0, comando > 0), (53.0, 43.0, comando < 0)] {
+        let seta = [(base, 69.5), (bico, 75.0), (base, 80.5)];
+        if ativo {
+            d.triangulo(seta);
+        } else {
+            d.triangulo_vazio(seta);
+        }
+    }
+    d.linha(&[(89.0, 75.0), (103.0, 75.0)])
+        .linha(&[(96.0, 75.0), (96.0, 86.0)]);
+    d.encerra();
+
+    for (nome, x) in BORNES_LINEAR {
+        let (x, y) = (f64::from(x) * 8.0, f64::from(Y_LINEAR) * 8.0);
+        d.linha(&[(x, 86.0), (x, y)]).borne_px(nome, x, y);
+    }
+    d.fecha().0
 }
 
 /// Seta em arco à volta de `c`, de `de` a `ate` graus, com a ponta cheia em `ate`.
@@ -360,15 +434,39 @@ mod tests {
             svg_da_chave("ATUADOR:10502:0:0"),
             svg_da_chave("ATUADOR:10502:500:0")
         );
+        // No atuador linear elétrico, o sentido é o do comando, mesmo já parado no fim do curso.
+        st.valve_spool = 1;
+        assert_eq!(chave(10550, true, &st).unwrap(), "ATUADOR:10550:500:1");
         st.motor_dir = -1;
         assert_eq!(chave(10509, true, &st).unwrap(), "ATUADOR:10509:520:-1");
         assert!(chave(10507, true, &st).is_none());
     }
 
     #[test]
+    fn no_atuador_linear_so_o_triangulo_do_comando_ativo_fica_cheio() {
+        use crate::svg_symbol::{parse_svg_content, SvgFill, SvgShape};
+        for (sentido, esperado) in [(0, [false, false]), (1, [true, false]), (-1, [false, true])] {
+            let svg = svg_da_chave(&format!("ATUADOR:10550:500:{sentido}")).unwrap();
+            let formas = parse_svg_content(&svg).unwrap().shapes;
+            let cheios: Vec<bool> = formas
+                .iter()
+                .filter_map(|s| match s {
+                    SvgShape::Polygon { fill, .. } => Some(*fill == SvgFill::Solid),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(cheios, esperado, "{sentido}");
+            // A ponteira está a meio do curso: 28 + 40 + 128 px.
+            assert!(formas
+                .iter()
+                .any(|s| matches!(s, SvgShape::Rect { x, .. } if *x == 196.0)));
+        }
+    }
+
+    #[test]
     fn os_bornes_do_desenho_sao_os_da_peca() {
         for tipo in [
-            10500, 10501, 10502, 10503, 10504, 10505, 10506, 10508, 10509,
+            10500, 10501, 10502, 10503, 10504, 10505, 10506, 10508, 10509, 10550,
         ] {
             let sym = crate::symbols::find_symbol_ref(tipo).unwrap();
             let (repouso, ativo) = chaves_fixas(tipo).unwrap();

@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Válvulas de ar · Estudo histórico do RustSimu</title>
+<style>
+  :root {
+    color-scheme:light dark;
+    --foreground:light-dark(#192632,#eef3f6);
+    --background:light-dark(#fff,#171b21);
+    --muted:light-dark(#536272,#b7c1ce);
+    --border:light-dark(#dce2e7,#39444e);
+    --green:light-dark(#007653,#5cdaac);
+    --red:light-dark(#df2936,#ff6974);
+    --accent:light-dark(#1d5e90,#87c6ff);
+    font:15px/1.5 system-ui,sans-serif;
+    color:var(--foreground);background:var(--background);
+  }
+  * {box-sizing:border-box}
+  body {margin:0 auto;width:min(920px,94%);padding:clamp(16px,5vw,56px) 0}
+  h3 {margin:0}
+  label {min-width:0}
+  input,select,button {font:inherit;color:inherit;accent-color:var(--accent)}
+  select,button,input[type="text"] {border:1px solid var(--border);background:var(--background);border-radius:7px;min-height:40px;padding:6px 10px}
+  select,input[type="text"] {width:100%;display:block}
+  button {display:grid;place-items:center;min-width:40px}
+  button,select,.form-check,summary {cursor:pointer}
+  button:hover, select:hover {border-color:var(--accent)}
+  .form-label {display:grid;gap:6px;font-weight:500}
+  .form-label input,.form-label select {font-weight:400}
+  .form-check {display:flex;align-items:center;gap:6px;font-size:14px}
+  .form-check input {height:16px;width:16px;margin:0}
+  .text-muted {color:var(--muted)}
+  .text-small {font-size:14px}
+  details {font-size:14px}
+  details[open] summary {font-weight:500}
+  footer {margin-top:12px;color:var(--muted)}
+  nav {display:flex;flex-wrap:wrap;gap:5px 18px;margin:10px 0}
+  a {color:var(--accent);text-underline-offset:3px}
+  @media(pointer:coarse){button,select,.form-check,input[type="text"] {min-height:44px}select,input[type="text"] {font-size:16px}}
+
+  :root {--font-size-base:15px}
+  [hidden] {display:none!important}
+  .viz-controls,.viz-row {display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin:10px 0}
+  .viz-controls label {flex:1 1 190px}
+  .viz-controls button {flex:1 1 auto}
+  .btn[aria-pressed=true] {border-color:var(--accent);box-shadow:inset 0 -2px var(--accent);font-weight:600}
+  .form-range {display:block;width:100%}
+  h1 {font-size:1.16em;margin:0 0 16px}
+  .tabular-nums {font-variant-numeric:tabular-nums}
+  footer {font-size:.88em;border-top:1px solid var(--border);padding-top:12px}
+  @media(max-width:540px){.viz-controls label{flex-basis:100%}.viz-controls select{max-width:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>Válvulas de ar</h1>
+<div id="rustsimu-ar" lang="pt-BR">
+<style>
+#rustsimu-ar {color:var(--foreground);container-type:inline-size}
+#rustsimu-ar .bar {display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+#rustsimu-ar .chooser {flex:1 1 270px;min-width:0;max-width:385px}
+#rustsimu-ar .tools {display:grid;gap:5px}
+#rustsimu-ar [hidden] {display:none!important}
+#rustsimu-ar .compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}
+#rustsimu-ar .compare.timed {grid-template-columns:100%}
+#rustsimu-ar figure {margin:0;min-width:0;display:grid;grid-template-rows:auto 1fr auto;align-items:center;text-align:center;padding:0 10px}
+#rustsimu-ar figure+figure {border-inline-start:1px solid var(--border)}
+#rustsimu-ar .timed figure+figure {border-inline-start:0;border-top:1px solid var(--border);padding-top:14px}
+#rustsimu-ar .timed figure {padding-inline:0}
+#rustsimu-ar .sheet {width:100%;height:auto;max-width:412px;margin:auto;display:block}
+#rustsimu-ar .timed .sheet {max-width:696px}
+#rustsimu-ar .timed figure:first-child .sheet {aspect-ratio:296.5/107.1}
+#rustsimu-ar .pressure .sheet {max-width:282px}
+#rustsimu-ar .caption {min-height:1.55em}
+#rustsimu-ar .name {overflow-wrap:anywhere;font-family:ui-monospace,monospace;text-align:center;margin-top:16px}
+.ar-cls-1, .ar-cls-4, .ink, .pilot, .assembly {stroke:currentColor;fill:none;stroke-linejoin:round}
+.ar-cls-2, .solid {fill:currentColor}
+.ar-cls-3, .pin {fill:var(--red)}
+.ar-cls-4, .pilot {stroke-dasharray:3 2}
+.assembly {stroke-dasharray:11 2 1 2;stroke-dashoffset:1.5;stroke-width:.8}
+.ar-cls-5, .num {font:700 6.5px Arial,sans-serif;fill:currentColor}
+.shaft {stroke-linecap:round}
+#rustsimu-ar .empty {padding:16px 0 2px}
+@container (max-width:535px) {
+  #rustsimu-ar .compare {grid-template-columns:100%}
+  #rustsimu-ar figure+figure {border-inline-start:0;border-top:1px solid var(--border);padding-top:14px}
+  #rustsimu-ar .sheet {max-width:291px}
+  #rustsimu-ar .pressure .sheet {max-width:206px}
+  #rustsimu-ar .bar {gap:10px}
+  #rustsimu-ar .chooser {max-width:100%}
+  .timer-glyphs .ar-cls-5, .timer-glyphs .num {font-size:11.5px;text-anchor:end;transform:translateX(1px)}
+  .timer-glyphs text[y="34.5"] {text-anchor:middle;transform:translate(3px,-2px)}
+  .timer-glyphs text[y="95.1"] {transform:translate(1px,4px)}
+  .timer-glyphs text[y="15.1"] {transform:translate(1px,2px)}
+}
+</style>
+<div class="bar">
+  <div class="chooser">
+    <div class="viz-controls">
+      <label class="form-label">Componente
+        <select class="form-select" id="ar-item">
+          <option value="PVS1">Válvula de alternância (OU)</option>
+          <option value="PVS2">Escape rápido</option>
+          <option value="PVS3">Válvula de duas pressões (E)</option>
+          <option value="PVS4">Reguladora de vazão com retenção</option>
+          <option value="PVP1">Reguladora de pressão</option>
+          <option value="PVG2">Temporizador NF</option>
+          <option value="PVG3">Temporizador NA</option>
+        </select>
+      </label>
+    </div>
+  </div>
+  <div class="tools" id="ar-state">
+    <div class="viz-controls" role="group" aria-label="Estado do componente">
+      <button class="btn" type="button" aria-pressed="true">1 → 3</button>
+      <button class="btn" type="button" aria-pressed="false">2 → 3</button>
+    </div>
+  </div>
+</div>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<!-- ORIGINAIS -->
+  <g id="now-flow_control_check_act">
+    <g>
+      <rect x="24.5" y="18.5" width="56.00" height="40.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="16.5" y1="32.5" x2="88.5" y2="32.5" class="ar-cls-1"/>
+      <line x1="47.5" y1="25.5" x2="50" y2="29" class="ar-cls-1"/>
+      <line x1="50" y1="29" x2="50.5" y2="32.5" class="ar-cls-1"/>
+      <line x1="50.5" y1="32.5" x2="50" y2="36" class="ar-cls-1"/>
+      <line x1="50" y1="36" x2="47.5" y2="39.5" class="ar-cls-1"/>
+      <line x1="57.5" y1="25.5" x2="55" y2="29" class="ar-cls-1"/>
+      <line x1="55" y1="29" x2="54.5" y2="32.5" class="ar-cls-1"/>
+      <line x1="54.5" y1="32.5" x2="55" y2="36" class="ar-cls-1"/>
+      <line x1="55" y1="36" x2="57.5" y2="39.5" class="ar-cls-1"/>
+      <line x1="43.5" y1="41.5" x2="57.26" y2="27.74" class="ar-cls-1"/>
+      <polygon points="61.5,23.5 58.95,29.44 55.56,26.05" class="ar-cls-2"/>
+    </g>
+    <g>
+      <line x1="32.5" y1="32.5" x2="32.5" y2="50.5" class="ar-cls-1"/>
+      <line x1="32.5" y1="50.5" x2="44.5" y2="50.5" class="ar-cls-1"/>
+      <line x1="59.5" y1="50.5" x2="72.5" y2="50.5" class="ar-cls-1"/>
+      <line x1="72.5" y1="50.5" x2="72.5" y2="32.5" class="ar-cls-1"/>
+      <line x1="53.5" y1="43.5" x2="59.5" y2="50.5" class="ar-cls-1"/>
+      <line x1="59.5" y1="50.5" x2="53.5" y2="57.5" class="ar-cls-1"/>
+      <circle cx="48.5" cy="50.5" r="4.00" class="ar-cls-1"/>
+      <circle cx="32.5" cy="32.5" r="1.50" class="ar-cls-2"/>
+      <circle cx="72.5" cy="32.5" r="1.50" class="ar-cls-2"/>
+    </g>
+    <g>
+      <text x="14.5" y="26.5" class="ar-cls-5">1</text>
+      <text x="86.5" y="26.5" class="ar-cls-5">2</text>
+    </g>
+    <g>
+      <circle class="qet-terminal ar-cls-3" cx="16.5" cy="32.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="88.5" cy="32.5" r="4"/>
+    </g>
+  </g>
+  <g id="now-flow_control_check_rest">
+    <g>
+      <rect x="24.5" y="18.5" width="56.00" height="40.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="16.5" y1="32.5" x2="88.5" y2="32.5" class="ar-cls-1"/>
+      <line x1="47.5" y1="25.5" x2="50" y2="29" class="ar-cls-1"/>
+      <line x1="50" y1="29" x2="50.5" y2="32.5" class="ar-cls-1"/>
+      <line x1="50.5" y1="32.5" x2="50" y2="36" class="ar-cls-1"/>
+      <line x1="50" y1="36" x2="47.5" y2="39.5" class="ar-cls-1"/>
+      <line x1="57.5" y1="25.5" x2="55" y2="29" class="ar-cls-1"/>
+      <line x1="55" y1="29" x2="54.5" y2="32.5" class="ar-cls-1"/>
+      <line x1="54.5" y1="32.5" x2="55" y2="36" class="ar-cls-1"/>
+      <line x1="55" y1="36" x2="57.5" y2="39.5" class="ar-cls-1"/>
+      <line x1="43.5" y1="41.5" x2="57.26" y2="27.74" class="ar-cls-1"/>
+      <polygon points="61.5,23.5 58.95,29.44 55.56,26.05" class="ar-cls-2"/>
+    </g>
+    <g>
+      <line x1="32.5" y1="32.5" x2="32.5" y2="50.5" class="ar-cls-1"/>
+      <line x1="32.5" y1="50.5" x2="50.5" y2="50.5" class="ar-cls-1"/>
+      <line x1="59.5" y1="50.5" x2="72.5" y2="50.5" class="ar-cls-1"/>
+      <line x1="72.5" y1="50.5" x2="72.5" y2="32.5" class="ar-cls-1"/>
+      <line x1="53.5" y1="43.5" x2="59.5" y2="50.5" class="ar-cls-1"/>
+      <line x1="59.5" y1="50.5" x2="53.5" y2="57.5" class="ar-cls-1"/>
+      <circle cx="54.5" cy="50.5" r="4.00" class="ar-cls-1"/>
+      <circle cx="32.5" cy="32.5" r="1.50" class="ar-cls-2"/>
+      <circle cx="72.5" cy="32.5" r="1.50" class="ar-cls-2"/>
+    </g>
+    <g>
+      <text x="14.5" y="26.5" class="ar-cls-5">1</text>
+      <text x="86.5" y="26.5" class="ar-cls-5">2</text>
+    </g>
+    <g>
+      <circle class="qet-terminal ar-cls-3" cx="16.5" cy="32.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="88.5" cy="32.5" r="4"/>
+    </g>
+  </g>
+  <g id="now-pressure_regulator">
+    <g>
+      <line x1="48.5" y1="16.5" x2="48.5" y2="28.5" class="ar-cls-1"/>
+      <line x1="48.5" y1="76.5" x2="48.5" y2="88.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <rect x="24.5" y="28.5" width="48.00" height="48.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="48.5" y1="72.5" x2="48.5" y2="44.5" class="ar-cls-1"/>
+      <polygon points="48.5,32.5 52.5,44.5 44.5,44.5" class="ar-cls-2"/>
+    </g>
+    <g>
+      <line x1="48.5" y1="24.5" x2="16.5" y2="24.5" class="ar-cls-4"/>
+      <line x1="16.5" y1="24.5" x2="16.5" y2="52.5" class="ar-cls-4"/>
+      <line x1="16.5" y1="52.5" x2="24.5" y2="52.5" class="ar-cls-4"/>
+      <circle cx="48.5" cy="24.5" r="1.50" class="ar-cls-2"/>
+    </g>
+    <g>
+      <line x1="72.5" y1="46.5" x2="75.86" y2="58.5" class="ar-cls-1"/>
+      <line x1="75.86" y1="58.5" x2="77.62" y2="46.5" class="ar-cls-1"/>
+      <line x1="77.62" y1="46.5" x2="81.14" y2="58.5" class="ar-cls-1"/>
+      <line x1="81.14" y1="58.5" x2="82.9" y2="46.5" class="ar-cls-1"/>
+      <line x1="82.9" y1="46.5" x2="86.42" y2="58.5" class="ar-cls-1"/>
+      <line x1="86.42" y1="58.5" x2="88.5" y2="46.5" class="ar-cls-1"/>
+      <line x1="70.5" y1="62.5" x2="86.26" y2="46.74" class="ar-cls-1"/>
+      <polygon points="90.5,42.5 87.95,48.44 84.56,45.05" class="ar-cls-2"/>
+    </g>
+    <g>
+      <text x="55.5" y="19.5" class="ar-cls-5">1</text>
+      <text x="55.5" y="91.5" class="ar-cls-5">2</text>
+    </g>
+    <g>
+      <circle class="qet-terminal ar-cls-3" cx="48.5" cy="16.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="48.5" cy="88.5" r="4"/>
+    </g>
+  </g>
+  <g id="now-quick_exhaust_act">
+    <g>
+      <line x1="16.5" y1="64.5" x2="28.5" y2="64.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <rect x="28.5" y="48.5" width="72.00" height="32.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="28.5" y1="64.5" x2="36.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="45.5" y1="64.5" x2="100.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="92.5" y1="64.5" x2="100.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="42.5" y1="57.5" x2="36.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="36.5" y1="64.5" x2="42.5" y2="71.5" class="ar-cls-1"/>
+      <line x1="86.5" y1="57.5" x2="92.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="92.5" y1="64.5" x2="86.5" y2="71.5" class="ar-cls-1"/>
+      <circle cx="41.5" cy="64.5" r="5.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="64.5" y1="16.5" x2="64.5" y2="64.5" class="ar-cls-1"/>
+      <circle cx="64.5" cy="64.5" r="1.50" class="ar-cls-2"/>
+    </g>
+    <g>
+      <line x1="100.5" y1="64.5" x2="108.5" y2="64.5" class="ar-cls-1"/>
+      <polygon points="108.5,60.5 108.5,68.5 116.5,64.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <text x="14.5" y="58.5" class="ar-cls-5">1</text>
+      <text x="56.5" y="22.5" class="ar-cls-5">2</text>
+      <text x="106.5" y="78.5" class="ar-cls-5">3</text>
+    </g>
+    <g>
+      <circle class="qet-terminal ar-cls-3" cx="16.5" cy="64.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="64.5" cy="16.5" r="4"/>
+    </g>
+  </g>
+  <g id="now-quick_exhaust_rest">
+    <g>
+      <line x1="16.5" y1="64.5" x2="28.5" y2="64.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <rect x="28.5" y="48.5" width="72.00" height="32.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="28.5" y1="64.5" x2="36.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="36.5" y1="64.5" x2="83.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="92.5" y1="64.5" x2="100.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="42.5" y1="57.5" x2="36.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="36.5" y1="64.5" x2="42.5" y2="71.5" class="ar-cls-1"/>
+      <line x1="86.5" y1="57.5" x2="92.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="92.5" y1="64.5" x2="86.5" y2="71.5" class="ar-cls-1"/>
+      <circle cx="87.5" cy="64.5" r="5.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="64.5" y1="16.5" x2="64.5" y2="64.5" class="ar-cls-1"/>
+      <circle cx="64.5" cy="64.5" r="1.50" class="ar-cls-2"/>
+    </g>
+    <g>
+      <line x1="100.5" y1="64.5" x2="108.5" y2="64.5" class="ar-cls-1"/>
+      <polygon points="108.5,60.5 108.5,68.5 116.5,64.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <text x="14.5" y="58.5" class="ar-cls-5">1</text>
+      <text x="56.5" y="22.5" class="ar-cls-5">2</text>
+      <text x="106.5" y="78.5" class="ar-cls-5">3</text>
+    </g>
+    <g>
+      <circle class="qet-terminal ar-cls-3" cx="16.5" cy="64.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="64.5" cy="16.5" r="4"/>
+    </g>
+  </g>
+  <g id="now-shuttle_valve_or_act">
+    <g>
+      <line x1="16.5" y1="64.5" x2="28.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="100.5" y1="64.5" x2="112.5" y2="64.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <rect x="28.5" y="48.5" width="72.00" height="32.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="28.5" y1="64.5" x2="36.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="45.5" y1="64.5" x2="92.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="92.5" y1="64.5" x2="100.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="42.5" y1="57.5" x2="36.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="36.5" y1="64.5" x2="42.5" y2="71.5" class="ar-cls-1"/>
+      <line x1="86.5" y1="57.5" x2="92.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="92.5" y1="64.5" x2="86.5" y2="71.5" class="ar-cls-1"/>
+      <circle cx="41.5" cy="64.5" r="5.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="64.5" y1="16.5" x2="64.5" y2="64.5" class="ar-cls-1"/>
+      <circle cx="64.5" cy="64.5" r="1.50" class="ar-cls-2"/>
+    </g>
+    <g>
+      <text x="14.5" y="58.5" class="ar-cls-5">1</text>
+      <text x="110.5" y="58.5" class="ar-cls-5">2</text>
+      <text x="56.5" y="22.5" class="ar-cls-5">3</text>
+    </g>
+    <g>
+      <circle class="qet-terminal ar-cls-3" cx="16.5" cy="64.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="112.5" cy="64.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="64.5" cy="16.5" r="4"/>
+    </g>
+  </g>
+  <g id="now-shuttle_valve_or_rest">
+    <g>
+      <line x1="16.5" y1="64.5" x2="28.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="100.5" y1="64.5" x2="112.5" y2="64.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <rect x="28.5" y="48.5" width="72.00" height="32.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="28.5" y1="64.5" x2="36.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="36.5" y1="64.5" x2="83.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="42.5" y1="57.5" x2="36.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="36.5" y1="64.5" x2="42.5" y2="71.5" class="ar-cls-1"/>
+      <line x1="86.5" y1="57.5" x2="92.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="92.5" y1="64.5" x2="86.5" y2="71.5" class="ar-cls-1"/>
+      <circle cx="87.5" cy="64.5" r="5.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="64.5" y1="16.5" x2="64.5" y2="64.5" class="ar-cls-1"/>
+      <circle cx="64.5" cy="64.5" r="1.50" class="ar-cls-2"/>
+    </g>
+    <g>
+      <text x="14.5" y="58.5" class="ar-cls-5">1</text>
+      <text x="110.5" y="58.5" class="ar-cls-5">2</text>
+      <text x="56.5" y="22.5" class="ar-cls-5">3</text>
+    </g>
+    <g>
+      <circle class="qet-terminal ar-cls-3" cx="16.5" cy="64.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="112.5" cy="64.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="64.5" cy="16.5" r="4"/>
+    </g>
+  </g>
+  <g id="now-time_delay_nc_act">
+    <g>
+      <rect x="220.5" y="28.5" width="48.00" height="48.00" class="ar-cls-1"/>
+      <line x1="232.5" y1="72.5" x2="232.5" y2="44.5" class="ar-cls-1"/>
+      <polygon points="232.5,32.5 236.5,44.5 228.5,44.5" class="ar-cls-2"/>
+      <line x1="256.5" y1="76.5" x2="256.5" y2="68.5" class="ar-cls-1"/>
+      <line x1="252.5" y1="68.5" x2="260.5" y2="68.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <rect x="268.5" y="28.5" width="48.00" height="48.00" class="ar-cls-1"/>
+      <line x1="283.56" y1="34.62" x2="296.07" y2="59.65" class="ar-cls-1"/>
+      <polygon points="301.44,70.38 292.5,61.44 299.65,57.86" class="ar-cls-2"/>
+      <line x1="280.5" y1="76.5" x2="280.5" y2="68.5" class="ar-cls-1"/>
+      <line x1="276.5" y1="68.5" x2="284.5" y2="68.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="232.5" y1="16.5" x2="232.5" y2="28.5" class="ar-cls-1"/>
+      <text x="224.5" y="15.1" class="ar-cls-5">2</text>
+      <line x1="232.5" y1="76.5" x2="232.5" y2="88.5" class="ar-cls-1"/>
+      <text x="224.5" y="95.1" class="ar-cls-5">1</text>
+      <line x1="256.5" y1="76.5" x2="256.5" y2="80.5" class="ar-cls-1"/>
+      <polygon points="252.5,80.5 260.5,80.5 256.5,88.5" class="ar-cls-1"/>
+      <text x="248.5" y="95.1" class="ar-cls-5">3</text>
+    </g>
+    <g>
+      <rect x="208.5" y="34.5" width="12.00" height="12.00" class="ar-cls-1"/>
+      <polygon points="218.5,40.5 210.5,36.5 210.5,44.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <rect x="24.5" y="26.5" width="56.00" height="40.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="16.5" y1="40.5" x2="88.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="47.5" y1="33.5" x2="50" y2="37" class="ar-cls-1"/>
+      <line x1="50" y1="37" x2="50.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="50.5" y1="40.5" x2="50" y2="44" class="ar-cls-1"/>
+      <line x1="50" y1="44" x2="47.5" y2="47.5" class="ar-cls-1"/>
+      <line x1="57.5" y1="33.5" x2="55" y2="37" class="ar-cls-1"/>
+      <line x1="55" y1="37" x2="54.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="54.5" y1="40.5" x2="55" y2="44" class="ar-cls-1"/>
+      <line x1="55" y1="44" x2="57.5" y2="47.5" class="ar-cls-1"/>
+      <line x1="43.5" y1="49.5" x2="57.26" y2="35.74" class="ar-cls-1"/>
+      <polygon points="61.5,31.5 58.95,37.44 55.56,34.05" class="ar-cls-2"/>
+    </g>
+    <g>
+      <line x1="32.5" y1="40.5" x2="32.5" y2="58.5" class="ar-cls-1"/>
+      <line x1="32.5" y1="58.5" x2="50.5" y2="58.5" class="ar-cls-1"/>
+      <line x1="59.5" y1="58.5" x2="72.5" y2="58.5" class="ar-cls-1"/>
+      <line x1="72.5" y1="58.5" x2="72.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="53.5" y1="51.5" x2="59.5" y2="58.5" class="ar-cls-1"/>
+      <line x1="59.5" y1="58.5" x2="53.5" y2="65.5" class="ar-cls-1"/>
+      <circle cx="54.5" cy="58.5" r="4.00" class="ar-cls-1"/>
+      <circle cx="32.5" cy="40.5" r="1.50" class="ar-cls-2"/>
+      <circle cx="72.5" cy="40.5" r="1.50" class="ar-cls-2"/>
+    </g>
+    <g>
+      <rect x="92.5" y="32.5" width="20.00" height="16.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="316.5" y1="46.5" x2="319.86" y2="58.5" class="ar-cls-1"/>
+      <line x1="319.86" y1="58.5" x2="321.62" y2="46.5" class="ar-cls-1"/>
+      <line x1="321.62" y1="46.5" x2="325.14" y2="58.5" class="ar-cls-1"/>
+      <line x1="325.14" y1="58.5" x2="326.9" y2="46.5" class="ar-cls-1"/>
+      <line x1="326.9" y1="46.5" x2="330.42" y2="58.5" class="ar-cls-1"/>
+      <line x1="330.42" y1="58.5" x2="332.5" y2="46.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="88.5" y1="40.5" x2="92.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="208.5" y1="40.5" x2="112.5" y2="40.5" class="ar-cls-4"/>
+    </g>
+    <g>
+      <text x="13.5" y="34.5" class="ar-cls-5">12</text>
+    </g>
+    <g>
+      <circle class="qet-terminal ar-cls-3" cx="232.5" cy="16.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="232.5" cy="88.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="16.5" cy="40.5" r="4"/>
+    </g>
+  </g>
+  <g id="now-time_delay_nc_rest">
+    <g>
+      <rect x="172.5" y="28.5" width="48.00" height="48.00" class="ar-cls-1"/>
+      <line x1="184.5" y1="72.5" x2="184.5" y2="44.5" class="ar-cls-1"/>
+      <polygon points="184.5,32.5 188.5,44.5 180.5,44.5" class="ar-cls-2"/>
+      <line x1="208.5" y1="76.5" x2="208.5" y2="68.5" class="ar-cls-1"/>
+      <line x1="204.5" y1="68.5" x2="212.5" y2="68.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <rect x="220.5" y="28.5" width="48.00" height="48.00" class="ar-cls-1"/>
+      <line x1="235.56" y1="34.62" x2="248.07" y2="59.65" class="ar-cls-1"/>
+      <polygon points="253.44,70.38 244.5,61.44 251.65,57.86" class="ar-cls-2"/>
+      <line x1="232.5" y1="76.5" x2="232.5" y2="68.5" class="ar-cls-1"/>
+      <line x1="228.5" y1="68.5" x2="236.5" y2="68.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="232.5" y1="16.5" x2="232.5" y2="28.5" class="ar-cls-1"/>
+      <text x="224.5" y="15.1" class="ar-cls-5">2</text>
+      <line x1="232.5" y1="76.5" x2="232.5" y2="88.5" class="ar-cls-1"/>
+      <text x="224.5" y="95.1" class="ar-cls-5">1</text>
+      <line x1="256.5" y1="76.5" x2="256.5" y2="80.5" class="ar-cls-1"/>
+      <polygon points="252.5,80.5 260.5,80.5 256.5,88.5" class="ar-cls-1"/>
+      <text x="248.5" y="95.1" class="ar-cls-5">3</text>
+    </g>
+    <g>
+      <rect x="160.5" y="34.5" width="12.00" height="12.00" class="ar-cls-1"/>
+      <polygon points="170.5,40.5 162.5,36.5 162.5,44.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <rect x="24.5" y="26.5" width="56.00" height="40.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="16.5" y1="40.5" x2="88.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="47.5" y1="33.5" x2="50" y2="37" class="ar-cls-1"/>
+      <line x1="50" y1="37" x2="50.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="50.5" y1="40.5" x2="50" y2="44" class="ar-cls-1"/>
+      <line x1="50" y1="44" x2="47.5" y2="47.5" class="ar-cls-1"/>
+      <line x1="57.5" y1="33.5" x2="55" y2="37" class="ar-cls-1"/>
+      <line x1="55" y1="37" x2="54.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="54.5" y1="40.5" x2="55" y2="44" class="ar-cls-1"/>
+      <line x1="55" y1="44" x2="57.5" y2="47.5" class="ar-cls-1"/>
+      <line x1="43.5" y1="49.5" x2="57.26" y2="35.74" class="ar-cls-1"/>
+      <polygon points="61.5,31.5 58.95,37.44 55.56,34.05" class="ar-cls-2"/>
+    </g>
+    <g>
+      <line x1="32.5" y1="40.5" x2="32.5" y2="58.5" class="ar-cls-1"/>
+      <line x1="32.5" y1="58.5" x2="50.5" y2="58.5" class="ar-cls-1"/>
+      <line x1="59.5" y1="58.5" x2="72.5" y2="58.5" class="ar-cls-1"/>
+      <line x1="72.5" y1="58.5" x2="72.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="53.5" y1="51.5" x2="59.5" y2="58.5" class="ar-cls-1"/>
+      <line x1="59.5" y1="58.5" x2="53.5" y2="65.5" class="ar-cls-1"/>
+      <circle cx="54.5" cy="58.5" r="4.00" class="ar-cls-1"/>
+      <circle cx="32.5" cy="40.5" r="1.50" class="ar-cls-2"/>
+      <circle cx="72.5" cy="40.5" r="1.50" class="ar-cls-2"/>
+    </g>
+    <g>
+      <rect x="92.5" y="32.5" width="20.00" height="16.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="268.5" y1="46.5" x2="271.86" y2="58.5" class="ar-cls-1"/>
+      <line x1="271.86" y1="58.5" x2="273.62" y2="46.5" class="ar-cls-1"/>
+      <line x1="273.62" y1="46.5" x2="277.14" y2="58.5" class="ar-cls-1"/>
+      <line x1="277.14" y1="58.5" x2="278.9" y2="46.5" class="ar-cls-1"/>
+      <line x1="278.9" y1="46.5" x2="282.42" y2="58.5" class="ar-cls-1"/>
+      <line x1="282.42" y1="58.5" x2="284.5" y2="46.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="88.5" y1="40.5" x2="92.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="160.5" y1="40.5" x2="112.5" y2="40.5" class="ar-cls-4"/>
+    </g>
+    <g>
+      <text x="13.5" y="34.5" class="ar-cls-5">12</text>
+    </g>
+    <g>
+      <circle class="qet-terminal ar-cls-3" cx="232.5" cy="16.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="232.5" cy="88.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="16.5" cy="40.5" r="4"/>
+    </g>
+  </g>
+  <g id="now-time_delay_no_rest">
+    <g>
+      <rect x="172.5" y="28.5" width="48.00" height="48.00" class="ar-cls-1"/>
+      <line x1="187.56" y1="34.62" x2="200.07" y2="59.65" class="ar-cls-1"/>
+      <polygon points="205.44,70.38 196.5,61.44 203.65,57.86" class="ar-cls-2"/>
+      <line x1="184.5" y1="76.5" x2="184.5" y2="68.5" class="ar-cls-1"/>
+      <line x1="180.5" y1="68.5" x2="188.5" y2="68.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <rect x="220.5" y="28.5" width="48.00" height="48.00" class="ar-cls-1"/>
+      <line x1="232.5" y1="72.5" x2="232.5" y2="44.5" class="ar-cls-1"/>
+      <polygon points="232.5,32.5 236.5,44.5 228.5,44.5" class="ar-cls-2"/>
+      <line x1="256.5" y1="76.5" x2="256.5" y2="68.5" class="ar-cls-1"/>
+      <line x1="252.5" y1="68.5" x2="260.5" y2="68.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="232.5" y1="16.5" x2="232.5" y2="28.5" class="ar-cls-1"/>
+      <text x="224.5" y="15.1" class="ar-cls-5">2</text>
+      <line x1="232.5" y1="76.5" x2="232.5" y2="88.5" class="ar-cls-1"/>
+      <text x="224.5" y="95.1" class="ar-cls-5">1</text>
+      <line x1="256.5" y1="76.5" x2="256.5" y2="80.5" class="ar-cls-1"/>
+      <polygon points="252.5,80.5 260.5,80.5 256.5,88.5" class="ar-cls-1"/>
+      <text x="248.5" y="95.1" class="ar-cls-5">3</text>
+    </g>
+    <g>
+      <rect x="160.5" y="34.5" width="12.00" height="12.00" class="ar-cls-1"/>
+      <polygon points="170.5,40.5 162.5,36.5 162.5,44.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <rect x="24.5" y="26.5" width="56.00" height="40.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="16.5" y1="40.5" x2="88.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="47.5" y1="33.5" x2="50" y2="37" class="ar-cls-1"/>
+      <line x1="50" y1="37" x2="50.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="50.5" y1="40.5" x2="50" y2="44" class="ar-cls-1"/>
+      <line x1="50" y1="44" x2="47.5" y2="47.5" class="ar-cls-1"/>
+      <line x1="57.5" y1="33.5" x2="55" y2="37" class="ar-cls-1"/>
+      <line x1="55" y1="37" x2="54.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="54.5" y1="40.5" x2="55" y2="44" class="ar-cls-1"/>
+      <line x1="55" y1="44" x2="57.5" y2="47.5" class="ar-cls-1"/>
+      <line x1="43.5" y1="49.5" x2="57.26" y2="35.74" class="ar-cls-1"/>
+      <polygon points="61.5,31.5 58.95,37.44 55.56,34.05" class="ar-cls-2"/>
+    </g>
+    <g>
+      <line x1="32.5" y1="40.5" x2="32.5" y2="58.5" class="ar-cls-1"/>
+      <line x1="32.5" y1="58.5" x2="50.5" y2="58.5" class="ar-cls-1"/>
+      <line x1="59.5" y1="58.5" x2="72.5" y2="58.5" class="ar-cls-1"/>
+      <line x1="72.5" y1="58.5" x2="72.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="53.5" y1="51.5" x2="59.5" y2="58.5" class="ar-cls-1"/>
+      <line x1="59.5" y1="58.5" x2="53.5" y2="65.5" class="ar-cls-1"/>
+      <circle cx="54.5" cy="58.5" r="4.00" class="ar-cls-1"/>
+      <circle cx="32.5" cy="40.5" r="1.50" class="ar-cls-2"/>
+      <circle cx="72.5" cy="40.5" r="1.50" class="ar-cls-2"/>
+    </g>
+    <g>
+      <rect x="92.5" y="32.5" width="20.00" height="16.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="268.5" y1="46.5" x2="271.86" y2="58.5" class="ar-cls-1"/>
+      <line x1="271.86" y1="58.5" x2="273.62" y2="46.5" class="ar-cls-1"/>
+      <line x1="273.62" y1="46.5" x2="277.14" y2="58.5" class="ar-cls-1"/>
+      <line x1="277.14" y1="58.5" x2="278.9" y2="46.5" class="ar-cls-1"/>
+      <line x1="278.9" y1="46.5" x2="282.42" y2="58.5" class="ar-cls-1"/>
+      <line x1="282.42" y1="58.5" x2="284.5" y2="46.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="88.5" y1="40.5" x2="92.5" y2="40.5" class="ar-cls-1"/>
+      <line x1="160.5" y1="40.5" x2="112.5" y2="40.5" class="ar-cls-4"/>
+    </g>
+    <g>
+      <text x="13.5" y="34.5" class="ar-cls-5">12</text>
+    </g>
+    <g>
+      <circle class="qet-terminal ar-cls-3" cx="232.5" cy="16.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="232.5" cy="88.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="16.5" cy="40.5" r="4"/>
+    </g>
+  </g>
+  <g id="now-two_pressure_valve_and">
+    <g>
+      <line x1="16.5" y1="64.5" x2="28.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="100.5" y1="64.5" x2="112.5" y2="64.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <rect x="28.5" y="48.5" width="72.00" height="32.00" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="28.5" y1="64.5" x2="40.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="88.5" y1="64.5" x2="100.5" y2="64.5" class="ar-cls-1"/>
+      <line x1="40.5" y1="61.5" x2="88.5" y2="61.5" class="ar-cls-1"/>
+      <line x1="40.5" y1="67.5" x2="88.5" y2="67.5" class="ar-cls-1"/>
+      <line x1="40.5" y1="55.5" x2="40.5" y2="73.5" class="ar-cls-1"/>
+      <line x1="88.5" y1="55.5" x2="88.5" y2="73.5" class="ar-cls-1"/>
+      <line x1="48.5" y1="48.5" x2="48.5" y2="56.5" class="ar-cls-1"/>
+      <line x1="48.5" y1="72.5" x2="48.5" y2="80.5" class="ar-cls-1"/>
+      <line x1="80.5" y1="48.5" x2="80.5" y2="56.5" class="ar-cls-1"/>
+      <line x1="80.5" y1="72.5" x2="80.5" y2="80.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <line x1="64.5" y1="16.5" x2="64.5" y2="48.5" class="ar-cls-1"/>
+    </g>
+    <g>
+      <text x="14.5" y="58.5" class="ar-cls-5">1</text>
+      <text x="110.5" y="58.5" class="ar-cls-5">2</text>
+      <text x="56.5" y="22.5" class="ar-cls-5">3</text>
+    </g>
+    <g>
+      <circle class="qet-terminal ar-cls-3" cx="16.5" cy="64.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="112.5" cy="64.5" r="4"/>
+      <circle class="qet-terminal ar-cls-3" cx="64.5" cy="16.5" r="4"/>
+    </g>
+  </g>
+<g id="air-frame">
+  <rect x="28.5" y="48.5" width="72" height="32" class="ink"/>
+  <path class="ink" d="M16.5 64.5H28.5M64.5 16.5V48.5"/>
+  <circle class="pin" cx="16.5" cy="64.5" r="4"/>
+  <circle class="pin" cx="64.5" cy="16.5" r="4"/>
+  <text class="num" x="14.5" y="58.5">1</text>
+</g>
+<g id="air-logic">
+  <use href="#air-frame"/>
+  <path class="ink" d="M100.5 64.5H112.5"/>
+  <circle class="pin" cx="112.5" cy="64.5" r="4"/>
+  <text class="num" x="110.5" y="58.5">2</text>
+  <text class="num" x="56.5" y="22.5">3</text>
+</g>
+<g id="air-exhaust">
+  <use href="#air-frame"/>
+  <path class="ink" d="M100.5 64.5H108.5M108.5 60.5V68.5L116.5 64.5Z"/>
+  <text class="num" x="56.5" y="22.5">2</text>
+  <text class="num" x="106.5" y="78.5">3</text>
+</g>
+<g id="air-seats">
+  <path class="ink" d="M43.5 57.5L36.5 64.5L43.5 71.5M85.5 57.5L92.5 64.5L85.5 71.5M64.5 48.5V64.5"/>
+  <circle class="solid" cx="64.5" cy="64.5" r="1.5"/>
+</g>
+<g id="air-right">
+  <use href="#air-seats"/>
+  <path class="ink" d="M28.5 64.5H80.429M92.5 64.5H100.5"/>
+  <circle class="ink" cx="85.429" cy="64.5" r="5"/>
+</g>
+<g id="air-left"><use href="#air-right" transform="translate(129 0) scale(-1 1)"/></g>
+<g id="new-PVS1-0"><use href="#air-logic"/><use href="#air-right"/></g>
+<g id="new-PVS1-1"><use href="#air-logic"/><use href="#air-left"/></g>
+<g id="new-PVS2-0"><use href="#air-exhaust"/><use href="#air-right"/></g>
+<g id="new-PVS2-1"><use href="#air-exhaust"/><use href="#air-left"/></g>
+<g id="new-PVS3-0">
+  <use href="#air-logic"/>
+  <path class="ink" d="M28.5 64.5H40.5M88.5 64.5H100.5M40.5 54.5V74.5M88.5 54.5V74.5M40.5 62.5H88.5M40.5 66.5H88.5M48.5 48.5V57.5M48.5 71.5V80.5M80.5 48.5V57.5M80.5 71.5V80.5"/>
+</g>
+<g id="air-throttle">
+  <rect class="assembly" x="24.5" y="18.5" width="56" height="40"/>
+  <path class="ink" d="M16.5 32.5H88.5M47.5 26Q53.5 32.5 47.5 39M57.5 26Q51.5 32.5 57.5 39M53.5 42.5L59.5 48.5L53.5 54.5M59.5 48.5H72.5V32.5"/>
+  <path class="ink shaft" d="M39.5 41.5L60.567 26.915"/>
+  <path class="solid" d="M65.5 23.5L61.933 28.889L59.201 24.942Z"/>
+  <circle class="solid" cx="32.5" cy="32.5" r="1.5"/>
+  <circle class="solid" cx="72.5" cy="32.5" r="1.5"/>
+</g>
+<g id="air-closed">
+  <use href="#air-throttle"/>
+  <path class="ink" d="M32.5 32.5V48.5H49.843"/>
+  <circle class="ink" cx="53.843" cy="48.5" r="4"/>
+</g>
+<g id="air-open">
+  <use href="#air-throttle"/>
+  <path class="ink" d="M32.5 32.5V48.5H43.843"/>
+  <circle class="ink" cx="47.843" cy="48.5" r="4"/>
+</g>
+<g id="air-meter-ports">
+  <circle class="pin" cx="16.5" cy="32.5" r="4"/>
+  <circle class="pin" cx="88.5" cy="32.5" r="4"/>
+  <text class="num" x="14.5" y="26.5">1</text>
+  <text class="num" x="86.5" y="26.5">2</text>
+</g>
+<g id="new-PVS4-0"><use href="#air-closed"/><use href="#air-meter-ports"/></g>
+<g id="new-PVS4-1"><use href="#air-open"/><use href="#air-meter-ports"/></g>
+<g id="air-spring">
+  <polyline class="ink" points="0,46.5 3.36,58.5 5.12,46.5 8.64,58.5 10.4,46.5 13.92,58.5 16,46.5"/>
+</g>
+<g id="air-up">
+  <path class="ink shaft" d="M0 72.5V44.5"/>
+  <path class="solid" d="M0 32.5L4 44.5H-4Z"/>
+</g>
+<g id="new-PVP1-0">
+  <path class="ink" d="M48.5 16.5V28.5M48.5 76.5V88.5M24.5 28.5H72.5V76.5H24.5Z"/>
+  <use href="#air-up" x="48.5"/>
+  <path class="pilot" d="M48.5 24.5H16.5V52.5H24.5"/>
+  <circle class="solid" cx="48.5" cy="24.5" r="1.5"/>
+  <use href="#air-spring" x="72.5"/>
+  <path class="ink shaft" d="M74.5 65.5L88.65 42.51"/>
+  <path class="solid" d="M91.79 37.4L90.69 43.76L86.6 41.25Z"/>
+  <text class="num" x="55.5" y="19.5">1</text>
+  <text class="num" x="55.5" y="91.5">2</text>
+  <circle class="pin" cx="48.5" cy="16.5" r="4"/>
+  <circle class="pin" cx="48.5" cy="88.5" r="4"/>
+</g>
+<g id="air-block">
+  <path class="ink" d="M0 76.5V68.5M-4 68.5H4"/>
+</g>
+<g id="air-passage">
+  <use href="#air-up" x="12"/>
+  <use href="#air-block" x="36"/>
+</g>
+<g id="air-vent">
+  <use href="#air-block" x="12"/>
+  <path class="ink shaft" d="M15.045 34.617L27.582 59.653"/>
+  <path class="solid" d="M32.955 70.383L31.159 57.862L24.005 61.444Z"/>
+</g>
+<g id="air-valve">
+  <path class="ink" d="M0 28.5H96V76.5H0ZM48 28.5V76.5M0 34.5H-12V46.5H0M-2 40.5L-10 36.5V44.5Z"/>
+  <use href="#air-spring" x="96"/>
+</g>
+<g id="air-NF"><use href="#air-valve"/><use href="#air-passage"/><use href="#air-vent" x="48"/></g>
+<g id="air-NA"><use href="#air-valve"/><use href="#air-vent"/><use href="#air-passage" x="48"/></g>
+<g id="air-time" class="timer-glyphs">
+  <use href="#air-closed" y="8"/>
+  <path class="ink" d="M88.5 40.5H92.5M232.5 16.5V28.5M232.5 76.5V88.5M256.5 76.5V80.5M252.5 80.5H260.5L256.5 88.5Z"/>
+  <rect class="ink" x="92.5" y="32.5" width="40" height="16" rx="8"/>
+  <circle class="pin" cx="16.5" cy="40.5" r="4"/>
+  <circle class="pin" cx="232.5" cy="16.5" r="4"/>
+  <circle class="pin" cx="232.5" cy="88.5" r="4"/>
+  <text class="num" x="13.5" y="34.5">12</text>
+  <text class="num" x="224.5" y="15.1">2</text>
+  <text class="num" x="224.5" y="95.1">1</text>
+  <text class="num" x="248.5" y="95.1">3</text>
+</g>
+<g id="air-t0"><use href="#air-time"/><path class="pilot" d="M132.5 40.5H160.5"/></g>
+<g id="air-t1"><use href="#air-time"/><path class="pilot" d="M132.5 40.5H208.5"/></g>
+<g id="new-PVG2-0"><use href="#air-t0"/><use href="#air-NF" x="172.5"/></g>
+<g id="new-PVG2-1"><use href="#air-t1"/><use href="#air-NF" x="220.5"/></g>
+<g id="new-PVG3-0"><use href="#air-t0"/><use href="#air-NA" x="172.5"/></g>
+<g id="new-PVG3-1"><use href="#air-t1"/><use href="#air-NA" x="220.5"/></g>
+</defs>
+</svg>
+<div id="ar-results" aria-live="polite">
+  <div class="compare">
+    <figure>
+      <h3>Original</h3>
+      <svg class="sheet" role="img"><use/></svg>
+      <div class="empty text-muted" hidden>Sem desenho atuado na pasta</div>
+      <div class="caption text-small"></div>
+    </figure>
+    <figure>
+      <h3>Proposta</h3>
+      <svg class="sheet" role="img"><use/></svg>
+      <div class="caption text-small"></div>
+    </figure>
+  </div>
+  <div class="name text-small text-muted"></div>
+</div>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('rustsimu-ar');
+  const field = root.querySelector('#ar-item');
+  const controls = root.querySelector('#ar-state');
+  const buttons = [...controls.querySelectorAll('button')];
+  const comparison = root.querySelector('.compare');
+  const sheets = [...comparison.querySelectorAll('.sheet')];
+  const captions = [...comparison.querySelectorAll('.caption')];
+  const name = root.querySelector('.name');
+  const empty = root.querySelector('.empty');
+  const area = '0 3 128.5 88';
+  const timer = '0 0 344.5 107.1';
+  const models = {
+    PVS1: {file:'shuttle_valve_or',box:area,states:['1 → 3','2 → 3'],
+      before:['Canal interrompido à direita','Sede sobreposta à esfera'],
+      after:['Canal completo até a sede direita','Esfera tangente à sede esquerda']},
+    PVS2: {file:'quick_exhaust',box:area,states:['1 → 2','2 → 3'],
+      before:['Esfera sobreposta à sede do escape','Traço duplicado antes do escape'],
+      after:['Esfera tangente à sede do escape','Canal contínuo até o escape aberto']},
+    PVS3: {file:'two_pressure_valve_and',box:area,
+      before:['Haste de 6 unidades e batentes curtos'],
+      after:['Haste de 4 unidades e batentes mais longos']},
+    PVS4: {file:'flow_control_check',box:'0 2 104.5 68',states:['1 → 2 regulado','2 → 1 livre'],
+      before:['Arcos facetados e sede junto à borda','Abertura livre com pouco espaço na base'],
+      after:['Arcos contínuos e esfera tangente à sede','Esfera afastada e margem inferior maior']},
+    PVP1: {file:'pressure_regulator',box:'1 4 102.5 97',
+      before:['Seta de ajuste sobre a borda do corpo'],
+      after:['Seta externa com a ponta livre da mola']},
+    PVG2: {file:'time_delay_nc',box:timer,states:['Repouso','Atuado'],
+      before:['Reservatório retangular · largura 296,5','Reservatório retangular · largura 344,5'],
+      after:['Reservatório oval · largura fixa 344,5','Reservatório oval · largura fixa 344,5']},
+    PVG3: {file:'time_delay_no',box:timer,states:['Repouso','Atuado'],
+      before:['Reservatório retangular · largura 296,5',''],
+      after:['Reservatório oval · passagem de 1 para 2','Estudo do estado atuado · escape de 2 para 3']}
+  };
+  let state = 0;
+  function show(key,position) {
+    if (!Object.hasOwn(models,key)) key='PVS1';
+    const info=models[key];
+    field.value=key;
+    state=info.states && position===1 ? 1 : 0;
+    controls.hidden=!info.states;
+    buttons.forEach((b,i)=>{
+      b.textContent=info.states?.[i] || '';
+      b.setAttribute('aria-pressed',String(i===state));
+    });
+    const stem=info.file+(info.states ? (state ? '_act' : '_rest') : '');
+    const old=root.querySelector('#now-'+stem);
+    const timed=info.box===timer;
+    comparison.classList.toggle('timed',timed);
+    comparison.classList.toggle('pressure',key==='PVP1');
+    empty.hidden=!!old;
+    if (old && timed) old.classList.add('timer-glyphs');
+    const current=field.selectedOptions[0].textContent+' '+(info.states?.[state] || '');
+    sheets.forEach((sheet,i)=>{
+      const missing=!old && i===0;
+      sheet.toggleAttribute('hidden',missing);
+      sheet.setAttribute('viewBox',timed && i===0 && state===0 ? '0 0 296.5 107.1' : info.box);
+      const symbol=sheet.querySelector('use');
+      if (missing) symbol.removeAttribute('href');
+      else symbol.setAttribute('href',i ? '#new-'+key+'-'+state : '#now-'+stem);
+      captions[i].textContent=(i ? info.after : info.before)[state];
+      sheet.setAttribute('aria-label',current+' · '+captions[i].textContent);
+    });
+    name.textContent=key+' · '+stem+'.svg'+(old ? '' : ' (proposto)');
+  }
+  function save() {
+    window.openai?.setWidgetState?.({
+      modelContent:{componente:field.value,estado:models[field.value].states?.[state] || 'Único'},
+      privateContent:{position:state}
+    }).catch(()=>{});
+  }
+  function restore(snapshot) { show(snapshot?.modelContent?.componente,snapshot?.privateContent?.position); }
+  field.addEventListener('change',()=>{show(field.value,0);save()});
+  buttons.forEach((button,i)=>button.addEventListener('click',()=>{show(field.value,i);save()}));
+  window.addEventListener('openai:set_globals',event=>{
+    const globals=event.detail?.globals;
+    if (globals && 'widgetState' in globals) restore(globals.widgetState);
+  });
+  restore(window.openai?.widgetState);
+})();
+</script>
+
+</main>
+<footer>Estudo histórico. As versões adotadas estão na pasta outras-valvulas-ar.</footer>
+</body>
+</html>

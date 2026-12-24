@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="160.0" height="128.0" viewBox="-76.8 -16.0 160.0 128.0" data-generator="cade2svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="181" height="128" viewBox="-88 -16 181 128" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
   <title>Chave Seletora / Interruptor Comutador (CON/COM Switch)</title>
-  <g stroke="#111827" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="24.0" y1="0.0" x2="24.0" y2="24.0" />
-    <line x1="0.0" y1="72.0" x2="0.0" y2="96.0" />
-    <line x1="48.0" y1="72.0" x2="48.0" y2="96.0" />
-    <line x1="24.0" y1="24.0" x2="4.8" y2="72.0" />
-    <line x1="0.0" y1="67.2" x2="0.0" y2="72.0" />
-    <line x1="0.0" y1="67.2" x2="11.2" y2="67.2" />
-    <line x1="48.0" y1="67.2" x2="48.0" y2="72.0" />
-    <line x1="48.0" y1="67.2" x2="36.8" y2="67.2" />
-    <line x1="-48.0" y1="48.0" x2="-32.0" y2="48.0" />
-    <line x1="-24.0" y1="48.0" x2="-8.0" y2="48.0" />
-    <line x1="0.0" y1="48.0" x2="16.0" y2="48.0" />
-    <line x1="-48.0" y1="32.0" x2="-48.0" y2="64.0" />
-    <line x1="-48.0" y1="32.0" x2="-59.2" y2="32.0" />
-    <circle class="qet-terminal" cx="24.0" cy="0.0" r="4.0" fill="#dc2626" stroke="none" data-label="11" />
-    <circle class="qet-terminal" cx="0.0" cy="96.0" r="4.0" fill="#dc2626" stroke="none" data-label="12" />
-    <circle class="qet-terminal" cx="48.0" cy="96.0" r="4.0" fill="#dc2626" stroke="none" data-label="14" />
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="24" y1="4" x2="24" y2="24" />
+    <line x1="0" y1="62" x2="17" y2="62" />
+    <line x1="0" y1="62" x2="0" y2="92" />
+    <line x1="31" y1="62" x2="48" y2="62" />
+    <line x1="48" y1="62" x2="48" y2="92" />
+    <line x1="24" y1="24" x2="7.583" y2="69.105" />
+    <circle cx="-54" cy="48" r="14" />
+    <line x1="-64.833" y1="33.625" x2="-67.24" y2="30.43" stroke-width="1.4" />
+    <line x1="-43.167" y1="33.625" x2="-40.76" y2="30.43" stroke-width="1.4" />
+    <line x1="-55.444" y1="46.083" x2="-60.319" y2="39.614" stroke-width="2.3" />
+    <circle cx="-54" cy="48" r="2.4" stroke-width="1.2" />
+    <polyline points="-40,48 -35,48 -30,55 -25,48" />
+    <line x1="-25" y1="48" x2="15.265" y2="48" stroke-width="1.2" stroke-dasharray="4.91 3.928" />
+    <circle class="qet-terminal" cx="24" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="11" />
+    <circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="12" />
+    <circle class="qet-terminal" cx="48" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="14" />
   </g>
 </svg>

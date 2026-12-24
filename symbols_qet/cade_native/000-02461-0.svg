@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="144" height="136" viewBox="-32 -16 144 136" data-generator="cade2svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="136" viewBox="-36 -16 176 136" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
   <title>Motor CC de Ímã Permanente</title>
-  <g stroke="#111827" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="0" y1="0" x2="0" y2="32" />
-    <line x1="48" y1="0" x2="48" y2="32" />
-    <line x1="96" y1="0" x2="96" y2="64" />
+  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="32" />
+    <line x1="48" y1="4" x2="48" y2="32" />
+    <line x1="96" y1="4" x2="96" y2="64" />
     <line x1="96" y1="64" x2="64" y2="64" />
-    <ellipse cx="24" cy="64" rx="40" ry="40" fill="none" />
+    <circle cx="24" cy="64" r="40" />
     <text x="13.84" y="64" font-size="24.4" data-texto="exato" fill="#111827" stroke="none">M</text>
     <line x1="12" y1="75" x2="36" y2="75" />
     <line x1="12" y1="80" x2="18" y2="80" />

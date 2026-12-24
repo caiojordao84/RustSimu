@@ -216,7 +216,7 @@ pub fn bornes_editaveis(item: &crate::model::SchematicItem) -> Vec<(usize, &'sta
 }
 
 /// Como [`rotulos_eletricos`], para uma peça da folha: só os bornes visíveis, com o canto do nome
-/// já rodado e em coordenadas da folha.
+/// em unidades a partir da âncora, sem rotação (a folha pede-o a `labels::fluid_pin_labels`).
 pub fn rotulos_eletricos_da_peca(item: &crate::model::SchematicItem) -> Vec<(String, (i32, i32))> {
     let Some(classe) = crate::sim::fluids::fluidsim_class_of(item) else {
         return Vec::new();
@@ -224,10 +224,7 @@ pub fn rotulos_eletricos_da_peca(item: &crate::model::SchematicItem) -> Vec<(Str
     rotulos_eletricos(&classe, &item.pins)
         .into_iter()
         .filter(|(i, _, _)| item.pin_visibility.get(*i).copied().unwrap_or(1) == 1)
-        .map(|(_, nome, (x, y))| {
-            let (dx, dy) = crate::model::transform_offset(x, y, item.orientation);
-            (nome, (item.x1 + dx, item.y1 + dy))
-        })
+        .map(|(_, nome, canto)| (nome, canto))
         .collect()
 }
 
