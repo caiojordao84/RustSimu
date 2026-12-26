@@ -34,17 +34,16 @@ pub(super) fn consumo(
     let com_retorno =
         |movimento, entrada: u32, saida: u32, a_in: f64, a_out: f64, carga, volume| {
             let escoa = alim.escoa(saida);
-            (alim.entrega(entrada) > EPS && escoa > EPS && limite_kpa(entrada) >= carga).then(
-                || Consumo {
-                    peca: indice,
-                    movimento,
-                    entrada,
-                    retorno: Some((saida, a_in / a_out)),
-                    limite_retorno: escoa * a_in / a_out,
-                    carga_kpa: carga,
-                    volume_cm3: volume,
-                },
-            )
+            let passa = alim.entrega(entrada) > EPS && escoa > EPS && limite_kpa(entrada) >= carga;
+            passa.then_some(Consumo {
+                peca: indice,
+                movimento,
+                entrada,
+                retorno: Some((saida, a_in / a_out)),
+                limite_retorno: escoa * a_in / a_out,
+                carga_kpa: carga,
+                volume_cm3: volume,
+            })
         };
     let sem_retorno = |entrada: u32, carga, volume| Consumo {
         peca: indice,
