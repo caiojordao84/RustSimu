@@ -1,0 +1,483 @@
+// A tabela do editor de legendas, como a de uma folha de cálculo.
+
+import { Theme, I18n } from "../../controls/controls.slint";
+import { BlockOp, Blocks } from "state.slint";
+import { BlockPicture } from "picture.slint";
+
+// A tabela, com as letras das colunas em cima e os números das linhas ao lado.
+export component Grid inherits Rectangle {
+    in property <length> unit;
+    out property <length> side: 58px;
+    out property <length> head: 40px;
+    // Com o dedo, arrastar desliza a tabela; a seleção cresce pela pega do canto.
+    property <bool> by-finger: !Theme.desktop || Theme.fingers;
+    callback touched();
+    callback write();
+    background: Theme.canvas;
+    clip: true;
+
+    function reveal() {
+        if flick.content-width > flick.width {
+            if Blocks.at-x * root.unit < -flick.content-x {
+                flick.content-x = -Blocks.at-x * root.unit;
+            } else if (Blocks.at-x + Blocks.at-w) * root.unit > flick.width - flick.content-x {
+                flick.content-x = max(-Blocks.at-x * root.unit, flick.width - (Blocks.at-x + Blocks.at-w) * root.unit - 4px);
+            }
+        } else {
+            flick.content-x = 0px;
+        }
+        if flick.content-height > flick.height {
+            if Blocks.at-y * root.unit < -flick.content-y {
+                flick.content-y = -Blocks.at-y * root.unit;
+            } else if (Blocks.at-y + Blocks.at-h) * root.unit > flick.height - flick.content-y {
+                flick.content-y = max(-Blocks.at-y * root.unit, flick.height - (Blocks.at-y + Blocks.at-h) * root.unit - 4px);
+            }
+        } else {
+            flick.content-y = 0px;
+        }
+    }
+    property <float> watch-x: Blocks.at-x;
+    property <float> watch-y: Blocks.at-y;
+    changed watch-x => { root.reveal(); }
+    changed watch-y => { root.reveal(); }
+    changed unit => { root.reveal(); }
+
+    flick := Flickable {
+        x: root.side;
+        y: root.head;
+        width: root.width - root.side;
+        height: root.height - root.head;
+        interactive: root.by-finger;
+        content-width: max(self.width, sheet.width + 24px);
+        content-height: max(self.height, sheet.height + 24px);
+        sheet := BlockPicture {
+            x: 0;
+            y: 0;
+            unit: root.unit;
+            wide: Blocks.wide;
+            tall: Blocks.tall;
+            rules: Blocks.rules;
+            texts: Blocks.texts;
+            plates: Blocks.plates;
+        }
+        Rectangle {
+            x: Blocks.at-x * root.unit;
+            y: Blocks.at-y * root.unit;
+            width: Blocks.at-w * root.unit + 1px;
+            height: Blocks.at-h * root.unit + 1px;
+            background: Theme.primary.with-alpha(0.1);
+            border-width: 2px;
+            border-color: Theme.primary;
+        }
+        menu := ContextMenuArea {
+            x: 0;
+            y: 0;
+            width: sheet.width;
+            height: sheet.height;
+            Menu {
+                MenuItem {
+                    title: I18n.t("Recortar");
+                    activated => { Blocks.op(BlockOp.cut); }
+                }
+                MenuItem {
+                    title: I18n.t("Copiar");
+                    activated => { Blocks.op(BlockOp.copy); }
+                }
+                MenuItem {
+                    title: I18n.t("Colar");
+                    enabled: Blocks.can-paste;
+                    activated => { Blocks.op(BlockOp.paste); }
+                }
+                MenuItem {
+                    title: I18n.t("Limpar");
+                    activated => { Blocks.op(BlockOp.clear); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: I18n.t("Unir as células");
+                    enabled: Blocks.can-merge;
+                    activated => { Blocks.op(BlockOp.merge); }
+                }
+                MenuItem {
+                    title: I18n.t("Dividir a célula");
+                    enabled: Blocks.can-split;
+                    activated => { Blocks.op(BlockOp.split); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: I18n.t("Inserir linha acima");
+                    activated => { Blocks.op(BlockOp.row-above); }
+                }
+                MenuItem {
+                    title: I18n.t("Inserir linha abaixo");
+                    activated => { Blocks.op(BlockOp.row-below); }
+                }
+                MenuItem {
+                    title: I18n.t("Excluir linha");
+                    enabled: Blocks.can-delete-rows;
+                    activated => { Blocks.op(BlockOp.delete-rows); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: I18n.t("Inserir coluna à esquerda");
+                    activated => { Blocks.op(BlockOp.column-before); }
+                }
+                MenuItem {
+                    title: I18n.t("Inserir coluna à direita");
+                    activated => { Blocks.op(BlockOp.column-after); }
+                }
+                MenuItem {
+                    title: I18n.t("Excluir coluna");
+                    enabled: Blocks.can-delete-columns;
+                    activated => { Blocks.op(BlockOp.delete-columns); }
+                }
+            }
+        }
+        touch := TouchArea {
+            x: 0;
+            y: 0;
+            width: sheet.width;
+            height: sheet.height;
+            property <bool> finger;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down {
+                    self.finger = root.by-finger;
+                    root.touched();
+                    if event.button == PointerEventButton.right {
+                        Blocks.pressed(self.mouse-x / root.unit, self.mouse-y / root.unit, false, true);
+                        menu.show({ x: self.mouse-x, y: self.mouse-y });
+                    } else if !self.finger {
+                        Blocks.pressed(self.mouse-x / root.unit, self.mouse-y / root.unit, event.modifiers.shift, false);
+                    }
+                }
+            }
+            moved => {
+                if !self.finger {
+                    Blocks.dragged(self.mouse-x / root.unit, self.mouse-y / root.unit);
+                }
+            }
+            clicked => {
+                if self.finger {
+                    Blocks.pressed(self.mouse-x / root.unit, self.mouse-y / root.unit, false, false);
+                }
+            }
+            double-clicked => { root.write(); }
+            scroll-event(event) => {
+                if event.modifiers.control || event.modifiers.meta {
+                    Blocks.zoom = clamp(Blocks.zoom * (event.delta-y > 0px ? 1.12 : 1 / 1.12), 0.5, 5);
+                    return accept;
+                }
+                if event.modifiers.shift && flick.content-width > flick.width {
+                    flick.content-x = clamp(flick.content-x + event.delta-y + event.delta-x, flick.width - flick.content-width, 0px);
+                    return accept;
+                }
+                reject
+            }
+        }
+    }
+
+    // As colunas.
+    Rectangle {
+        x: root.side;
+        y: 0;
+        width: flick.width;
+        height: root.head;
+        clip: true;
+        background: Theme.surface-1;
+        for line[i] in Blocks.columns: Rectangle {
+            x: flick.content-x + line.from * root.unit;
+            width: (line.to - line.from) * root.unit;
+            height: parent.height;
+            background: line.on ? Theme.selected : column-touch.has-hover ? Theme.hover : Theme.surface-1;
+            clip: true;
+            Rectangle {
+                x: parent.width - 1px;
+                width: 1px;
+                background: Theme.border-strong;
+            }
+            VerticalLayout {
+                alignment: center;
+                padding-left: 2px;
+                padding-right: 3px;
+                Text {
+                    text: line.name;
+                    color: line.on ? Theme.primary : Theme.text;
+                    font-size: 13px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: line.size;
+                    color: Theme.text-2;
+                    font-size: 11px;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+            }
+            accessible-role: button;
+            accessible-label: I18n.f("Coluna {}", line.name);
+            accessible-action-default => { Blocks.pick-column(i, false); }
+            column-menu := ContextMenuArea {
+                Menu {
+                    MenuItem {
+                        title: I18n.t("Inserir coluna à esquerda");
+                        activated => { Blocks.op(BlockOp.column-before); }
+                    }
+                    MenuItem {
+                        title: I18n.t("Inserir coluna à direita");
+                        activated => { Blocks.op(BlockOp.column-after); }
+                    }
+                    MenuItem {
+                        title: I18n.t("Colunas iguais");
+                        enabled: Blocks.several-columns;
+                        activated => { Blocks.op(BlockOp.even-columns); }
+                    }
+                    MenuSeparator { }
+                    MenuItem {
+                        title: I18n.t("Excluir coluna");
+                        enabled: Blocks.can-delete-columns;
+                        activated => { Blocks.op(BlockOp.delete-columns); }
+                    }
+                }
+            }
+            column-touch := TouchArea {
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down {
+                        root.touched();
+                        if event.button == PointerEventButton.right {
+                            if !line.on {
+                                Blocks.pick-column(i, false);
+                            }
+                            column-menu.show({ x: self.mouse-x, y: self.mouse-y });
+                        } else {
+                            Blocks.pick-column(i, event.modifiers.shift);
+                        }
+                    }
+                }
+            }
+        }
+        // Os limites entre colunas arrastam-se.
+        for line[i] in Blocks.columns: grip := Rectangle {
+            property <length> reach: root.by-finger ? 24px : 9px;
+            x: flick.content-x + line.to * root.unit - self.reach / 2;
+            width: self.reach;
+            height: parent.height;
+            visible: i < Blocks.columns.length - 1;
+            Rectangle {
+                width: 3px;
+                background: grip-touch.pressed || grip-touch.has-hover ? Theme.primary : transparent;
+            }
+            grip-touch := TouchArea {
+                mouse-cursor: MouseCursor.col-resize;
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down {
+                        root.touched();
+                    } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                        Blocks.op(BlockOp.settle);
+                    }
+                }
+                moved => {
+                    Blocks.column-dragged(i, (grip.x - flick.content-x + self.mouse-x) / root.unit);
+                }
+            }
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.border-strong;
+        }
+    }
+
+    // As linhas.
+    Rectangle {
+        x: 0;
+        y: root.head;
+        width: root.side;
+        height: flick.height;
+        clip: true;
+        background: Theme.surface-1;
+        for line[i] in Blocks.lines: Rectangle {
+            y: flick.content-y + line.from * root.unit;
+            width: parent.width;
+            height: (line.to - line.from) * root.unit;
+            background: line.on ? Theme.selected : row-touch.has-hover ? Theme.hover : Theme.surface-1;
+            clip: true;
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Theme.border-strong;
+            }
+            Text {
+                x: 6px;
+                height: parent.height;
+                text: line.name;
+                color: line.on ? Theme.primary : Theme.text;
+                font-size: 13px;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+            Text {
+                x: parent.width - self.width - 5px;
+                height: parent.height;
+                text: line.size;
+                color: Theme.text-2;
+                font-size: 11px;
+                vertical-alignment: center;
+            }
+            accessible-role: button;
+            accessible-label: I18n.f("Linha {}", line.name);
+            accessible-action-default => { Blocks.pick-row(i, false); }
+            row-menu := ContextMenuArea {
+                Menu {
+                    MenuItem {
+                        title: I18n.t("Inserir linha acima");
+                        activated => { Blocks.op(BlockOp.row-above); }
+                    }
+                    MenuItem {
+                        title: I18n.t("Inserir linha abaixo");
+                        activated => { Blocks.op(BlockOp.row-below); }
+                    }
+                    MenuSeparator { }
+                    MenuItem {
+                        title: I18n.t("Excluir linha");
+                        enabled: Blocks.can-delete-rows;
+                        activated => { Blocks.op(BlockOp.delete-rows); }
+                    }
+                }
+            }
+            row-touch := TouchArea {
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down {
+                        root.touched();
+                        if event.button == PointerEventButton.right {
+                            if !line.on {
+                                Blocks.pick-row(i, false);
+                            }
+                            row-menu.show({ x: self.mouse-x, y: self.mouse-y });
+                        } else {
+                            Blocks.pick-row(i, event.modifiers.shift);
+                        }
+                    }
+                }
+            }
+        }
+        for line[i] in Blocks.lines: row-grip := Rectangle {
+            property <length> reach: root.by-finger ? 20px : 9px;
+            y: flick.content-y + line.to * root.unit - self.reach / 2;
+            width: parent.width;
+            height: self.reach;
+            Rectangle {
+                height: 3px;
+                background: row-grip-touch.pressed || row-grip-touch.has-hover ? Theme.primary : transparent;
+            }
+            row-grip-touch := TouchArea {
+                mouse-cursor: MouseCursor.row-resize;
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down {
+                        root.touched();
+                    } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                        Blocks.op(BlockOp.settle);
+                    }
+                }
+                moved => {
+                    Blocks.row-dragged(i, (row-grip.y - flick.content-y + self.mouse-y) / root.unit);
+                }
+            }
+        }
+        Rectangle {
+            x: parent.width - 1px;
+            width: 1px;
+            background: Theme.border-strong;
+        }
+    }
+
+    // O canto escolhe tudo.
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: root.side;
+        height: root.head;
+        background: corner.has-hover ? Theme.hover : Theme.surface-1;
+        accessible-role: button;
+        accessible-label: I18n.t("Selecionar tudo");
+        accessible-action-default => { Blocks.op(BlockOp.select-all); }
+        // A unidade das medidas das linhas.
+        Text {
+            x: parent.width - self.width - 5px;
+            text: "mm";
+            color: Theme.text-2;
+            font-size: 11px;
+        }
+        Rectangle {
+            x: parent.width - 1px;
+            width: 1px;
+            background: Theme.border-strong;
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.border-strong;
+        }
+        corner := TouchArea {
+            clicked => {
+                root.touched();
+                Blocks.op(BlockOp.select-all);
+            }
+        }
+    }
+
+    // A pega da seleção, para o dedo.
+    if root.by-finger: knob := Rectangle {
+        x: root.side + flick.content-x + (Blocks.at-x + Blocks.at-w) * root.unit - self.width / 2;
+        y: root.head + flick.content-y + (Blocks.at-y + Blocks.at-h) * root.unit - self.height / 2;
+        width: 40px;
+        height: 40px;
+        visible: self.x + 20px > root.side && self.y + 20px > root.head;
+        Rectangle {
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            background: Theme.primary;
+            border-width: 2px;
+            border-color: Theme.surface-2;
+        }
+        TouchArea {
+            moved => {
+                Blocks.dragged(
+                    (knob.x + self.mouse-x - root.side - flick.content-x) / root.unit,
+                    (knob.y + self.mouse-y - root.head - flick.content-y) / root.unit
+                );
+            }
+        }
+    }
+
+    // A barra para deslizar, quando a tabela não cabe.
+    if flick.content-width > flick.width + 1px: slide := Rectangle {
+        x: root.side;
+        y: root.height - self.height;
+        width: flick.width;
+        height: 14px;
+        property <length> thumb: max(40px, self.width * (flick.width / flick.content-width));
+        property <length> path: self.width - self.thumb;
+        property <length> spare: flick.content-width - flick.width;
+        Rectangle {
+            x: -flick.content-x / slide.spare * slide.path;
+            y: 4px;
+            width: slide.thumb;
+            height: 6px;
+            border-radius: 3px;
+            background: slide-touch.pressed || slide-touch.has-hover ? Theme.text-2 : Theme.border-strong;
+        }
+        slide-touch := TouchArea {
+            function go() {
+                flick.content-x = -clamp((self.mouse-x - slide.thumb / 2) / slide.path, 0, 1) * slide.spare;
+            }
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down {
+                    self.go();
+                }
+            }
+            moved => { self.go(); }
+        }
+    }
+}

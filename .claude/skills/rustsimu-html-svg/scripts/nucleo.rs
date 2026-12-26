@@ -1,10 +1,9 @@
 // Ponte somente de leitura para a versão do rustsimu-core compilada pelo usuário.
 use rustsimu_core::{
-    svg_symbol::{parse_svg_content, resolve_svg_path, SvgShape},
+    symbols::svg_symbol::{parse_svg_content, resolve_svg_path, SvgShape},
     symbols::{
         find_symbol_ref, generate_svg_from_cmds, get_themed_symbol_svg_string, symbol_catalog,
-    },
-};
+    }};
 use std::{env, fs, path::Path};
 
 fn dump(category: &str, dir: &Path) {

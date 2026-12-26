@@ -5,12 +5,12 @@ import ast
 import html
 import re
 from collections import defaultdict
-from revisao import BASE, PADRAO, vetores
+from revisao import BASE, FLUIDOS, PACOTE, PADRAO, vetores
 
 data = PADRAO.read_text(encoding="utf-8")
 xmls = vetores(data)
-hyd = (BASE / "revisao-hidraulica-sensores.html").read_text(encoding="utf-8")
-archive = BASE.parent / "estudos"
+hyd = FLUIDOS.read_text(encoding="utf-8")
+archive = PACOTE / "assets" / "estudos"
 
 
 def table(name):
@@ -36,7 +36,7 @@ Esta é uma fotografia dos ativos de trabalho. Consulte a versão mais recente d
 
 ## Comparador elétrico
 
-Abra [Alimentações, Fusíveis e Disjuntores](../assets/Estilo-Valvulas-SVG/revisao-alimentacoes.html). A ordem dos bornes é a do vetor de propriedades, começando pelo índice 0. Em 3020 a proposta acrescenta três saídas. As duas últimas colunas explicam a mudança de desenho em cada posição. Um traço na última coluna indica que a geometria A é fixa.
+Abra [Alimentações, Fusíveis e Disjuntores](../assets/revisao-alimentacoes.html). A ordem dos bornes é a do vetor de propriedades, começando pelo índice 0. Em 3020 a proposta acrescenta três saídas. As duas últimas colunas explicam a mudança de desenho em cada posição. Um traço na última coluna indica que a geometria A é fixa.
 """)
 print(
     f"{len(pins)} peças, {len(xmls)} desenhos, dos quais {sum(k[1] == 'A' for k in xmls)} propostas. Há {len(other)} peças com mudança de geometria ou indicação gráfica no estado alternativo."
@@ -62,7 +62,7 @@ for group, body in re.findall(
 print("""
 ## Hidráulica, sensores e medição
 
-Abra o [comparador de fluidos](../assets/Estilo-Valvulas-SVG/revisao-hidraulica-sensores.html). Os nomes dos arquivos são os do acervo editável. Veja os pares de cada família no índice abaixo.
+Abra o [comparador de fluidos](../../../../Docs/Estilo-Valvulas-SVG/revisao-hidraulica-sensores.html). Os nomes dos arquivos são os do acervo editável. Veja os pares de cada família no índice abaixo.
 
 | Código | Peça | Base do nome de arquivo |
 |---|---|---|""")
@@ -110,7 +110,7 @@ for (folder, stem), vs in grouped.items():
         )
         print("| Nome-base | Repouso | Atuado | Único ou centro |\n|---|---|---|---|")
     links = [
-        f"[{label}](../assets/Estilo-Valvulas-SVG/{vs[key].relative_to(BASE).as_posix()})"
+        f"[{label}](../../../../crates/rustsimu-core/desenhos/{vs[key].relative_to(BASE).as_posix()})"
         if key in vs
         else "—"
         for key, label in [("_rest", "rest"), ("_act", "act"), ("", "abrir")]

@@ -1,0 +1,795 @@
+// A barra de menus do computador, com os atalhos. O Slint só a aceita numa janela: a principal herda desta.
+
+import { Typing, I18n } from "../controls/controls.slint";
+import { Symbols } from "../windows/symbols.slint";
+import { Circuits } from "../windows/circuits.slint";
+import { Drawing, DrawOp } from "../windows/symbol-editor.slint";
+import { Articles } from "../windows/articles.slint";
+import { Checks } from "../windows/checks.slint";
+import { PageOp } from "../sheet/sheets.slint";
+import { Blocks, BlockOp } from "../windows/title-blocks.slint";
+import { Projects } from "projects.slint";
+import { App, EditOp } from "state.slint";
+
+export component MenuWindow inherits Window {
+    // A altura que sobra por baixo da barra. O Slint só a desconta de `root.height` aqui dentro.
+    out property <length> content-height: root.height;
+
+    MenuBar {
+        visible: App.desktop;
+        Menu {
+            title: I18n.t("Arquivo");
+            MenuItem {
+                title: I18n.t("Novo");
+                shortcut: @keys(Control + N);
+                enabled: App.menus-free;
+                activated => { App.new-project(); }
+            }
+            MenuItem {
+                title: I18n.t("Abrir...");
+                shortcut: @keys(Control + O);
+                enabled: App.menus-free && App.can-pick;
+                activated => { App.pick-file(); }
+            }
+            Menu {
+                title: I18n.t("Recentes");
+                enabled: App.menus-free;
+                if App.projects.length == 0: MenuItem {
+                    title: I18n.t("Nenhum arquivo recente");
+                    enabled: false;
+                }
+                // Os recentes primeiro, depois os projetos da pasta dada ao abrir.
+                for name[i] in App.projects: MenuItem {
+                    title: name;
+                    activated => { App.open-project(i); }
+                }
+                MenuSeparator { }
+                Menu {
+                    title: I18n.t("Remover dos recentes");
+                    enabled: App.recents.length > 0;
+                    for name[i] in App.recents: MenuItem {
+                        title: name;
+                        activated => { App.forget-recent(i); }
+                    }
+                }
+                MenuItem {
+                    title: I18n.t("Limpar a lista");
+                    enabled: App.recents.length > 0;
+                    activated => { App.clear-recents(); }
+                }
+            }
+            Menu {
+                title: I18n.t("Exemplos");
+                enabled: App.menus-free && App.examples.length > 0;
+                for name[i] in App.examples: MenuItem {
+                    title: name;
+                    activated => { App.open-example(i); }
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Salvar");
+                shortcut: @keys(Control + S);
+                enabled: App.menus-free || (App.menus-drawing && Drawing.modified) || (App.menus-block && Blocks.modified);
+                activated => { App.save-current(); }
+            }
+            MenuItem {
+                title: I18n.t("Salvar como...");
+                shortcut: @keys(Control + Shift + S);
+                enabled: App.menus-free && App.can-pick;
+                activated => { App.save-outside(); }
+            }
+            MenuItem {
+                title: I18n.t("Salvar uma cópia...");
+                shortcut: @keys(Control + Alt + S);
+                enabled: App.menus-free && App.desktop;
+                activated => { App.save-copy(); }
+            }
+            MenuItem {
+                // O projeto grava sempre todas as folhas num único ficheiro.
+                title: I18n.t("Salvar tudo");
+                enabled: App.menus-free;
+                activated => { App.save(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Exportar...");
+                shortcut: @keys(Control + E);
+                enabled: App.menus-free;
+                activated => { App.export-dialog(); }
+            }
+            MenuItem {
+                title: I18n.t("Exportar área desenhada (PNG)...");
+                enabled: App.menus-free;
+                activated => { App.export-region(0); }
+            }
+            MenuItem {
+                title: I18n.t("Exportar área desenhada (BMP)...");
+                enabled: App.menus-free;
+                activated => { App.export-region(2); }
+            }
+            MenuItem {
+                title: I18n.t("Relatórios do projeto...");
+                enabled: App.menus-free;
+                activated => { App.reports-dialog(); }
+            }
+            MenuItem {
+                title: I18n.t("Catálogo de artigos...");
+                enabled: App.menus-editing;
+                activated => { Articles.show(); }
+            }
+            MenuItem {
+                title: I18n.t("Visualizar impressão");
+                enabled: App.menus-free;
+                activated => { App.print-dialog(); }
+            }
+            MenuItem {
+                title: I18n.t("Imprimir...");
+                shortcut: @keys(Control + P);
+                enabled: App.menus-free;
+                activated => { App.print-dialog(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Propriedades do projeto...");
+                enabled: App.menus-free;
+                activated => { App.project-properties(); }
+            }
+            MenuSeparator { }
+            Menu {
+                title: I18n.t("Projetos abertos");
+                enabled: App.menus-free;
+                MenuItem {
+                    title: I18n.t("Próximo projeto");
+                    shortcut: @keys(Control + Tab);
+                    enabled: App.menus-free && Projects.tabs.length > 1;
+                    activated => { Projects.step(1); }
+                }
+                MenuItem {
+                    title: I18n.t("Projeto anterior");
+                    shortcut: @keys(Control + Shift + Tab);
+                    enabled: App.menus-free && Projects.tabs.length > 1;
+                    activated => { Projects.step(-1); }
+                }
+                MenuItem {
+                    title: I18n.t("Fechar os outros");
+                    enabled: App.menus-free && Projects.tabs.length > 1;
+                    activated => { Projects.close-others(Projects.active); }
+                }
+                MenuSeparator { }
+                for tab[i] in Projects.tabs: MenuItem {
+                    title: tab.name;
+                    checked: i == Projects.active;
+                    activated => { Projects.show(i); }
+                }
+            }
+            MenuItem {
+                // Fecha o projeto à vista (pergunta antes se há alterações); do último fica uma
+                // folha em branco.
+                title: I18n.t("Fechar");
+                shortcut: @keys(Control + W);
+                enabled: App.menus-free || App.menus-drawing || App.menus-block;
+                activated => { App.close-current(); }
+            }
+            MenuItem {
+                title: I18n.t("Sair");
+                role: quit;
+                enabled: App.menus-free || App.menus-drawing || App.menus-block;
+                activated => { App.quit-requested(); }
+            }
+        }
+        Menu {
+            title: I18n.t("Editar");
+            MenuItem {
+                title: I18n.t("Desfazer");
+                shortcut: @keys(Control + Z);
+                enabled: !Typing.on && ((App.menus-editing && App.can-undo) || (App.menus-drawing && Drawing.can-undo) || (App.menus-block && Blocks.can-undo));
+                activated => {
+                    if Drawing.open {
+                        Drawing.op(DrawOp.undo);
+                    } else if Blocks.editing {
+                        Blocks.op(BlockOp.undo);
+                    } else {
+                        App.undo();
+                    }
+                }
+            }
+            MenuItem {
+                title: I18n.t("Refazer");
+                shortcut: @keys(Control + Y);
+                enabled: !Typing.on && ((App.menus-editing && App.can-redo) || (App.menus-drawing && Drawing.can-redo) || (App.menus-block && Blocks.can-redo));
+                activated => {
+                    if Drawing.open {
+                        Drawing.op(DrawOp.redo);
+                    } else if Blocks.editing {
+                        Blocks.op(BlockOp.redo);
+                    } else {
+                        App.redo();
+                    }
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Recortar");
+                shortcut: @keys(Control + X);
+                enabled: !Typing.on && ((App.menus-editing && App.has-selection) || (App.menus-drawing && Drawing.shapes) || App.menus-block);
+                activated => { App.edit(EditOp.cut, DrawOp.cut, BlockOp.cut); }
+            }
+            MenuItem {
+                title: I18n.t("Copiar");
+                shortcut: @keys(Control + C);
+                enabled: !Typing.on && ((App.menus-free && App.has-selection) || (App.menus-drawing && Drawing.shapes) || App.menus-block);
+                activated => { App.edit(EditOp.copy, DrawOp.copy, BlockOp.copy); }
+            }
+            MenuItem {
+                title: I18n.t("Colar");
+                shortcut: @keys(Control + V);
+                enabled: !Typing.on && ((App.menus-editing && App.can-paste) || (App.menus-drawing && Drawing.can-paste) || (App.menus-block && Blocks.can-paste));
+                activated => { App.edit(EditOp.paste, DrawOp.paste, BlockOp.paste); }
+            }
+            MenuItem {
+                title: I18n.t("Colar na mesma posição");
+                shortcut: @keys(Control + Shift + V);
+                enabled: App.menus-editing && App.can-paste;
+                activated => { App.edit-op(EditOp.paste-in-place); }
+            }
+            MenuItem {
+                title: I18n.t("Duplicar");
+                shortcut: @keys(Control + D);
+                enabled: (App.menus-editing && App.has-selection) || (App.menus-drawing && Drawing.shapes);
+                activated => { App.edit(EditOp.duplicate, DrawOp.duplicate, BlockOp.settle); }
+            }
+            MenuItem {
+                title: I18n.t("Excluir");
+                enabled: (App.menus-editing && App.has-selection) || (App.menus-drawing && Drawing.can-delete) || App.menus-block;
+                activated => {
+                    if Drawing.open {
+                        Drawing.op(DrawOp.delete);
+                    } else if Blocks.editing {
+                        Blocks.op(BlockOp.clear);
+                    } else {
+                        App.delete-selected();
+                    }
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Selecionar tudo");
+                shortcut: @keys(Control + A);
+                enabled: !Typing.on && (App.menus-editing || App.menus-drawing || App.menus-block);
+                activated => { App.edit(EditOp.select-all, DrawOp.select-all, BlockOp.select-all); }
+            }
+            MenuItem {
+                title: I18n.t("Desmarcar tudo");
+                shortcut: @keys(Control + Shift + A);
+                enabled: App.menus-editing && App.has-selection;
+                activated => { App.edit-op(EditOp.deselect); }
+            }
+            MenuItem {
+                title: I18n.t("Inverter a seleção");
+                enabled: App.menus-editing;
+                activated => { App.edit-op(EditOp.invert); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Procurar referências cruzadas...");
+                shortcut: @keys(Control + F);
+                enabled: App.menus-free;
+                activated => { App.xref-dialog(); }
+            }
+            MenuItem {
+                title: I18n.t("Verificar o projeto...");
+                shortcut: @keys(F8);
+                enabled: App.menus-free;
+                activated => { Checks.show(); }
+            }
+            MenuItem {
+                title: I18n.t("Numerar os fios...");
+                enabled: App.menus-editing;
+                activated => { App.numbers-dialog(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Propriedades");
+                enabled: App.menus-editing && App.has-selection;
+                activated => { App.edit-selected(); }
+            }
+            MenuItem {
+                title: I18n.t("Girar");
+                enabled: App.menus-editing || (App.menus-drawing && Drawing.shapes);
+                activated => { if Drawing.open { Drawing.op(DrawOp.rotate); } else { App.rotate(); } }
+            }
+            MenuItem {
+                title: I18n.t("Girar no sentido anti-horário");
+                enabled: App.menus-editing && App.has-selection;
+                activated => { App.edit-op(EditOp.rotate-ccw); }
+            }
+            MenuItem {
+                title: I18n.t("Espelhar na horizontal");
+                enabled: App.menus-editing || (App.menus-drawing && Drawing.shapes);
+                activated => { if Drawing.open { Drawing.op(DrawOp.mirror); } else { App.mirror(); } }
+            }
+            MenuItem {
+                title: I18n.t("Espelhar na vertical");
+                enabled: (App.menus-editing && App.has-selection) || (App.menus-drawing && Drawing.shapes);
+                activated => { App.edit(EditOp.mirror-v, DrawOp.mirror-v, BlockOp.settle); }
+            }
+            MenuItem {
+                title: I18n.t("Alinhar à grade");
+                enabled: App.menus-editing && App.has-selection;
+                activated => { App.edit-op(EditOp.align); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Agrupar");
+                shortcut: @keys(Control + G);
+                enabled: App.menus-editing && App.has-selection;
+                activated => { App.edit-op(EditOp.group); }
+            }
+            MenuItem {
+                title: I18n.t("Desagrupar");
+                shortcut: @keys(Control + Shift + G);
+                enabled: App.menus-editing && App.has-selection;
+                activated => { App.edit-op(EditOp.ungroup); }
+            }
+            MenuItem {
+                title: I18n.t("Salvar como bloco...");
+                enabled: App.menus-editing && App.has-selection;
+                activated => { Circuits.save-selection(); }
+            }
+            MenuItem {
+                title: I18n.t("Cor...");
+                enabled: false;
+            }
+            MenuItem {
+                title: I18n.t("Copiar a TAG e os bornes");
+                shortcut: @keys(Control + Alt + C);
+                enabled: App.menus-free && App.has-selection;
+                activated => { App.edit-op(EditOp.copy-info); }
+            }
+            MenuItem {
+                title: I18n.t("Colar a TAG e os bornes");
+                shortcut: @keys(Control + Alt + V);
+                enabled: App.menus-editing && App.has-selection && App.can-paste-info;
+                activated => { App.edit-op(EditOp.paste-info); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Conectar fios ao inserir");
+                checked: App.wire-connect;
+                enabled: App.menus-free;
+                activated => { App.wiring-toggled(0); }
+            }
+            MenuItem {
+                title: I18n.t("Desconectar fios ao mover");
+                checked: App.wire-disconnect;
+                enabled: App.menus-free;
+                activated => { App.wiring-toggled(1); }
+            }
+        }
+        Menu {
+            title: I18n.t("Inserir");
+            MenuItem {
+                title: I18n.t("Buscar peça...");
+                enabled: App.menus-editing;
+                activated => { App.screen = 1; }
+            }
+            MenuItem {
+                title: I18n.t("Repetir a última peça");
+                enabled: App.menus-editing && App.has-last-part;
+                activated => { App.repeat-part(); }
+            }
+            MenuItem {
+                title: I18n.t("Blocos prontos...");
+                enabled: App.menus-editing;
+                activated => { Circuits.show(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Fio");
+                checked: App.tool == 1;
+                enabled: App.menus-editing;
+                activated => { App.screen = 0; App.pick-tool(1); }
+            }
+            MenuItem {
+                title: I18n.t("Tubo de ar ou de óleo");
+                checked: App.tool == 2;
+                enabled: App.menus-editing;
+                activated => { App.screen = 0; App.pick-tool(2); }
+            }
+            MenuItem {
+                title: I18n.t("Cabo");
+                checked: App.tool == 12;
+                enabled: App.menus-editing;
+                activated => { App.screen = 0; App.pick-tool(12); }
+            }
+            MenuItem {
+                title: I18n.t("Nó de conexão");
+                checked: App.tool == 5;
+                enabled: App.menus-editing;
+                activated => { App.screen = 0; App.pick-tool(5); }
+            }
+            MenuItem {
+                title: I18n.t("Texto");
+                checked: App.tool == 3;
+                enabled: App.menus-editing;
+                activated => { App.screen = 0; App.pick-tool(3); }
+            }
+            MenuItem {
+                title: I18n.t("Campo de texto");
+                checked: App.tool == 6;
+                enabled: App.menus-editing;
+                activated => { App.screen = 0; App.pick-tool(6); }
+            }
+            MenuItem {
+                title: I18n.t("Imagem...");
+                enabled: App.menus-editing;
+                activated => { App.screen = 0; App.insert-image(); }
+            }
+            MenuItem {
+                title: I18n.t("Tabela de peças");
+                enabled: App.menus-editing;
+                activated => { App.screen = 0; App.insert-parts-table(); }
+            }
+            Menu {
+                title: I18n.t("Formas");
+                enabled: App.menus-editing;
+                MenuItem {
+                    title: I18n.t("Linha");
+                    checked: App.tool == 7;
+                    activated => { App.screen = 0; App.pick-tool(7); }
+                }
+                MenuItem {
+                    title: I18n.t("Retângulo");
+                    checked: App.tool == 8;
+                    activated => { App.screen = 0; App.pick-tool(8); }
+                }
+                MenuItem {
+                    title: I18n.t("Círculo");
+                    checked: App.tool == 9;
+                    activated => { App.screen = 0; App.pick-tool(9); }
+                }
+                MenuItem {
+                    title: I18n.t("Arco");
+                    checked: App.tool == 10;
+                    activated => { App.screen = 0; App.pick-tool(10); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: I18n.t("Preencher");
+                    checked: App.tool == 11;
+                    activated => { App.screen = 0; App.pick-tool(11); }
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Bibliotecas de símbolos...");
+                enabled: App.menus-editing;
+                activated => { Symbols.show(); }
+            }
+            MenuItem {
+                title: I18n.t("Editor de símbolos...");
+                enabled: App.menus-editing;
+                activated => { Drawing.show(); }
+            }
+        }
+        Menu {
+            title: I18n.t("Folha");
+            MenuItem {
+                title: I18n.t("Nova folha");
+                shortcut: @keys(Control + T);
+                enabled: App.menus-editing;
+                activated => { App.screen = 0; App.add-page(); }
+            }
+            MenuItem {
+                title: I18n.t("Renomear");
+                enabled: App.menus-editing;
+                activated => { App.page-op(PageOp.rename, App.active-page); }
+            }
+            MenuItem {
+                title: I18n.t("Local e função...");
+                enabled: App.menus-editing;
+                activated => { App.page-op(PageOp.group, App.active-page); }
+            }
+            MenuItem {
+                title: I18n.t("Excluir esta folha");
+                enabled: App.menus-editing;
+                activated => { App.page-op(PageOp.delete, App.active-page); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Folha anterior");
+                shortcut: @keys(Control + PageUp);
+                enabled: App.menus-free && App.active-page > 0;
+                activated => { App.screen = 0; App.show-page(App.active-page - 1); }
+            }
+            MenuItem {
+                title: I18n.t("Próxima folha");
+                shortcut: @keys(Control + PageDown);
+                enabled: App.menus-free && App.active-page + 1 < App.pages.length;
+                activated => { App.screen = 0; App.show-page(App.active-page + 1); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Árvore de folhas");
+                shortcut: @keys(F9);
+                checked: App.tree-shown;
+                enabled: App.menus-editing || (App.menus-free && !App.narrow);
+                activated => { App.toggle-tree(); }
+            }
+            MenuItem {
+                title: I18n.t("Lista de peças");
+                checked: App.screen == 2;
+                enabled: App.menus-editing;
+                activated => { App.screen = 2; }
+            }
+            Menu {
+                title: I18n.t("Linhas e colunas");
+                enabled: App.menus-editing;
+                MenuItem {
+                    title: I18n.t("Adicionar coluna");
+                    activated => { App.page-op(PageOp.add-column, App.active-page); }
+                }
+                MenuItem {
+                    title: I18n.t("Remover coluna");
+                    activated => { App.page-op(PageOp.remove-column, App.active-page); }
+                }
+                MenuItem {
+                    title: I18n.t("Adicionar linha");
+                    activated => { App.page-op(PageOp.add-row, App.active-page); }
+                }
+                MenuItem {
+                    title: I18n.t("Remover linha");
+                    activated => { App.page-op(PageOp.remove-row, App.active-page); }
+                }
+            }
+            MenuItem {
+                title: I18n.t("Carimbo da folha...");
+                enabled: App.menus-editing;
+                activated => { Blocks.show(); }
+            }
+            MenuItem {
+                title: I18n.t("Propriedades da folha...");
+                enabled: App.menus-editing;
+                activated => { App.page-op(PageOp.properties, App.active-page); }
+            }
+        }
+        Menu {
+            title: I18n.t("Simular");
+            MenuItem {
+                title: App.running ? I18n.t("Parar a simulação") : I18n.t("Simular");
+                shortcut: @keys(F5);
+                enabled: App.menus-free;
+                activated => { App.toggle-sim(); }
+            }
+            MenuItem {
+                title: App.paused ? I18n.t("Continuar") : I18n.t("Pausa");
+                shortcut: @keys(F6);
+                enabled: App.menus-free && App.running;
+                activated => { App.pause-sim(); }
+            }
+            MenuItem {
+                title: I18n.t("Um passo");
+                shortcut: @keys(F7);
+                enabled: App.menus-free && App.running;
+                activated => { App.step-sim(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Simular todas as folhas");
+                checked: App.sim-all-pages;
+                enabled: App.menus-free;
+                activated => { App.sim-all-pages-toggled(); }
+            }
+        }
+        Menu {
+            title: I18n.t("Exibir");
+            MenuItem {
+                title: I18n.t("Ajustar à folha");
+                shortcut: @keys(Control + "9");
+                enabled: App.menus-free;
+                activated => { App.fit(); }
+            }
+            MenuItem {
+                title: I18n.t("Zoom 100 %");
+                shortcut: @keys(Control + "0");
+                enabled: App.menus-free;
+                activated => { App.zoom-op(0); }
+            }
+            MenuItem {
+                title: I18n.t("Tamanho real da folha");
+                enabled: App.menus-free;
+                activated => { App.zoom-op(1); }
+            }
+            MenuItem {
+                title: I18n.t("Ampliar");
+                shortcut: @keys(Control + "+");
+                enabled: App.menus-free || App.menus-drawing;
+                activated => { if Drawing.open { Drawing.op(DrawOp.zoom-in); } else { App.zoom-op(6); } }
+            }
+            MenuItem {
+                title: I18n.t("Reduzir");
+                shortcut: @keys(Control + "-");
+                enabled: App.menus-free || App.menus-drawing;
+                activated => { if Drawing.open { Drawing.op(DrawOp.zoom-out); } else { App.zoom-op(7); } }
+            }
+            MenuItem {
+                title: I18n.t("Ajustar ao desenho");
+                shortcut: @keys(Control + "8");
+                enabled: App.menus-free || App.menus-drawing;
+                activated => { if Drawing.open { Drawing.op(DrawOp.fit); } else { App.zoom-op(2); } }
+            }
+            MenuItem {
+                title: I18n.t("Zoom em uma área");
+                enabled: App.menus-free;
+                activated => { App.zoom-op(3); }
+            }
+            MenuItem {
+                title: I18n.t("Zoom anterior");
+                enabled: App.menus-free;
+                activated => { App.zoom-op(4); }
+            }
+            MenuItem {
+                title: I18n.t("Centrar no cursor");
+                enabled: App.menus-free;
+                activated => { App.zoom-op(5); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("TAGs e textos");
+                checked: App.show-texts;
+                activated => { App.view-option(9, App.show-texts ? 0 : 1); }
+            }
+            MenuItem {
+                title: I18n.t("Números dos bornes");
+                checked: App.show-pin-numbers;
+                activated => { App.view-option(10, App.show-pin-numbers ? 0 : 1); }
+            }
+            MenuItem {
+                title: I18n.t("Carimbo da folha");
+                checked: App.show-cajetin;
+                activated => { App.view-option(11, App.show-cajetin ? 0 : 1); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Mostrar grade");
+                checked: App.grid-shown;
+                activated => { App.view-option(0, App.grid-shown ? 0 : 1); }
+            }
+            MenuItem {
+                title: I18n.t("Ajustar à grade");
+                checked: App.grid-snap;
+                activated => { App.view-option(1, App.grid-snap ? 0 : 1); }
+            }
+            Menu {
+                title: I18n.t("Espaçamento da grade");
+                for name[i] in [I18n.t("Fino (2 mm)"), I18n.t("Médio (4 mm)"), I18n.t("Largo (8 mm)")]: MenuItem {
+                    title: name;
+                    checked: App.grid-density == i;
+                    activated => { App.view-option(2, i); }
+                }
+            }
+            Menu {
+                title: I18n.t("Guias e ajudas");
+                MenuItem {
+                    title: I18n.t("Mira em toda a folha");
+                    checked: App.crosshair;
+                    activated => { App.view-option(7, App.crosshair ? 0 : 1); }
+                }
+                MenuItem {
+                    title: I18n.t("Guias de alinhamento");
+                    checked: App.align-guides;
+                    activated => { App.view-option(6, App.align-guides ? 0 : 1); }
+                }
+                MenuItem {
+                    title: I18n.t("Grade de texto");
+                    checked: App.text-grid;
+                    activated => { App.view-option(3, App.text-grid ? 0 : 1); }
+                }
+                MenuItem {
+                    title: I18n.t("Cabeçalhos sempre visíveis");
+                    checked: App.keep-headers;
+                    activated => { App.view-option(8, App.keep-headers ? 0 : 1); }
+                }
+                MenuItem {
+                    title: I18n.t("Limites das células");
+                    checked: App.cell-bounds;
+                    activated => { App.view-option(5, App.cell-bounds ? 0 : 1); }
+                }
+            }
+            Menu {
+                title: I18n.t("Fundo da folha");
+                for name[i] in [I18n.t("Do tema"), I18n.t("Branco"), I18n.t("Creme"), I18n.t("Azul claro")]: MenuItem {
+                    title: name;
+                    checked: App.sheet-background == i;
+                    enabled: App.menus-editing;
+                    activated => { App.view-option(4, i); }
+                }
+            }
+            MenuItem {
+                title: I18n.t("Biblioteca");
+                checked: App.library-shown;
+                activated => { App.view-option(13, App.library-shown ? 0 : 1); }
+            }
+            MenuItem {
+                title: I18n.t("Apenas a folha");
+                checked: App.sheet-only;
+                activated => { App.view-option(14, App.sheet-only ? 0 : 1); }
+            }
+            MenuSeparator { }
+            Menu {
+                title: I18n.t("Espessura dos fios");
+                // Os níveis de `wires::WIRE_THICKNESSES`.
+                for level[i] in [{ l: 1, name: I18n.t("Fino") }, { l: 2, name: I18n.t("Médio") }, { l: 4, name: I18n.t("Largo") }]: MenuItem {
+                    title: level.name;
+                    checked: App.wire-thickness == level.l;
+                    enabled: App.menus-editing;
+                    activated => { App.view-option(12, level.l); }
+                }
+            }
+            MenuSeparator { }
+            for name[i] in [I18n.t("Tema do sistema"), I18n.t("Tema claro"), I18n.t("Tema escuro")]: MenuItem {
+                title: name;
+                checked: App.theme-mode == i;
+                activated => {
+                    App.theme-mode = i;
+                    App.theme-picked();
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Mostrar as cores dos condutores");
+                checked: App.wire-colors;
+                activated => { App.wire-colors-toggled(); }
+            }
+            MenuItem {
+                title: I18n.t("Cores dos condutores…");
+                enabled: App.menus-free;
+                activated => { App.wire-colors-dialog(); }
+            }
+            MenuItem {
+                title: I18n.t("Configurações...");
+                enabled: App.menus-free;
+                activated => { App.view-dialog(); }
+            }
+            Menu {
+                title: I18n.t("Idioma");
+                for name[i] in App.languages: MenuItem {
+                    title: i == 0 ? I18n.t("Idioma do sistema") : name;
+                    checked: i == App.language-choice;
+                    activated => { App.language-picked(i); }
+                }
+            }
+        }
+        Menu {
+            title: I18n.t("Ajuda");
+            MenuItem {
+                title: I18n.t("Atalhos de teclado e mouse");
+                shortcut: @keys(F1);
+                enabled: App.menus-free || App.menus-drawing || App.menus-block;
+                activated => { App.help-dialog(); }
+            }
+            MenuItem {
+                title: I18n.t("Guia do editor de símbolos (PDF)");
+                enabled: App.menus-free || App.menus-drawing || App.menus-block;
+                activated => { Drawing.guide(); }
+            }
+            MenuItem {
+                title: I18n.t("Abrir exemplo de partida direta");
+                enabled: App.menus-free;
+                activated => { App.open-project(-1); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Sobre o RustSimu");
+                enabled: App.menus-free || App.menus-drawing || App.menus-block;
+                activated => { App.about-dialog(); }
+            }
+        }
+    }
+
+    // O conteúdo da janela. Sem este elemento à volta, ficava por cima da barra.
+    Rectangle {
+        @children
+    }
+}

@@ -1,0 +1,524 @@
+// O que o Rust dá à janela principal e o que recebe dela, e o que as partes dela partilham.
+
+import { Theme, I18n } from "../controls/controls.slint";
+import { Command, Reading } from "../sheet/simulation.slint";
+import { LibraryRow, Chip } from "../sheet/library.slint";
+import { PartLine } from "../sheet/parts.slint";
+import { PropRow } from "../sheet/properties.slint";
+import { FormField, XrefRow, WireColorRow, WireSwatch, HelpRow } from "../windows/dialogs.slint";
+import { ReportRow } from "../windows/reports.slint";
+import { Symbols } from "../windows/symbols.slint";
+import { Circuits } from "../windows/circuits.slint";
+import { Drawing, DrawOp } from "../windows/symbol-editor.slint";
+import { Articles } from "../windows/articles.slint";
+import { Checks } from "../windows/checks.slint";
+import { PageOp, Sheets } from "../sheet/sheets.slint";
+import { Projects } from "projects.slint";
+import { Blocks, BlockOp } from "../windows/title-blocks.slint";
+
+// O que se faz à seleção pelos menus e atalhos (ver `edit_op` em `sheet/edit.rs`).
+export enum EditOp {
+    cut, copy, paste, paste-in-place, duplicate,
+    select-all, deselect, invert,
+    group, ungroup,
+    rotate-ccw, mirror-v, align,
+    left, right, up, down, left-far, right-far, up-far, down-far,
+    copy-info, paste-info,
+}
+
+// Nome de uma coluna ou linha da régua e o seu meio, em unidades da folha.
+export struct HeaderLabel {
+    pos: float,
+    text: string,
+}
+
+// Troço do fio a meio, em unidades da folha.
+export struct WirePiece {
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+}
+
+// O estado da janela principal. No Rust, `ui.app()`.
+export global App {
+    // O espaço da janela, sem a barra de menus, e o que as barras do sistema (Android, iOS) lhe
+    // tapam: ver `WindowSpace`.
+    in-out property <length> window-width;
+    in-out property <length> window-height;
+    in-out property <length> inset-top;
+    in-out property <length> inset-bottom;
+    in-out property <length> inset-left;
+    in-out property <length> inset-right;
+
+    in property <string> file-name;
+    in property <bool> running;
+    in property <bool> paused;
+    in property <string> status;
+    in property <string> zoom-text;
+    // Onde está o rato, em unidades da folha (vazio sem rato).
+    in property <string> cursor-text;
+    // A leitura do tubo sob o rato, a simular, e onde a mostrar (píxeis da folha).
+    in property <string> tube-text;
+    in property <length> tube-x;
+    in property <length> tube-y;
+    // Os tempos do desenho; vazio, a não ser com `RUSTSIMU_TEMPOS=1`.
+    in property <string> render-text;
+    // Também só a medir: a folha está a ser redesenhada várias vezes por segundo.
+    in property <bool> drawing-busy;
+    // Tamanho da folha e vista atual: `ecrã = mundo * view-zoom + (view-x, view-y)`.
+    in property <float> page-width;
+    in property <float> page-height;
+    in property <float> view-zoom: 1;
+    in property <length> view-x;
+    in property <length> view-y;
+    // A folha inteira, menos nítida, e a parte visível nítida com a vista em que foi
+    // desenhada. Durante um gesto só mudam de sítio e de tamanho, sem redesenhar.
+    in property <image> overview;
+    in property <image> sheet;
+    // A folha desenhada na placa gráfica, do tamanho da área; substitui as duas imagens.
+    in property <bool> gpu;
+    in property <image> gpu-sheet;
+    // Deslocamento com que a textura foi desenhada e o tamanho dela.
+    in property <float> gpu-drawn-zoom: 1;
+    in property <length> gpu-drawn-x;
+    in property <length> gpu-drawn-y;
+    in property <length> gpu-width;
+    in property <length> gpu-height;
+    in property <float> drawn-zoom: 1;
+    in property <length> drawn-x;
+    in property <length> drawn-y;
+    in property <length> drawn-width;
+    in property <length> drawn-height;
+    out property <float> stretch: root.view-zoom / root.drawn-zoom;
+    in property <[Command]> commands;
+    in property <[Reading]> readings;
+    in property <string> hint;
+    // Folhas do projeto e projetos do menu.
+    in property <[string]> pages;
+    // As folhas em que começa outro grupo da árvore.
+    in property <[bool]> page-starts;
+    in property <int> active-page;
+    in property <[string]> projects;
+    // Há seletor de ficheiros (Android).
+    in property <bool> can-pick;
+    // No computador: janelas do sistema para abrir e salvar, e os recentes no menu.
+    in-out property <bool> desktop <=> Theme.desktop;
+    in-out property <bool> fingers <=> Theme.fingers;
+    in-out property <bool> menu-open;
+    // O mesmo programa serve ao telemóvel e ao tablet: decide o espaço da janela, não o
+    // aparelho. Estreita, os comandos ficam por baixo da folha; estreita ou baixa (o
+    // telemóvel deitado), as duas barras de cima juntam-se numa.
+    out property <bool> narrow: root.window-width < 600px;
+    // Uma janela grande tem largura para uma lista e, ao lado, a página do que se escolheu.
+    out property <bool> two-panes: root.window-width >= 704px;
+    out property <bool> compact: root.narrow || root.window-height < 500px;
+    // Com largura para isso (computador, tablet deitado), o menu, o nome e o Salvar vão para
+    // a barra das ferramentas e a barra do projeto não aparece.
+    out property <bool> one-bar: !root.compact && root.window-width >= (root.desktop ? 900px : 940px);
+    // Sendo a primeira barra, fica por baixo da barra de estado do aparelho.
+    out property <length> bar-inset: root.one-bar ? root.inset-top : 0px;
+
+    callback sheet-resized();
+    callback toggle-sim();
+    callback pause-sim();
+    callback step-sim();
+    // Folha e peça: os comandos podem ser de uma folha que não está à vista.
+    callback command-pressed(int, int);
+    callback command-released(int, int);
+    callback reading-reset(int);
+    callback command-test(int, int);
+    // A janela do variador (simulação).
+    in-out property <bool> drive-open;
+    in property <string> drive-title;
+    in property <string> drive-output;
+    in property <bool> drive-on;
+    in property <string> drive-reference;
+    in property <float> drive-min;
+    in property <float> drive-max;
+    in-out property <float> drive-setpoint;
+    in property <int> drive-mode;
+    callback drive-setpoint-changed(float);
+    callback drive-mode-chosen(int);
+    // Simular todas as folhas ou só a que está à vista.
+    in property <bool> sim-all-pages: true;
+    callback sim-all-pages-toggled();
+    // Um dedo na folha. O que faz (premir um comando, tocar, arrastar uma peça ou a
+    // folha, traçar um fio) decide-se do lado do Rust.
+    // Posição, se é o rato (e não um dedo), se há Ctrl ou Shift, se é o botão do meio.
+    // x, y, rato, juntar à seleção (Ctrl ou Shift), copiar (Ctrl), botão do meio.
+    // As teclas do rato: Ctrl, Shift, Alt e Cmd.
+    callback sheet-down(length, length, bool, KeyboardModifiers, bool);
+    callback sheet-pan(length, length);
+    // Espaço premido: arrastar desloca a folha, como o botão do meio.
+    in-out property <bool> space-held;
+    callback sheet-moved(length, length);
+    callback sheet-up(length, length);
+    callback sheet-cancelled();
+    callback zoom-at(float, length, length);
+    callback pinch-started();
+    callback pinch-updated(float, length, length);
+    callback fit();
+
+    // Ecrã: 0 folha, 1 peças (só no telemóvel), 2 lista.
+    in-out property <int> screen;
+    in-out property <int> theme-mode <=> Theme.mode;
+    out property <bool> dark: Theme.dark;
+    // Exibir.
+    in property <bool> grid-shown: true;
+    in property <bool> grid-snap: true;
+    in property <int> grid-density: 1;
+    in property <bool> text-grid;
+    in property <int> sheet-background;
+    // `kind` 0 grelha, 1 encaixe, 2 espaçamento, 3 grade de texto, 4 fundo da folha.
+    callback view-option(int, int);
+    // A janela "Exibir..." do tablet e do telemóvel.
+    callback view-dialog();
+    // Comandos de zoom do menu Exibir (`view::ZoomOp`).
+    callback zoom-op(int);
+    // Guias e ajudas.
+    in property <bool> cell-bounds;
+    in property <bool> align-guides;
+    in property <bool> crosshair;
+    in property <bool> keep-headers;
+    in property <[WirePiece]> guides;
+    // Onde vai cair a peça que se está a colocar.
+    in property <[WirePiece]> landing;
+    // O desenho do bloco que se está a colocar, e a área da folha que ocupa.
+    in property <image> landing-picture;
+    in property <WirePiece> landing-picture-area;
+    in property <[HeaderLabel]> header-cols;
+    in property <[HeaderLabel]> header-rows;
+    in property <bool> show-texts: true;
+    in property <bool> show-pin-numbers: true;
+    in property <bool> show-cajetin: true;
+    // Painéis: a biblioteca recolhida (fica guardado) e só a folha (Esc repõe).
+    in property <bool> library-shown: true;
+    in property <bool> sheet-only;
+    // Nível da espessura dos fios do projeto (1, 2 ou 4).
+    in property <int> wire-thickness: 4;
+    // O rato passa pela folha sem carregar (para as guias), ou sai dela.
+    callback sheet-hover(length, length);
+    callback sheet-left();
+    in property <bool> modified;
+    callback screen-changed();
+    callback theme-changed();
+    // O utilizador trocou o tema: fica guardado.
+    callback theme-picked();
+    // A primeira é a do sistema.
+    in property <[string]> languages;
+    in property <int> language-choice;
+    callback language-picked(int);
+    in property <bool> wire-colors: true;
+    callback wire-colors-toggled();
+
+    // Edição. Ferramenta: 0 selecionar, 1 fio, 2 tubo, 3 texto, 4 a colocar uma peça.
+    in property <int> tool;
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in property <bool> has-selection;
+    // Em unidades da folha, para acompanharem o zoom.
+    // Uma caixa por peça selecionada, em unidades da folha (`x1`, `y1` a `x2`, `y2`).
+    in property <[WirePiece]> selection;
+    // Retângulo de seleção com o rato, em píxeis da área da folha.
+    in property <bool> marquee-shown;
+    in property <length> marquee-x;
+    in property <length> marquee-y;
+    in property <length> marquee-width;
+    in property <length> marquee-height;
+    in property <[WirePiece]> wire-preview;
+    // Tipos de fio ou de tubo, ou as peças já usadas.
+    in property <string> chips-title;
+    in property <[Chip]> chips;
+    callback pick-tool(int);
+    // Esc sem nada aberto: larga o fio a meio, ou volta a Selecionar.
+    callback cancel-action();
+    callback pick-chip(int);
+    callback undo();
+    callback redo();
+    callback rotate();
+    callback mirror();
+    callback delete-selected();
+    callback edit-op(EditOp);
+    in property <bool> can-paste;
+    in property <bool> can-paste-info;
+    callback edit-selected();
+
+    // Painel de propriedades do elemento selecionado.
+    in property <bool> props-open;
+    in property <string> props-title;
+    in property <string> props-place;
+    in property <string> props-tag;
+    in property <bool> props-has-links;
+    in property <bool> props-links;
+    in property <[PropRow]> props-rows;
+    in-out property <length> props-top;
+    // No tablet deitado fica à direita, por cima da folha; na vertical, sobre a biblioteca.
+    out property <bool> props-right: root.window-width >= 1000px;
+    out property <length> props-cover: root.props-right ? clamp(root.right-width, 280px, 480px) : 0px;
+    // Largura dos painéis de cada lado da folha: muda-se a arrastar a borda deles.
+    in-out property <length> left-width: 281px;
+    in-out property <length> right-width: 320px;
+    callback panels-resized();
+    callback props-close();
+    callback props-tab(bool);
+    // Linha, se é o segundo campo dela, e o texto.
+    callback props-typed(int, bool, string);
+    callback props-accepted();
+    callback props-chosen(int, int);
+
+    // Biblioteca
+    in property <int> library-domain;
+    in property <[Chip]> used-parts;
+    in property <[LibraryRow]> library-rows;
+    in property <int> library-held: -1;
+    in-out property <string> library-query;
+    callback library-pick-domain(int);
+    callback library-search(string);
+    callback library-row(int);
+    callback library-used(int);
+
+    // Lista de peças
+    in property <[PartLine]> part-lines;
+    in property <string> currency;
+    in property <string> total;
+    in property <int> missing-prices;
+    callback part-toggled(int);
+    callback part-clicked(int);
+    callback edit-currency();
+    callback add-line();
+    callback export-csv();
+    callback export-excel();
+
+    // Projeto
+    callback save();
+    callback new-project();
+    callback add-page();
+    // Operação e índice da folha.
+    callback page-op(PageOp, int);
+    // A folha `index` foi arrastada `steps` separadores.
+    callback page-moved(int, int);
+    callback save-outside();
+    // Dá ao utilizador uma cópia de um ficheiro: caminho e nome (Android).
+    callback export-file(string, string);
+
+    // Diálogos
+    in-out property <bool> form-open;
+    in property <string> form-title;
+    in property <string> form-extra;
+    in property <[FormField]> form-fields;
+    in property <string> form-accept-text;
+    in property <image> form-preview;
+    callback form-accept();
+    callback form-extra-clicked();
+    callback form-choice-changed(int);
+    // Abre a janela Exportar; com um formato (0 PNG, 2 BMP) exporta logo a área desenhada.
+    callback export-dialog();
+    callback export-region(int);
+    // Uma exportação acabou de ser escrita (ficheiro, erro, se é para imprimir).
+    callback export-done(string, string, bool);
+    callback print-dialog();
+    callback project-properties();
+    callback numbers-dialog();
+    // Inserir › Repetir a última peça (Enter).
+    in property <bool> has-last-part;
+    callback repeat-part();
+    // Inserir › Imagem...: o seletor; o caminho escolhido no computador chega por `sheet-image`.
+    callback insert-image();
+    callback insert-parts-table();
+    callback sheet-image(string);
+    // Peça arrastada da biblioteca: o nome segue o dedo; largada em (x, y) da folha.
+    in-out property <bool> lib-dragging;
+    // Cartão com o desenho da peça sob o rato, ao lado da biblioteca (só no computador).
+    in-out property <bool> lib-preview-on;
+    in-out property <image> lib-preview;
+    in-out property <length> lib-preview-x;
+    in-out property <length> lib-preview-y;
+    in-out property <string> lib-drag-name;
+    in-out property <length> lib-drag-x;
+    in-out property <length> lib-drag-y;
+    // Por cima da folha, em coordenadas dela; e fora dela.
+    callback library-dragged(int, length, length);
+    callback library-drag-left();
+    callback library-dropped(int, length, length);
+    // Menu do botão direito na folha (no tablet, um toque longo).
+    // Sobre uma peça ou um fio; sobre uma peça (não fio nem nó); "Contatos e peças de K1".
+    in property <bool> menu-item;
+    in property <bool> menu-part;
+    // A peça pode ter outro desenho.
+    in property <bool> menu-symbol;
+    in property <string> menu-links;
+    // O rato premiu o botão direito: o Rust escolhe o que está debaixo e abre o menu.
+    callback sheet-context(length, length);
+    // 0: editar TAG e valor; 1: contactos e peças da TAG.
+    callback sheet-menu-op(int);
+    // Fios ao colocar e mover peças (Editar e Propriedades do projeto).
+    in property <bool> wire-connect: true;
+    in property <bool> wire-disconnect;
+    // 0: ligar ao colocar; 1: desligar ao mover.
+    callback wiring-toggled(int);
+    // Android: entrega o PDF (caminho, nome) ao serviço de impressão.
+    callback print-file(string, string);
+    in-out property <bool> unsaved-open;
+    // Recuperar o que a sessão anterior deixou por salvar.
+    in-out property <bool> recovery-open;
+    in property <string> recovery-name;
+    in property <string> recovery-details;
+    // 0: recuperar; 1: decidir depois; 2: descartar.
+    callback recovery-chosen(int);
+    // Relatório de conversão (ao abrir um ficheiro de outro programa, ou exportar para .cad).
+    in-out property <bool> report-open;
+    // Referências cruzadas (Editar › Procurar referências cruzadas).
+    in-out property <bool> xref-open;
+    in-out property <string> xref-query;
+    in property <[XrefRow]> xref-rows;
+    in property <string> xref-summary;
+    callback xref-dialog();
+    // Relatórios do projeto: os que há, a página à vista e o que se faz com eles.
+    in-out property <bool> reports-open;
+    in property <[ReportRow]> reports-rows;
+    in property <image> reports-page;
+    in property <string> reports-caption;
+    in property <int> reports-index;
+    in property <int> reports-count;
+    in property <bool> reports-tables;
+    callback reports-dialog();
+    callback reports-toggled(int);
+    callback reports-shown(int);
+    callback reports-turned(int);
+    callback reports-sized(length, length);
+    callback reports-excel();
+    callback reports-csv();
+    // Com `true`, para imprimir.
+    callback reports-pdf(bool);
+    // Cores dos condutores.
+    in-out property <bool> wire-colors-open;
+    in property <[WireColorRow]> wire-color-rows;
+    in property <[WireSwatch]> wire-swatches;
+    callback wire-colors-dialog();
+    callback wire-color-hex(int, string);
+    callback wire-color-pick(int, int);
+    callback wire-color-swap();
+    callback wire-colors-reset();
+    // Ajuda: atalhos e Sobre.
+    in-out property <bool> help-open;
+    in property <[HelpRow]> help-rows;
+    in property <[HelpRow]> help-more-rows;
+    in-out property <bool> about-open;
+    in property <[string]> about-lines;
+    // Os recentes (só no computador): são também os primeiros de `projects`.
+    in property <[string]> recents;
+    callback forget-recent(int);
+    callback clear-recents();
+    callback help-dialog();
+    callback about-dialog();
+    in-out property <int> search-request;
+    in-out property <bool> search-next;
+    public function toggle-tree() {
+        if root.running {
+            root.sim-tree = !root.sim-tree;
+        } else if Sheets.open {
+            Sheets.open = false;
+        } else {
+            root.props-close();
+            root.screen = 0;
+            Sheets.show();
+        }
+    }
+    callback xref-search(string);
+    callback xref-go(int);
+    in-out property <bool> report-sending;
+    in property <string> report-title;
+    in property <string> report-converted;
+    in property <[string]> report-drawing-only;
+    in property <[string]> report-dropped;
+    in property <[string]> report-notes;
+    in property <bool> report-has-file;
+    in-out property <bool> report-attach-file;
+    in property <[string]> report-images;
+    in-out property <string> report-comment;
+    callback report-send();
+    callback report-pick-images();
+    callback report-remove-image(int);
+    // Uma imagem escolhida no computador para o relatório.
+    callback report-image(string);
+    // Android: abre um endereço no navegador.
+    callback open-url(string);
+    // Android: o seletor, só com imagens; a escolhida chega por `received`.
+    callback pick-image();
+    callback unsaved-save();
+    callback unsaved-discard();
+    callback unsaved-cancel();
+
+    out property <string> shown-name: root.file-name + (root.modified ? " · " + I18n.t("por salvar") : "");
+    // Por baixo do nome, na barra do projeto. Nos tamanhos com barra da simulação, é ela que
+    // diz que não se edita.
+    out property <string> title-note: root.running && root.compact ? I18n.t("Edição bloqueada") : root.modified ? I18n.t("por salvar") : "";
+    callback show-page(int);
+    // Índice na lista de projetos; -1 é o exemplo.
+    callback open-project(int);
+    // Projetos que vêm com o programa; abrem-se como cópia, sem ficheiro.
+    in property <[string]> examples;
+    callback open-example(int);
+    callback pick-file();
+    callback save-copy();
+    callback quit-requested();
+    // Ficheiro que o seletor devolveu: caminho ou erro.
+    callback received(string, string);
+    // Acabou de salvar no aparelho; vazio se correu bem.
+    callback exported(string);
+
+    // Barra de menus do computador. No telemóvel e no tablet fica escondida, mas os atalhos
+    // continuam a funcionar.
+    // As teclas sem modificador (letras, Delete) ficam no `FocusScope` de baixo e não aqui:
+    // um atalho do menu tirava-as à caixa de texto que tem o cursor.
+    // A árvore das folhas à vista, no lugar das peças ou, a simular, dos comandos.
+    in-out property <bool> sim-tree;
+    out property <bool> tree-shown: root.running ? root.sim-tree && !root.narrow : Sheets.open;
+    // O painel à esquerda da folha tem separadores para trocar entre as peças e as folhas.
+    out property <bool> panel-tabs: !root.compact && !root.sheet-only && (root.running || root.library-shown);
+    out property <bool> menus-free: !root.menu-open && !root.form-open && !root.unsaved-open && !root.report-open && !root.recovery-open && !root.xref-open && !root.reports-open && !root.wire-colors-open && !root.help-open && !root.about-open && !Articles.open && !Symbols.open && !Circuits.open && !Checks.open && !Drawing.open && !Blocks.open && !Blocks.editing;
+    out property <bool> menus-editing: root.menus-free && !root.running;
+    // Com o editor de símbolos aberto, os menus de editar e de ampliar são os do desenho dele.
+    out property <bool> menus-drawing: Drawing.open && !Drawing.asking && !Drawing.picking-part && !root.help-open && !root.about-open;
+    // E com o de legendas, os da tabela dele.
+    out property <bool> menus-block: Blocks.editing && !Blocks.asking && !root.help-open && !root.about-open;
+    // Salvar e fechar o que está por cima: o desenho, a legenda ou o projeto.
+    public function save-current() {
+        if Drawing.open {
+            Drawing.op(DrawOp.save);
+        } else if Blocks.editing {
+            Blocks.op(BlockOp.save);
+        } else {
+            root.save();
+        }
+    }
+    public function close-current() {
+        if Drawing.open {
+            Drawing.op(DrawOp.close);
+        } else if Blocks.editing {
+            Blocks.op(BlockOp.close);
+        } else {
+            Projects.close(Projects.active);
+        }
+    }
+    public function edit(sheet: EditOp, drawing: DrawOp, block: BlockOp) {
+        if Drawing.open {
+            Drawing.op(drawing);
+        } else if Blocks.editing {
+            Blocks.op(block);
+        } else {
+            root.edit-op(sheet);
+        }
+    }
+}
+
+// Dá ao `App` o espaço da janela, que só ela conhece.
+export component WindowSpace {
+    in-out property <length> width-now <=> App.window-width;
+    in-out property <length> height-now <=> App.window-height;
+    in-out property <length> top <=> App.inset-top;
+    in-out property <length> bottom <=> App.inset-bottom;
+    in-out property <length> left <=> App.inset-left;
+    in-out property <length> right <=> App.inset-right;
+}

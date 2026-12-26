@@ -2,16 +2,16 @@
 
 [Início](../SKILL.md) · [Guia ilustrado](../HANDOUT.md) · [Inventário](inventario.md) · [Decisões](decisoes.md) · [Fontes](fontes.md)
 
-A pasta é portátil. Quem usa um agente genérico pode indicar o caminho de `SKILL.md` como primeira leitura. Em uma ferramenta que descubra skills por diretório, use o diretório interno `rustsimu-html-svg` do ZIP. Não é preciso instalar a skill para executar os exemplos. Preserve o original como referência.
+A pasta trabalha dentro do repositório: os desenhos de ar e de óleo são os de `crates/rustsimu-core/desenhos`, que o programa compila, e não há outra cópia. O comparador deles está em `Docs/Estilo-Valvulas-SVG`. Quem usa um agente genérico pode indicar o caminho de `SKILL.md` como primeira leitura. Em uma ferramenta que descubra skills por diretório, use o diretório interno `rustsimu-html-svg` do ZIP. Não é preciso instalar a skill para executar os exemplos. Preserve o original como referência.
 
 ## 1. Abrir uma bancada de trabalho
 
-Os blocos abaixo usam Bash na raiz do pacote descompactado. Python 3.10+ e biblioteca padrão bastam para o exercício e a inspeção estática. Se houver Node no PATH, a inspeção verifica também a sintaxe do JavaScript. O navegador pode abrir os HTMLs por arquivo local, sem rede, servidor, biblioteca de UI nem etapa de compilação.
+Os blocos abaixo usam Bash na pasta desta skill. Python 3.10+ e biblioteca padrão bastam para o exercício e a inspeção estática. Se houver Node no PATH, a inspeção verifica também a sintaxe do JavaScript. O navegador pode abrir os HTMLs por arquivo local, sem rede, servidor, biblioteca de UI nem etapa de compilação.
 
 ```bash
 export PYTHONDONTWRITEBYTECODE=1
 LAB="$(mktemp -d)"
-MODELO="$PWD/assets/Estilo-Valvulas-SVG/revisao-alimentacoes.html"
+MODELO="$PWD/assets/revisao-alimentacoes.html"
 printf '%s\n' "$LAB"
 python3 scripts/revisao.py verificar
 python3 scripts/revisao.py fluidos

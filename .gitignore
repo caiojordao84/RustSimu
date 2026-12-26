@@ -7,6 +7,8 @@
 target/
 /dist/
 dist/
+# Retrato do programa, para comparar antes e depois de uma limpeza (ver AGENTS.md)
+/.retrato/
 **/*.rs.bk
 *.pdb
 
@@ -40,9 +42,8 @@ core.*
 # ====================================================================
 # ATENÇÃO: NÃO IGNORAR (Essenciais para o funcionamento do RustSimu):
 # - Cargo.lock (garante compilação determinística e reprodutível)
-# - symbols_qet/ (catálogo canônico de símbolos D2 e catalog.json)
+# - simbolos/ (bibliotecas de símbolos do programa: IEC e QET)
 # - Projetos/ (esquemas de exemplo .cad, .json e .toml)
-# - Layout RustSimu HTML/ (especificações e mockups visuais)
 # ====================================================================
 
 # Referências de símbolos (normas pagas e PDFs de terceiros): só locais, não se republicam

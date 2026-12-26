@@ -1,0 +1,193 @@
+// O menu dos projetos do tablet e do telemóvel, que não têm barra de menus.
+
+import { Theme, I18n, ToolButton, IconButton, MenuRow, Heading } from "../controls/controls.slint";
+import { Symbols } from "../windows/symbols.slint";
+import { Circuits } from "../windows/circuits.slint";
+import { Drawing } from "../windows/symbol-editor.slint";
+import { Articles } from "../windows/articles.slint";
+import { Checks } from "../windows/checks.slint";
+import { Blocks } from "../windows/title-blocks.slint";
+import { Projects } from "projects.slint";
+import { App } from "state.slint";
+
+// Menu dos projetos, por cima de tudo; tocar fora fecha-o.
+export component ProjectsMenu inherits Rectangle {
+    background: #000000A0;
+    TouchArea {
+        clicked => { App.menu-open = false; }
+    }
+    Rectangle {
+        x: App.inset-left;
+        y: 0;
+        width: min(380px, parent.width - self.x);
+        height: parent.height;
+        background: Theme.surface-1;
+        TouchArea { }
+        VerticalLayout {
+            padding: 14px;
+            padding-top: 10px + App.inset-top;
+            padding-bottom: 14px + App.inset-bottom;
+            spacing: 10px;
+            HorizontalLayout {
+                Text {
+                    text: I18n.t("Projetos");
+                    color: Theme.text;
+                    font-size: 17px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                ToolButton {
+                    text: I18n.t("Fechar");
+                    clicked => { App.menu-open = false; }
+                }
+            }
+            if App.can-pick: ToolButton {
+                text: App.desktop ? I18n.t("Abrir…") : I18n.t("Abrir do aparelho");
+                height: 44px;
+                primary: true;
+                clicked => {
+                    App.menu-open = false;
+                    App.pick-file();
+                }
+            }
+            Flickable {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Heading { text: I18n.t("Projetos abertos").to-uppercase(); }
+                    for tab[i] in Projects.tabs: HorizontalLayout {
+                        spacing: 6px;
+                        MenuRow {
+                            horizontal-stretch: 1;
+                            text: (i == Projects.active ? App.modified : tab.modified) ? tab.name + " · " + I18n.t("por salvar") : tab.name;
+                            active: i == Projects.active;
+                            clicked => {
+                                App.menu-open = false;
+                                Projects.show(i);
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                icon: @image-url("../icons/close.svg");
+                                label: I18n.t("Fechar") + " " + tab.name;
+                                clicked => {
+                                    App.menu-open = false;
+                                    Projects.close(i);
+                                }
+                            }
+                        }
+                    }
+                    Heading { text: I18n.t("Este projeto").to-uppercase(); }
+                    for entry[i] in [
+                        { text: I18n.t("Nova folha"), shown: true },
+                        { text: App.desktop ? I18n.t("Salvar como…") : I18n.t("Salvar no aparelho…"), shown: App.can-pick },
+                        { text: I18n.t("Exportar..."), shown: true },
+                        { text: I18n.t("Imprimir..."), shown: true },
+                        { text: I18n.t("Relatórios do projeto..."), shown: true },
+                        { text: I18n.t("Blocos prontos..."), shown: !App.running },
+                        { text: I18n.t("Catálogo de artigos..."), shown: !App.running },
+                        { text: I18n.t("Bibliotecas de símbolos..."), shown: !App.running },
+                        { text: I18n.t("Editor de símbolos..."), shown: !App.running },
+                        { text: I18n.t("Numerar os fios..."), shown: !App.running },
+                        { text: I18n.t("Propriedades do projeto..."), shown: true },
+                        { text: I18n.t("Carimbo da folha..."), shown: !App.running },
+                        { text: I18n.t("Projeto novo"), shown: true },
+                        { text: App.wire-colors ? I18n.t("Esconder as cores dos condutores") : I18n.t("Mostrar as cores dos condutores"), shown: true },
+                        { text: I18n.t("Configurações..."), shown: true },
+                        { text: I18n.t("Salvar uma cópia…"), shown: App.desktop },
+                        { text: I18n.t("Procurar referências cruzadas..."), shown: true },
+                        { text: I18n.t("Verificar o projeto..."), shown: true },
+                        { text: I18n.t("Cores dos condutores…"), shown: true },
+                        { text: I18n.t("Ajuda e atalhos..."), shown: true },
+                        { text: I18n.t("Sobre o RustSimu"), shown: true },
+                    ]: VerticalLayout {
+                        if entry.shown: MenuRow {
+                            text: entry.text;
+                            clicked => {
+                                App.menu-open = false;
+                                if i == 0 {
+                                    App.screen = 0;
+                                    App.add-page();
+                                } else if i == 1 {
+                                    App.save-outside();
+                                } else if i == 2 {
+                                    App.export-dialog();
+                                } else if i == 3 {
+                                    App.print-dialog();
+                                } else if i == 4 {
+                                    App.reports-dialog();
+                                } else if i == 5 {
+                                    Circuits.show();
+                                } else if i == 6 {
+                                    Articles.show();
+                                } else if i == 7 {
+                                    Symbols.show();
+                                } else if i == 8 {
+                                    Drawing.show();
+                                } else if i == 9 {
+                                    App.numbers-dialog();
+                                } else if i == 10 {
+                                    App.project-properties();
+                                } else if i == 11 {
+                                    Blocks.show();
+                                } else if i == 12 {
+                                    App.new-project();
+                                } else if i == 13 {
+                                    App.wire-colors-toggled();
+                                } else if i == 14 {
+                                    App.view-dialog();
+                                } else if i == 15 {
+                                    App.save-copy();
+                                } else if i == 16 {
+                                    App.xref-dialog();
+                                } else if i == 17 {
+                                    Checks.show();
+                                } else if i == 18 {
+                                    App.wire-colors-dialog();
+                                } else if i == 19 {
+                                    App.help-dialog();
+                                } else {
+                                    App.about-dialog();
+                                }
+                            }
+                        }
+                    }
+                    if App.projects.length > 0: Heading { text: (App.desktop ? I18n.t("Recentes") : I18n.t("Projetos salvos")).to-uppercase(); }
+                    for name[i] in App.projects: MenuRow {
+                        text: name;
+                        clicked => {
+                            App.menu-open = false;
+                            App.open-project(i);
+                        }
+                    }
+                    Heading { text: I18n.t("Exemplo").to-uppercase(); }
+                    MenuRow {
+                        text: I18n.t("Partida direta");
+                        clicked => {
+                            App.menu-open = false;
+                            App.open-project(-1);
+                        }
+                    }
+                    Heading { text: I18n.t("Idioma").to-uppercase(); }
+                    for name[i] in App.languages: MenuRow {
+                        text: i == 0 ? I18n.t("Idioma do sistema") : name;
+                        active: i == App.language-choice;
+                        clicked => {
+                            App.menu-open = false;
+                            App.language-picked(i);
+                        }
+                    }
+                }
+            }
+            if App.can-pick && !App.desktop: Text {
+                text: I18n.t("Abre .json, .toml, .qet, .cad e .ct. O aplicativo fica com uma cópia; o arquivo original não é alterado. Um projeto novo é salvo em .toml.");
+                color: Theme.text-2;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+        }
+    }
+}

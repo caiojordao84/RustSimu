@@ -23,7 +23,7 @@ As medidas descrevem o espaço vetorial, independentemente do zoom do navegador.
 
 ### Croquis e arquivos de produção
 
-Nos [estados de repouso](../assets/Estilo-Valvulas-SVG/valve_5-2_solenoid_rest.svg) e [atuado](../assets/Estilo-Valvulas-SVG/valve_5-2_solenoid_act.svg) da 5/2, o título histórico é igual. Identifique a casa conectada pelas vias e confirme o estado pela função. Há pares antigos em que todos os pontos mudam pela mesma translação em x.
+Nos [estados de repouso](../../../../crates/rustsimu-core/desenhos/valve_5-2_solenoid_rest.svg) e [atuado](../../../../crates/rustsimu-core/desenhos/valve_5-2_solenoid_act.svg) da 5/2, o título histórico é igual. Identifique a casa conectada pelas vias e confirme o estado pela função. Há pares antigos em que todos os pontos mudam pela mesma translação em x.
 
 | Base do arquivo | x atuado menos x repouso |
 |---|---|
@@ -63,7 +63,7 @@ O índice é a associação com `item.pins`. Na versão Atual pode ser necessár
 - Prefira `currentColor` para aceitar o tema do comparador. Em SVG avulso, declare a cor inicial quando a família exigir. Dê aos traços críticos também atributos SVG explícitos. Verifique se o fundo transparente permite ler os limites no tema escuro.
 - Para o leitor nativo, inspecione `parse_svg_fill_attr`. `none` significa sem pintura, preto reconhecido significa sólido, branco tem tratamento próprio e outras cores podem receber tonalização. Quando houver triângulo hidráulico, confirme o preenchimento sólido na figura lida. Declare `stroke-dasharray` também no elemento que o leitor consome.
 - Prefira `line`, `polyline`, `polygon`, `circle`, `ellipse` e `rect`. Um arco simples com `M … A …` deve ser testado no leitor. Inspecione `parse_svg_path_d` e `parse_svg_arc_d` antes de usar curvas compostas. A prévia Web pode usar `defs` e `use`. Para a proposta elétrica exportada, expanda referências, aplique as transformações às coordenadas e descarte dependências externas. Preserve os originais históricos.
-- Para novas peças mistas siga o modelo de [vacuostato](../assets/Estilo-Valvulas-SVG/sensores-medicao/air_vacuum_switch_no_rest.svg). Diferencie `data-kind="electric"` e `data-kind="fluid"`. Para as vias de fluido, `data-name` e o grupo `Port_Names` podem identificar a função. Alguns componentes mais antigos mapeiam os nomes pelo código Rust. Confira qual caminho monta o desenho antes de converter metadados.
+- Para novas peças mistas siga o modelo de [vacuostato](../../../../crates/rustsimu-core/desenhos/sensores-medicao/air_vacuum_switch_no_rest.svg). Diferencie `data-kind="electric"` e `data-kind="fluid"`. Para as vias de fluido, `data-name` e o grupo `Port_Names` podem identificar a função. Alguns componentes mais antigos mapeiam os nomes pelo código Rust. Confira qual caminho monta o desenho antes de converter metadados.
 
 ## 3. Escolhas elétricas que não podem se perder
 
@@ -89,11 +89,11 @@ Compare a [vista aberta](../assets/exercicio-7000/7000-A-0.svg) com a [fechada](
 - **Acionado.** A extremidade livre fica em x = 16,417 e y = 26,895 px. A lâmina cruza o interior da barra em x = 13,83, com ponta visível acima dela e barra visível à direita do cruzamento. Não acrescente um terceiro borne nem esconda a inclinação quando o contato fechar.
 - **Identificação.** Os nomes iniciais 13 e 14 pertencem às propriedades da peça. Use os [anexos de referência](fontes.md#contato-auxiliar-7000) para a forma e o catálogo para a função.
 
-**Ponto de atenção na simulação.** Em `sim/solver.rs` o acionamento dos fusíveis simples é agrupado por peça. O desenho de fusão individual de 5001 e 5004 representa uma proposta. Para migrar, defina o resultado esperado de cada par antes da modificação e teste em separado a fase interrompida, as outras fases e N. Renomear N na interface não deve deslocar o polo protegido. Também verifique os pares em `sim/rules.rs`.
+**Ponto de atenção na simulação.** Em `sim/solver/` o acionamento dos fusíveis simples é agrupado por peça. O desenho de fusão individual de 5001 e 5004 representa uma proposta. Para migrar, defina o resultado esperado de cada par antes da modificação e teste em separado a fase interrompida, as outras fases e N. Renomear N na interface não deve deslocar o polo protegido. Também verifique os pares em `sim/rules.rs`.
 
 ## 4. Válvulas e fontes de ar
 
-O [painel de acionamentos](../assets/Estilo-Valvulas-SVG/actuators.svg) é o catálogo visual. Ao corrigir mola, botão, solenoide, piloto ou rolete, pesquise todas as cópias em SVG, construtores Rust, painéis e estados. Compare o mesmo módulo dos dois lados, inclusive o espelhamento da barra oblíqua. Um painel de ilustração não estabelece quais opções estão habilitadas no editor.
+O [painel de acionamentos](../../../../crates/rustsimu-core/desenhos/actuators.svg) é o catálogo visual. Ao corrigir mola, botão, solenoide, piloto ou rolete, pesquise todas as cópias em SVG, construtores Rust, painéis e estados. Compare o mesmo módulo dos dois lados, inclusive o espelhamento da barra oblíqua. Um painel de ilustração não estabelece quais opções estão habilitadas no editor.
 
 1. Na 3/2 com botão verifique alimentação, trabalho e escape em duas posições. Na 5/2 teste os dois caminhos simultâneos e a via bloqueada. Na 5/3 e 4/3 identifique a função central da configuração. Não deduza o tipo de centro pela quantidade de casas.
 2. Na OU PVS1 confira a seleção 1 para 3 ou 2 para 3. A esfera encosta na sede oposta sem atravessá-la. Na E PVS3 ensaie cada entrada isolada e depois as duas. Na PVS2 compare alimentação de 1 para 2 com descarga de 2 para 3.
@@ -105,7 +105,7 @@ O [painel de acionamentos](../assets/Estilo-Valvulas-SVG/actuators.svg) é o cat
 | Peça | Geometria e ensaio |
 |---|---|
 | PAV1S | Ventosa simples ligada pela via 1 à via 2 de PAV1. Teste com e sem alimentação no ejetor. |
-| 10507 | Conjunto com ejetor integrado. Consulte `pneu/atuadores.rs`. Y1+ e Y1- ficam em (48,-48) e (96,-48). As vias 1 e 3 ficam em (24,72) e (144,72) em px. Experimente comando sem alimentação de ar e depois com ar. |
+| 10507 | Conjunto com ejetor integrado. Consulte `symbols/pneu/atuadores.rs`. Y1+ e Y1- ficam em (48,-48) e (96,-48). As vias 1 e 3 ficam em (24,72) e (144,72) em px. Experimente comando sem alimentação de ar e depois com ar. |
 | 10509 | As quatro propriedades Y1+, Y1-, Y2+, Y2- ficam em x = 0, 48, 96, 144 e y = -48. As vias 1, 3, 5 ficam em x = 72, 96, 48 e y = 72 nessa ordem. Eixo à direita. Arco de giro à esquerda. Ponto móvel em órbita de raio 9. Ao parar, retenha o ângulo e retire a seta. |
 | PAR2 e HMOTO | Bornes separados verticalmente por 72 px. O primeiro indica giro sem sentido especificado e usa triângulos vazios. No segundo use triângulos cheios e seta coerente com A para B ou B para A. Compare passagem, retorno obstruído e centro fechado. Pressão retida isoladamente não sustenta a rotação. |
 | Cilindros, garra e rotativo | Examine curso inicial, metade e fim. Verifique comprimento da haste, compressão da mola, batentes, simetria da garra e folga ao redor do carro. Mantenha a carcaça e os bornes elétricos fixos. Em 10503 a linha superior fica em -9 unidades da folha. |
@@ -121,23 +121,23 @@ A revisão visual pode terminar no HTML. Quando o pedido inclui integração, id
 
 | Pergunta | Caminhos a partir da raiz do checkout |
 |---|---|
-| Que regras e exceções estão em vigor? | `AGENTS.md`, `Docs/Padronizacao-Grid-Bornes-SVG.md` e `Docs/Pecas-Fluidos-Novo-Estilo.md`. Verifique divergências com o código atual. |
-| Onde começa a peça? | Em `crates/rustsimu-core/src/` procure `symbols.rs`, `symbols_phase1.rs`, `canonical.rs`, `svg_symbol.rs`, `pneu/palette.rs`, `pneu/symbols.rs` e `pneu/qet_map.rs`. |
-| Onde nasce a geometria? | Sob `pneu/` procure `pecas_valvula.rs`, `valvulas_ar.rs`, `valvulas_fixas.rs`, `valvula.rs`, `atuadores.rs`, `cilindro.rs`, `motores.rs`, `ar.rs`, `hidraulica.rs` e `svg_editaveis.rs`. Siga os IDs até os arquivos incorporados. |
-| Onde êmbolo, contatos e fluido mudam? | `sim/solver.rs`, `sim/rules.rs`, `sim/fluids.rs`, `sim/actuators.rs` e `sim/timers.rs`. Verifique também o cache e as chaves de estado da peça. |
-| Como preservar projetos? | Confira `properties`, `model.rs`, `io.rs`, `canonical.rs` e o carregamento de cabos. Respeite as fronteiras do núcleo e as regras do AGENTS.md atual. |
+| Que regras e exceções estão em vigor? | `AGENTS.md`, `Docs/normas/Padronizacao-Grid-Bornes-SVG.md` e `Docs/normas/Pecas-Fluidos-Novo-Estilo.md`. Verifique divergências com o código atual. |
+| Onde começa a peça? | Em `crates/rustsimu-core/src/symbols/` procure `mod.rs`, `catalog/` (as definições, um ficheiro por família), `canonical.rs`, `svg_symbol.rs`, `pneu/palette.rs`, `pneu/symbols.rs` e `pneu/qet_map.rs`. |
+| Onde nasce a geometria? | Sob `symbols/pneu/` procure `pecas_valvula.rs`, `valvulas_ar.rs`, `valvulas_fixas.rs`, `valvula.rs`, `atuadores.rs`, `cilindro.rs`, `motores.rs`, `ar.rs`, `hidraulica.rs` e `svg_editaveis.rs`. Siga os IDs até os arquivos incorporados. |
+| Onde êmbolo, contatos e fluido mudam? | `sim/solver.rs` e `sim/solver/`, `sim/rules.rs`, `sim/fluids.rs` e `sim/fluids/`, `sim/actuators.rs` e `sim/timers.rs`. Verifique também o cache e as chaves de estado da peça. |
+| Como preservar projetos? | Confira `editing/properties.rs`, `model/`, `files/io.rs`, `symbols/canonical.rs` e o carregamento de cabos. Respeite as fronteiras do núcleo e as regras do AGENTS.md atual. |
 
 Exemplos de busca a partir do checkout e testes focados antes da validação completa.
 
 ```bash
-rg -n '10509|reversible_air_motor|include_str!' crates/rustsimu-core/src/pneu
+rg -n '10509|reversible_air_motor|include_str!' crates/rustsimu-core/src/symbols/pneu
 rg -n '5004|6004|6014|3020' crates/rustsimu-core/src/sim
-cargo test --test simbolos_padrao_tests
-cargo test --test grelha_tests pecas_de_oleo_e_vacuostatos_redesenhados_mantem_os_cabos
-cargo test --test fase10_tests vacuo
-cargo test --test fluidos_tests par2_roda_nos_dois_lados_e_para_ao_fechar_o_centro
-cargo test --test fluidos_tests hmoto_inverte_com_a_4_3_e_para_sem_vazao
-cargo test --test phase3_parity_tests motor_pneumatico_10509_inverte_a_seta_e_conserva_o_angulo_no_centro
+cargo test --test simbolos
+cargo test --test ficheiros pecas_de_oleo_e_vacuostatos_redesenhados_mantem_os_cabos
+cargo test --test fluidos vacuo
+cargo test --test fluidos par2_roda_nos_dois_lados_e_para_ao_fechar_o_centro
+cargo test --test fluidos hmoto_inverte_com_a_4_3_e_para_sem_vazao
+cargo test --test fluidos motor_pneumatico_10509_inverte_a_seta_e_conserva_o_angulo_no_centro
 ```
 
 A validação completa do checkout estudado segue esta ordem. Consulte o AGENTS.md vigente para alvos adicionais. As duas últimas linhas abrem a aplicação em sessões separadas.

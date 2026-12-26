@@ -1,0 +1,133 @@
+// Verificação do projeto: o que ficou por ligar ou por acabar. Tocar num aviso leva à peça.
+import { Theme, I18n } from "../controls/controls.slint";
+import { Card } from "../controls/card.slint";
+
+// O título de um tipo de aviso, ou um aviso dele.
+export struct CheckRow {
+    heading: bool,
+    text: string,
+    detail: string,
+    place: string,
+    // Num título: quantos são, e se é um erro ou só de confirmar.
+    count: string,
+    error: bool,
+    // O último a que se foi.
+    last: bool,
+}
+
+export global Checks {
+    in-out property <bool> open;
+    in property <[CheckRow]> rows;
+    in property <string> summary;
+    // Onde a lista ficou, para continuar dali.
+    in-out property <length> scroll;
+    callback show();
+    callback go(int);
+    callback close();
+}
+
+export component ChecksDialog inherits Card {
+    title: I18n.t("Verificação do projeto");
+    closable: true;
+    card-width: 560px;
+    property <length> room: root.free-height - 30px;
+    if Checks.rows.length == 0: HorizontalLayout {
+        spacing: 12px;
+        padding-top: 8px;
+        padding-bottom: 12px;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: 24px;
+                height: 24px;
+                source: @image-url("../icons/check.svg");
+                colorize: Theme.primary;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: I18n.t("Nada por ligar nem por acabar.");
+                color: Theme.text;
+                font-size: 14px;
+                font-weight: 700;
+                wrap: word-wrap;
+            }
+            Text {
+                text: Checks.summary;
+                color: Theme.text-2;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if Checks.rows.length > 0: Text {
+        text: Checks.summary;
+        color: Theme.text-2;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+    if Checks.rows.length > 0: area := Rectangle {
+        height: min(list.preferred-height, max(80px, root.room));
+        flick := Flickable {
+            content-height: list.preferred-height;
+            content-y <=> Checks.scroll;
+            list := VerticalLayout {
+                spacing: 4px;
+                for row[i] in Checks.rows: Rectangle {
+                    if !row.heading: Rectangle {
+                        accessible-role: button;
+                        accessible-label: row.text + ", " + row.detail + ", " + row.place;
+                        accessible-action-default => { Checks.go(i); }
+                        border-radius: 6px;
+                        background: touch.pressed ? Theme.surface-3 : row.last ? Theme.selected : touch.has-hover ? Theme.hover : Theme.surface-2;
+                        touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { Checks.go(i); }
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: row.heading ? 2px : 12px;
+                        padding-right: row.heading ? 2px : 12px;
+                        padding-top: row.heading ? (i == 0 ? 2px : 10px) : 8px;
+                        padding-bottom: row.heading ? 2px : 8px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 2px;
+                            Text {
+                                text: row.text;
+                                color: row.heading && row.error ? Theme.danger : Theme.text;
+                                font-size: row.heading ? 14px : 13px;
+                                font-weight: row.heading ? 700 : 400;
+                                wrap: word-wrap;
+                            }
+                            if row.detail != "": Text {
+                                text: row.detail;
+                                color: Theme.text-2;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                        }
+                        Text {
+                            text: row.heading ? row.count : row.place;
+                            color: Theme.text-2;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+        if list.preferred-height > area.height + 1px: Rectangle {
+            x: area.width + 8px;
+            y: -flick.content-y / list.preferred-height * area.height;
+            width: 4px;
+            height: area.height * (area.height / list.preferred-height);
+            border-radius: 2px;
+            background: Theme.border-strong;
+        }
+    }
+}

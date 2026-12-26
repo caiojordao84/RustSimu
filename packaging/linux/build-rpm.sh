@@ -49,7 +49,7 @@ mkdir -p \
   "${RPMTOP}/SRPMS"
 
 install -m 0755 "$BIN_PATH" "${STAGE}/usr/bin/rustsimu"
-cp -a "${REPO_ROOT}/symbols_qet" "${STAGE}/usr/share/rustsimu/"
+cp -a "${REPO_ROOT}/simbolos" "${STAGE}/usr/share/rustsimu/"
 cp -a "${REPO_ROOT}/Projetos" "${STAGE}/usr/share/rustsimu/"
 install -m 0644 "${REPO_ROOT}/README.md" "${STAGE}/usr/share/doc/rustsimu/README.md"
 install -D -m 0644 "${REPO_ROOT}/LICENSE" "${STAGE}/usr/share/licenses/rustsimu/LICENSE"

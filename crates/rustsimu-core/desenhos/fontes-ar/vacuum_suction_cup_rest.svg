@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16.5 -64.5 184 180" width="184" height="180" data-generator="rustsimu-simbolos" data-standard="48px" color="#000000">
+  <defs>
+    <style>
+      .cls-1{fill:none;stroke:currentColor;stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
+      .cls-2{fill:currentColor}
+      .cls-4{font-family:Arial, sans-serif;font-size:6.5px;font-weight:bold;fill:currentColor}
+      .cls-5{fill:#ff0000}
+    </style>
+  </defs>
+  <title>Ventosa com gerador de vácuo, em repouso</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="Ejector" class="cls-1">
+      <rect id="Ejector_Body_1" x="48" y="12" width="48" height="24"/>
+      <line id="Ejector_Line_1" x1="48" y1="24" x2="96" y2="24"/>
+      <polyline id="Ejector_Arc_Top" points="58,17 61.5,18.75 65,20 68.5,20.75 72,21 75.5,20.75 79,20 82.5,18.75 86,17"/>
+      <polyline id="Ejector_Arc_Bottom" points="58,31 61.5,29.25 65,28 68.5,27.25 72,27 75.5,27.25 79,28 82.5,29.25 86,31"/>
+      <line id="Ejector_Line_2" x1="72" y1="27" x2="72" y2="52"/>
+    </g>
+    <g id="Solenoid" class="cls-1">
+      <rect id="Solenoid_Body_1" x="64" y="-40" width="16" height="16"/>
+      <line id="Solenoid_Line_1" x1="64" y1="-24" x2="80" y2="-40"/>
+      <polyline id="Solenoid_Line_2" points="48,-48 48,-32 64,-32"/>
+      <polyline id="Solenoid_Line_3" points="80,-32 96,-32 96,-48"/>
+      <line id="Solenoid_Link_1" x1="72" y1="-24" x2="72" y2="12" stroke-dasharray="3 2"/>
+    </g>
+    <g id="Ports" class="cls-1">
+      <polyline id="Ports_Line_1" points="24,72 24,24 48,24"/>
+      <polyline id="Ports_Line_3" points="96,24 144,24 144,64"/>
+      <polygon id="Exhaust_Triangle_1" points="140,64 148,64 144,72" fill="none"/>
+    </g>
+    <g id="SuctionCup" class="cls-1">
+      <rect id="Cup_Collar_1" x="60" y="52" width="24" height="8"/>
+      <polygon id="Cup_Skirt_1" points="60,60 45,77 45,80 99,80 99,77 84,60" fill="none"/>
+      <line id="Cup_Lip_1" x1="45" y1="77" x2="99" y2="77"/>
+    </g>
+    <g id="Workpiece" class="cls-1">
+      <rect id="Workpiece_Body_1" x="36" y="90" width="72" height="8"/>
+      <line id="Workpiece_Line_1" x1="36" y1="98" x2="44" y2="90"/>
+      <line id="Workpiece_Line_2" x1="45" y1="98" x2="53" y2="90"/>
+      <line id="Workpiece_Line_3" x1="54" y1="98" x2="62" y2="90"/>
+      <line id="Workpiece_Line_4" x1="63" y1="98" x2="71" y2="90"/>
+      <line id="Workpiece_Line_5" x1="72" y1="98" x2="80" y2="90"/>
+      <line id="Workpiece_Line_6" x1="81" y1="98" x2="89" y2="90"/>
+      <line id="Workpiece_Line_7" x1="90" y1="98" x2="98" y2="90"/>
+      <line id="Workpiece_Line_8" x1="99" y1="98" x2="107" y2="90"/>
+    </g>
+    <g id="Connectors">
+      <circle id="Connector_Y1_Plus" class="qet-terminal cls-5" data-name="Y1+" data-orientation="n" cx="48" cy="-48" r="4"/>
+      <circle id="Connector_Y1_Minus" class="qet-terminal cls-5" data-name="Y1-" data-orientation="n" cx="96" cy="-48" r="4"/>
+      <circle id="Connector_1" class="qet-terminal cls-5" data-name="1" data-orientation="s" cx="24" cy="72" r="4"/>
+      <circle id="Connector_3" class="qet-terminal cls-5" data-name="3" data-orientation="s" cx="144" cy="72" r="4"/>
+    </g>
+  </g>
+</svg>

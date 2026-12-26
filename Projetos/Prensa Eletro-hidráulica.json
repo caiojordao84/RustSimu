@@ -1344,14 +1344,14 @@
         "items": [
           {
             "id": 1,
-            "tipo": 3004,
+            "tipo": 3005,
             "tag": "-X1",
             "value": "",
             "pins": [
               "L1",
               "L2",
               "L3",
-              "",
+              "PE",
               "",
               "",
               "",
@@ -1387,7 +1387,7 @@
             "extra_int1": 0,
             "extra_int2": 0,
             "trailing_str": "",
-            "concept_id": "el.src.3ph_l1_l2_l3"
+            "concept_id": "el.src.3ph_l1_l2_l3_pe"
           },
           {
             "id": 2,
@@ -1928,6 +1928,52 @@
             "x1": 48,
             "y1": 96,
             "x2": 48,
+            "y2": 114,
+            "aux_coords": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "color": 0,
+            "orientation": 0,
+            "subvariant": 0,
+            "show_tag": 0,
+            "show_value": 0,
+            "extra_int1": 0,
+            "extra_int2": 0,
+            "trailing_str": ""
+          },
+          {
+            "id": 78,
+            "tipo": 4010,
+            "tag": "",
+            "value": "",
+            "pins": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "pin_visibility": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "x1": 54,
+            "y1": 42,
+            "x2": 54,
             "y2": 114,
             "aux_coords": [
               0,

@@ -5,8 +5,11 @@ from pathlib import Path
 import argparse, json, math, re, shutil, subprocess, sys
 import xml.etree.ElementTree as ET
 
-BASE = Path(__file__).resolve().parents[1] / "assets" / "Estilo-Valvulas-SVG"
-PADRAO = BASE / "revisao-alimentacoes.html"
+PACOTE = Path(__file__).resolve().parents[1]
+# Os desenhos de ar e de óleo são os que o programa compila: há uma só cópia, a do núcleo.
+BASE = PACOTE.parents[2] / "crates" / "rustsimu-core" / "desenhos"
+FLUIDOS = PACOTE.parents[2] / "Docs/Estilo-Valvulas-SVG/revisao-hidraulica-sensores.html"
+PADRAO = PACOTE / "assets" / "revisao-alimentacoes.html"
 
 
 def exigir(ok, msg):

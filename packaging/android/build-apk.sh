@@ -55,8 +55,8 @@ javac --release 11 -Xlint:-options -classpath "$PLATFORM_JAR" -d "$WORK/classes"
 "$TOOLS/d8" --release --min-api "$MIN_SDK" --lib "$PLATFORM_JAR" --output "$WORK/apk" \
   $(find "$WORK/classes" -name '*.class')
 cp LICENSE "$WORK/apk/assets/"
-cp -r symbols_qet "$WORK/apk/assets/"
-FILES="$(cd "$WORK/apk/assets" && find symbols_qet -type f | LC_ALL=C sort)"
+cp -r simbolos "$WORK/apk/assets/"
+FILES="$(cd "$WORK/apk/assets" && find simbolos -type f | LC_ALL=C sort)"
 DIGEST="$(cd "$WORK/apk/assets" && printf '%s\n' "$FILES" | tr '\n' '\0' | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
 printf '%s\n%s\n' "$DIGEST" "$FILES" > "$WORK/apk/assets/symbols.index"
 cp packaging/icons/rustsimu.png "$WORK/res/mipmap-xxxhdpi/ic_launcher.png"

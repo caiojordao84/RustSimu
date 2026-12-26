@@ -1,0 +1,294 @@
+// Relatórios do projeto: escolhem-se, veem-se as páginas e exportam-se.
+
+import { Theme, I18n, IconButton, ToolButton, CheckBox } from "../controls/controls.slint";
+import { Card, ScrollArea } from "../controls/card.slint";
+
+// Um relatório que se pode juntar aos outros, ou as folhas do esquema.
+export struct ReportRow {
+    name: string,
+    // Quantas páginas tem, ou que está vazio.
+    detail: string,
+    on: bool,
+    empty: bool,
+    // A página à vista é deste relatório.
+    current: bool,
+}
+
+component ReportList inherits VerticalLayout {
+    in property <[ReportRow]> rows;
+    callback toggled(int);
+    callback shown(int);
+    spacing: 2px;
+    alignment: start;
+    for row[i] in root.rows: Rectangle {
+        height: 42px;
+        border-radius: 6px;
+        opacity: row.empty ? 0.5 : 1;
+        background: row.current ? Theme.selected : touch.has-hover ? Theme.hover : Theme.hover.with-alpha(0);
+        HorizontalLayout {
+            padding-right: 10px;
+            CheckBox {
+                checked: row.on && !row.empty;
+                label: row.name;
+                clicked => { if !row.empty { root.toggled(i); } }
+            }
+            touch := TouchArea {
+                horizontal-stretch: 1;
+                enabled: !row.empty;
+                clicked => { root.shown(i); }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: row.name;
+                        color: Theme.text;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: row.detail;
+                        color: Theme.text-2;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// A página, inteira ou ampliada (arrasta-se), e os botões para passar às outras.
+component PagePreview inherits VerticalLayout {
+    in property <image> page;
+    in property <string> caption;
+    in property <int> index;
+    in property <int> count;
+    callback turned(int);
+    // O espaço que há para a página: desenha-se no tamanho a que se vê, para as linhas finas
+    // não se perderem.
+    callback sized(length, length);
+    property <bool> large;
+    property <float> zoom: 2.4;
+    spacing: 4px;
+    changed index => { flick.content-x = 0; flick.content-y = 0; }
+    area := Rectangle {
+        vertical-stretch: 1;
+        min-height: 80px;
+        background: Theme.surface-3;
+        border-radius: 6px;
+        clip: true;
+        property <length> room-x: (self.width - 16px) * (root.large ? root.zoom : 1);
+        property <length> room-y: (self.height - 16px) * (root.large ? root.zoom : 1);
+        changed room-x => { root.sized(self.room-x, self.room-y); }
+        changed room-y => { root.sized(self.room-x, self.room-y); }
+        init => { root.sized(self.room-x, self.room-y); }
+        property <float> ratio: root.page.width > 0 ? root.page.width / root.page.height : 1.414;
+        property <length> fit: max(1px, min(self.width - 16px, (self.height - 16px) * self.ratio));
+        property <length> page-width: root.large ? self.fit * root.zoom : self.fit;
+        flick := Flickable {
+            interactive: root.large;
+            content-width: max(area.width, area.page-width + 16px);
+            content-height: max(area.height, area.page-width / area.ratio + 16px);
+            sheet := Image {
+                x: (flick.content-width - self.width) / 2;
+                y: (flick.content-height - self.height) / 2;
+                width: area.page-width;
+                height: area.page-width / area.ratio;
+                source: root.page;
+                image-fit: fill;
+                accessible-role: image;
+                accessible-label: root.caption;
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        // Amplia no sítio onde se tocou.
+                        root.large = !root.large;
+                        flick.content-x = root.large ? min(0px, max(area.width - flick.content-width, area.width / 2 - self.mouse-x * root.zoom)) : 0;
+                        flick.content-y = root.large ? min(0px, max(area.height - flick.content-height, area.height / 2 - self.mouse-y * root.zoom)) : 0;
+                    }
+                }
+            }
+        }
+        if root.count == 0: Text {
+            text: I18n.t("Escolha pelo menos um relatório.");
+            color: Theme.text-2;
+            font-size: 14px;
+        }
+    }
+    HorizontalLayout {
+        height: 40px;
+        spacing: 4px;
+        IconButton {
+            icon: @image-url("../icons/chevron-left.svg");
+            label: I18n.t("Página anterior");
+            enabled: root.index > 0;
+            clicked => { root.turned(root.index - 1); }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.caption;
+            color: Theme.text-2;
+            font-size: 13px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        IconButton {
+            icon: root.large ? @image-url("../icons/fit.svg") : @image-url("../icons/search.svg");
+            label: root.large ? I18n.t("Ajustar") : I18n.t("Ampliar");
+            enabled: root.count > 0;
+            clicked => {
+                root.large = !root.large;
+                flick.content-x = 0;
+                flick.content-y = 0;
+            }
+        }
+        IconButton {
+            icon: @image-url("../icons/chevron.svg");
+            label: I18n.t("Próxima página");
+            enabled: root.index + 1 < root.count;
+            clicked => { root.turned(root.index + 1); }
+        }
+    }
+}
+
+// Escolher os relatórios do projeto, vê-los e levá-los: PDF, impressão, Excel e CSV.
+export component ReportsDialog inherits Card {
+    title: I18n.t("Relatórios do projeto");
+    closable: true;
+    card-width: 1120px;
+    in property <[ReportRow]> rows;
+    in property <image> page;
+    in property <string> caption;
+    in property <int> index;
+    in property <int> count;
+    // Há um relatório escolhido, além das folhas.
+    in property <bool> tables;
+    callback toggled(int);
+    callback shown(int);
+    callback turned(int);
+    callback sized(length, length);
+    callback excel();
+    callback csv();
+    callback pdf();
+    callback print();
+    property <bool> wide: root.inner-width >= 600px;
+    property <length> room: max(160px, root.free-height - (root.wide ? 52px : 100px));
+    if root.wide: HorizontalLayout {
+        spacing: 16px;
+        // A da página, e pelo menos a da lista: numa janela estreita a página é mais baixa.
+        height: min(root.room, max(root.rows.length * 44px - 2px, (root.inner-width - 316px) / 1.414 + 60px));
+        VerticalLayout {
+            width: 300px;
+            alignment: start;
+            ScrollArea {
+                limit: root.room;
+                ReportList {
+                    rows: root.rows;
+                    toggled(i) => { root.toggled(i); }
+                    shown(i) => { root.shown(i); }
+                }
+            }
+        }
+        PagePreview {
+            horizontal-stretch: 1;
+            page: root.page;
+            caption: root.caption;
+            index: root.index;
+            count: root.count;
+            turned(i) => { root.turned(i); }
+            sized(w, h) => { root.sized(w, h); }
+        }
+    }
+    if !root.wide: VerticalLayout {
+        spacing: 8px;
+        preview := PagePreview {
+            height: min(root.room * 0.5, root.inner-width / 1.414 + 48px);
+            page: root.page;
+            caption: root.caption;
+            index: root.index;
+            count: root.count;
+            turned(i) => { root.turned(i); }
+            sized(w, h) => { root.sized(w, h); }
+        }
+        ScrollArea {
+            limit: root.room - preview.height - 8px;
+            ReportList {
+                rows: root.rows;
+                toggled(i) => { root.toggled(i); }
+                shown(i) => { root.shown(i); }
+            }
+        }
+    }
+    if root.wide: HorizontalLayout {
+        spacing: 8px;
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Excel (.xlsx)");
+            enabled: root.tables;
+            clicked => { root.excel(); }
+        }
+        ToolButton {
+            height: 40px;
+            text: "CSV";
+            enabled: root.tables;
+            clicked => { root.csv(); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Salvar PDF...");
+            enabled: root.count > 0;
+            clicked => { root.pdf(); }
+        }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Imprimir");
+            primary: true;
+            tint: Theme.primary;
+            enabled: root.count > 0;
+            clicked => { root.print(); }
+        }
+    }
+    // Num telemóvel, em duas linhas.
+    if !root.wide: VerticalLayout {
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 8px;
+            ToolButton {
+                width: (root.inner-width - 8px) / 2;
+                height: 40px;
+                text: I18n.t("Excel (.xlsx)");
+                enabled: root.tables;
+                clicked => { root.excel(); }
+            }
+            ToolButton {
+                width: (root.inner-width - 8px) / 2;
+                height: 40px;
+                text: "CSV";
+                enabled: root.tables;
+                clicked => { root.csv(); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            ToolButton {
+                width: (root.inner-width - 8px) / 2;
+                height: 40px;
+                text: I18n.t("Salvar PDF...");
+                enabled: root.count > 0;
+                clicked => { root.pdf(); }
+            }
+            ToolButton {
+                width: (root.inner-width - 8px) / 2;
+                height: 40px;
+                text: I18n.t("Imprimir");
+                primary: true;
+                tint: Theme.primary;
+                enabled: root.count > 0;
+                clicked => { root.print(); }
+            }
+        }
+    }
+}

@@ -1,1765 +1,131 @@
-// RustSimu para tablet e telemóvel (Fase 11). Os ecrãs seguem Docs/mockups/RustSimu Mobile.
+// A janela principal do RustSimu, a mesma no computador, no tablet e no telemóvel: a folha com os
+// painéis e as barras à volta e, por cima, as janelas que se abrem.
+
 import { Palette } from "std-widgets.slint";
-import { BarDivider, Theme, I18n, ToolButton, IconButton, MenuRow, Heading, BottomTab } from "controls.slint";
-import { SimPanel, DriveDialog, Command, Reading } from "simulation.slint";
-import { LibraryPanel, LibraryRow, Chip, ChipRow } from "library.slint";
-import { PartsScreen, PartLine } from "parts.slint";
-import { PropertiesPanel, PropRow, PropChoice } from "properties.slint";
-import { FormDialog, FormField, UnsavedDialog, ReportDialog, RecoveryDialog, XrefDialog, XrefRow, WireColorsDialog, WireColorRow, WireSwatch, HelpDialog, HelpRow, AboutDialog } from "dialogs.slint";
-export { I18n, Command, Reading, LibraryRow, Chip, PartLine, FormField, PropRow, PropChoice, XrefRow, WireColorRow, WireSwatch, HelpRow }
+import { Theme, I18n } from "controls/controls.slint";
+import { DriveDialog, Command, Reading } from "sheet/simulation.slint";
+import { LibraryRow, Chip, ChipRow } from "sheet/library.slint";
+import { PartLine } from "sheet/parts.slint";
+import { PropRow, PropChoice } from "sheet/properties.slint";
+import { FormDialog, FormField, UnsavedDialog, ReportDialog, RecoveryDialog, XrefDialog, XrefRow, WireColorsDialog, WireColorRow, WireSwatch, HelpDialog, HelpRow, AboutDialog } from "windows/dialogs.slint";
+import { ReportsDialog } from "windows/reports.slint";
+import { Symbols, SymbolsDialog, SymbolRow, SymbolPart } from "windows/symbols.slint";
+import { Circuits, CircuitsDialog, CircuitRow, CircuitDevice } from "windows/circuits.slint";
+import { Drawing, DrawLayer, DrawMark, DrawHandle, DrawOp, DrawStyle, SymbolEditorPage } from "windows/symbol-editor.slint";
+import { Articles, ArticlesDialog, ArticleRow, ArticlePart } from "windows/articles.slint";
+import { Prices, PriceField, PriceOption, PriceRow } from "windows/prices.slint";
+import { Checks, ChecksDialog, CheckRow } from "windows/checks.slint";
+import { PageOp, GroupOp, SheetBar, Sheets, TreeRow } from "sheet/sheets.slint";
+import { Blocks, BlockOp, BlockPick, BlockEntry, BlockRow, BlockRule, BlockText, BlockPlate, BlockLine, BlockLogo, TitleBlocksDialog, TitleBlockPage } from "windows/title-blocks.slint";
+import { Projects, ProjectTab, ProjectBar } from "app/projects.slint";
+import { App, WindowSpace, EditOp, HeaderLabel, WirePiece } from "app/state.slint";
+import { MenuWindow } from "app/menus.slint";
+import { Shortcuts } from "app/keys.slint";
+import { TitleBar, SimulationBar, StatusBar, PhoneTabs } from "app/bars.slint";
+import { ToolBar } from "app/tools.slint";
+import { ProjectsMenu } from "app/projects-menu.slint";
+import { Body } from "app/body.slint";
 
-// Troço do fio a meio, em unidades da folha.
-// O que se faz à seleção pelos menus e atalhos (ver `edit_op` em `lib.rs`).
-export enum EditOp {
-    cut, copy, paste, paste-in-place, duplicate,
-    select-all, deselect, invert,
-    group, ungroup,
-    rotate-ccw, mirror-v, align,
-    left, right, up, down, left-far, right-far, up-far, down-far,
-    copy-info, paste-info,
+export {
+    App, EditOp, HeaderLabel, WirePiece, Symbols, SymbolRow, SymbolPart, Circuits, CircuitRow,
+    CircuitDevice, Drawing, DrawLayer, DrawMark, DrawHandle, DrawOp, DrawStyle, I18n, Command,
+    Reading, LibraryRow, Chip, PartLine, FormField, PropRow, PropChoice, XrefRow, WireColorRow,
+    WireSwatch, HelpRow, Articles, ArticleRow, ArticlePart, Prices, PriceField, PriceOption,
+    PriceRow, Checks, CheckRow, PageOp, GroupOp, Sheets, TreeRow, Projects, ProjectTab, Blocks,
+    BlockOp, BlockPick, BlockEntry, BlockRow, BlockRule, BlockText, BlockPlate, BlockLine,
+    BlockLogo,
 }
 
-// O que se faz a uma folha pelo menu do separador ou pelo menu Folha.
-export enum PageOp {
-    rename, renumber, insert-before, insert-after, delete, properties,
-    add-row, remove-row, add-column, remove-column,
-}
-
-// Separador de uma folha; o botão direito (ou um toque longo) abre o seu menu.
-component PageTab inherits Rectangle {
-    in property <string> text;
-    in property <bool> active;
-    in property <bool> editable;
-    callback clicked();
-    callback op(PageOp);
-    // Arrastado `steps` separadores para a direita (negativo: esquerda).
-    callback moved-by(int);
-    min-width: tab.min-width;
-    preferred-width: tab.preferred-width;
-    height: 32px;
-    // No Android o botão fica com o toque e o menu não abriria com um toque longo:
-    // depois de segurar, o menu abre ao levantar o dedo (aberto antes, fechava-se aí).
-    property <bool> held;
-    // Puxado de lado: soltar move a folha em vez de a mostrar.
-    property <bool> dragged;
-    property <bool> down: tab.pressed;
-    changed down => {
-        if self.down {
-            self.held = false;
-            self.dragged = false;
-        }
-    }
-    property <length> pulled: tab.pulled;
-    changed pulled => {
-        if tab.pressed && root.editable && abs(self.pulled) > 16px {
-            self.dragged = true;
-        }
-    }
-    Timer {
-        interval: 500ms;
-        running: tab.pressed && root.editable && !root.held && !root.dragged;
-        triggered => { root.held = true; }
-    }
-    // Enquanto se arrasta, o separador mostra-se levantado.
-    border-radius: 6px;
-    border-width: root.dragged && tab.pressed ? 2px : 0;
-    border-color: Theme.primary;
-    menu := ContextMenuArea {
-        enabled: root.editable;
-        Menu {
-            MenuItem {
-                title: I18n.t("Editar nome");
-                activated => { root.op(PageOp.rename); }
-            }
-            MenuItem {
-                title: I18n.t("Editar número");
-                activated => { root.op(PageOp.renumber); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Inserir folha antes");
-                activated => { root.op(PageOp.insert-before); }
-            }
-            MenuItem {
-                title: I18n.t("Inserir folha depois");
-                activated => { root.op(PageOp.insert-after); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Propriedades da folha...");
-                activated => { root.op(PageOp.properties); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Excluir folha");
-                activated => { root.op(PageOp.delete); }
-            }
-        }
-        tab := ToolButton {
-            width: root.width;
-            height: root.height;
-            flat: true;
-            text: root.text;
-            active: root.active;
-            clicked => {
-                if root.dragged {
-                    // Já tratado em `released`.
-                } else if root.held {
-                    root.held = false;
-                    menu.show({ x: 0, y: root.height });
-                } else {
-                    root.clicked();
-                }
-            }
-            released(dx) => {
-                if root.dragged {
-                    root.held = false;
-                    // Um separador mais o espaço entre eles por cada posição.
-                    root.moved-by(round(dx / (root.width + 6px)));
-                }
-            }
-        }
-    }
-}
-
-// Nome de uma coluna ou linha da régua e o seu meio, em unidades da folha.
-export struct HeaderLabel {
-    pos: float,
-    text: string,
-}
-
-export struct WirePiece {
-    x1: float,
-    y1: float,
-    x2: float,
-    y2: float,
-}
-
-export component AppWindow inherits Window {
-    title: "RustSimu";
+export component AppWindow inherits MenuWindow {
+    title: App.file-name == "" ? "RustSimu" : App.shown-name + " · RustSimu";
     icon: @image-url("icons/logo.svg");
     preferred-width: 1280px;
     preferred-height: 720px;
     // No computador, o que a barra de menus precisa para não ficar cortada.
-    min-width: root.desktop ? 440px : 320px;
+    min-width: App.desktop ? 440px : 320px;
     min-height: 320px;
     // É também o fundo da barra de menus.
     background: Theme.surface-1;
     // Os menus e as peças do Slint seguem o tema escolhido aqui.
     function match-palette() {
-        Palette.color-scheme = root.theme-mode == 1 ? ColorScheme.light : root.theme-mode == 2 ? ColorScheme.dark : ColorScheme.unknown;
+        Palette.color-scheme = App.theme-mode == 1 ? ColorScheme.light : App.theme-mode == 2 ? ColorScheme.dark : ColorScheme.unknown;
     }
-    changed theme-mode => { root.match-palette(); }
+    property <int> theme-step: App.theme-mode;
+    changed theme-step => { root.match-palette(); }
     init => { root.match-palette(); }
 
-    in property <string> file-name;
-    in property <bool> running;
-    in property <bool> paused;
-    in property <string> status;
-    in property <string> zoom-text;
-    // Onde está o rato, em unidades da folha (vazio sem rato).
-    in property <string> cursor-text;
-    // A leitura do tubo sob o rato, a simular, e onde a mostrar (píxeis da folha).
-    in property <string> tube-text;
-    in property <length> tube-x;
-    in property <length> tube-y;
-    in property <string> render-text;
-    // A folha está a ser redesenhada várias vezes por segundo.
-    in property <bool> drawing-busy;
-    // Tamanho da folha e vista atual: `ecrã = mundo * view-zoom + (view-x, view-y)`.
-    in property <float> page-width;
-    in property <float> page-height;
-    in property <float> view-zoom: 1;
-    in property <length> view-x;
-    in property <length> view-y;
-    // A folha inteira, menos nítida, e a parte visível nítida com a vista em que foi
-    // desenhada. Durante um gesto só mudam de sítio e de tamanho, sem redesenhar.
-    in property <image> overview;
-    in property <image> sheet;
-    // A folha desenhada na placa gráfica, do tamanho da área; substitui as duas imagens.
-    in property <bool> gpu;
-    in property <image> gpu-sheet;
-    // Deslocamento com que a textura foi desenhada e o tamanho dela.
-    in property <float> gpu-drawn-zoom: 1;
-    in property <length> gpu-drawn-x;
-    in property <length> gpu-drawn-y;
-    in property <length> gpu-width;
-    in property <length> gpu-height;
-    in property <float> drawn-zoom: 1;
-    in property <length> drawn-x;
-    in property <length> drawn-y;
-    in property <length> drawn-width;
-    in property <length> drawn-height;
-    property <float> stretch: root.view-zoom / root.drawn-zoom;
-    in property <[Command]> commands;
-    in property <[Reading]> readings;
-    in property <string> hint;
-    // Folhas do projeto e projetos do menu.
-    in property <[string]> pages;
-    in property <int> active-page;
-    in property <[string]> projects;
-    // Há seletor de ficheiros (Android).
-    in property <bool> can-pick;
-    // No computador: janelas do sistema para abrir e salvar, e os recentes no menu.
-    in-out property <bool> desktop <=> Theme.desktop;
-    property <bool> menu-open;
-    // O mesmo programa serve ao telemóvel e ao tablet: decide o espaço da janela, não o
-    // aparelho. Estreita, os comandos ficam por baixo da folha; estreita ou baixa (o
-    // telemóvel deitado), as duas barras de cima juntam-se numa.
-    property <bool> narrow: root.width < 600px;
-    out property <bool> compact: root.narrow || root.height < 500px;
-    // Com largura para isso (computador, tablet deitado), o menu, o nome e o Salvar vão para
-    // a barra das ferramentas e a barra do projeto não aparece.
-    property <bool> one-bar: !root.compact && root.width >= (root.desktop ? 1080px : 1120px);
-    // Sendo a primeira barra, fica por baixo da barra de estado do aparelho.
-    property <length> bar-inset: root.one-bar ? root.safe-area-insets.top : 0px;
+    property <int> screen-step: App.screen;
+    changed screen-step => { App.screen-changed(); }
+    property <bool> dark-step: App.dark;
+    changed dark-step => { App.theme-changed(); }
+    property <bool> running-step: App.running;
+    changed running-step => { App.sim-tree = false; }
 
     // Tamanho da área da folha, em píxeis lógicos.
-    out property <length> sheet-width: sheet-area.width;
-    out property <length> sheet-height: sheet-area.height;
-
-    callback sheet-resized();
-    callback toggle-sim();
-    callback pause-sim();
-    callback step-sim();
-    // Folha e peça: os comandos podem ser de uma folha que não está à vista.
-    callback command-pressed(int, int);
-    callback command-released(int, int);
-    callback reading-reset(int);
-    callback command-test(int, int);
-    // A janela do variador (simulação).
-    in-out property <bool> drive-open;
-    in property <string> drive-title;
-    in property <string> drive-output;
-    in property <bool> drive-on;
-    in property <string> drive-reference;
-    in property <float> drive-min;
-    in property <float> drive-max;
-    in-out property <float> drive-setpoint;
-    in property <int> drive-mode;
-    callback drive-setpoint-changed(float);
-    callback drive-mode-chosen(int);
-    // Simular todas as folhas ou só a que está à vista.
-    in property <bool> sim-all-pages: true;
-    callback sim-all-pages-toggled();
-    // Um dedo na folha. O que faz (premir um comando, tocar, arrastar uma peça ou a
-    // folha, traçar um fio) decide-se do lado do Rust.
-    // Posição, se é o rato (e não um dedo), se há Ctrl ou Shift, se é o botão do meio.
-    // x, y, rato, juntar à seleção (Ctrl ou Shift), copiar (Ctrl), botão do meio.
-    // As teclas do rato: Ctrl, Shift, Alt e Cmd.
-    callback sheet-down(length, length, bool, KeyboardModifiers, bool);
-    callback sheet-pan(length, length);
-    // Espaço premido: arrastar desloca a folha, como o botão do meio.
-    property <bool> space-held;
-    callback sheet-moved(length, length);
-    callback sheet-up(length, length);
-    callback sheet-cancelled();
-    callback zoom-at(float, length, length);
-    callback pinch-started();
-    callback pinch-updated(float, length, length);
-    callback fit();
-
-    // Ecrã: 0 folha, 1 peças (só no telemóvel), 2 lista.
-    in-out property <int> screen;
-    in-out property <int> theme-mode <=> Theme.mode;
-    out property <bool> dark: Theme.dark;
-    // Exibir.
-    in property <bool> grid-shown: true;
-    in property <bool> grid-snap: true;
-    in property <int> grid-density: 1;
-    in property <bool> text-grid;
-    in property <int> sheet-background;
-    // `kind` 0 grelha, 1 encaixe, 2 espaçamento, 3 grade de texto, 4 fundo da folha.
-    callback view-option(int, int);
-    // A janela "Exibir..." do tablet e do telemóvel.
-    callback view-dialog();
-    // Comandos de zoom do menu Exibir (`view::ZoomOp`).
-    callback zoom-op(int);
-    // Guias e ajudas.
-    in property <bool> cell-bounds;
-    in property <bool> align-guides;
-    in property <bool> crosshair;
-    in property <bool> keep-headers;
-    in property <[WirePiece]> guides;
-    in property <[HeaderLabel]> header-cols;
-    in property <[HeaderLabel]> header-rows;
-    in property <bool> show-texts: true;
-    in property <bool> show-pin-numbers: true;
-    in property <bool> show-cajetin: true;
-    // Painéis: a biblioteca recolhida (fica guardado) e só a folha (Esc repõe).
-    in property <bool> library-shown: true;
-    in property <bool> sheet-only;
-    // Nível da espessura dos fios do projeto (1, 2 ou 4).
-    in property <int> wire-thickness: 4;
-    // O rato passa pela folha sem carregar (para as guias), ou sai dela.
-    callback sheet-hover(length, length);
-    callback sheet-left();
-    in property <bool> modified;
-    changed screen => { root.screen-changed(); }
-    changed dark => { root.theme-changed(); }
-    callback screen-changed();
-    callback theme-changed();
-    // O utilizador trocou o tema: fica guardado.
-    callback theme-picked();
-    // A primeira é a do sistema.
-    in property <[string]> languages;
-    in property <int> language-choice;
-    callback language-picked(int);
-    in property <bool> wire-colors: true;
-    callback wire-colors-toggled();
-
-    // Edição. Ferramenta: 0 selecionar, 1 fio, 2 tubo, 3 texto, 4 a colocar uma peça.
-    in property <int> tool;
-    in property <bool> can-undo;
-    in property <bool> can-redo;
-    in property <bool> has-selection;
-    // Em unidades da folha, para acompanharem o zoom.
-    // Uma caixa por peça selecionada, em unidades da folha (`x1`, `y1` a `x2`, `y2`).
-    in property <[WirePiece]> selection;
-    // Retângulo de seleção com o rato, em píxeis da área da folha.
-    in property <bool> marquee-shown;
-    in property <length> marquee-x;
-    in property <length> marquee-y;
-    in property <length> marquee-width;
-    in property <length> marquee-height;
-    in property <[WirePiece]> wire-preview;
-    // Tipos de fio ou de tubo, ou as peças já usadas.
-    in property <string> chips-title;
-    in property <[Chip]> chips;
-    callback pick-tool(int);
-    callback pick-chip(int);
-    callback undo();
-    callback redo();
-    callback rotate();
-    callback mirror();
-    callback delete-selected();
-    callback edit-op(EditOp);
-    in property <bool> can-paste;
-    in property <bool> can-paste-info;
-    callback edit-selected();
-
-    // Painel de propriedades do elemento selecionado.
-    in property <bool> props-open;
-    in property <string> props-title;
-    in property <string> props-place;
-    in property <string> props-tag;
-    in property <bool> props-has-links;
-    in property <bool> props-links;
-    in property <[PropRow]> props-rows;
-    in-out property <length> props-top;
-    // No tablet deitado fica à direita, por cima da folha; na vertical, sobre a biblioteca.
-    property <bool> props-right: root.width >= 1000px;
-    out property <length> props-cover: root.props-right ? 320px : 0px;
-    callback props-close();
-    callback props-tab(bool);
-    // Linha, se é o segundo campo dela, e o texto.
-    callback props-typed(int, bool, string);
-    callback props-accepted();
-    callback props-chosen(int, int);
-
-    // Biblioteca
-    in property <int> library-domain;
-    in property <[Chip]> used-parts;
-    in property <[LibraryRow]> library-rows;
-    in property <int> library-held: -1;
-    property <string> library-query;
-    callback library-pick-domain(int);
-    callback library-search(string);
-    callback library-row(int);
-    callback library-used(int);
-
-    // Lista de peças
-    in property <[PartLine]> part-lines;
-    in property <string> currency;
-    in property <string> total;
-    in property <int> missing-prices;
-    callback part-toggled(int);
-    callback part-clicked(int);
-    callback edit-currency();
-    callback add-line();
-    callback export-csv();
-
-    // Projeto
-    callback save();
-    callback new-project();
-    callback add-page();
-    // Operação e índice da folha.
-    callback page-op(PageOp, int);
-    // A folha `index` foi arrastada `steps` separadores.
-    callback page-moved(int, int);
-    callback save-outside();
-    // Dá ao utilizador uma cópia de um ficheiro: caminho e nome (Android).
-    callback export-file(string, string);
-
-    // Diálogos
-    in-out property <bool> form-open;
-    in property <string> form-title;
-    in property <string> form-extra;
-    in property <[FormField]> form-fields;
-    in property <string> form-accept-text;
-    in property <image> form-preview;
-    callback form-accept();
-    callback form-extra-clicked();
-    callback form-choice-changed(int);
-    // Abre a janela Exportar; com um formato (0 PNG, 2 BMP) exporta logo a área desenhada.
-    callback export-dialog();
-    callback export-region(int);
-    // Uma exportação acabou de ser escrita (ficheiro, erro, se é para imprimir).
-    callback export-done(string, string, bool);
-    callback print-dialog();
-    callback project-properties();
-    // Inserir › Repetir a última peça (Enter).
-    in property <bool> has-last-part;
-    callback repeat-part();
-    // Inserir › Imagem...: o seletor; o caminho escolhido no computador chega por `sheet-image`.
-    callback insert-image();
-    callback sheet-image(string);
-    // Peça arrastada da biblioteca: o nome segue o dedo; largada em (x, y) da folha.
-    property <bool> lib-dragging;
-    // Cartão com o desenho da peça sob o rato, ao lado da biblioteca (só no computador).
-    property <bool> lib-preview-on;
-    property <image> lib-preview;
-    property <length> lib-preview-x;
-    property <length> lib-preview-y;
-    property <string> lib-drag-name;
-    property <length> lib-drag-x;
-    property <length> lib-drag-y;
-    callback library-dropped(int, length, length);
-    // Menu do botão direito na folha (no tablet, um toque longo), como no Iced.
-    // Sobre uma peça ou um fio; sobre uma peça (não fio nem nó); "Contatos e peças de K1".
-    in property <bool> menu-item;
-    in property <bool> menu-part;
-    in property <string> menu-links;
-    // O rato premiu o botão direito: o Rust escolhe o que está debaixo e abre o menu.
-    callback sheet-context(length, length);
-    // 0: editar TAG e valor; 1: contactos e peças da TAG.
-    callback sheet-menu-op(int);
+    out property <length> sheet-width: body.sheet-width;
+    out property <length> sheet-height: body.sheet-height;
     callback show-sheet-menu(length, length);
-    show-sheet-menu(x, y) => { sheet-menu.show({ x: x, y: y }); }
-    // Fios ao colocar e mover peças (Editar e Propriedades do projeto).
-    in property <bool> wire-connect: true;
-    in property <bool> wire-disconnect;
-    // 0: ligar ao colocar; 1: desligar ao mover.
-    callback wiring-toggled(int);
-    // Android: entrega o PDF (caminho, nome) ao serviço de impressão.
-    callback print-file(string, string);
-    in-out property <bool> unsaved-open;
-    // Recuperar o que a sessão anterior deixou por salvar.
-    in-out property <bool> recovery-open;
-    in property <string> recovery-name;
-    in property <string> recovery-details;
-    in property <bool> recovery-blocked;
-    // 0: recuperar; 1: decidir depois; 2: descartar.
-    callback recovery-chosen(int);
-    // Relatório de conversão (ao abrir um ficheiro de outro programa, ou exportar para .cad).
-    in-out property <bool> report-open;
-    // Referências cruzadas (Editar › Procurar referências cruzadas).
-    in-out property <bool> xref-open;
-    in-out property <string> xref-query;
-    in property <[XrefRow]> xref-rows;
-    in property <string> xref-summary;
-    callback xref-dialog();
-    // Cores dos condutores.
-    in-out property <bool> wire-colors-open;
-    in property <[WireColorRow]> wire-color-rows;
-    in property <[WireSwatch]> wire-swatches;
-    callback wire-colors-dialog();
-    callback wire-color-hex(int, string);
-    callback wire-color-pick(int, int);
-    callback wire-color-swap();
-    callback wire-colors-reset();
-    // Ajuda: atalhos e Sobre.
-    in-out property <bool> help-open;
-    in property <[HelpRow]> help-rows;
-    in property <[HelpRow]> help-more-rows;
-    in-out property <bool> about-open;
-    in property <[string]> about-lines;
-    // Os recentes (só no computador): são também os primeiros de `projects`.
-    in property <[string]> recents;
-    callback forget-recent(int);
-    callback clear-recents();
-    callback help-dialog();
-    callback about-dialog();
-    property <int> search-request;
-    callback xref-search(string);
-    callback xref-go(int);
-    in-out property <bool> report-sending;
-    in property <string> report-title;
-    in property <string> report-converted;
-    in property <[string]> report-drawing-only;
-    in property <[string]> report-dropped;
-    in property <[string]> report-notes;
-    in property <bool> report-has-file;
-    in-out property <bool> report-attach-file;
-    in property <[string]> report-images;
-    in-out property <string> report-comment;
-    callback report-send();
-    callback report-pick-images();
-    callback report-remove-image(int);
-    // Uma imagem escolhida no computador para o relatório.
-    callback report-image(string);
-    // Android: abre um endereço no navegador.
-    callback open-url(string);
-    // Android: o seletor, só com imagens; a escolhida chega por `received`.
-    callback pick-image();
-    callback unsaved-save();
-    callback unsaved-discard();
+    show-sheet-menu(x, y) => { body.show-sheet-menu(x, y); }
 
-    property <string> shown-name: root.file-name + (root.modified ? " · " + I18n.t("por salvar") : "");
-    // Por baixo do nome, na barra do projeto. Nos tamanhos com barra da simulação, é ela que
-    // diz que não se edita.
-    property <string> title-note: root.running && root.compact ? I18n.t("Edição bloqueada") : root.modified ? I18n.t("por salvar") : "";
-    callback show-page(int);
-    // Índice na lista de projetos; -1 é o exemplo.
-    callback open-project(int);
-    // Projetos que vêm com o programa; abrem-se como cópia, sem ficheiro.
-    in property <[string]> examples;
-    callback open-example(int);
-    callback pick-file();
-    callback save-copy();
-    callback quit-requested();
-    // Ficheiro que o seletor devolveu: caminho ou erro.
-    callback received(string, string);
-    // Acabou de salvar no aparelho; vazio se correu bem.
-    callback exported(string);
-
-    // Barra de menus do computador, com os menus do programa Iced (`src/ui/menu.rs`). No
-    // telemóvel e no tablet fica escondida, mas os atalhos continuam a funcionar. O que
-    // ainda não existe aqui fica à vista, por ativar.
-    // As teclas sem modificador (letras, Delete) ficam no `FocusScope` de baixo e não aqui:
-    // um atalho do menu tirava-as à caixa de texto que tem o cursor.
-    property <bool> menus-free: !root.menu-open && !root.form-open && !root.unsaved-open && !root.report-open && !root.recovery-open && !root.xref-open && !root.wire-colors-open && !root.help-open && !root.about-open;
-    property <bool> menus-editing: self.menus-free && !root.running;
-    MenuBar {
-        visible: root.desktop;
-        Menu {
-            title: I18n.t("Arquivo");
-            MenuItem {
-                title: I18n.t("Novo");
-                shortcut: @keys(Control + N);
-                enabled: root.menus-free;
-                activated => { root.new-project(); }
-            }
-            MenuItem {
-                title: I18n.t("Abrir...");
-                shortcut: @keys(Control + O);
-                enabled: root.menus-free && root.can-pick;
-                activated => { root.pick-file(); }
-            }
-            Menu {
-                title: I18n.t("Recentes");
-                enabled: root.menus-free;
-                if root.projects.length == 0: MenuItem {
-                    title: I18n.t("Nenhum arquivo recente");
-                    enabled: false;
-                }
-                // Os recentes primeiro, depois os projetos da pasta dada ao abrir.
-                for name[i] in root.projects: MenuItem {
-                    title: name;
-                    activated => { root.open-project(i); }
-                }
-                MenuSeparator { }
-                Menu {
-                    title: I18n.t("Remover dos recentes");
-                    enabled: root.recents.length > 0;
-                    for name[i] in root.recents: MenuItem {
-                        title: name;
-                        activated => { root.forget-recent(i); }
-                    }
-                }
-                MenuItem {
-                    title: I18n.t("Limpar a lista");
-                    enabled: root.recents.length > 0;
-                    activated => { root.clear-recents(); }
-                }
-            }
-            Menu {
-                title: I18n.t("Exemplos");
-                enabled: root.menus-free && root.examples.length > 0;
-                for name[i] in root.examples: MenuItem {
-                    title: name;
-                    activated => { root.open-example(i); }
-                }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Salvar");
-                shortcut: @keys(Control + S);
-                enabled: root.menus-free;
-                activated => { root.save(); }
-            }
-            MenuItem {
-                title: I18n.t("Salvar como...");
-                shortcut: @keys(Control + Shift + S);
-                enabled: root.menus-free && root.can-pick;
-                activated => { root.save-outside(); }
-            }
-            MenuItem {
-                title: I18n.t("Salvar uma cópia...");
-                shortcut: @keys(Control + Alt + S);
-                enabled: root.menus-free && root.desktop;
-                activated => { root.save-copy(); }
-            }
-            MenuItem {
-                // Como no Iced: o projeto grava sempre todas as folhas num único ficheiro.
-                title: I18n.t("Salvar tudo");
-                enabled: root.menus-free;
-                activated => { root.save(); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Exportar...");
-                shortcut: @keys(Control + E);
-                enabled: root.menus-free;
-                activated => { root.export-dialog(); }
-            }
-            MenuItem {
-                title: I18n.t("Exportar área desenhada (PNG)...");
-                enabled: root.menus-free;
-                activated => { root.export-region(0); }
-            }
-            MenuItem {
-                title: I18n.t("Exportar área desenhada (BMP)...");
-                enabled: root.menus-free;
-                activated => { root.export-region(2); }
-            }
-            MenuItem {
-                title: I18n.t("Visualizar impressão");
-                enabled: root.menus-free;
-                activated => { root.print-dialog(); }
-            }
-            MenuItem {
-                title: I18n.t("Imprimir...");
-                shortcut: @keys(Control + P);
-                enabled: root.menus-free;
-                activated => { root.print-dialog(); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Propriedades do projeto...");
-                enabled: root.menus-free;
-                activated => { root.project-properties(); }
-            }
-            MenuItem {
-                // Como no Iced: fica um projeto em branco (pergunta antes se há alterações).
-                title: I18n.t("Fechar");
-                shortcut: @keys(Control + W);
-                enabled: root.menus-free;
-                activated => { root.new-project(); }
-            }
-            MenuItem {
-                title: I18n.t("Sair");
-                role: quit;
-                enabled: root.menus-free;
-                activated => { root.quit-requested(); }
-            }
-        }
-        Menu {
-            title: I18n.t("Editar");
-            MenuItem {
-                title: I18n.t("Desfazer");
-                shortcut: @keys(Control + Z);
-                enabled: root.menus-editing && root.can-undo;
-                activated => { root.undo(); }
-            }
-            MenuItem {
-                title: I18n.t("Refazer");
-                shortcut: @keys(Control + Y);
-                enabled: root.menus-editing && root.can-redo;
-                activated => { root.redo(); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Recortar");
-                shortcut: @keys(Control + X);
-                enabled: root.menus-editing && root.has-selection;
-                activated => { root.edit-op(EditOp.cut); }
-            }
-            MenuItem {
-                title: I18n.t("Copiar");
-                shortcut: @keys(Control + C);
-                enabled: root.menus-free && root.has-selection;
-                activated => { root.edit-op(EditOp.copy); }
-            }
-            MenuItem {
-                title: I18n.t("Colar");
-                shortcut: @keys(Control + V);
-                enabled: root.menus-editing && root.can-paste;
-                activated => { root.edit-op(EditOp.paste); }
-            }
-            MenuItem {
-                title: I18n.t("Colar na mesma posição");
-                shortcut: @keys(Control + Shift + V);
-                enabled: root.menus-editing && root.can-paste;
-                activated => { root.edit-op(EditOp.paste-in-place); }
-            }
-            MenuItem {
-                title: I18n.t("Duplicar");
-                shortcut: @keys(Control + D);
-                enabled: root.menus-editing && root.has-selection;
-                activated => { root.edit-op(EditOp.duplicate); }
-            }
-            MenuItem {
-                title: I18n.t("Excluir");
-                enabled: root.menus-editing && root.has-selection;
-                activated => { root.delete-selected(); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Selecionar tudo");
-                shortcut: @keys(Control + A);
-                enabled: root.menus-editing;
-                activated => { root.edit-op(EditOp.select-all); }
-            }
-            MenuItem {
-                title: I18n.t("Desmarcar tudo");
-                shortcut: @keys(Control + Shift + A);
-                enabled: root.menus-editing && root.has-selection;
-                activated => { root.edit-op(EditOp.deselect); }
-            }
-            MenuItem {
-                title: I18n.t("Inverter a seleção");
-                enabled: root.menus-editing;
-                activated => { root.edit-op(EditOp.invert); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Procurar referências cruzadas...");
-                shortcut: @keys(Control + F);
-                enabled: root.menus-free;
-                activated => { root.xref-dialog(); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Propriedades");
-                enabled: root.menus-editing && root.has-selection;
-                activated => { root.edit-selected(); }
-            }
-            MenuItem {
-                title: I18n.t("Girar");
-                enabled: root.menus-editing;
-                activated => { root.rotate(); }
-            }
-            MenuItem {
-                title: I18n.t("Girar no sentido anti-horário");
-                enabled: root.menus-editing && root.has-selection;
-                activated => { root.edit-op(EditOp.rotate-ccw); }
-            }
-            MenuItem {
-                title: I18n.t("Espelhar na horizontal");
-                enabled: root.menus-editing;
-                activated => { root.mirror(); }
-            }
-            MenuItem {
-                title: I18n.t("Espelhar na vertical");
-                enabled: root.menus-editing && root.has-selection;
-                activated => { root.edit-op(EditOp.mirror-v); }
-            }
-            MenuItem {
-                title: I18n.t("Alinhar à grade");
-                enabled: root.menus-editing && root.has-selection;
-                activated => { root.edit-op(EditOp.align); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Agrupar");
-                shortcut: @keys(Control + G);
-                enabled: root.menus-editing && root.has-selection;
-                activated => { root.edit-op(EditOp.group); }
-            }
-            MenuItem {
-                title: I18n.t("Desagrupar");
-                shortcut: @keys(Control + Shift + G);
-                enabled: root.menus-editing && root.has-selection;
-                activated => { root.edit-op(EditOp.ungroup); }
-            }
-            MenuItem {
-                title: I18n.t("Cor...");
-                enabled: false;
-            }
-            MenuItem {
-                title: I18n.t("Copiar a TAG e os bornes");
-                shortcut: @keys(Control + Alt + C);
-                enabled: root.menus-free && root.has-selection;
-                activated => { root.edit-op(EditOp.copy-info); }
-            }
-            MenuItem {
-                title: I18n.t("Colar a TAG e os bornes");
-                shortcut: @keys(Control + Alt + V);
-                enabled: root.menus-editing && root.has-selection && root.can-paste-info;
-                activated => { root.edit-op(EditOp.paste-info); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Conectar fios ao inserir");
-                checked: root.wire-connect;
-                enabled: root.menus-free;
-                activated => { root.wiring-toggled(0); }
-            }
-            MenuItem {
-                title: I18n.t("Desconectar fios ao mover");
-                checked: root.wire-disconnect;
-                enabled: root.menus-free;
-                activated => { root.wiring-toggled(1); }
-            }
-        }
-        Menu {
-            title: I18n.t("Inserir");
-            MenuItem {
-                title: I18n.t("Buscar peça...");
-                enabled: root.menus-editing;
-                activated => { root.screen = 1; }
-            }
-            MenuItem {
-                title: I18n.t("Repetir a última peça");
-                enabled: root.menus-editing && root.has-last-part;
-                activated => { root.repeat-part(); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Fio");
-                checked: root.tool == 1;
-                enabled: root.menus-editing;
-                activated => { root.screen = 0; root.pick-tool(1); }
-            }
-            MenuItem {
-                title: I18n.t("Tubo de ar ou de óleo");
-                checked: root.tool == 2;
-                enabled: root.menus-editing;
-                activated => { root.screen = 0; root.pick-tool(2); }
-            }
-            MenuItem {
-                title: I18n.t("Nó de conexão");
-                checked: root.tool == 5;
-                enabled: root.menus-editing;
-                activated => { root.screen = 0; root.pick-tool(5); }
-            }
-            MenuItem {
-                title: I18n.t("Texto");
-                checked: root.tool == 3;
-                enabled: root.menus-editing;
-                activated => { root.screen = 0; root.pick-tool(3); }
-            }
-            MenuItem {
-                title: I18n.t("Campo de texto");
-                checked: root.tool == 6;
-                enabled: root.menus-editing;
-                activated => { root.screen = 0; root.pick-tool(6); }
-            }
-            MenuItem {
-                title: I18n.t("Imagem...");
-                enabled: root.menus-editing;
-                activated => { root.screen = 0; root.insert-image(); }
-            }
-            Menu {
-                title: I18n.t("Formas");
-                enabled: root.menus-editing;
-                MenuItem {
-                    title: I18n.t("Linha");
-                    checked: root.tool == 7;
-                    activated => { root.screen = 0; root.pick-tool(7); }
-                }
-                MenuItem {
-                    title: I18n.t("Retângulo");
-                    checked: root.tool == 8;
-                    activated => { root.screen = 0; root.pick-tool(8); }
-                }
-                MenuItem {
-                    title: I18n.t("Círculo");
-                    checked: root.tool == 9;
-                    activated => { root.screen = 0; root.pick-tool(9); }
-                }
-                MenuItem {
-                    title: I18n.t("Arco");
-                    checked: root.tool == 10;
-                    activated => { root.screen = 0; root.pick-tool(10); }
-                }
-                MenuSeparator { }
-                MenuItem {
-                    title: I18n.t("Preencher");
-                    checked: root.tool == 11;
-                    activated => { root.screen = 0; root.pick-tool(11); }
-                }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Bibliotecas .lib...");
-                enabled: false;
-            }
-            MenuItem {
-                title: I18n.t("Editor de símbolos...");
-                enabled: false;
-            }
-        }
-        Menu {
-            title: I18n.t("Folha");
-            MenuItem {
-                title: I18n.t("Nova folha");
-                shortcut: @keys(Control + T);
-                enabled: root.menus-editing;
-                activated => { root.screen = 0; root.add-page(); }
-            }
-            MenuItem {
-                title: I18n.t("Renomear");
-                enabled: root.menus-editing;
-                activated => { root.page-op(PageOp.rename, root.active-page); }
-            }
-            MenuItem {
-                title: I18n.t("Excluir esta folha");
-                enabled: root.menus-editing;
-                activated => { root.page-op(PageOp.delete, root.active-page); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Folha anterior");
-                shortcut: @keys(Control + PageUp);
-                enabled: root.menus-free && root.active-page > 0;
-                activated => { root.screen = 0; root.show-page(root.active-page - 1); }
-            }
-            MenuItem {
-                title: I18n.t("Próxima folha");
-                shortcut: @keys(Control + PageDown);
-                enabled: root.menus-free && root.active-page + 1 < root.pages.length;
-                activated => { root.screen = 0; root.show-page(root.active-page + 1); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Lista de peças");
-                checked: root.screen == 2;
-                enabled: root.menus-editing;
-                activated => { root.screen = 2; }
-            }
-            Menu {
-                title: I18n.t("Linhas e colunas");
-                enabled: root.menus-editing;
-                MenuItem {
-                    title: I18n.t("Adicionar coluna");
-                    activated => { root.page-op(PageOp.add-column, root.active-page); }
-                }
-                MenuItem {
-                    title: I18n.t("Remover coluna");
-                    activated => { root.page-op(PageOp.remove-column, root.active-page); }
-                }
-                MenuItem {
-                    title: I18n.t("Adicionar linha");
-                    activated => { root.page-op(PageOp.add-row, root.active-page); }
-                }
-                MenuItem {
-                    title: I18n.t("Remover linha");
-                    activated => { root.page-op(PageOp.remove-row, root.active-page); }
-                }
-            }
-            MenuItem {
-                title: I18n.t("Propriedades da folha...");
-                enabled: root.menus-editing;
-                activated => { root.page-op(PageOp.properties, root.active-page); }
-            }
-        }
-        Menu {
-            title: I18n.t("Simular");
-            MenuItem {
-                title: root.running ? I18n.t("Parar a simulação") : I18n.t("Simular");
-                shortcut: @keys(F5);
-                enabled: root.menus-free;
-                activated => { root.toggle-sim(); }
-            }
-            MenuItem {
-                title: root.paused ? I18n.t("Continuar") : I18n.t("Pausa");
-                shortcut: @keys(F6);
-                enabled: root.menus-free && root.running;
-                activated => { root.pause-sim(); }
-            }
-            MenuItem {
-                title: I18n.t("Um passo");
-                shortcut: @keys(F7);
-                enabled: root.menus-free && root.running;
-                activated => { root.step-sim(); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Simular todas as folhas");
-                checked: root.sim-all-pages;
-                enabled: root.menus-free;
-                activated => { root.sim-all-pages-toggled(); }
-            }
-        }
-        Menu {
-            title: I18n.t("Exibir");
-            MenuItem {
-                title: I18n.t("Ajustar à folha");
-                shortcut: @keys(Control + "9");
-                enabled: root.menus-free;
-                activated => { root.fit(); }
-            }
-            MenuItem {
-                title: I18n.t("Zoom 100 %");
-                shortcut: @keys(Control + "0");
-                enabled: root.menus-free;
-                activated => { root.zoom-op(0); }
-            }
-            MenuItem {
-                title: I18n.t("Tamanho real da folha");
-                enabled: root.menus-free;
-                activated => { root.zoom-op(1); }
-            }
-            MenuItem {
-                title: I18n.t("Ampliar");
-                shortcut: @keys(Control + "+");
-                enabled: root.menus-free;
-                activated => { root.zoom-op(6); }
-            }
-            MenuItem {
-                title: I18n.t("Reduzir");
-                shortcut: @keys(Control + "-");
-                enabled: root.menus-free;
-                activated => { root.zoom-op(7); }
-            }
-            MenuItem {
-                title: I18n.t("Ajustar ao desenho");
-                shortcut: @keys(Control + "8");
-                enabled: root.menus-free;
-                activated => { root.zoom-op(2); }
-            }
-            MenuItem {
-                title: I18n.t("Zoom em uma área");
-                enabled: root.menus-free;
-                activated => { root.zoom-op(3); }
-            }
-            MenuItem {
-                title: I18n.t("Zoom anterior");
-                enabled: root.menus-free;
-                activated => { root.zoom-op(4); }
-            }
-            MenuItem {
-                title: I18n.t("Centrar no cursor");
-                enabled: root.menus-free;
-                activated => { root.zoom-op(5); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("TAGs e textos");
-                checked: root.show-texts;
-                activated => { root.view-option(9, root.show-texts ? 0 : 1); }
-            }
-            MenuItem {
-                title: I18n.t("Números dos bornes");
-                checked: root.show-pin-numbers;
-                activated => { root.view-option(10, root.show-pin-numbers ? 0 : 1); }
-            }
-            MenuItem {
-                title: I18n.t("Carimbo da folha");
-                checked: root.show-cajetin;
-                activated => { root.view-option(11, root.show-cajetin ? 0 : 1); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Mostrar grade");
-                checked: root.grid-shown;
-                activated => { root.view-option(0, root.grid-shown ? 0 : 1); }
-            }
-            MenuItem {
-                title: I18n.t("Ajustar à grade");
-                checked: root.grid-snap;
-                activated => { root.view-option(1, root.grid-snap ? 0 : 1); }
-            }
-            Menu {
-                title: I18n.t("Espaçamento da grade");
-                for name[i] in [I18n.t("Fino (2 mm)"), I18n.t("Médio (4 mm)"), I18n.t("Largo (8 mm)")]: MenuItem {
-                    title: name;
-                    checked: root.grid-density == i;
-                    activated => { root.view-option(2, i); }
-                }
-            }
-            Menu {
-                title: I18n.t("Guias e ajudas");
-                MenuItem {
-                    title: I18n.t("Mira em toda a folha");
-                    checked: root.crosshair;
-                    activated => { root.view-option(7, root.crosshair ? 0 : 1); }
-                }
-                MenuItem {
-                    title: I18n.t("Guias de alinhamento");
-                    checked: root.align-guides;
-                    activated => { root.view-option(6, root.align-guides ? 0 : 1); }
-                }
-                MenuItem {
-                    title: I18n.t("Grade de texto");
-                    checked: root.text-grid;
-                    activated => { root.view-option(3, root.text-grid ? 0 : 1); }
-                }
-                MenuItem {
-                    title: I18n.t("Cabeçalhos sempre visíveis");
-                    checked: root.keep-headers;
-                    activated => { root.view-option(8, root.keep-headers ? 0 : 1); }
-                }
-                MenuItem {
-                    title: I18n.t("Limites das células");
-                    checked: root.cell-bounds;
-                    activated => { root.view-option(5, root.cell-bounds ? 0 : 1); }
-                }
-            }
-            Menu {
-                title: I18n.t("Fundo da folha");
-                for name[i] in [I18n.t("Do tema"), I18n.t("Branco"), I18n.t("Creme"), I18n.t("Azul claro")]: MenuItem {
-                    title: name;
-                    checked: root.sheet-background == i;
-                    enabled: root.menus-editing;
-                    activated => { root.view-option(4, i); }
-                }
-            }
-            MenuItem {
-                title: I18n.t("Biblioteca");
-                checked: root.library-shown;
-                activated => { root.view-option(13, root.library-shown ? 0 : 1); }
-            }
-            MenuItem {
-                title: I18n.t("Apenas a folha");
-                checked: root.sheet-only;
-                activated => { root.view-option(14, root.sheet-only ? 0 : 1); }
-            }
-            MenuSeparator { }
-            Menu {
-                title: I18n.t("Espessura dos fios");
-                // Os níveis de `wires::WIRE_THICKNESSES`.
-                for level[i] in [{ l: 1, name: I18n.t("Fino") }, { l: 2, name: I18n.t("Médio") }, { l: 4, name: I18n.t("Largo") }]: MenuItem {
-                    title: level.name;
-                    checked: root.wire-thickness == level.l;
-                    enabled: root.menus-editing;
-                    activated => { root.view-option(12, level.l); }
-                }
-            }
-            MenuSeparator { }
-            for name[i] in [I18n.t("Tema do sistema"), I18n.t("Tema claro"), I18n.t("Tema escuro")]: MenuItem {
-                title: name;
-                checked: root.theme-mode == i;
-                activated => {
-                    root.theme-mode = i;
-                    root.theme-picked();
-                }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Mostrar as cores dos condutores");
-                checked: root.wire-colors;
-                activated => { root.wire-colors-toggled(); }
-            }
-            MenuItem {
-                title: I18n.t("Cores dos condutores…");
-                enabled: root.menus-free;
-                activated => { root.wire-colors-dialog(); }
-            }
-            MenuItem {
-                title: I18n.t("Configurações...");
-                enabled: root.menus-free;
-                activated => { root.view-dialog(); }
-            }
-            Menu {
-                title: I18n.t("Idioma");
-                for name[i] in root.languages: MenuItem {
-                    title: i == 0 ? I18n.t("Idioma do sistema") : name;
-                    checked: i == root.language-choice;
-                    activated => { root.language-picked(i); }
-                }
-            }
-        }
-        Menu {
-            title: I18n.t("Ajuda");
-            MenuItem {
-                title: I18n.t("Atalhos de teclado e mouse");
-                shortcut: @keys(F1);
-                enabled: root.menus-free;
-                activated => { root.help-dialog(); }
-            }
-            MenuItem {
-                title: I18n.t("Abrir exemplo de partida direta");
-                enabled: root.menus-free;
-                activated => { root.open-project(-1); }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: I18n.t("Sobre o RustSimu");
-                enabled: root.menus-free;
-                activated => { root.about-dialog(); }
-            }
-        }
+    WindowSpace {
+        width-now: root.width;
+        height-now: root.content-height;
+        top: root.safe-area-insets.top;
+        bottom: root.safe-area-insets.bottom;
+        left: root.safe-area-insets.left;
+        right: root.safe-area-insets.right;
     }
 
-    // As barras do sistema (Android, iOS) ficam por cima da janela: o fundo vai até à
-    // borda, mas o texto e os botões ficam dentro da área segura.
-    // Com posição própria, para o tamanho da janela não depender do layout escolhido.
-    // Atalhos de teclado, os mesmos do programa Iced (`src/app/shortcuts.rs`). Envolvem a
-    // janela toda: uma caixa de texto com o cursor fica com as teclas que usa (letras,
-    // apagar, Ctrl+Z) e as outras chegam aqui.
     forward-focus: keys;
-    // Uma janela com o cursor num campo leva o foco consigo ao fechar: sem isto, os
-    // atalhos deixavam de responder até se clicar na folha.
-    changed menus-free => { if root.menus-free { keys.focus(); } }
-    keys := FocusScope {
-        // Sem modificadores, só com a folha à vista e sem nada aberto por cima.
-        property <bool> free: !root.menu-open && !root.form-open && !root.unsaved-open && !root.report-open && !root.recovery-open && !root.xref-open && !root.wire-colors-open && !root.help-open && !root.about-open;
-        property <bool> editing: self.free && !root.running;
-        key-pressed(event) => {
-            if event.text == " " && self.free {
-                root.space-held = true;
-                return accept;
-            }
-            reject
-        }
-        key-released(event) => {
-            if event.text == " " {
-                root.space-held = false;
-                return accept;
-            }
-            reject
-        }
-        KeyBinding {
-            keys: @keys(Control + Shift + Z);
-            enabled: keys.editing;
-            activated => { root.redo(); }
-        }
-        KeyBinding {
-            keys: @keys(R);
-            enabled: keys.editing;
-            activated => { root.rotate(); }
-        }
-        KeyBinding {
-            keys: @keys(H);
-            enabled: keys.editing;
-            activated => { root.mirror(); }
-        }
-        KeyBinding {
-            keys: @keys(W);
-            enabled: keys.editing;
-            activated => { root.pick-tool(1); }
-        }
-        KeyBinding {
-            keys: @keys(P);
-            enabled: keys.editing;
-            activated => { root.pick-tool(2); }
-        }
-        KeyBinding {
-            keys: @keys(T);
-            enabled: keys.editing;
-            activated => { root.pick-tool(3); }
-        }
-        KeyBinding {
-            keys: @keys(Delete);
-            enabled: keys.editing;
-            activated => { root.delete-selected(); }
-        }
-        KeyBinding {
-            keys: @keys(LeftArrow);
-            enabled: keys.editing;
-            activated => { root.edit-op(EditOp.left); }
-        }
-        KeyBinding {
-            keys: @keys(RightArrow);
-            enabled: keys.editing;
-            activated => { root.edit-op(EditOp.right); }
-        }
-        KeyBinding {
-            keys: @keys(UpArrow);
-            enabled: keys.editing;
-            activated => { root.edit-op(EditOp.up); }
-        }
-        KeyBinding {
-            keys: @keys(DownArrow);
-            enabled: keys.editing;
-            activated => { root.edit-op(EditOp.down); }
-        }
-        KeyBinding {
-            keys: @keys(Shift + LeftArrow);
-            enabled: keys.editing;
-            activated => { root.edit-op(EditOp.left-far); }
-        }
-        KeyBinding {
-            keys: @keys(Shift + RightArrow);
-            enabled: keys.editing;
-            activated => { root.edit-op(EditOp.right-far); }
-        }
-        KeyBinding {
-            keys: @keys(Shift + UpArrow);
-            enabled: keys.editing;
-            activated => { root.edit-op(EditOp.up-far); }
-        }
-        KeyBinding {
-            keys: @keys(Shift + DownArrow);
-            enabled: keys.editing;
-            activated => { root.edit-op(EditOp.down-far); }
-        }
-        KeyBinding {
-            keys: @keys(Shift + R);
-            enabled: keys.editing;
-            activated => { root.edit-op(EditOp.rotate-ccw); }
-        }
-        KeyBinding {
-            keys: @keys(V);
-            enabled: keys.editing;
-            activated => { root.edit-op(EditOp.mirror-v); }
-        }
-        KeyBinding {
-            keys: @keys(Backspace);
-            enabled: keys.editing;
-            activated => { root.delete-selected(); }
-        }
-        KeyBinding {
-            keys: @keys("/");
-            enabled: keys.editing;
-            activated => { root.search-request += 1; }
-        }
-        KeyBinding {
-            keys: @keys(F);
-            enabled: keys.free;
-            activated => { root.fit(); }
-        }
-        KeyBinding {
-            keys: @keys(Return);
-            enabled: keys.editing && !root.props-open && root.has-last-part;
-            activated => { root.repeat-part(); }
-        }
-        KeyBinding {
-            keys: @keys(Escape);
-            activated => {
-                if root.unsaved-open {
-                    root.unsaved-open = false;
-                } else if root.recovery-open {
-                    root.recovery-chosen(1);
-                } else if root.report-open {
-                    root.report-open = false;
-                } else if root.help-open {
-                    root.help-open = false;
-                } else if root.about-open {
-                    root.about-open = false;
-                } else if root.wire-colors-open {
-                    root.wire-colors-open = false;
-                } else if root.xref-open {
-                    root.xref-open = false;
-                } else if root.drive-open {
-                    root.drive-open = false;
-                } else if root.form-open {
-                    root.form-open = false;
-                } else if root.menu-open {
-                    root.menu-open = false;
-                } else if root.props-open {
-                    root.props-close();
-                } else if root.sheet-only {
-                    root.view-option(14, 0);
-                } else {
-                    root.pick-tool(0);
-                }
-            }
-        }
-
+    keys := Shortcuts {
+        // As barras do sistema (Android, iOS) ficam por cima da janela: o fundo vai até à
+        // borda, mas o texto e os botões ficam dentro da área segura.
+        // Com posição própria, para o tamanho da janela não depender do layout escolhido.
         VerticalLayout {
             x: 0;
             y: 0;
             width: root.width;
-            height: root.height;
-            padding-left: root.safe-area-insets.left;
-            padding-right: root.safe-area-insets.right;
+            height: App.window-height;
+            padding-left: App.inset-left;
+            padding-right: App.inset-right;
             // Barra do projeto: o menu (nos aparelhos), o nome do que está aberto e o que se faz
             // com ele. Em janelas largas junta-se à das ferramentas.
-            if !root.one-bar: Rectangle {
-                height: 52px + root.safe-area-insets.top;
-                background: Theme.surface-1;
-                HorizontalLayout {
-                    padding-top: root.safe-area-insets.top;
-                    padding-left: root.desktop || (root.running && root.narrow) ? 14px : 6px;
-                    padding-right: root.compact ? 10px : 14px;
-                    spacing: 4px;
-                    // A simular, num telemóvel de pé, o espaço é para a Pausa e o Passo.
-                    if !root.desktop && !(root.running && root.narrow): VerticalLayout {
-                        alignment: center;
-                        IconButton {
-                            icon: @image-url("icons/menu.svg");
-                            label: I18n.t("Projetos");
-                            clicked => { root.menu-open = true; }
-                        }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        horizontal-stretch: 1;
-                        spacing: 1px;
-                        Text {
-                            text: root.file-name;
-                            color: Theme.text;
-                            font-size: 15px;
-                            font-weight: 600;
-                            overflow: elide;
-                        }
-                        if root.title-note != "": Text {
-                            text: root.title-note;
-                            color: Theme.text-2;
-                            font-size: 12px;
-                            overflow: elide;
-                        }
-                    }
-                    if !root.running: VerticalLayout {
-                        alignment: center;
-                        IconButton {
-                            icon: @image-url("icons/save.svg");
-                            label: I18n.t("Salvar");
-                            enabled: root.modified;
-                            clicked => { root.save(); }
-                        }
-                    }
-                    if root.running && root.compact: VerticalLayout {
-                        alignment: center;
-                        IconButton {
-                            icon: root.paused ? @image-url("icons/play.svg") : @image-url("icons/pause.svg");
-                            label: root.paused ? I18n.t("Retomar") : I18n.t("Pausa");
-                            clicked => { root.pause-sim(); }
-                        }
-                    }
-                    if root.running && root.compact: VerticalLayout {
-                        alignment: center;
-                        IconButton {
-                            icon: @image-url("icons/step.svg");
-                            label: I18n.t("Passo");
-                            clicked => { root.step-sim(); }
-                        }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        ToolButton {
-                            height: root.compact ? 40px : 34px;
-                            icon: root.running ? @image-url("icons/stop.svg") : @image-url("icons/play.svg");
-                            text: root.running ? I18n.t("Parar") : I18n.t("Simular");
-                            primary: true;
-                            clicked => { root.toggle-sim(); }
-                        }
-                    }
-                }
-            }
+            if !App.one-bar: TitleBar { }
 
             // Barra da simulação
-            if !root.compact && root.running: Rectangle {
-                height: 50px + root.bar-inset;
-                background: Theme.surface-1;
-                HorizontalLayout {
-                    padding-top: root.bar-inset;
-                    padding-left: root.one-bar && !root.desktop ? 6px : 14px;
-                    padding-right: 14px;
-                    spacing: 8px;
-                    if root.one-bar && !root.desktop: VerticalLayout {
-                        alignment: center;
-                        IconButton {
-                            icon: @image-url("icons/menu.svg");
-                            label: I18n.t("Projetos");
-                            clicked => { root.menu-open = true; }
-                        }
-                    }
-                    Text {
-                        text: I18n.t("Edição bloqueada durante a simulação");
-                        color: Theme.text-2;
-                        font-size: 14px;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        horizontal-stretch: 1;
-                    }
-                    if root.one-bar: Text {
-                        max-width: 280px;
-                        text: root.shown-name;
-                        color: Theme.text-2;
-                        font-size: 13px;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        ToolButton {
-                            icon: @image-url("icons/fit.svg");
-                            text: I18n.t("Ajustar");
-                            clicked => { root.fit(); }
-                        }
-                    }
-                    if root.running: VerticalLayout {
-                        alignment: center;
-                        ToolButton {
-                            icon: root.paused ? @image-url("icons/play.svg") : @image-url("icons/pause.svg");
-                            text: root.paused ? I18n.t("Retomar") : I18n.t("Pausa");
-                            clicked => { root.pause-sim(); }
-                        }
-                    }
-                    if root.running: VerticalLayout {
-                        alignment: center;
-                        ToolButton {
-                            icon: @image-url("icons/step.svg");
-                            text: I18n.t("Passo");
-                            clicked => { root.step-sim(); }
-                        }
-                    }
-                    if root.one-bar: VerticalLayout {
-                        alignment: center;
-                        ToolButton {
-                            icon: root.running ? @image-url("icons/stop.svg") : @image-url("icons/play.svg");
-                            text: root.running ? I18n.t("Parar") : I18n.t("Simular");
-                            primary: true;
-                            clicked => { root.toggle-sim(); }
-                        }
-                    }
-                }
-            }
+            if !App.compact && App.running: SimulationBar { }
 
             // Ferramentas
-            if !root.running && (!root.narrow || (root.screen == 0 && !root.props-open)): Rectangle {
-                height: 50px + root.bar-inset;
-                background: Theme.surface-1;
-                HorizontalLayout {
-                    padding-top: root.bar-inset;
-                    padding-right: root.compact ? 0px : 14px;
-                    spacing: 8px;
-                    Flickable {
-                        horizontal-stretch: 1;
-                        HorizontalLayout {
-                            padding-left: 8px;
-                            padding-right: 8px;
-                            spacing: 2px;
-                            alignment: start;
-                            if root.one-bar && !root.desktop: VerticalLayout {
-                                alignment: center;
-                                IconButton {
-                                    icon: @image-url("icons/menu.svg");
-                                    label: I18n.t("Projetos");
-                                    clicked => { root.menu-open = true; }
-                                }
-                            }
-                            if root.one-bar && !root.desktop: BarDivider { }
-                            if !root.narrow: HorizontalLayout {
-                                for entry[i] in [
-                                    { label: I18n.t("Desfazer"), icon: @image-url("icons/undo.svg"), on: root.can-undo },
-                                    { label: I18n.t("Refazer"), icon: @image-url("icons/redo.svg"), on: root.can-redo },
-                                ]: VerticalLayout {
-                                    alignment: center;
-                                    IconButton {
-                                        icon: entry.icon;
-                                        label: entry.label;
-                                        enabled: entry.on;
-                                        clicked => {
-                                            if i == 0 {
-                                                root.undo();
-                                            } else {
-                                                root.redo();
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if root.one-bar: VerticalLayout {
-                                alignment: center;
-                                IconButton {
-                                    icon: @image-url("icons/save.svg");
-                                    label: I18n.t("Salvar");
-                                    enabled: root.modified;
-                                    clicked => { root.save(); }
-                                }
-                            }
-                            if !root.narrow: BarDivider { }
-                            for tool[i] in [
-                                { text: I18n.t("Selecionar"), icon: @image-url("icons/select.svg") },
-                                { text: I18n.t("Fio"), icon: @image-url("icons/wire.svg") },
-                                { text: I18n.t("Tubo"), icon: @image-url("icons/tube.svg") },
-                                { text: I18n.t("Texto"), icon: @image-url("icons/text.svg") },
-                            ]: VerticalLayout {
-                                alignment: center;
-                                ToolButton {
-                                    height: 40px;
-                                    flat: true;
-                                    text: tool.text;
-                                    icon: tool.icon;
-                                    active: root.tool == i && root.screen == 0;
-                                    clicked => {
-                                        root.screen = 0;
-                                        root.pick-tool(i);
-                                    }
-                                }
-                            }
-                            // Nó, campo de texto, formas e imagem: no tablet e no telemóvel não
-                            // há barra de menus.
-                            VerticalLayout {
-                                alignment: center;
-                                shapes-menu := ContextMenuArea {
-                                    Menu {
-                                        MenuItem {
-                                            title: I18n.t("Nó de conexão");
-                                            activated => { root.screen = 0; root.pick-tool(5); }
-                                        }
-                                        MenuItem {
-                                            title: I18n.t("Campo de texto");
-                                            activated => { root.screen = 0; root.pick-tool(6); }
-                                        }
-                                        MenuItem {
-                                            title: I18n.t("Linha");
-                                            activated => { root.screen = 0; root.pick-tool(7); }
-                                        }
-                                        MenuItem {
-                                            title: I18n.t("Retângulo");
-                                            activated => { root.screen = 0; root.pick-tool(8); }
-                                        }
-                                        MenuItem {
-                                            title: I18n.t("Círculo");
-                                            activated => { root.screen = 0; root.pick-tool(9); }
-                                        }
-                                        MenuItem {
-                                            title: I18n.t("Arco");
-                                            activated => { root.screen = 0; root.pick-tool(10); }
-                                        }
-                                        MenuItem {
-                                            title: I18n.t("Preencher");
-                                            activated => { root.screen = 0; root.pick-tool(11); }
-                                        }
-                                        MenuSeparator { }
-                                        MenuItem {
-                                            title: I18n.t("Imagem...");
-                                            activated => { root.screen = 0; root.insert-image(); }
-                                        }
-                                    }
-                                    shapes-button := ToolButton {
-                                        height: 40px;
-                                        flat: true;
-                                        text: root.narrow ? "" : I18n.t("Formas");
-                                        icon: @image-url("icons/shapes.svg");
-                                        active: root.tool >= 5 && root.screen == 0;
-                                        clicked => { shapes-menu.show({ x: 0, y: self.height }); }
-                                    }
-                                }
-                            }
-                            if root.narrow: HorizontalLayout {
-                                for entry[i] in [
-                                    { label: I18n.t("Desfazer"), icon: @image-url("icons/undo.svg"), on: root.can-undo },
-                                    { label: I18n.t("Refazer"), icon: @image-url("icons/redo.svg"), on: root.can-redo },
-                                ]: VerticalLayout {
-                                    alignment: center;
-                                    IconButton {
-                                        icon: entry.icon;
-                                        label: entry.label;
-                                        enabled: entry.on;
-                                        clicked => {
-                                            if i == 0 {
-                                                root.undo();
-                                            } else {
-                                                root.redo();
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if !root.narrow: BarDivider { }
-                            if !root.narrow: HorizontalLayout {
-                                for entry[i] in [
-                                    { label: I18n.t("Rodar"), icon: @image-url("icons/rotate.svg") },
-                                    { label: I18n.t("Espelhar"), icon: @image-url("icons/mirror.svg") },
-                                    { label: I18n.t("Editar"), icon: @image-url("icons/edit.svg") },
-                                    { label: I18n.t("Apagar"), icon: @image-url("icons/delete.svg") },
-                                ]: VerticalLayout {
-                                    alignment: center;
-                                    IconButton {
-                                        icon: entry.icon;
-                                        label: entry.label;
-                                        enabled: root.has-selection;
-                                        clicked => {
-                                            if i == 0 {
-                                                root.rotate();
-                                            } else if i == 1 {
-                                                root.mirror();
-                                            } else if i == 2 {
-                                                root.edit-selected();
-                                            } else {
-                                                root.delete-selected();
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if !root.compact: BarDivider { }
-                            if !root.compact: VerticalLayout {
-                                alignment: center;
-                                IconButton {
-                                    icon: @image-url("icons/fit.svg");
-                                    label: I18n.t("Ajustar");
-                                    clicked => { root.fit(); }
-                                }
-                            }
-                        }
-                    }
-                    if root.one-bar: Text {
-                        max-width: 280px;
-                        text: root.shown-name;
-                        color: Theme.text-2;
-                        font-size: 13px;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-                    if root.one-bar: VerticalLayout {
-                        alignment: center;
-                        ToolButton {
-                            text: I18n.t("Simular");
-                            icon: @image-url("icons/play.svg");
-                            primary: true;
-                            clicked => { root.toggle-sim(); }
-                        }
-                    }
-                }
-            }
+            if !App.running && (!App.narrow || (App.screen == 0 && !App.props-open)): ToolBar { }
 
             // Peças usadas, ou os tipos de fio e de tubo (telemóvel)
-            if root.narrow && !root.running && root.screen == 0 && !root.props-open && root.chips.length > 0: ChipRow {
+            if App.narrow && !App.running && App.screen == 0 && !App.props-open && App.chips.length > 0: ChipRow {
                 background: Theme.surface-1;
-                title: root.chips-title;
-                chips: root.chips;
-                clicked(i) => { root.pick-chip(i); }
+                title: App.chips-title;
+                chips: App.chips;
+                clicked(i) => { App.pick-chip(i); }
             }
 
             // Folhas do projeto (no tablet ficam em baixo)
-            if root.narrow && root.pages.length > 1 && (root.running || (root.screen == 0 && !root.props-open)): Rectangle {
-                height: 44px;
-                background: Theme.surface-1;
-                Flickable {
-                    HorizontalLayout {
-                        padding-left: 10px;
-                        padding-right: 10px;
-                        spacing: 6px;
-                        alignment: start;
-                        for page[i] in root.pages: VerticalLayout {
-                            alignment: center;
-                            PageTab {
-                                text: page;
-                                active: i == root.active-page && (root.running || root.screen != 2);
-                                editable: !root.running;
-                                clicked => {
-                                    root.screen = 0;
-                                    root.show-page(i);
-                                }
-                                op(o) => {
-                                    root.screen = 0;
-                                    root.page-op(o, i);
-                                }
-                                moved-by(n) => { root.page-moved(i, n); }
-                            }
-                        }
-                        if !root.narrow && !root.running: VerticalLayout {
-                            alignment: center;
-                            ToolButton {
-                                flat: true;
-                                icon: @image-url("icons/list.svg");
-                                text: I18n.t("Lista de peças");
-                                active: root.screen == 2;
-                                clicked => { root.screen = 2; }
-                            }
-                        }
-                        if !root.running: VerticalLayout {
-                            alignment: center;
-                            IconButton {
-                                icon: @image-url("icons/add.svg");
-                                label: I18n.t("Nova folha");
-                                clicked => {
-                                    root.screen = 0;
-                                    root.add-page();
-                                }
-                            }
-                        }
-                    }
+            if App.narrow && App.pages.length > 1 && (App.running || (App.screen == 0 && !App.props-open)): SheetBar {
+                pages: App.pages;
+                starts: App.page-starts;
+                active-page: App.active-page;
+                running: App.running;
+                show-page(i) => {
+                    App.screen = 0;
+                    App.show-page(i);
                 }
+                page-op(o, i) => {
+                    App.screen = 0;
+                    App.page-op(o, i);
+                }
+                page-moved(i, n) => { App.page-moved(i, n); }
+                add-page => {
+                    App.screen = 0;
+                    App.add-page();
+                }
+                toggle-tree => { App.toggle-tree(); }
             }
 
             Rectangle {
@@ -1767,796 +133,193 @@ export component AppWindow inherits Window {
                 background: Theme.border;
             }
 
-            body := Rectangle {
+            body := Body {
                 vertical-stretch: 1;
-                // A largura dos painéis; sem painel à esquerda, a folha vai até à borda.
-                property <length> side-width: 281px;
-                property <bool> side-hidden: !root.narrow && (root.sheet-only || (!root.library-shown && !root.running));
-                property <length> panel-width: self.side-hidden ? 0px : self.side-width;
-
-                if root.running && !body.side-hidden: SimPanel {
-                    x: 0;
-                    y: root.narrow ? sheet-area.height + 1px : 0px;
-                    width: root.narrow ? parent.width : body.panel-width - 1px;
-                    height: parent.height - self.y;
-                    narrow: root.narrow;
-                    running: root.running;
-                    commands: root.commands;
-                    readings: root.readings;
-                    // Em pouco espaço, os comandos valem mais do que a dica.
-                    hint: root.compact ? "" : root.hint;
-                    command-pressed(page, id) => { root.command-pressed(page, id); }
-                    command-released(page, id) => { root.command-released(page, id); }
-                    reading-reset(id) => { root.reading-reset(id); }
-                    command-test(page, id) => { root.command-test(page, id); }
-                    several-pages: root.pages.length > 1;
-                    all-pages: root.sim-all-pages;
-                    all-pages-toggled => { root.sim-all-pages-toggled(); }
-                }
-
-                // Separador entre o painel e a folha.
-                if !body.side-hidden: Rectangle {
-                    x: root.narrow ? 0px : body.panel-width - 1px;
-                    y: root.narrow ? sheet-area.height : 0px;
-                    width: root.narrow ? parent.width : 1px;
-                    height: root.narrow ? 1px : parent.height;
-                    background: Theme.border;
-                }
-
-                // A folha, desenhada pelo núcleo e mostrada como imagem.
-                sheet-area := Rectangle {
-                    x: root.narrow ? 0px : body.panel-width;
-                    y: 0;
-                    width: parent.width - self.x;
-                    height: root.narrow && root.running ? parent.height * 0.42 : parent.height;
-                    background: Theme.canvas;
-                    clip: true;
-
-                    changed width => { root.sheet-resized(); }
-                    changed height => { root.sheet-resized(); }
-
-                    Image {
-                        x: root.view-x;
-                        y: root.view-y;
-                        width: root.page-width * root.view-zoom * 1px;
-                        height: root.page-height * root.view-zoom * 1px;
-                        source: root.overview;
-                        image-fit: fill;
-                        visible: !root.gpu;
-                    }
-
-                    Image {
-                        x: root.view-x - root.drawn-x * root.stretch;
-                        y: root.view-y - root.drawn-y * root.stretch;
-                        width: root.drawn-width * root.stretch;
-                        height: root.drawn-height * root.stretch;
-                        source: root.sheet;
-                        image-fit: fill;
-                        visible: !root.gpu;
-                    }
-
-                    // A textura é maior que a vista; ao arrastar só muda de sítio e, durante
-                    // um gesto de zoom, estica-se até vir a folha nítida.
-                    if root.gpu: Image {
-                        property <float> k: root.view-zoom / root.gpu-drawn-zoom;
-                        x: root.view-x - root.gpu-drawn-x * self.k;
-                        y: root.view-y - root.gpu-drawn-y * self.k;
-                        width: root.gpu-width * self.k;
-                        height: root.gpu-height * self.k;
-                        source: root.gpu-sheet;
-                        image-fit: fill;
-                    }
-
-                    // Seleção e fio a meio, por cima da imagem.
-                    for area in root.running ? [] : root.selection: Rectangle {
-                        x: root.view-x + area.x1 * root.view-zoom * 1px - 5px;
-                        y: root.view-y + area.y1 * root.view-zoom * 1px - 5px;
-                        width: (area.x2 - area.x1) * root.view-zoom * 1px + 10px;
-                        height: (area.y2 - area.y1) * root.view-zoom * 1px + 10px;
-                        border-width: 2px;
-                        border-radius: 4px;
-                        border-color: Theme.primary;
-                        background: Theme.primary.with-alpha(0.10);
-                    }
-                    if root.marquee-shown: Rectangle {
-                        x: root.marquee-x;
-                        y: root.marquee-y;
-                        width: root.marquee-width;
-                        height: root.marquee-height;
-                        border-width: 1px;
-                        border-color: Theme.primary;
-                        background: Theme.primary.with-alpha(0.08);
-                    }
-                    for piece in root.wire-preview: Rectangle {
-                        property <float> left: min(piece.x1, piece.x2);
-                        property <float> top: min(piece.y1, piece.y2);
-                        // Sem comprimento é a ponta de onde o fio sai.
-                        property <length> thick: piece.x1 == piece.x2 && piece.y1 == piece.y2 ? 12px : 3px;
-                        x: root.view-x + self.left * root.view-zoom * 1px - self.thick / 2;
-                        y: root.view-y + self.top * root.view-zoom * 1px - self.thick / 2;
-                        width: abs(piece.x2 - piece.x1) * root.view-zoom * 1px + self.thick;
-                        height: abs(piece.y2 - piece.y1) * root.view-zoom * 1px + self.thick;
-                        border-radius: self.thick / 2;
-                        background: Theme.primary;
-                    }
-
-                    // Guias de alinhamento: verticais ou horizontais, a âmbar.
-                    for piece in root.guides: Rectangle {
-                        x: root.view-x + min(piece.x1, piece.x2) * root.view-zoom * 1px;
-                        y: root.view-y + min(piece.y1, piece.y2) * root.view-zoom * 1px;
-                        width: max(1px, abs(piece.x2 - piece.x1) * root.view-zoom * 1px);
-                        height: max(1px, abs(piece.y2 - piece.y1) * root.view-zoom * 1px);
-                        background: Theme.amber.with-alpha(0.72);
-                    }
-                    // Leitura do tubo sob o rato, a simular.
-                    if root.running && root.tube-text != "": Rectangle {
-                        x: min(root.tube-x + 12px, parent.width - self.width - 4px);
-                        y: max(4px, root.tube-y - 30px);
-                        width: tube-label.preferred-width + 14px;
-                        height: 24px;
-                        border-radius: 4px;
-                        background: Theme.surface-1;
-                        border-width: 1px;
-                        border-color: Theme.border-strong;
-                        tube-label := Text {
-                            text: root.tube-text;
-                            color: Theme.text;
-                            font-size: 12px;
-                            vertical-alignment: center;
-                            horizontal-alignment: center;
-                        }
-                    }
-                    // Mira em toda a folha: segue o rato.
-                    if root.crosshair && touch.has-hover && !root.running: Rectangle {
-                        x: 0;
-                        y: touch.mouse-y;
-                        width: parent.width;
-                        height: 1px;
-                        background: Theme.primary.with-alpha(0.45);
-                    }
-                    if root.crosshair && touch.has-hover && !root.running: Rectangle {
-                        x: touch.mouse-x;
-                        y: 0;
-                        width: 1px;
-                        height: parent.height;
-                        background: Theme.primary.with-alpha(0.45);
-                    }
-                    // Cabeçalhos sempre visíveis: quando a margem da folha sai do ecrã.
-                    if root.keep-headers && root.view-y < 0: Rectangle {
-                        x: 0;
-                        y: 0;
-                        width: parent.width;
-                        height: 18px;
-                        background: Theme.surface-1.with-alpha(0.88);
-                        Rectangle {
-                            y: parent.height - 1px;
-                            height: 1px;
-                            background: Theme.border;
-                        }
-                        for label in root.header-cols: Text {
-                            x: root.view-x + label.pos * root.view-zoom * 1px - self.width / 2;
-                            y: 2px;
-                            visible: self.x > 18px && self.x < parent.width - 8px;
-                            text: label.text;
-                            color: Theme.text;
-                            font-size: 11px;
-                        }
-                    }
-                    if root.keep-headers && root.view-x < 0: Rectangle {
-                        x: 0;
-                        y: 0;
-                        width: 20px;
-                        height: parent.height;
-                        background: Theme.surface-1.with-alpha(0.88);
-                        Rectangle {
-                            x: parent.width - 1px;
-                            width: 1px;
-                            background: Theme.border;
-                        }
-                        for label in root.header-rows: Text {
-                            x: 5px;
-                            y: root.view-y + label.pos * root.view-zoom * 1px - self.height / 2;
-                            visible: self.y > 18px && self.y < parent.height - 8px;
-                            text: label.text;
-                            color: Theme.text;
-                            font-size: 11px;
-                        }
-                    }
-
-                    // Por baixo da área de toque, que fica com os eventos: só abre por `show`.
-                    sheet-menu := ContextMenuArea {
-                        width: 100%;
-                        height: 100%;
-                        Menu {
-                            if root.menu-part: MenuItem {
-                                title: I18n.t("Editar TAG e valor");
-                                activated => { root.sheet-menu-op(0); }
-                            }
-                            if root.menu-part: MenuItem {
-                                title: I18n.t("Girar");
-                                activated => { root.rotate(); }
-                            }
-                            if root.menu-part: MenuItem {
-                                title: I18n.t("Espelhar");
-                                activated => { root.mirror(); }
-                            }
-                            if root.menu-part: MenuSeparator { }
-                            if root.menu-item: MenuItem {
-                                title: I18n.t("Copiar");
-                                activated => { root.edit-op(EditOp.copy); }
-                            }
-                            if root.menu-item: MenuItem {
-                                title: I18n.t("Recortar");
-                                activated => { root.edit-op(EditOp.cut); }
-                            }
-                            if root.menu-item: MenuItem {
-                                title: I18n.t("Duplicar");
-                                activated => { root.edit-op(EditOp.duplicate); }
-                            }
-                            if root.menu-item && root.menu-links != "": MenuItem {
-                                title: root.menu-links;
-                                activated => { root.sheet-menu-op(1); }
-                            }
-                            if root.menu-item: MenuSeparator { }
-                            if root.menu-item: MenuItem {
-                                title: I18n.t("Excluir");
-                                activated => { root.delete-selected(); }
-                            }
-                            if !root.menu-item: MenuItem {
-                                title: I18n.t("Colar");
-                                enabled: root.can-paste;
-                                activated => { root.edit-op(EditOp.paste); }
-                            }
-                            if !root.menu-item: MenuItem {
-                                title: I18n.t("Selecionar tudo");
-                                activated => { root.edit-op(EditOp.select-all); }
-                            }
-                            if !root.menu-item: MenuSeparator { }
-                            if !root.menu-item: MenuItem {
-                                title: I18n.t("Ajustar à folha");
-                                activated => { root.fit(); }
-                            }
-                            if !root.menu-item: MenuItem {
-                                title: I18n.t("Propriedades da folha");
-                                activated => { root.page-op(PageOp.properties, root.active-page); }
-                            }
-                        }
-                    }
-
-                    pinch := ScaleRotateGestureHandler {
-                        started => { root.pinch-started(); }
-                        updated => { root.pinch-updated(self.scale, self.center.x, self.center.y); }
-
-                        touch := TouchArea {
-                            pointer-event(event) => {
-                                if event.kind == PointerEventKind.down && (event.button == PointerEventButton.left || event.button == PointerEventButton.middle) {
-                                    root.sheet-down(self.mouse-x, self.mouse-y, event.touch-finger-id == 0, event.modifiers, event.button == PointerEventButton.middle || root.space-held);
-                                } else if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
-                                    root.sheet-context(self.mouse-x, self.mouse-y);
-                                } else if event.kind == PointerEventKind.up && event.button != PointerEventButton.right {
-                                    root.sheet-up(self.mouse-x, self.mouse-y);
-                                } else if event.kind == PointerEventKind.cancel {
-                                    root.sheet-cancelled();
-                                } else if event.kind == PointerEventKind.move && !self.pressed {
-                                    root.sheet-hover(self.mouse-x, self.mouse-y);
-                                }
-                            }
-                            changed has-hover => {
-                                if !self.has-hover {
-                                    root.sheet-left();
-                                }
-                            }
-                            moved => {
-                                if !pinch.active {
-                                    root.sheet-moved(self.mouse-x, self.mouse-y);
-                                }
-                            }
-                            scroll-event(event) => {
-                                if event.modifiers.shift {
-                                    root.sheet-pan(event.delta-y + event.delta-x, 0px);
-                                } else {
-                                    root.zoom-at(event.delta-y / 1px, self.mouse-x, self.mouse-y);
-                                }
-                                accept
-                            }
-                        }
-                    }
-
-                    if root.compact: IconButton {
-                        x: parent.width - self.width - 8px;
-                        y: parent.height - self.height - 8px;
-                        background: Theme.surface-1;
-                        border-width: 1px;
-                        border-color: Theme.border-strong;
-                        icon: @image-url("icons/fit.svg");
-                        label: I18n.t("Ajustar");
-                        clicked => { root.fit(); }
-                    }
-
-                    // Num ecrã estreito, o que se faz à peça aparece junto dela.
-                    if root.narrow && root.has-selection && !root.running: Rectangle {
-                        x: 8px;
-                        y: parent.height - self.height - 8px;
-                        width: actions.preferred-width;
-                        height: 44px;
-                        border-radius: 8px;
-                        background: Theme.surface-1;
-                        border-width: 1px;
-                        border-color: Theme.border-strong;
-                        actions := HorizontalLayout {
-                            padding-left: 4px;
-                            padding-right: 4px;
-                            for entry[i] in [
-                                { label: I18n.t("Rodar"), icon: @image-url("icons/rotate.svg") },
-                                { label: I18n.t("Espelhar"), icon: @image-url("icons/mirror.svg") },
-                                { label: I18n.t("Editar"), icon: @image-url("icons/edit.svg") },
-                                { label: I18n.t("Apagar"), icon: @image-url("icons/delete.svg") },
-                            ]: VerticalLayout {
-                                alignment: center;
-                                IconButton {
-                                    icon: entry.icon;
-                                    label: entry.label;
-                                    enabled: root.has-selection;
-                                    clicked => {
-                                        if i == 0 {
-                                            root.rotate();
-                                        } else if i == 1 {
-                                            root.mirror();
-                                        } else if i == 2 {
-                                            root.edit-selected();
-                                        } else {
-                                            root.delete-selected();
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // No tablet as peças usadas estão no painel: aqui só os tipos de fio.
-                    if !root.narrow && !root.running && (root.tool == 1 || root.tool == 2): Rectangle {
-                        x: 8px;
-                        y: 8px;
-                        width: min(kinds.preferred-width, parent.width - 16px);
-                        height: 46px;
-                        border-radius: 8px;
-                        background: Theme.surface-1;
-                        border-width: 1px;
-                        border-color: Theme.border-strong;
-                        clip: true;
-                        kinds := HorizontalLayout {
-                            padding-left: 6px;
-                            padding-right: 6px;
-                            spacing: 6px;
-                            for chip[i] in root.chips: VerticalLayout {
-                                alignment: center;
-                                ToolButton {
-                                    text: chip.text;
-                                    active: chip.on;
-                                    clicked => { root.pick-chip(i); }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if !root.running && !body.side-hidden && (!root.narrow || root.screen == 1): lib-panel := LibraryPanel {
-                    search-request: root.search-request;
-                    x: 0;
-                    y: 0;
-                    width: root.narrow ? parent.width : body.panel-width - 1px;
-                    height: parent.height;
-                    short: root.compact && !root.narrow;
-                    domain: root.library-domain;
-                    used: root.used-parts;
-                    rows: root.library-rows;
-                    held: root.library-held;
-                    query <=> root.library-query;
-                    pick-domain(i) => { root.library-pick-domain(i); }
-                    search(t) => { root.library-search(t); }
-                    row-clicked(i) => { root.library-row(i); }
-                    used-clicked(i) => { root.library-used(i); }
-                    drag-to-sheet: !root.narrow;
-                    row-dragged(i, x, y) => {
-                        root.lib-drag-name = root.library-rows[i].name;
-                        root.lib-drag-x = x;
-                        root.lib-drag-y = y;
-                        root.lib-dragging = true;
-                    }
-                    row-drag-cancelled => { root.lib-dragging = false; }
-                    changed previewing => {
-                        root.lib-preview-on = self.previewing && !root.lib-dragging;
-                        root.lib-preview = self.preview;
-                        root.lib-preview-x = self.absolute-position.x + self.width + 12px;
-                        root.lib-preview-y = self.preview-y;
-                    }
-                    changed preview-y => { root.lib-preview-y = self.preview-y; root.lib-preview = self.preview; }
-                    row-dropped(i, x, y) => {
-                        root.lib-dragging = false;
-                        // Só conta se largou em cima da folha.
-                        if x >= touch.absolute-position.x && x <= touch.absolute-position.x + touch.width
-                            && y >= touch.absolute-position.y && y <= touch.absolute-position.y + touch.height {
-                            root.library-dropped(i, x - touch.absolute-position.x, y - touch.absolute-position.y);
-                        }
-                    }
-                }
-
-                if !root.running && root.screen == 2: PartsScreen {
-                    x: sheet-area.x;
-                    y: 0;
-                    width: parent.width - self.x;
-                    height: parent.height;
-                    wide: self.width > 620px;
-                    lines: root.part-lines;
-                    currency: root.currency;
-                    total: root.total;
-                    missing: root.missing-prices;
-                    toggled(i) => { root.part-toggled(i); }
-                    clicked(i) => { root.part-clicked(i); }
-                    edit-currency => { root.edit-currency(); }
-                    add-line => { root.add-line(); }
-                    export-csv => { root.export-csv(); }
-                }
-
-                if root.props-open && !root.running && !root.sheet-only: PropertiesPanel {
-                    x: root.props-right ? parent.width - self.width : 0px;
-                    y: 0;
-                    width: root.narrow ? parent.width : root.props-right ? root.props-cover : body.side-width - 1px;
-                    height: parent.height;
-                    edge: root.props-right;
-                    title: root.props-title;
-                    place: root.props-place;
-                    tag: root.props-tag;
-                    has-links: root.props-has-links;
-                    links: root.props-links;
-                    rows: root.props-rows;
-                    top <=> root.props-top;
-                    close => { root.props-close(); }
-                    pick-tab(links) => { root.props-tab(links); }
-                    typed(i, second, t) => { root.props-typed(i, second, t); }
-                    accepted => { root.props-accepted(); }
-                    chosen(i, c) => { root.props-chosen(i, c); }
-                }
+                sheet-pressed => { keys.focus(); }
             }
 
-            if !root.narrow: Rectangle {
-                height: 44px;
-                background: Theme.surface-1;
-                Flickable {
-                    HorizontalLayout {
-                        padding-left: 10px;
-                        padding-right: 10px;
-                        spacing: 6px;
-                        alignment: start;
-                        for page[i] in root.pages: VerticalLayout {
-                            alignment: center;
-                            PageTab {
-                                text: page;
-                                active: i == root.active-page && (root.running || root.screen != 2);
-                                editable: !root.running;
-                                clicked => {
-                                    root.screen = 0;
-                                    root.show-page(i);
-                                }
-                                op(o) => {
-                                    root.screen = 0;
-                                    root.page-op(o, i);
-                                }
-                                moved-by(n) => { root.page-moved(i, n); }
-                            }
-                        }
-                        if !root.narrow && !root.running: VerticalLayout {
-                            alignment: center;
-                            ToolButton {
-                                flat: true;
-                                icon: @image-url("icons/list.svg");
-                                text: I18n.t("Lista de peças");
-                                active: root.screen == 2;
-                                clicked => { root.screen = 2; }
-                            }
-                        }
-                        if !root.running: VerticalLayout {
-                            alignment: center;
-                            IconButton {
-                                icon: @image-url("icons/add.svg");
-                                label: I18n.t("Nova folha");
-                                clicked => {
-                                    root.screen = 0;
-                                    root.add-page();
-                                }
-                            }
-                        }
-                    }
+            if !App.narrow: ProjectBar {
+                modified: App.modified;
+                running: App.running;
+                page: App.active-page;
+                pages: App.pages.length;
+                in-list: App.screen == 2;
+                tree-button: !App.panel-tabs;
+                tree-open: App.tree-shown;
+                add => { App.new-project(); }
+                show-page(i) => {
+                    App.screen = 0;
+                    App.show-page(i);
                 }
+                show-sheet => { App.screen = 0; }
+                show-list => { App.screen = 2; }
+                toggle-tree => { App.toggle-tree(); }
             }
 
             // Barra de estado; o telemóvel deitado não tem altura para ela.
-            if root.narrow || !root.compact: Rectangle {
-                property <length> bottom: root.narrow && !root.running ? 0px : root.safe-area-insets.bottom;
-                height: 30px + self.bottom;
-                background: root.running ? Theme.live : Theme.surface-1;
-                HorizontalLayout {
-                    padding-bottom: parent.bottom;
-                    padding-left: 10px;
-                    padding-right: 10px;
-                    spacing: 16px;
-                    Text {
-                        // Estreito, os tempos do desenho ocupam o lugar do estado enquanto a folha se move.
-                        text: root.narrow && root.drawing-busy ? root.render-text : root.status;
-                        color: root.running ? Theme.accent : Theme.text-2;
-                        font-size: 12px;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        horizontal-stretch: 1;
-                    }
-                    if !root.narrow: Text {
-                        text: root.render-text;
-                        color: root.running ? Theme.accent : Theme.text-2;
-                        font-size: 12px;
-                        vertical-alignment: center;
-                    }
-                    if !root.narrow && root.cursor-text != "": Text {
-                        text: root.cursor-text;
-                        color: root.running ? Theme.accent : Theme.text-2;
-                        font-size: 12px;
-                        vertical-alignment: center;
-                    }
-                    Text {
-                        text: root.zoom-text;
-                        color: root.running ? Theme.accent : Theme.text-2;
-                        font-size: 12px;
-                        vertical-alignment: center;
-                    }
-                }
-            }
+            if App.narrow || !App.compact: StatusBar { }
 
             // Folha, peças e lista (telemóvel)
-            if root.narrow && !root.running: Rectangle {
-                height: 58px + root.safe-area-insets.bottom;
-                background: Theme.surface-1;
-                HorizontalLayout {
-                    padding-bottom: root.safe-area-insets.bottom;
-                    BottomTab {
-                        text: root.pages.length > 1 ? root.pages[root.active-page] : I18n.t("Folha");
-                        icon: @image-url("icons/sheet.svg");
-                        active: root.screen == 0;
-                        clicked => {
-                            root.props-close();
-                            root.screen = 0;
-                        }
-                    }
-                    BottomTab {
-                        text: I18n.t("Peças");
-                        icon: @image-url("icons/parts.svg");
-                        active: root.screen == 1;
-                        clicked => { root.screen = 1; }
-                    }
-                    BottomTab {
-                        text: I18n.t("Lista");
-                        icon: @image-url("icons/list.svg");
-                        active: root.screen == 2;
-                        clicked => { root.screen = 2; }
-                    }
-                }
-            }
+            if App.narrow && !App.running: PhoneTabs { }
         }
 
         // Menu dos projetos, por cima de tudo; tocar fora fecha-o.
-        if root.menu-open: Rectangle {
-            background: #000000A0;
-            TouchArea {
-                clicked => { root.menu-open = false; }
-            }
-            Rectangle {
-                x: root.safe-area-insets.left;
-                y: 0;
-                width: min(380px, parent.width - self.x);
-                height: parent.height;
-                background: Theme.surface-1;
-                TouchArea { }
-                VerticalLayout {
-                    padding: 14px;
-                    padding-top: 10px + root.safe-area-insets.top;
-                    padding-bottom: 14px + root.safe-area-insets.bottom;
-                    spacing: 10px;
-                    HorizontalLayout {
-                        Text {
-                            text: I18n.t("Projetos");
-                            color: Theme.text;
-                            font-size: 17px;
-                            font-weight: 700;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                        }
-                        ToolButton {
-                            text: I18n.t("Fechar");
-                            clicked => { root.menu-open = false; }
-                        }
-                    }
-                    if root.can-pick: ToolButton {
-                        text: root.desktop ? I18n.t("Abrir…") : I18n.t("Abrir do aparelho");
-                        height: 44px;
-                        primary: true;
-                        clicked => {
-                            root.menu-open = false;
-                            root.pick-file();
-                        }
-                    }
-                    Flickable {
-                        vertical-stretch: 1;
-                        VerticalLayout {
-                            spacing: 6px;
-                            alignment: start;
-                            Heading { text: I18n.t("Este projeto").to-uppercase(); }
-                            for entry[i] in [
-                                { text: I18n.t("Nova folha"), shown: true },
-                                { text: root.desktop ? I18n.t("Salvar como…") : I18n.t("Salvar no aparelho…"), shown: root.can-pick },
-                                { text: I18n.t("Exportar..."), shown: true },
-                                { text: I18n.t("Imprimir..."), shown: true },
-                                { text: I18n.t("Propriedades do projeto..."), shown: true },
-                                { text: I18n.t("Projeto novo"), shown: true },
-                                { text: root.wire-colors ? I18n.t("Esconder as cores dos condutores") : I18n.t("Mostrar as cores dos condutores"), shown: true },
-                                { text: I18n.t("Configurações..."), shown: true },
-                                { text: I18n.t("Salvar uma cópia…"), shown: root.desktop },
-                                { text: I18n.t("Procurar referências cruzadas..."), shown: true },
-                                { text: I18n.t("Cores dos condutores…"), shown: true },
-                                { text: I18n.t("Ajuda e atalhos..."), shown: true },
-                                { text: I18n.t("Sobre o RustSimu"), shown: true },
-                            ]: VerticalLayout {
-                                if entry.shown: MenuRow {
-                                    text: entry.text;
-                                    clicked => {
-                                        root.menu-open = false;
-                                        if i == 0 {
-                                            root.screen = 0;
-                                            root.add-page();
-                                        } else if i == 1 {
-                                            root.save-outside();
-                                        } else if i == 2 {
-                                            root.export-dialog();
-                                        } else if i == 3 {
-                                            root.print-dialog();
-                                        } else if i == 4 {
-                                            root.project-properties();
-                                        } else if i == 5 {
-                                            root.new-project();
-                                        } else if i == 6 {
-                                            root.wire-colors-toggled();
-                                        } else if i == 7 {
-                                            root.view-dialog();
-                                        } else if i == 8 {
-                                            root.save-copy();
-                                        } else if i == 9 {
-                                            root.xref-dialog();
-                                        } else if i == 10 {
-                                            root.wire-colors-dialog();
-                                        } else if i == 11 {
-                                            root.help-dialog();
-                                        } else {
-                                            root.about-dialog();
-                                        }
-                                    }
-                                }
-                            }
-                            if root.projects.length > 0: Heading { text: (root.desktop ? I18n.t("Recentes") : I18n.t("Projetos salvos")).to-uppercase(); }
-                            for name[i] in root.projects: MenuRow {
-                                text: name;
-                                clicked => {
-                                    root.menu-open = false;
-                                    root.open-project(i);
-                                }
-                            }
-                            Heading { text: I18n.t("Exemplo").to-uppercase(); }
-                            MenuRow {
-                                text: I18n.t("Partida direta");
-                                clicked => {
-                                    root.menu-open = false;
-                                    root.open-project(-1);
-                                }
-                            }
-                            Heading { text: I18n.t("Idioma").to-uppercase(); }
-                            for name[i] in root.languages: MenuRow {
-                                text: i == 0 ? I18n.t("Idioma do sistema") : name;
-                                active: i == root.language-choice;
-                                clicked => {
-                                    root.menu-open = false;
-                                    root.language-picked(i);
-                                }
-                            }
-                        }
-                    }
-                    if root.can-pick && !root.desktop: Text {
-                        text: I18n.t("Abre .json, .toml, .qet, .cad e .ct. O aplicativo fica com uma cópia; o arquivo original não é alterado. Um projeto novo é salvo em .toml.");
-                        color: Theme.text-2;
-                        font-size: 13px;
-                        wrap: word-wrap;
-                    }
-                }
-            }
+        if App.menu-open: ProjectsMenu { }
+
+        if App.form-open: FormDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            title: App.form-title;
+            fields: App.form-fields;
+            extra: App.form-extra;
+            accept-text: App.form-accept-text;
+            preview: App.form-preview;
+            accept => { App.form-accept(); }
+            cancel => { App.form-open = false; }
+            extra-clicked => { App.form-extra-clicked(); }
+            choice-changed(i) => { App.form-choice-changed(i); }
         }
 
-        if root.form-open: FormDialog {
-            top: root.safe-area-insets.top;
-            title: root.form-title;
-            fields: root.form-fields;
-            extra: root.form-extra;
-            accept-text: root.form-accept-text;
-            preview: root.form-preview;
-            accept => { root.form-accept(); }
-            cancel => { root.form-open = false; }
-            extra-clicked => { root.form-extra-clicked(); }
-            choice-changed(i) => { root.form-choice-changed(i); }
+        if App.drive-open && App.running: DriveDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            title: App.drive-title;
+            output: App.drive-output;
+            output-on: App.drive-on;
+            reference: App.drive-reference;
+            minimum: App.drive-min;
+            maximum: App.drive-max;
+            setpoint <=> App.drive-setpoint;
+            mode: App.drive-mode;
+            setpoint-changed(v) => { App.drive-setpoint-changed(v); }
+            mode-chosen(m) => { App.drive-mode-chosen(m); }
+            close => { App.drive-open = false; }
         }
 
-        if root.drive-open && root.running: DriveDialog {
-            title: root.drive-title;
-            output: root.drive-output;
-            output-on: root.drive-on;
-            reference: root.drive-reference;
-            minimum: root.drive-min;
-            maximum: root.drive-max;
-            setpoint <=> root.drive-setpoint;
-            mode: root.drive-mode;
-            setpoint-changed(v) => { root.drive-setpoint-changed(v); }
-            mode-chosen(m) => { root.drive-mode-chosen(m); }
-            close => { root.drive-open = false; }
+        if App.wire-colors-open: WireColorsDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            rows: App.wire-color-rows;
+            swatches: App.wire-swatches;
+            hex(i, t) => { App.wire-color-hex(i, t); }
+            pick(i, j) => { App.wire-color-pick(i, j); }
+            swap => { App.wire-color-swap(); }
+            reset => { App.wire-colors-reset(); }
+            close => { App.wire-colors-open = false; }
         }
 
-        if root.help-open: HelpDialog {
-            top: root.safe-area-insets.top;
-            rows: root.help-rows;
-            more-rows: root.help-more-rows;
-            close => { root.help-open = false; }
+        if App.reports-open: ReportsDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            rows: App.reports-rows;
+            page: App.reports-page;
+            caption: App.reports-caption;
+            index: App.reports-index;
+            count: App.reports-count;
+            tables: App.reports-tables;
+            toggled(i) => { App.reports-toggled(i); }
+            shown(i) => { App.reports-shown(i); }
+            turned(i) => { App.reports-turned(i); }
+            sized(w, h) => { App.reports-sized(w, h); }
+            excel => { App.reports-excel(); }
+            csv => { App.reports-csv(); }
+            pdf => { App.reports-pdf(false); }
+            print => { App.reports-pdf(true); }
+            close => { App.reports-open = false; }
         }
 
-        if root.about-open: AboutDialog {
-            top: root.safe-area-insets.top;
-            lines: root.about-lines;
-            close => { root.about-open = false; }
+        if Articles.open: ArticlesDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            close => { Articles.close(); }
         }
 
-        if root.wire-colors-open: WireColorsDialog {
-            top: root.safe-area-insets.top;
-            rows: root.wire-color-rows;
-            swatches: root.wire-swatches;
-            hex(i, t) => { root.wire-color-hex(i, t); }
-            pick(i, j) => { root.wire-color-pick(i, j); }
-            swap => { root.wire-color-swap(); }
-            reset => { root.wire-colors-reset(); }
-            close => { root.wire-colors-open = false; }
+        if Symbols.open: SymbolsDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            close => { Symbols.close(); }
         }
 
-        if root.xref-open: XrefDialog {
-            top: root.safe-area-insets.top;
-            rows: root.xref-rows;
-            summary: root.xref-summary;
-            query <=> root.xref-query;
-            search(t) => { root.xref-search(t); }
-            go(i) => { root.xref-go(i); }
-            close => { root.xref-open = false; }
+        if Circuits.open: CircuitsDialog {
+            wide: App.two-panes;
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            close => { Circuits.close(); }
         }
 
-        if root.report-open: ReportDialog {
-            top: root.safe-area-insets.top;
-            report-title: root.report-title;
-            converted: root.report-converted;
-            drawing-only: root.report-drawing-only;
-            dropped: root.report-dropped;
-            notes: root.report-notes;
-            has-file: root.report-has-file;
-            attach-file <=> root.report-attach-file;
-            images: root.report-images;
-            comment <=> root.report-comment;
-            sending <=> root.report-sending;
-            close => { root.report-open = false; }
-            send => { root.report-send(); }
-            pick-images => { root.report-pick-images(); }
-            remove-image(i) => { root.report-remove-image(i); }
+        // Por cima da janela das bibliotecas, que fica como estava até se fechar o editor.
+        if Drawing.open: SymbolEditorPage {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            covered: App.help-open || App.about-open;
         }
 
-        if root.lib-preview-on && !root.lib-dragging: Rectangle {
-            x: root.lib-preview-x;
-            y: max(8px, min(root.lib-preview-y - 120px, root.height - 248px));
+        if Blocks.open: TitleBlocksDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            close => { Blocks.close(); }
+        }
+
+        if Blocks.editing: TitleBlockPage {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            covered: App.help-open || App.about-open;
+        }
+
+        if App.help-open: HelpDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            rows: App.help-rows;
+            more-rows: App.help-more-rows;
+            close => { App.help-open = false; }
+        }
+
+        if App.about-open: AboutDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            lines: App.about-lines;
+            close => { App.about-open = false; }
+        }
+
+        if Checks.open: ChecksDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            close => { Checks.close(); }
+        }
+
+        if App.xref-open: XrefDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            rows: App.xref-rows;
+            summary: App.xref-summary;
+            query <=> App.xref-query;
+            search(t) => { App.xref-search(t); }
+            go(i) => { App.xref-go(i); }
+            close => { App.xref-open = false; }
+        }
+
+        if App.report-open: ReportDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            report-title: App.report-title;
+            converted: App.report-converted;
+            drawing-only: App.report-drawing-only;
+            dropped: App.report-dropped;
+            notes: App.report-notes;
+            has-file: App.report-has-file;
+            attach-file <=> App.report-attach-file;
+            images: App.report-images;
+            comment <=> App.report-comment;
+            sending <=> App.report-sending;
+            close => { App.report-open = false; }
+            send => { App.report-send(); }
+            pick-images => { App.report-pick-images(); }
+            remove-image(i) => { App.report-remove-image(i); }
+        }
+
+        if App.lib-preview-on && !App.lib-dragging: Rectangle {
+            x: App.lib-preview-x;
+            y: max(8px, min(App.lib-preview-y - 120px, App.window-height - 248px));
             width: 240px;
             height: 240px;
             border-radius: 12px;
@@ -2568,13 +331,13 @@ export component AppWindow inherits Window {
                 y: 20px;
                 width: parent.width - 40px;
                 height: parent.height - 40px;
-                source: root.lib-preview;
+                source: App.lib-preview;
                 image-fit: contain;
             }
         }
-        if root.lib-dragging: Rectangle {
-            x: root.lib-drag-x + 12px;
-            y: root.lib-drag-y - self.height - 4px;
+        if App.lib-dragging: Rectangle {
+            x: App.lib-drag-x + 12px;
+            y: App.lib-drag-y - self.height - 4px;
             width: ghost.preferred-width + 20px;
             height: 32px;
             border-radius: 6px;
@@ -2582,27 +345,28 @@ export component AppWindow inherits Window {
             border-width: 1px;
             border-color: Theme.primary;
             ghost := Text {
-                text: root.lib-drag-name;
+                text: App.lib-drag-name;
                 color: Theme.text;
                 font-size: 13px;
                 vertical-alignment: center;
             }
         }
-        if root.recovery-open: RecoveryDialog {
-            top: root.safe-area-insets.top;
-            name: root.recovery-name;
-            details: root.recovery-details;
-            blocked: root.recovery-blocked;
-            restore => { root.recovery-chosen(0); }
-            later => { root.recovery-chosen(1); }
-            discard => { root.recovery-chosen(2); }
+        if App.recovery-open: RecoveryDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            name: App.recovery-name;
+            details: App.recovery-details;
+            restore => { App.recovery-chosen(0); }
+            later => { App.recovery-chosen(1); }
+            discard => { App.recovery-chosen(2); }
         }
-        if root.unsaved-open: UnsavedDialog {
-            top: root.safe-area-insets.top;
-            file-name: root.file-name;
-            save => { root.unsaved-save(); }
-            discard => { root.unsaved-discard(); }
-            cancel => { root.unsaved-open = false; }
+        if App.unsaved-open: UnsavedDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            file-name: App.file-name;
+            save => { App.unsaved-save(); }
+            discard => { App.unsaved-discard(); }
+            cancel => { App.unsaved-cancel(); }
         }
     }
 }

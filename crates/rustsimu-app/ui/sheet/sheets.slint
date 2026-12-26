@@ -1,0 +1,467 @@
+// As folhas do projeto: o separador de cada uma e a árvore, por local e por função.
+import { Theme, I18n, BarDivider, IconButton, ToolButton } from "../controls/controls.slint";
+
+// O que se faz a uma folha pelo menu do separador ou pelo menu Folha.
+export enum PageOp {
+    rename, renumber, insert-before, insert-after, delete, properties,
+    add-row, remove-row, add-column, remove-column, group,
+}
+
+// O que se faz a um título da árvore.
+export enum GroupOp { rename, up, down, ungroup }
+
+// O menu de uma folha, no separador e na árvore.
+component PageMenu inherits ContextMenuArea {
+    callback op(PageOp);
+    Menu {
+        MenuItem {
+            title: I18n.t("Editar nome");
+            activated => { root.op(PageOp.rename); }
+        }
+        MenuItem {
+            title: I18n.t("Editar número");
+            activated => { root.op(PageOp.renumber); }
+        }
+        MenuItem {
+            title: I18n.t("Local e função...");
+            activated => { root.op(PageOp.group); }
+        }
+        MenuSeparator { }
+        MenuItem {
+            title: I18n.t("Inserir folha antes");
+            activated => { root.op(PageOp.insert-before); }
+        }
+        MenuItem {
+            title: I18n.t("Inserir folha depois");
+            activated => { root.op(PageOp.insert-after); }
+        }
+        MenuSeparator { }
+        MenuItem {
+            title: I18n.t("Propriedades da folha...");
+            activated => { root.op(PageOp.properties); }
+        }
+        MenuSeparator { }
+        MenuItem {
+            title: I18n.t("Excluir folha");
+            activated => { root.op(PageOp.delete); }
+        }
+    }
+}
+
+// Separador de uma folha; o botão direito (ou um toque longo) abre o seu menu.
+component PageTab inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <bool> editable;
+    callback clicked();
+    callback op(PageOp);
+    // Arrastado `steps` separadores para a direita (negativo: esquerda).
+    callback moved-by(int);
+    min-width: tab.min-width;
+    preferred-width: tab.preferred-width;
+    height: 32px;
+    // No Android o botão fica com o toque e o menu não abriria com um toque longo:
+    // depois de segurar, o menu abre ao levantar o dedo (aberto antes, fechava-se aí).
+    property <bool> held;
+    // Puxado de lado: soltar move a folha em vez de a mostrar.
+    property <bool> dragged;
+    property <bool> down: tab.pressed;
+    changed down => {
+        if self.down {
+            self.held = false;
+            self.dragged = false;
+        }
+    }
+    property <length> pulled: tab.pulled;
+    changed pulled => {
+        if tab.pressed && root.editable && abs(self.pulled) > 16px {
+            self.dragged = true;
+        }
+    }
+    Timer {
+        interval: 500ms;
+        running: tab.pressed && root.editable && !root.held && !root.dragged;
+        triggered => { root.held = true; }
+    }
+    // Enquanto se arrasta, o separador mostra-se levantado.
+    border-radius: 6px;
+    border-width: root.dragged && tab.pressed ? 2px : 0;
+    border-color: Theme.primary;
+    menu := PageMenu {
+        enabled: root.editable;
+        op(o) => { root.op(o); }
+        tab := ToolButton {
+            width: root.width;
+            height: root.height;
+            flat: true;
+            text: root.text;
+            active: root.active;
+            clicked => {
+                if root.dragged {
+                    // Já tratado em `released`.
+                } else if root.held {
+                    root.held = false;
+                    menu.show({ x: 0, y: root.height });
+                } else {
+                    root.clicked();
+                }
+            }
+            released(dx) => {
+                if root.dragged {
+                    root.held = false;
+                    // Um separador mais o espaço entre eles por cada posição.
+                    root.moved-by(round(dx / (root.width + 6px)));
+                }
+            }
+        }
+    }
+}
+
+// A barra das folhas, por cima da folha no telemóvel. Nos ecrãs largos é a árvore que as mostra.
+export component SheetBar inherits Rectangle {
+    in property <[string]> pages;
+    // As folhas em que começa outro grupo da árvore.
+    in property <[bool]> starts;
+    in property <int> active-page;
+    in property <bool> running;
+    callback show-page(int);
+    callback page-op(PageOp, int);
+    callback page-moved(int, int);
+    callback add-page();
+    callback toggle-tree();
+    height: 44px;
+    background: Theme.surface-1;
+    if !root.running: IconButton {
+        x: 4px;
+        y: 2px;
+        background: Sheets.open ? Theme.selected : transparent;
+        icon: @image-url("../icons/tree.svg");
+        label: I18n.t("Árvore de folhas");
+        clicked => { root.toggle-tree(); }
+    }
+    tabs := Flickable {
+        x: root.running ? 0px : 46px;
+        width: root.width - self.x;
+        // Leva a barra até ao separador, se não estava todo à vista.
+        function reveal(at: length, size: length) {
+            if at + self.content-x < 0 || at + size + self.content-x > self.width {
+                self.content-x = clamp((self.width - size) / 2 - at, min(0px, self.width - self.content-width), 0px);
+            }
+        }
+        HorizontalLayout {
+            padding-left: root.running ? 10px : 4px;
+            padding-right: 10px;
+            spacing: 6px;
+            alignment: start;
+            for page[i] in root.pages: HorizontalLayout {
+                property <bool> current: i == root.active-page;
+                changed current => {
+                    if self.current {
+                        tabs.reveal(self.x, self.width);
+                    }
+                }
+                if root.starts[i]: BarDivider { }
+                VerticalLayout {
+                    alignment: center;
+                    PageTab {
+                        text: page;
+                        active: i == root.active-page;
+                        editable: !root.running;
+                        clicked => { root.show-page(i); }
+                        op(o) => { root.page-op(o, i); }
+                        moved-by(n) => { root.page-moved(i, n); }
+                    }
+                }
+            }
+            if !root.running: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../icons/add.svg");
+                    label: I18n.t("Nova folha");
+                    clicked => { root.add-page(); }
+                }
+            }
+        }
+    }
+}
+
+// Uma linha da árvore. kind: 0 título, 1 folha, 2 título dos relatórios, 3 relatório.
+export struct TreeRow {
+    kind: int,
+    depth: int,
+    name: string,
+    // O número da folha.
+    number: string,
+    // Quantas folhas tem um título.
+    count: int,
+    open: bool,
+    page: int,
+}
+
+export global Sheets {
+    // A árvore está à vista, no lugar das peças.
+    in-out property <bool> open;
+    in property <[TreeRow]> rows;
+    // Linhas antes dos relatórios: é até aí que se pode largar uma folha.
+    in property <int> sheet-rows;
+    // Alguma folha tem local ou função.
+    in property <bool> grouped;
+    callback show();
+    // Tocou-se num título ou num relatório.
+    callback clicked(int);
+    callback heading-op(GroupOp, int);
+    // A folha foi largada por cima da linha `at`.
+    callback dropped(page: int, at: int);
+}
+
+component TreeLine inherits Rectangle {
+    in property <TreeRow> entry;
+    in property <bool> active;
+    in property <bool> editable;
+    // Ficam assim até se voltar a premir, para o soltar saber o que se fez.
+    out property <bool> dragging;
+    out property <bool> held;
+    // Segurada, à espera de ser puxada: a lista não desliza.
+    out property <bool> holding: touch.pressed && root.held;
+    callback clicked();
+    callback op(PageOp);
+    callback heading-op(GroupOp);
+    // A que altura desta linha vai o rato.
+    callback dragged(length);
+    callback dropped();
+    callback cancelled();
+    property <bool> heading: root.entry.kind == 0 || root.entry.kind == 2;
+    height: Theme.desktop ? 32px : 46px;
+    border-radius: 6px;
+    background: touch.pressed && (root.dragging || root.held) ? Theme.selected
+        : touch.pressed ? Theme.surface-3
+        : root.active ? Theme.selected
+        : touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.entry.number == "" ? root.entry.name : root.entry.number + " " + root.entry.name;
+    accessible-expandable: root.heading;
+    accessible-expanded: root.heading && root.entry.open;
+    accessible-action-default => { root.clicked(); }
+    function open-menu() {
+        if root.entry.kind == 1 {
+            page-menu.show({ x: 24px, y: root.height });
+        } else if root.entry.kind == 0 {
+            heading-menu.show({ x: 24px, y: root.height });
+        }
+    }
+    HorizontalLayout {
+        padding-left: 8px + root.entry.depth * 16px;
+        padding-right: 10px;
+        spacing: 6px;
+        if root.heading: VerticalLayout {
+            alignment: center;
+            Image {
+                width: 16px;
+                height: 16px;
+                source: root.entry.open ? @image-url("../icons/chevron-down.svg") : @image-url("../icons/chevron.svg");
+                colorize: Theme.text-2;
+            }
+        }
+        if root.entry.kind == 1: Text {
+            min-width: 20px;
+            text: root.entry.number;
+            color: root.active ? Theme.primary : Theme.text-2;
+            font-size: 12px;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        if root.entry.kind == 3: Rectangle { width: 16px; }
+        Text {
+            text: root.entry.name;
+            color: root.active ? Theme.primary : Theme.text;
+            font-size: Theme.desktop ? 13px : 14px;
+            font-weight: root.heading ? 600 : 400;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if root.entry.kind == 0: Text {
+            text: root.entry.count;
+            color: Theme.text-2;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+    }
+    heading-menu := ContextMenuArea {
+        enabled: root.editable && root.entry.kind == 0;
+        Menu {
+            MenuItem {
+                title: I18n.t("Mudar o nome...");
+                activated => { root.heading-op(GroupOp.rename); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Mover para cima");
+                activated => { root.heading-op(GroupOp.up); }
+            }
+            MenuItem {
+                title: I18n.t("Mover para baixo");
+                activated => { root.heading-op(GroupOp.down); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: I18n.t("Desagrupar as folhas");
+                activated => { root.heading-op(GroupOp.ungroup); }
+            }
+        }
+        page-menu := PageMenu {
+            enabled: root.editable && root.entry.kind == 1;
+            op(o) => { root.op(o); }
+            touch := TouchArea {
+                clicked => {
+                    if root.held {
+                        root.open-menu();
+                    } else if !root.dragging {
+                        root.clicked();
+                    }
+                }
+                moved => {
+                    // Com o dedo, primeiro segura-se: arrastar logo é deslizar a lista.
+                    if root.entry.kind == 1 && root.editable && self.pressed {
+                        if !root.dragging && (Theme.desktop || root.held) && abs(self.mouse-y - self.pressed-y) > 8px {
+                            root.dragging = true;
+                            root.held = false;
+                        }
+                        if root.dragging {
+                            root.dragged(self.mouse-y);
+                        }
+                    }
+                }
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down {
+                        root.dragging = false;
+                        root.held = false;
+                    } else if event.kind == PointerEventKind.up && root.dragging {
+                        root.dropped();
+                    } else if event.kind == PointerEventKind.cancel {
+                        root.dragging = false;
+                        root.held = false;
+                        root.cancelled();
+                    }
+                }
+            }
+        }
+    }
+    Timer {
+        interval: 500ms;
+        running: touch.pressed && root.editable && root.entry.kind <= 1 && !root.held && !root.dragging;
+        triggered => { root.held = true; }
+    }
+}
+
+// A árvore: ecrã inteiro no telemóvel, no lugar das peças nos ecrãs largos.
+export component SheetTree inherits Rectangle {
+    in property <int> active-page;
+    // A lista de peças está à vista, e não uma folha.
+    in property <bool> away;
+    // A simular, só se passa de uma folha a outra.
+    in property <bool> editable: true;
+    // Tem título e botão de fechar; senão está dentro de um painel com separadores.
+    in property <bool> titled: true;
+    callback show-page(int);
+    callback page-op(PageOp, int);
+    callback add-page();
+    callback close();
+    background: Theme.surface-1;
+    property <length> line: Theme.desktop ? 32px : 46px;
+    // A linha que se está a arrastar e por cima de qual cairia.
+    property <int> dragged: -1;
+    property <int> drop-at;
+    property <bool> holding;
+    TouchArea { }
+    VerticalLayout {
+        if root.titled: HorizontalLayout {
+            padding: 6px;
+            padding-left: 16px;
+            Text {
+                text: I18n.t("Folhas");
+                color: Theme.text;
+                font-size: 14px;
+                font-weight: 700;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            if root.editable: IconButton {
+                icon: @image-url("../icons/add.svg");
+                label: I18n.t("Nova folha");
+                clicked => { root.add-page(); }
+            }
+            IconButton {
+                icon: @image-url("../icons/close.svg");
+                label: I18n.t("Fechar");
+                clicked => { root.close(); }
+            }
+        }
+        if root.titled: Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        Flickable {
+            vertical-stretch: 1;
+            mouse-drag-pan-enabled: !Theme.desktop;
+            interactive: root.dragged < 0 && !root.holding;
+            VerticalLayout {
+                alignment: start;
+                padding: 6px;
+                list := VerticalLayout {
+                    for row[i] in Sheets.rows: line := TreeLine {
+                        entry: row;
+                        editable: root.editable;
+                        active: row.kind == 1 && row.page == root.active-page && !root.away;
+                        changed holding => { root.holding = self.holding; }
+                        clicked => {
+                            if row.kind == 1 {
+                                root.show-page(row.page);
+                            } else {
+                                Sheets.clicked(i);
+                            }
+                        }
+                        op(o) => { root.page-op(o, row.page); }
+                        heading-op(o) => { Sheets.heading-op(o, i); }
+                        dragged(y) => {
+                            root.dragged = i;
+                            root.drop-at = clamp(round((i * root.line + y) / root.line), 0, Sheets.sheet-rows);
+                        }
+                        dropped => {
+                            root.dragged = -1;
+                            Sheets.dropped(row.page, root.drop-at);
+                        }
+                        cancelled => { root.dragged = -1; }
+                    }
+                }
+                if !Sheets.grouped && root.editable: VerticalLayout {
+                    padding: 10px;
+                    padding-top: 14px;
+                    spacing: 10px;
+                    Text {
+                        text: I18n.t("Dê às folhas um local e uma função, como Quadro e Comando, para as juntar em grupos.");
+                        color: Theme.text-2;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        ToolButton {
+                            text: I18n.t("Agrupar as folhas...");
+                            clicked => { root.page-op(PageOp.group, root.active-page); }
+                        }
+                    }
+                }
+            }
+            // Onde a folha vai cair.
+            if root.dragged >= 0: Rectangle {
+                x: 6px;
+                y: 6px + root.drop-at * root.line - 1px;
+                width: root.width - 12px;
+                height: 2px;
+                border-radius: 1px;
+                background: Theme.primary;
+            }
+        }
+    }
+}

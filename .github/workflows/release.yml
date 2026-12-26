@@ -64,7 +64,7 @@ jobs:
         run: |
           mkdir -p dist/RustSimu
           cp target/release/rustsimu-app.exe dist/RustSimu/RustSimu.exe
-          cp -r symbols_qet dist/RustSimu/
+          cp -r simbolos dist/RustSimu/
           cp -r Projetos dist/RustSimu/
           cp README.md LICENSE dist/RustSimu/
           cp packaging/windows/LEIA-ME-PORTATIL.txt dist/RustSimu/
@@ -139,7 +139,7 @@ jobs:
           mkdir -p dist/RustSimu
           cp target/release/rustsimu-app dist/RustSimu/RustSimu
           chmod 0755 dist/RustSimu/RustSimu
-          cp -r symbols_qet dist/RustSimu/
+          cp -r simbolos dist/RustSimu/
           cp -r Projetos dist/RustSimu/
           cp README.md LICENSE dist/RustSimu/
           tar -czf dist/RustSimu-linux-x86_64.tar.gz -C dist RustSimu
@@ -224,6 +224,12 @@ jobs:
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     steps:
+      - name: Checkout Release Notes
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+
       - name: Download Build Artifacts
         uses: actions/download-artifact@v8
         with:
@@ -251,6 +257,20 @@ jobs:
           ls -lh release-assets
           cat release-assets/SHA256SUMS.txt
 
+      # As notas desta versão, tiradas do CHANGELOG.md.
+      - name: Read Release Notes
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          NOTES="$(awk -v title="## ${VERSION}" '$0 == title { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md)"
+          if [[ -z "$NOTES" ]]; then
+            echo "::warning::O CHANGELOG.md não tem notas para a versão ${VERSION}."
+          fi
+          {
+            echo "RELEASE_NOTES<<FIM_DAS_NOTAS"
+            echo "$NOTES"
+            echo "FIM_DAS_NOTAS"
+          } >> "$GITHUB_ENV"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
         with:
@@ -261,6 +281,8 @@ jobs:
           generate_release_notes: true
           files: release-assets/*
           body: |
+            ${{ env.RELEASE_NOTES }}
+
             ### Pacotes Disponíveis
 
             #### Windows (Sem permissão de administrador — ideal para escolas e laboratórios)

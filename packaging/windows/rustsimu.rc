@@ -5,10 +5,10 @@
 #define VER_MINOR 0
 #endif
 #ifndef VER_PATCH
-#define VER_PATCH 2
+#define VER_PATCH 3
 #endif
 #ifndef VER_STR
-#define VER_STR "0.0.2"
+#define VER_STR "0.0.3"
 #endif
 
 1 ICON "rustsimu.ico"

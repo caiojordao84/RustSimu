@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
 const assets = path.resolve(__dirname, '../assets');
-const base = path.join(assets, 'Estilo-Valvulas-SVG');
-const alvo = process.argv[2] || path.join(base, 'revisao-alimentacoes.html');
+const base = path.resolve(__dirname, '../../../../Docs/Estilo-Valvulas-SVG');
+const alvo = process.argv[2] || path.join(assets, 'revisao-alimentacoes.html');
 const telas = process.argv[3];
 const casos = [
   [alvo, 'eletrica'],

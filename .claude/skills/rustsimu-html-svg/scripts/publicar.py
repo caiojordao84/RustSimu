@@ -13,9 +13,9 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import Paragraph
-from revisao import PADRAO, BASE, vetores, portos
+from revisao import PACOTE, PADRAO, BASE, vetores, portos
 
-HOME = BASE.parents[1]
+HOME = PACOTE
 OUT = HOME / "Handout-RustSimu.pdf"
 MD = HOME / "HANDOUT.md"
 ASSETS = HOME / "assets"

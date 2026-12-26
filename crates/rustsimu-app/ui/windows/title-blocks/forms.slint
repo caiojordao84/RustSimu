@@ -1,0 +1,197 @@
+// O que se escreve sobre a célula, a linha, a coluna ou a legenda toda.
+
+import { Theme, I18n, ToolButton, OptionChip, Heading, Field } from "../../controls/controls.slint";
+import { Label, Note, Centered, Check, Options } from "../../controls/form.slint";
+import { BlockOp, BlockPick, BlockEntry, Blocks } from "state.slint";
+
+// Uma medida: o campo e a unidade ao lado.
+export component Measure inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> suffix: "mm";
+    in-out property <string> text <=> entry.text;
+    in property <BlockEntry> what;
+    callback done();
+    spacing: 8px;
+    alignment: start;
+    entry := Field {
+        width: 84px;
+        label: root.label;
+        edited(t) => { Blocks.typed(root.what, t); }
+        left => { Blocks.op(BlockOp.settle); }
+        accepted => {
+            Blocks.op(BlockOp.settle);
+            root.done();
+        }
+    }
+    Text {
+        text: root.suffix;
+        color: Theme.text-2;
+        font-size: 14px;
+        vertical-alignment: center;
+    }
+}
+
+export component CellForm inherits VerticalLayout {
+    in property <length> inner;
+    callback done();
+    alignment: start;
+    spacing: 10px;
+    Heading { text: (I18n.t("Célula") + " " + Blocks.cell).to-uppercase(); }
+    Options {
+        choices: [I18n.t("Texto"), I18n.t("Logotipo")];
+        current: Blocks.kind;
+        inner: root.inner;
+        picked(i) => { Blocks.pick(BlockPick.kind, i); }
+    }
+    if Blocks.kind == 0: VerticalLayout {
+        spacing: 5px;
+        Label { text: I18n.t("Nome do campo"); }
+        Field {
+            label: I18n.t("Nome do campo");
+            placeholder: I18n.t("Em letra pequena, por cima do texto");
+            text <=> Blocks.label;
+            edited(t) => { Blocks.typed(BlockEntry.label, t); }
+            left => { Blocks.op(BlockOp.settle); }
+            accepted => { root.done(); }
+        }
+        Check {
+            label: I18n.t("Nome ao lado do texto");
+            checked: Blocks.beside;
+            clicked => { Blocks.pick(BlockPick.beside, Blocks.beside ? 0 : 1); }
+        }
+    }
+    if Blocks.kind == 1: VerticalLayout {
+        spacing: 8px;
+        FlexboxLayout {
+            width: root.inner;
+            spacing: 6px;
+            for logo[i] in Blocks.logos: Rectangle {
+                width: 92px;
+                height: 52px;
+                border-radius: 6px;
+                // Um logótipo é feito para o papel.
+                background: #ffffff;
+                border-width: logo.on ? 2px : 1px;
+                border-color: logo.on ? Theme.primary : Theme.border-strong;
+                accessible-role: radio-button;
+                accessible-label: logo.name;
+                accessible-checked: logo.on;
+                accessible-action-default => { Blocks.pick(BlockPick.logo, i); }
+                Image {
+                    width: parent.width - 12px;
+                    height: parent.height - 12px;
+                    source: logo.picture;
+                    image-fit: contain;
+                }
+                TouchArea {
+                    clicked => { Blocks.pick(BlockPick.logo, i); }
+                }
+                Tooltip { text: @markdown("\{logo.name}"); }
+            }
+            ToolButton {
+                height: 36px;
+                text: I18n.t("Importar imagem...");
+                icon: @image-url("../../icons/image.svg");
+                clicked => { Blocks.import-logo(); }
+            }
+        }
+        if Blocks.logo != "": HorizontalLayout {
+            alignment: start;
+            ToolButton {
+                height: 32px;
+                text: I18n.t("Remover o logotipo do modelo");
+                danger: true;
+                flat: true;
+                clicked => { Blocks.pick(BlockPick.remove-logo, 0); }
+            }
+        }
+        if Blocks.logos.length == 0: Note { text: I18n.t("SVG, PNG ou JPEG. A imagem fica guardada no modelo."); }
+    }
+}
+
+export component LinesForm inherits VerticalLayout {
+    in property <length> inner;
+    callback done();
+    alignment: start;
+    spacing: 10px;
+    Heading { text: Blocks.column-heading.to-uppercase(); }
+    HorizontalLayout {
+        spacing: 16px;
+        alignment: start;
+        Measure {
+            label: I18n.t("Largura da coluna");
+            suffix: Blocks.unit == 0 ? "mm" : "%";
+            text <=> Blocks.column-size;
+            what: BlockEntry.column;
+            done => { root.done(); }
+        }
+        if Blocks.several-columns: Centered {
+            ToolButton {
+                height: 32px;
+                text: I18n.t("Colunas iguais");
+                clicked => { Blocks.op(BlockOp.even-columns); }
+            }
+        }
+    }
+    Options {
+        choices: [I18n.t("Milímetros"), I18n.t("Da largura toda"), I18n.t("Do que sobra")];
+        current: Blocks.unit;
+        inner: root.inner;
+        picked(i) => { Blocks.pick(BlockPick.unit, i); }
+    }
+    Heading { text: Blocks.row-heading.to-uppercase(); }
+    Measure {
+        label: I18n.t("Altura da linha");
+        text <=> Blocks.row-size;
+        what: BlockEntry.row;
+        done => { root.done(); }
+    }
+}
+
+export component WholeForm inherits VerticalLayout {
+    in property <length> inner;
+    callback done();
+    alignment: start;
+    spacing: 10px;
+    Heading { text: I18n.t("Carimbo").to-uppercase(); }
+    Field {
+        label: I18n.t("Nome do modelo");
+        placeholder: I18n.t("Nome do modelo");
+        text <=> Blocks.name;
+        edited(t) => { Blocks.typed(BlockEntry.name, t); }
+        accepted => { root.done(); }
+    }
+    VerticalLayout {
+        spacing: 5px;
+        Label { text: I18n.t("Largura"); }
+        FlexboxLayout {
+            width: root.inner;
+            spacing: 6px;
+            OptionChip {
+                text: I18n.t("Toda a folha");
+                on: Blocks.whole-width == 0;
+                limit: root.inner;
+                clicked => { Blocks.pick(BlockPick.whole-width, 0); }
+            }
+            OptionChip {
+                text: I18n.t("Fixa");
+                on: Blocks.whole-width == 1;
+                limit: root.inner;
+                clicked => { Blocks.pick(BlockPick.whole-width, 1); }
+            }
+            if Blocks.whole-width == 1: Measure {
+                label: I18n.t("Largura");
+                text <=> Blocks.width-size;
+                what: BlockEntry.width;
+                done => { root.done(); }
+            }
+        }
+    }
+    Options {
+        name: I18n.t("Ao salvar, usar");
+        choices: [I18n.t("Nesta folha"), I18n.t("Em todas as folhas"), I18n.t("Só guardar o modelo")];
+        current: Blocks.scope;
+        inner: root.inner;
+        picked(i) => { Blocks.pick(BlockPick.scope, i); }
+    }
+}

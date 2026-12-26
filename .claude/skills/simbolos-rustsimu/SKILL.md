@@ -1,6 +1,6 @@
 ---
 name: simbolos-rustsimu
-description: Corrige, adapta e cria os símbolos das peças do RustSimu (comando e potência, pneumática, hidráulica) na grelha do programa (1 u = 8 px, módulo de 48 px, contactos com 96 px de altura), com o aspeto do CADe_SIMU e as normas IEC 60617 e ISO 1219-1, usando as folhas do Indutorial e as normas em Docs/refs-skill como referência visual. Usa sempre esta skill quando o pedido envolver o desenho de uma peça da biblioteca: um símbolo errado ou marcado na folha de prova, uma comparação com o CADe_SIMU, uma peça nova, uma peça que se desenha igual a outra, bornes desalinhados ou peça com altura diferente das outras, um SVG de symbols_qet, os comandos LINE/POLI de symbols*.rs, ou o desenho de uma válvula (também a válvula configurável VALV: e os seus acionamentos), cilindro, bomba ou tubo de ar/óleo em src/pneu, mesmo que o pedido não diga "símbolo".
+description: Corrige, adapta e cria os símbolos das peças do RustSimu (comando e potência, pneumática, hidráulica) na grelha do programa (1 u = 8 px, módulo de 48 px, contactos com 96 px de altura), com o aspeto do CADe_SIMU e as normas IEC 60617 e ISO 1219-1, usando as folhas do Indutorial e as normas em Docs/refs-skill como referência visual. Usa sempre esta skill quando o pedido envolver o desenho de uma peça da biblioteca: um símbolo errado ou marcado na folha de prova, uma comparação com o CADe_SIMU, uma peça nova, uma peça que se desenha igual a outra, bornes desalinhados ou peça com altura diferente das outras, um SVG de simbolos/IEC, os comandos LINE/POLI de src/symbols, ou o desenho de uma válvula (também a válvula configurável VALV: e os seus acionamentos), cilindro, bomba ou tubo de ar/óleo em crates/rustsimu-core/src/symbols/pneu, mesmo que o pedido não diga "símbolo".
 ---
 
 # Símbolos do RustSimu
@@ -50,7 +50,7 @@ Todas as medidas em px do SVG; entre parênteses, unidades da folha (`conn_pos`)
 ```
 
 - **À esquerda (x de −8 a −72)** ficam os comandos: "E" do botão, cogumelo, punho ⊞, degrau térmico. O tracejado sai deles e chega à lâmina.
-- **A etiqueta** (-Q1, -KM1) começa a 8 u à esquerda da âncora, 3 u abaixo (`symbols::tag_position`, usada pela folha, exportações e DXF). Uma peça com comando à esquerda tem a etiqueta alinhada pela direita, a acabar antes do comando: acrescenta o tipo em `tag_right_edge` (x do fim da etiqueta, em u: lado esquerdo do desenho menos 1 u) em vez de apertar o desenho. Nas outras, `labels::tag_clear_of_drawing` empurra para a esquerda só a etiqueta que chegaria ao desenho.
+- **A etiqueta** (-Q1, -KM1) começa a 8 u à esquerda da âncora, 3 u abaixo (`sheet::tag::tag_position`, usada pela folha, exportações e DXF). Uma peça com comando à esquerda tem a etiqueta alinhada pela direita, a acabar antes do comando: acrescenta o tipo em `tag_right_edge` (x do fim da etiqueta, em u: lado esquerdo do desenho menos 1 u) em vez de apertar o desenho. Nas outras, `labels::tag_clear_of_drawing` empurra para a esquerda só a etiqueta que chegaria ao desenho.
 - **Peça rodada ou espelhada:** quem decide é `labels.rs` (`pin_label`, `tag`, `value`, `status`), para a folha, o SVG/PNG/PDF e o DXF. As regras acima são só da peça em pé. Nunca rodar o canto de um texto com `transform_offset`: as letras continuam na horizontal. O teste `textos_das_pecas_tests` mede as sobreposições de todas as peças nas 8 orientações.
 - **Os números dos bornes** ficam em `label_pos`, 1 u à direita do condutor. Nas peças de 168 px, os de baixo ficam entre 144 e 168 px. Deixa essa faixa livre (as caixas "|>" do guardamotor acabam em 128 px por isso).
 
@@ -81,9 +81,9 @@ O 3P é o 1P repetido a cada 48 px, com o comando tracejado a ligar as lâminas 
 - Potência e relés eletrónicos: triângulo vazado está bloqueado, cheio conduz. O ficheiro `-1` mostra o avanço ou a primeira fase; recuo, passos do motor de passo e campo sem armadura são compostos do ficheiro `-0`, enchendo os triângulos da máscara de `symbols::conducting_mask` (um bit por `<polygon>`, pela ordem do ficheiro). Mudar a ordem dos polígonos no SVG obriga a mudar a máscara.
 - Detetores: losango cheio quer dizer que detetou. Os ficheiros têm a saída PNP; a NPN (`#npn`) e a de dois fios (`#2fios`) são compostas a partir deles em `svg_symbol.rs`, conforme o valor da peça (`SymbolDef::svg_for_item`). O contacto tem de ficar à direita de x = −12 e o condutor da saída tem de acabar em (44, 48).
 - Bobinas e temporizadores: a faixa à esquerda diz o tipo e o núcleo cheio quer dizer atuada. A bobina com retenção (`#retencao`) é composta em `svg_symbol.rs` e o temporizador cíclico usa o desenho do intermitente (`SymbolDef::svg_for_item`). A luz de uma lâmpada não vai no ficheiro: a folha e a exportação enchem a lente com a cor das propriedades, e o ficheiro leva `data-ordem="documento"` para o X ficar por cima.
-- Seletoras 8020 e 8021: um ficheiro por posição (`-0` aberta, `-1` I, `-2` II, `-3` III), escolhido por `sim::selector_position`, a mesma função que a simulação usa para ligar os polos. No botão de painel 8023 só a tecla é um `<circle>`, porque o programa enche os círculos com a cor da peça; o aro vai em arcos.
+- Seletoras 8020 e 8021: um ficheiro por posição (`-0` aberta, `-1` I, `-2` II, `-3` III), escolhido por `symbols::config::selector_position`, a mesma função que a simulação usa para ligar os polos. No botão de painel 8023 só a tecla é um `<circle>`, porque o programa enche os círculos com a cor da peça; o aro vai em arcos.
 - Os números de baixo descem para junto do borne quando o corpo chega à faixa deles (`SymbolDef::label_offset`).
-- Folha de prova: `RUSTSIMU_PROVA=<pasta> cargo test --test proposta_a_tests prova -- --ignored`.
+- Folha de prova: `RUSTSIMU_PROVA=<pasta> cargo test --test simbolos prova_dos_estados -- --ignored`.
 
 O `data-generator` não é decoração: o leitor (`svg_symbol::parse`) só lê "à nossa escala" (1 u = 8 px, sem normalizar) os SVG com `rustsimu-simbolos` ou `cade2svg`. Com outro valor, o desenho passa pela normalização dos símbolos externos e uma peça de um polo encolhe.
 
@@ -105,10 +105,10 @@ O kit `scripts/desenho.py` tem as funções e os modelos já aprovados. Usa-os e
 | `rearme(d, xb)`, `termico(d, x)` | contactos do relé térmico 8016–8019 (CADe_SIMU) | "Π" do rearme em x −48..−32 com tracejado até à lâmina; degrau "⊐" 9.6×32 à direita (x 30.4, ou 60.8 no comutador) |
 
 ```bash
-python3 .claude/skills/simbolos-rustsimu/scripts/desenho.py <pasta-rascunho> [id ...]
+python3 .claude/skills/simbolos-rustsimu/scripts/desenho.py <pasta-rascunho> [tipo ...]
 ```
 
-Gera primeiro para a pasta de rascunho, olha, e só depois para `symbols_qet/cade_native`. Uma peça nova entra como função em `desenho.py` e linha em `MODELOS`.
+Gera primeiro para a pasta de rascunho, olha, e só depois põe na biblioteca (`catalogo.py`, passo 4). Uma peça nova entra como função em `desenho.py` e linha em `MODELOS`.
 
 ## Famílias (nomes do CADe_SIMU ≠ nomes do nosso catálogo)
 
@@ -123,31 +123,30 @@ Os nomes ainda estão trocados; a separação PT-PT/PT-BR vai resolvê-los. Não
 
 ## De onde vem o desenho de uma peça
 
-1. **Elétrica com SVG**: `SymbolDef::svg_paths()` em `src/symbols.rs` devolve o par (repouso, acionado). A folha, a miniatura e a exportação usam esse ficheiro. **Corrige-se o SVG.**
-2. **Elétrica sem SVG**: comandos `idle_cmds` / `active_cmds` (`"LINE,x1,y1,x2,y2"`, `"POLI,..."`) em `src/symbols.rs` ou `src/symbols_phase1.rs`. Unidade bruta: 30 = 48 px. Os comandos vindos do CADe_SIMU têm a altura certa: são boa referência para a altura de uma peça.
+1. **Elétrica com SVG**: `SymbolDef::svg_paths()` lê de `simbolos/IEC/biblioteca.toml` o par (repouso, acionado). A folha, a miniatura e a exportação usam esse ficheiro. **Corrige-se o SVG.**
+2. **Elétrica sem SVG**: comandos `idle_cmds` / `active_cmds` (`"LINE,x1,y1,x2,y2"`, `"POLI,..."`) em `crates/rustsimu-core/src/symbols/catalog/`, um ficheiro por família. Unidade bruta: 30 = 48 px. Os comandos vindos do CADe_SIMU têm a altura certa: são boa referência para a altura de uma peça.
 3. **Fluidos**: gerados em código (secção "Fluidos").
 
 ```bash
-grep -n "<tipo> =>" -A3 src/symbols.rs          # tem svg_paths?
-grep -rn "tipo: <tipo>," src/symbols*.rs        # pinos, comandos, bounds
+grep -n '"t<tipo>"' -A8 simbolos/IEC/biblioteca.toml   # tem desenho?
+grep -rn "tipo: <tipo>," crates/rustsimu-core/src/symbols/        # pinos, comandos, bounds
 ```
 
 ## Passos (peça elétrica)
 
 1. **Identificar.** Tipo, nome, pinos (`nume_pin(i, "rótulo", nx, ny)`: `conn_pos = ((nx-5)/5, (ny+15)/5)`), caminho do desenho, e a família na tabela acima.
 2. **Ver a referência.** Se o utilizador mandou capturas do CADe_SIMU, são a referência. Senão, `ref.sh`. Para ver a nossa peça como o programa a desenha:
-   - folha de prova: `RUSTSIMU_PROVA=<pasta> cargo test --test fase9_tests folha_de_prova -- --ignored` e `rsvg-convert` para PNG;
+   - folha de prova: `RUSTSIMU_PROVA=<pasta> cargo test --test simbolos prova_da_biblioteca -- --ignored` e `rsvg-convert` para PNG;
    - um projeto inteiro (`.cad`, `.json`): `export::export_drawn_region_to_png(&proj.pages[0].doc, ExportOptions::default(), 1.5)` num teste temporário. Usa o mesmo leitor que a folha.
 3. **Desenhar** com o kit, nas medidas da grelha. Confere: altura padrão? fases a 48 px? zona dos números livre? comando à esquerda?
 4. **Guardar.**
-   - Se o catálogo já tem um desenho nosso para o tipo (procura `"<tipo>_` em `symbols_qet/slug_map.json`), reescreve esse ficheiro. Senão, id novo: `ls symbols_qet/cade_native | sort | tail -1`.
-   - Regista no catálogo: `python3 .claude/skills/simbolos-rustsimu/scripts/catalogo.py <tipo> <id> <kind>`.
-   - Aponta o `svg_paths()` do tipo, com um comentário do que mudou.
-   - Nunca reescrevas `symbols_qet/electric/` (elementos do QElectroTech). Dois tipos nunca partilham ficheiro.
+   - Os desenhos das nossas peças estão em `simbolos/IEC/`, um `.svg` por estado, e `simbolos/IEC/biblioteca.toml` diz quais são os de cada tipo (`like = "t6003"`). O programa lê-os daí: não há caminhos no código.
+   - Peça que já lá está: `python3 .claude/skills/simbolos-rustsimu/scripts/catalogo.py <tipo> <pasta-rascunho>`. Peça nova: acrescenta `<kind> "<grupo>"`.
+   - Nunca reescrevas `simbolos/QET/` (elementos do QElectroTech). Dois tipos nunca partilham ficheiro.
 5. **Verificar.**
 
    ```bash
-   cargo test --test simbolos_padrao_tests --test grelha_tests --test fase9_tests --test integration_tests
+   cargo test --test simbolos --test simulacao --test ficheiros
    ```
 
    - `bornes_do_desenho_onde_a_peca_os_tem` compara os bornes no ficheiro **e** depois de lidos pelo programa.
@@ -160,21 +159,21 @@ grep -rn "tipo: <tipo>," src/symbols*.rs        # pinos, comandos, bounds
 Mudar a posição de um borne já não é só desenho: mexe na simulação, nos projetos guardados e nos circuitos de exemplo. **Pede autorização ao utilizador primeiro.** Com ela:
 
 1. Muda o `ny`/`nx` do `nume_pin` e o `bounds` do `SymbolDef`.
-2. Projetos guardados: sobe `CURRENT_PIN_GRID_VERSION` (`src/model.rs`) e acrescenta a peça a uma tabela de movimentos em `src/grid_migration.rs` (como `NATIVE_MOVES_V2`: tipo, índice do pino, posição antiga). Ao abrir, os cabos seguem os bornes. Um `.cad` do CADe_SIMU não é migrado: as posições dele já são as do CADe_SIMU.
-3. Testa a migração (ver `disjuntores_encurtados_mantem_os_cabos_de_projetos_antigos` em `tests/grelha_tests.rs`), com e sem rotação.
-4. Procura circuitos montados em código com a peça (`grep -rn "new_symbol(.*, <tipo>,\|find_symbol(<tipo>)" src tests`): o arranque direto de `io::build_dol_starter_preset` e vários testes de simulação ligam cabos às posições dos bornes.
-5. Se a peça entrou na altura padrão, tira-a de `NATIVE_HALF_MODULE` em `tests/grelha_tests.rs`.
+2. Projetos guardados: sobe `CURRENT_PIN_GRID_VERSION` (`crates/rustsimu-core/src/model/mod.rs`) e acrescenta a peça a uma tabela de movimentos em `crates/rustsimu-core/src/files/grid_migration.rs` (como `NATIVE_MOVES_V2`: tipo, índice do pino, posição antiga). Ao abrir, os cabos seguem os bornes. Um `.cad` do CADe_SIMU não é migrado: as posições dele já são as do CADe_SIMU.
+3. Testa a migração (ver `disjuntores_encurtados_mantem_os_cabos_de_projetos_antigos` em `crates/rustsimu-core/tests/ficheiros/projetos_antigos.rs`), com e sem rotação.
+4. Procura circuitos montados em código com a peça (`grep -rn "new_symbol(.*, <tipo>,\|find_symbol(<tipo>)" src tests`): o arranque direto de `files::starter` e vários testes de simulação ligam cabos às posições dos bornes.
+5. Se a peça entrou na altura padrão, tira-a de `NATIVE_HALF_MODULE` em `crates/rustsimu-core/tests/simbolos/grelha.rs`.
 
 ## Fluidos
 
-Gerados em código, com o kit `Desenho` de `src/pneu/hidraulica.rs` (px a 300 dpi, relativos ao borne de cima à esquerda): `caixa`, `seta`, `linha`, `tracejada`, `circulo`, `triangulo`, `mola`, `texto`, `borne("P", mx, my)` (em módulos de 48 px), `fecha()`. As partes das válvulas (setas, tampões, escapes, acionamentos) estão em `src/pneu/pecas_valvula.rs`. Uma válvula não é um ficheiro porque o carretel desliza na simulação (`pos ∈ [0,1]`) e as variantes de vias, centros e acionamentos combinam-se.
+Gerados em código, com o kit `Desenho` de `crates/rustsimu-core/src/symbols/pneu/hidraulica.rs` (px a 300 dpi, relativos ao borne de cima à esquerda): `caixa`, `seta`, `linha`, `tracejada`, `circulo`, `triangulo`, `mola`, `texto`, `borne("P", mx, my)` (em módulos de 48 px), `fecha()`. As partes das válvulas (setas, tampões, escapes, acionamentos) estão em `crates/rustsimu-core/src/symbols/pneu/pecas_valvula.rs`. Uma válvula não é um ficheiro porque o carretel desliza na simulação (`pos ∈ [0,1]`) e as variantes de vias, centros e acionamentos combinam-se.
 
-- Válvulas direcionais: casas de 48 px de altura, vias a 24 px umas das outras e a 12 px da aresta, bornes a 72 px (9 u) uns dos outros (ver `references/fluidos.md`). O carretel desloca-se `pos` × largura de uma posição. As medidas das partes vêm dos SVG do utilizador em `Docs/Estilo-Valvulas-SVG/`.
-- Válvulas direcionais fixas: tabela em `src/pneu/valvulas_fixas.rs`, desenhadas pelo mesmo motor das configuráveis. Cilindros de ar: `src/pneu/cilindro.rs`. Hidráulica: `svg_hidraulico` em `src/pneu/hidraulica.rs`. O resto vem do `PIC.BIN` do FluidSIM (`svg_v1_classe_pos` em `src/pneu/symbols.rs`). Algumas peças têm arcos soltos (PAV1, PVS4): corrige-se redesenhando com o kit, num ramo antes da descodificação.
-- Peça nova: desenho com o kit → conceito (`conceitos()` em `ar.rs` ou `PECAS` em `hidraulica.rs`) → paleta (`src/pneu/palette.rs`, confirmar `ensure_svg_registrados`) → grupo em `fluid_group` (`src/ui/library.rs`).
+- Válvulas direcionais: casas de 48 px de altura, vias a 24 px umas das outras e a 12 px da aresta, bornes a 72 px (9 u) uns dos outros (ver `references/fluidos.md`). O carretel desloca-se `pos` × largura de uma posição. As medidas das partes vêm dos SVG do utilizador em `crates/rustsimu-core/desenhos/`.
+- Válvulas direcionais fixas: tabela em `crates/rustsimu-core/src/symbols/pneu/valvulas_fixas.rs`, desenhadas pelo mesmo motor das configuráveis. Cilindros de ar: `crates/rustsimu-core/src/symbols/pneu/cilindro.rs`. Hidráulica: `svg_hidraulico` em `crates/rustsimu-core/src/symbols/pneu/hidraulica.rs`. O resto vem do `PIC.BIN` do FluidSIM (`svg_v1_classe_pos` em `crates/rustsimu-core/src/symbols/pneu/symbols.rs`). Algumas peças têm arcos soltos (PAV1, PVS4): corrige-se redesenhando com o kit, num ramo antes da descodificação.
+- Peça nova: desenho com o kit → conceito (`conceitos()` em `ar.rs` ou `PECAS` em `hidraulica.rs`) → paleta (`crates/rustsimu-core/src/symbols/pneu/palette.rs`, confirmar `ensure_svg_registrados`) → grupo em `fluid_group` (`crates/rustsimu-core/src/library/mod.rs`).
 - ISO 1219-1: as vias entram pela posição de repouso; o acionamento desenha-se do lado da posição que comanda; a mola fica do lado oposto ao comando que vence.
 - **Todas as vias de ar e de óleo são desenhadas**, sem exceção (programa de ensino). Borne com o número escrito pela folha (o nome vem de `label_pos`), escape com o triângulo das válvulas (`pecas_valvula::escape`), com borne ou, se livre, com o número junto. Uma peça com solenoide e fluido (atuadores 10500–10509) tem os bornes elétricos por cima e as vias por baixo. Vigiado por `todas_as_pecas_de_ar_e_oleo_mostram_as_vias`.
-- **Válvulas direcionais novas são configuráveis**, não classes novas. Uma combinação de vias, casas e acionamentos é um código `VALV:` com desenho gerado em `src/pneu/valvula.rs`. Antes de mexer numa válvula, num acionamento, nos tubos ou na cor pela pressão, lê `references/fluidos.md`: tem o formato do código, a grelha da válvula, os nomes ISO 5599 dos pilotos e o mapa casa → estado do motor.
+- **Válvulas direcionais novas são configuráveis**, não classes novas. Uma combinação de vias, casas e acionamentos é um código `VALV:` com desenho gerado em `crates/rustsimu-core/src/symbols/pneu/valvula.rs`. Antes de mexer numa válvula, num acionamento, nos tubos ou na cor pela pressão, lê `references/fluidos.md`: tem o formato do código, a grelha da válvula, os nomes ISO 5599 dos pilotos e o mapa casa → estado do motor.
 
 ## Armadilhas já vistas
 

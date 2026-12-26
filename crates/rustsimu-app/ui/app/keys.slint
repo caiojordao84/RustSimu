@@ -1,0 +1,264 @@
+// Os atalhos de teclado que não são de um menu (a lista da Ajuda está em `rustsimu_core::text::help`).
+
+import { Typing } from "../controls/controls.slint";
+import { Symbols } from "../windows/symbols.slint";
+import { Circuits } from "../windows/circuits.slint";
+import { Drawing, DrawOp } from "../windows/symbol-editor.slint";
+import { Articles } from "../windows/articles.slint";
+import { Prices } from "../windows/prices.slint";
+import { Checks } from "../windows/checks.slint";
+import { Sheets } from "../sheet/sheets.slint";
+import { Blocks, BlockOp } from "../windows/title-blocks.slint";
+import { App, EditOp } from "state.slint";
+
+// Envolve a janela toda: uma caixa de texto com o cursor fica com as teclas que usa (letras,
+// apagar, Ctrl+Z) e as outras chegam aqui.
+export component Shortcuts inherits FocusScope {
+    // Uma janela com o cursor num campo leva o foco consigo ao fechar: sem isto, os
+    // atalhos deixavam de responder até se clicar na folha.
+    changed free => { if root.free { root.focus(); } }
+    // O mesmo ao passar de um lado para o outro dentro da janela do catálogo.
+    property <int> prices-step: Prices.open ? Prices.choosing : -2;
+    changed prices-step => { root.focus(); }
+    property <bool> part-step: Articles.picking-part;
+    changed part-step => { if !root.part-step { root.focus(); } }
+    property <bool> symbol-step: Symbols.picking-part;
+    // Com o editor de símbolos aberto por cima, as teclas são dele.
+    changed symbol-step => { if !root.symbol-step && !Drawing.open { root.focus(); } }
+    property <bool> props-step: App.props-open;
+    changed props-step => { if !root.props-step && App.menus-free { root.focus(); } }
+    property <bool> block-step: Blocks.editing;
+    changed block-step => { if !root.block-step { root.focus(); } }
+    property <bool> drawing-step: Drawing.open;
+    changed drawing-step => { if !root.drawing-step { root.focus(); } }
+    changed has-focus => { if self.has-focus { Typing.on = false; } }
+    // Sem modificadores, só com a folha à vista e sem nada aberto por cima.
+    property <bool> free: App.menus-free;
+    property <bool> editing: self.free && !App.running;
+    // Fecha o que está por cima de tudo ou, sem nada aberto, larga o que se está a fazer.
+    function step-back() {
+        if App.help-open {
+            App.help-open = false;
+        } else if App.about-open {
+            App.about-open = false;
+        } else if Drawing.open {
+            Drawing.op(DrawOp.escape);
+        } else if Blocks.editing {
+            Blocks.op(Blocks.asking ? BlockOp.stay : BlockOp.close);
+        } else if Blocks.open {
+            if Blocks.deleting {
+                Blocks.deleting = false;
+            } else {
+                Blocks.close();
+            }
+        } else if Articles.open {
+            if Prices.open {
+                if Prices.choosing >= 0 {
+                    Prices.choosing = -1;
+                } else {
+                    Prices.cancel();
+                }
+            } else if Articles.picking-part {
+                Articles.picking-part = false;
+            } else {
+                Articles.close();
+            }
+        } else if Symbols.open {
+            if Symbols.picking-part {
+                Symbols.picking-part = false;
+            } else if Symbols.import-question != "" {
+                Symbols.import-decided(0);
+            } else {
+                Symbols.close();
+            }
+        } else if Circuits.open {
+            // Sem largura para as duas, a página do bloco volta à lista.
+            if Circuits.chosen && !App.two-panes {
+                Circuits.back();
+            } else {
+                Circuits.close();
+            }
+        } else if Checks.open {
+            Checks.close();
+        } else if App.unsaved-open {
+            App.unsaved-cancel();
+        } else if App.recovery-open {
+            App.recovery-chosen(1);
+        } else if App.report-open {
+            if App.report-sending {
+                App.report-sending = false;
+            } else {
+                App.report-open = false;
+            }
+        } else if App.wire-colors-open {
+            App.wire-colors-open = false;
+        } else if App.xref-open {
+            App.xref-open = false;
+        } else if App.reports-open {
+            App.reports-open = false;
+        } else if App.drive-open {
+            App.drive-open = false;
+        } else if App.form-open {
+            App.form-open = false;
+        } else if App.menu-open {
+            App.menu-open = false;
+        } else if App.props-open {
+            App.props-close();
+        } else if Sheets.open && App.narrow {
+            Sheets.open = false;
+        } else if App.sheet-only {
+            App.view-option(14, 0);
+        } else {
+            App.cancel-action();
+        }
+    }
+    // O botão Voltar do Android faz o mesmo que o Esc. Sem nada aberto nem a meio fica por tratar,
+    // e o sistema sai da aplicação.
+    function leave() -> bool {
+        if !self.free || App.drive-open || App.props-open || (Sheets.open && App.narrow) || App.sheet-only || App.tool != 0 || App.has-selection {
+            root.step-back();
+        } else if App.running {
+            App.toggle-sim();
+        } else if App.narrow && App.screen != 0 {
+            App.screen = 0;
+        } else {
+            return true;
+        }
+        return false;
+    }
+    key-pressed(event) => {
+        if event.text == " " && self.free {
+            App.space-held = true;
+            return accept;
+        }
+        if event.text == Key.Back {
+            return root.leave() ? reject : accept;
+        }
+        reject
+    }
+    key-released(event) => {
+        if event.text == " " {
+            App.space-held = false;
+            return accept;
+        }
+        reject
+    }
+    KeyBinding {
+        keys: @keys(Control + Shift + Z);
+        enabled: root.editing;
+        activated => { App.redo(); }
+    }
+    KeyBinding {
+        keys: @keys(R);
+        enabled: root.editing;
+        activated => { App.rotate(); }
+    }
+    KeyBinding {
+        keys: @keys(H);
+        enabled: root.editing;
+        activated => { App.mirror(); }
+    }
+    KeyBinding {
+        keys: @keys(W);
+        enabled: root.editing;
+        activated => { App.pick-tool(1); }
+    }
+    KeyBinding {
+        keys: @keys(P);
+        enabled: root.editing;
+        activated => { App.pick-tool(2); }
+    }
+    KeyBinding {
+        keys: @keys(T);
+        enabled: root.editing;
+        activated => { App.pick-tool(3); }
+    }
+    KeyBinding {
+        keys: @keys(Delete);
+        enabled: root.editing;
+        activated => { App.delete-selected(); }
+    }
+    KeyBinding {
+        keys: @keys(LeftArrow);
+        enabled: root.editing;
+        activated => { App.edit-op(EditOp.left); }
+    }
+    KeyBinding {
+        keys: @keys(RightArrow);
+        enabled: root.editing;
+        activated => { App.edit-op(EditOp.right); }
+    }
+    KeyBinding {
+        keys: @keys(UpArrow);
+        enabled: root.editing;
+        activated => { App.edit-op(EditOp.up); }
+    }
+    KeyBinding {
+        keys: @keys(DownArrow);
+        enabled: root.editing;
+        activated => { App.edit-op(EditOp.down); }
+    }
+    KeyBinding {
+        keys: @keys(Shift + LeftArrow);
+        enabled: root.editing;
+        activated => { App.edit-op(EditOp.left-far); }
+    }
+    KeyBinding {
+        keys: @keys(Shift + RightArrow);
+        enabled: root.editing;
+        activated => { App.edit-op(EditOp.right-far); }
+    }
+    KeyBinding {
+        keys: @keys(Shift + UpArrow);
+        enabled: root.editing;
+        activated => { App.edit-op(EditOp.up-far); }
+    }
+    KeyBinding {
+        keys: @keys(Shift + DownArrow);
+        enabled: root.editing;
+        activated => { App.edit-op(EditOp.down-far); }
+    }
+    KeyBinding {
+        keys: @keys(Shift + R);
+        enabled: root.editing;
+        activated => { App.edit-op(EditOp.rotate-ccw); }
+    }
+    KeyBinding {
+        keys: @keys(V);
+        enabled: root.editing;
+        activated => { App.edit-op(EditOp.mirror-v); }
+    }
+    KeyBinding {
+        keys: @keys(Backspace);
+        enabled: root.editing;
+        activated => { App.delete-selected(); }
+    }
+    KeyBinding {
+        keys: @keys("/");
+        enabled: root.editing;
+        activated => {
+            if Sheets.open && !App.narrow {
+                App.search-next = true;
+                Sheets.open = false;
+            } else {
+                App.search-request += 1;
+            }
+        }
+    }
+    KeyBinding {
+        keys: @keys(F);
+        enabled: root.free;
+        activated => { App.fit(); }
+    }
+    KeyBinding {
+        keys: @keys(Return);
+        enabled: root.editing && !App.props-open && App.has-last-part;
+        activated => { App.repeat-part(); }
+    }
+    KeyBinding {
+        keys: @keys(Escape);
+        activated => { root.step-back(); }
+    }
+
+    @children
+}

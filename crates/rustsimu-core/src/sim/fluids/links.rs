@@ -1,0 +1,291 @@
+//! Que bobina comanda cada solenoide e que cilindro toca em cada válvula, pelas TAGs.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+
+use super::cylinders::{is_cylinder_class, is_pressure_switch_class, match_cylinder};
+use crate::model::{Potential, SchematicItem};
+use crate::sim::solver::has_voltage_diff;
+use crate::symbols::canonical::CanonicalKind;
+use crate::symbols::dictionary::global_concept_dictionary;
+use crate::symbols::pneu::classe::fluidsim_class_of;
+use crate::symbols::pneu::hidraulica;
+
+pub(super) fn tag_upper(item: &SchematicItem) -> String {
+    item.tag.trim().to_uppercase()
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct DeviceTag<'a> {
+    pub(super) prefix: &'a str,
+    pub(super) letter: &'a str,
+    pub(super) index: &'a str,
+}
+
+pub(super) fn parse_tag(tag: &str) -> Option<DeviceTag<'_>> {
+    let s = tag.trim().trim_start_matches('-');
+    if s.is_empty() {
+        return None;
+    }
+    let letter_start = s.find(|c: char| c.is_ascii_alphabetic())?;
+    let prefix = &s[..letter_start];
+    let rest = &s[letter_start..];
+    let letter_end = rest
+        .find(|c: char| !c.is_ascii_alphabetic())
+        .unwrap_or(rest.len());
+    let letter = &rest[..letter_end];
+    let index = &rest[letter_end..];
+    Some(DeviceTag {
+        prefix,
+        letter,
+        index,
+    })
+}
+
+pub(super) fn coil_tag_matches(coils: &HashSet<String>, valve_tag: &str) -> bool {
+    if valve_tag.is_empty() {
+        return false;
+    }
+    let vt_clean = valve_tag.trim().trim_start_matches('-').to_uppercase();
+    if coils.iter().any(|c| {
+        c.trim()
+            .trim_start_matches('-')
+            .eq_ignore_ascii_case(&vt_clean)
+    }) {
+        return true;
+    }
+    let Some(vt) = parse_tag(&vt_clean) else {
+        return false;
+    };
+    for coil in coils {
+        let ct_clean = coil.trim().trim_start_matches('-').to_uppercase();
+        if ct_clean == vt_clean {
+            return true;
+        }
+        let Some(ct) = parse_tag(&ct_clean) else {
+            continue;
+        };
+        // Bobinas geralmente usam letra Y, K ou mesma letra da válvula
+        if !ct.letter.contains('Y') && !ct.letter.contains('K') && ct.letter != vt.letter {
+            continue;
+        }
+        // Prefixo numérico do grupo (ex: 1V1 vs 1Y1) deve ser idêntico se ambos existirem
+        if !vt.prefix.is_empty() && !ct.prefix.is_empty() && vt.prefix != ct.prefix {
+            continue;
+        }
+        if !vt.index.is_empty() && !ct.index.is_empty() {
+            if vt.index == ct.index || ct.index.starts_with(vt.index) {
+                return true;
+            }
+        } else if (!vt.prefix.is_empty() && vt.prefix == ct.prefix)
+            || (vt.prefix.is_empty()
+                && ct.prefix.is_empty()
+                && !vt.index.is_empty()
+                && vt.index == ct.index)
+        {
+            return true;
+        }
+    }
+    false
+}
+
+pub(super) fn a1_a2_energizado(mapa: &HashMap<String, u32>, potentials: &[Potential]) -> bool {
+    let (Some(&a1), Some(&a2)) = (mapa.get("A1"), mapa.get("A2")) else {
+        return false;
+    };
+    let ia = a1 as usize;
+    let ib = a2 as usize;
+    if ia >= potentials.len() || ib >= potentials.len() {
+        return false;
+    }
+    has_voltage_diff(potentials[ia], potentials[ib])
+}
+
+pub(super) fn normalized_tag(raw: &str) -> String {
+    raw.trim().trim_start_matches('-').to_uppercase()
+}
+
+pub(super) fn has_tag<'a>(mut tags: impl Iterator<Item = &'a String>, wanted: &str) -> bool {
+    let wanted = normalized_tag(wanted);
+    !wanted.is_empty() && tags.any(|t| normalized_tag(t) == wanted)
+}
+
+/// O número e a TAG de um fim de curso.
+pub(super) type Switch = (u32, String);
+
+/// O cilindro de `named` que aciona o fim de curso `item`, pela TAG.
+pub(super) fn deduced_switch(
+    item: &SchematicItem,
+    named: &[(i32, String)],
+) -> Option<(u32, Switch)> {
+    let is_limit_switch = global_concept_dictionary()
+        .resolve_item(item)
+        .is_some_and(|r| {
+            r.concept.kind == CanonicalKind::LimitSwitch && r.concept.fluidsim_class.is_none()
+        });
+    if !is_limit_switch {
+        return None;
+    }
+    let tag = tag_upper(item);
+    let cylinder = match_cylinder(named, &tag)?;
+    let number = parse_tag(&normalized_tag(&tag))
+        .and_then(|t| t.index.parse().ok())
+        .unwrap_or(0);
+    Some((cylinder, (number, tag)))
+}
+
+/// Se o fim de curso é o recuado (`0`) ou o avançado (`1`) entre os do mesmo cilindro.
+pub(super) fn switch_side((number, tag): &Switch, all: &[Switch]) -> Option<usize> {
+    let lowest = all.iter().map(|s| s.0).min();
+    let highest = all.iter().map(|s| s.0).max();
+    let retracted = if lowest == highest {
+        tag.contains("R0")
+            || tag.ends_with('R')
+            || (*number == 0 && tag.ends_with(|ch: char| ch.is_ascii_digit()))
+    } else {
+        Some(*number) == lowest
+    };
+    match retracted {
+        true => Some(0),
+        false => (Some(*number) == highest).then_some(1),
+    }
+}
+
+/// As ligações das peças de ar e de óleo da folha `page` que vêm só das TAGs, sem estarem
+/// escritas nas propriedades: as bobinas de cada solenoide de uma válvula, ou os fins de curso
+/// recuado e avançado de um cilindro. Procura em todas as folhas.
+pub fn deduced_links(
+    pages: &[crate::model::ProjectPage],
+    page: usize,
+) -> BTreeMap<i32, [BTreeSet<String>; 2]> {
+    let mut out: BTreeMap<i32, [BTreeSet<String>; 2]> = BTreeMap::new();
+    let Some(own) = pages.get(page).map(|p| &p.doc.items) else {
+        return out;
+    };
+    let all = || pages.iter().flat_map(|p| &p.doc.items);
+    let written = |i: &SchematicItem| i.fluid_links().iter().any(|l| !l.is_empty());
+
+    let coils: Vec<String> = all()
+        .filter(|i| matches!(i.tipo, 9000..=9007 | 9014..=9016) || is_coil(i))
+        .map(|i| normalized_tag(&i.tag))
+        .filter(|t| !t.is_empty())
+        .collect();
+    for item in own.iter().filter(|i| !written(i)) {
+        let Some(class) = fluidsim_class_of(item) else {
+            continue;
+        };
+        for side in 0..solenoid_count(&class) {
+            let moves = |coil: &&String| {
+                solenoid_on(item, &class, side, &HashSet::from([coil.to_string()]))
+            };
+            let found: BTreeSet<String> = coils.iter().filter(moves).cloned().collect();
+            if !found.is_empty() {
+                out.entry(item.id).or_default()[side] = found;
+            }
+        }
+    }
+
+    let is_cylinder =
+        |i: &&SchematicItem| fluidsim_class_of(i).is_some_and(|c| is_cylinder_class(&c));
+    let taken: HashSet<String> = all()
+        .filter(is_cylinder)
+        .flat_map(|i| i.fluid_links().map(normalized_tag))
+        .chain(
+            all()
+                .filter(|i| fluidsim_class_of(i).is_some_and(|c| is_pressure_switch_class(&c)))
+                .map(|i| normalized_tag(&i.tag)),
+        )
+        .collect();
+    for (n, sheet) in pages.iter().enumerate() {
+        // Primeiro os cilindros da folha dos fins de curso, como na simulação.
+        let others = (pages.iter().enumerate()).filter(|(m, _)| *m != n);
+        let order = std::iter::once((n, sheet)).chain(others);
+        let cylinders: Vec<(usize, &SchematicItem)> = order
+            .flat_map(|(m, p)| p.doc.items.iter().map(move |i| (m, i)))
+            .filter(|(_, i)| is_cylinder(i) && !written(i))
+            .collect();
+        let named: Vec<(i32, String)> = (0..)
+            .zip(&cylinders)
+            .map(|(k, (_, i))| (k, tag_upper(i)))
+            .collect();
+        let mut found: HashMap<u32, Vec<Switch>> = HashMap::new();
+        for item in &sheet.doc.items {
+            let plain = normalized_tag(&item.tag);
+            if named.is_empty() || plain.is_empty() || taken.contains(&plain) {
+                continue;
+            }
+            if let Some((c, switch)) = deduced_switch(item, &named) {
+                found.entry(c).or_default().push(switch);
+            }
+        }
+        for (c, switches) in found {
+            let (home, cylinder) = cylinders[c as usize];
+            for switch in switches.iter().filter(|_| home == page) {
+                if let Some(side) = switch_side(switch, &switches) {
+                    let links = out.entry(cylinder.id).or_default();
+                    links[side].insert(normalized_tag(&switch.1));
+                }
+            }
+        }
+    }
+    out
+}
+
+fn is_coil(item: &SchematicItem) -> bool {
+    use crate::symbols::{classify_item_role, ApparatusRole};
+    let role = matches!(item.tipo, 0 | 20000).then(|| classify_item_role(item));
+    matches!(role, Some(ApparatusRole::Coil | ApparatusRole::Timer))
+}
+
+/// Quantos solenoides comandados pela TAG de uma bobina tem uma válvula desta classe.
+pub fn solenoid_count(classe: &str) -> usize {
+    if is_cylinder_class(classe) || classe == hidraulica::BOMBA {
+        return 0;
+    }
+    match crate::symbols::pneu::vinculos_da_classe(classe) {
+        Some((_, Some(_))) => 2,
+        Some(_) => 1,
+        None => 0,
+    }
+}
+
+/// Uma bobina de `coils` comanda o solenoide `side` da válvula (`0` ou `1`, pela ordem de
+/// [`crate::symbols::pneu::vinculos_da_classe`]): a que está escrita nas propriedades ou, sem ela, a que
+/// se deduz da TAG.
+pub fn solenoid_on(
+    item: &SchematicItem,
+    classe: &str,
+    side: usize,
+    coils: &HashSet<String>,
+) -> bool {
+    let link = item.fluid_links()[side];
+    if !link.is_empty() {
+        return has_tag(coils.iter(), link);
+    }
+    match classe {
+        "PVWE1" | "PVWE2" | "PVWE3" | "PVWE4" => {
+            side == 0
+                && (coil_tag_matches(coils, &item.tag) || coil_tag_matches(coils, &item.value))
+        }
+        _ if solenoid_count(classe) == 1 => coil_tag_matches(coils, &item.tag),
+        _ => has_tag(coils.iter(), &expected_coil(item, classe, side)),
+    }
+}
+
+/// A TAG da bobina de um solenoide: a escrita nas propriedades da válvula ou, sem ela, a do
+/// costume (`1Y1` para a válvula `1V1`, ou `1Y1A` e `1Y1B` se tiver dois). Vazia se a TAG da
+/// válvula não a deixar deduzir.
+pub fn expected_coil(item: &SchematicItem, classe: &str, side: usize) -> String {
+    let link = item.fluid_links()[side];
+    if !link.is_empty() {
+        return link.to_uppercase();
+    }
+    let tag = tag_upper(item);
+    if !tag.contains('V') {
+        return String::new();
+    }
+    let suffix = match solenoid_count(classe) {
+        2 => ["A", "B"][side],
+        _ => "",
+    };
+    format!("{}{suffix}", tag.replacen('V', "Y", 1))
+}

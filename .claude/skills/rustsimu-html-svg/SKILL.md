@@ -9,8 +9,8 @@ Leia o pedido atual, o AGENTS.md que rege o checkout e o [handout](HANDOUT.md). 
 
 ## Escolha o destino
 
-- Para uma seção elétrica, amplie o HTML que o usuário já está revisando. Referência principal em [revisao-alimentacoes.html](assets/Estilo-Valvulas-SVG/revisao-alimentacoes.html). Preserve as outras seções. Mostre Atual e Proposta A em escala idêntica.
-- Em fluidos, use os SVGs editáveis e consulte [hidráulica e sensores](assets/Estilo-Valvulas-SVG/revisao-hidraulica-sensores.html) para composição, leitura e exportação. Para uma prévia simples, siga a estrutura enxuta do comparador elétrico. Os três arquivos em [estudos](assets/estudos) registram fases anteriores. Novos desenhos seguem a opção A.
+- Para uma seção elétrica, amplie o HTML que o usuário já está revisando. Referência principal em [revisao-alimentacoes.html](assets/revisao-alimentacoes.html). Preserve as outras seções. Mostre Atual e Proposta A em escala idêntica.
+- Em fluidos, use os SVGs editáveis e consulte [hidráulica e sensores](../../../Docs/Estilo-Valvulas-SVG/revisao-hidraulica-sensores.html) para composição, leitura e exportação. Para uma prévia simples, siga a estrutura enxuta do comparador elétrico. Os três arquivos em [estudos](assets/estudos) registram fases anteriores. Novos desenhos seguem a opção A.
 - Se o pedido for uma revisão em HTML, limite a entrega à revisão. Alterar a biblioteca, o comportamento físico, a pinagem ou projetos existentes depende do escopo pedido. Algumas peças do núcleo incorporam diretamente arquivos em Docs. Confira o consumidor antes de editar um SVG.
 - Em caso de conflito, confronte código atual, propriedades, testes e referência aceita. Registre a divergência e a decisão. Um número, uma cor ou o nome do arquivo isolado não provam a função.
 
@@ -31,7 +31,7 @@ Em uma pasta de trabalho com permissão de escrita, gere uma cópia com o exempl
 python3 scripts/revisao.py verificar
 python3 scripts/revisao.py fluidos
 python3 scripts/adicionar.py assets/exercicio-7000/secao.json ensaio.html
-python3 scripts/revisao.py verificar --html ensaio.html --base assets/Estilo-Valvulas-SVG/revisao-alimentacoes.html
+python3 scripts/revisao.py verificar --html ensaio.html --base assets/revisao-alimentacoes.html
 ```
 
 O gerador atende ao perfil de dois estados, com entradas superiores e saídas inferiores em quantidades iguais. Para bornes laterais, derivações, múltiplos estados ou peças compostas, adapte o mapa e os testes conforme o [roteiro técnico](references/oficina.md). Nunca use o exemplo para substituir seções mais novas.

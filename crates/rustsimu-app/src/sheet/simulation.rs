@@ -1,0 +1,192 @@
+//! Ligar e parar a simulação, e o painel dos comandos e das leituras.
+
+use crate::app::link::{on, Link};
+use std::rc::Rc;
+
+use slint::{ModelRc, VecModel};
+
+use crate::app::models::sync_model;
+use crate::app::state::State;
+use crate::sheet::draw::redraw;
+use crate::sheet::edit::refresh_edit;
+use crate::sheet::editor::Tool;
+use crate::windows::drive;
+use crate::{AppWindow, Command, Reading};
+use rustsimu_core::sim::commands;
+
+/// Os comandos de todas as folhas: carrega-se no botão de uma e vê-se o efeito noutra.
+fn command_rows(state: &State) -> Vec<Command> {
+    let lang = state.lang;
+    let e = &state.editor;
+    let simulated =
+        rustsimu_core::sim::simulated_pages(e.pages.len(), e.active, state.sim_all_pages);
+    let several = simulated.len() > 1;
+    let mut rows = Vec::new();
+    for (page, sheet) in e
+        .pages
+        .iter()
+        .enumerate()
+        .skip(simulated.start)
+        .take(simulated.len())
+    {
+        let (controls, protections) = commands::sheet_commands(&sheet.doc);
+        let title = match sheet.name.trim() {
+            "" => state.lang.format("Folha {}", &[&(page + 1)]),
+            name => format!("{} · {name}", page + 1),
+        };
+        let mut sheet_title = several.then(|| title.to_uppercase());
+        let drives = commands::sheet_drives(&sheet.doc);
+        for (items, group) in [(controls, 0), (protections, 1), (drives, 2)] {
+            for (i, item) in items.into_iter().enumerate() {
+                let name = ["Comandos", "Proteções", "Variadores"][group];
+                let heading = match (i, group) {
+                    (0, 0) => sheet_title.take().unwrap_or(lang.tr(name).to_uppercase()),
+                    (0, _) => match sheet_title.take() {
+                        Some(title) => format!("{title} · {}", lang.tr(name).to_uppercase()),
+                        None => lang.tr(name).to_uppercase(),
+                    },
+                    _ => String::new(),
+                };
+                let on = sheet.doc.sim.get(item.id).manual_latched;
+                let key = match group {
+                    0 => commands::control_label(item, on),
+                    1 => commands::protection_label(item, on),
+                    _ => "Abrir",
+                };
+                let test = commands::SimTest::of(item).map_or("", |t| lang.tr(t.label()));
+                rows.push(Command {
+                    page: page as i32,
+                    id: item.id,
+                    heading: heading.into(),
+                    tag: item.tag.trim().into(),
+                    name: state.lang.part_name(item).into(),
+                    label: state.lang.tr(key).into(),
+                    on: on && group < 2,
+                    test: test.into(),
+                    drive: group == 2,
+                    alert: on && group == 1,
+                });
+            }
+        }
+    }
+    rows
+}
+
+/// Os modelos do painel, criados uma vez e atualizados no lugar.
+pub(crate) struct PanelModels {
+    commands: Rc<VecModel<Command>>,
+    readings: Rc<VecModel<Reading>>,
+}
+
+impl PanelModels {
+    pub(crate) fn attach(ui: &AppWindow) -> Self {
+        let models = Self {
+            commands: Rc::new(VecModel::default()),
+            readings: Rc::new(VecModel::default()),
+        };
+        ui.app()
+            .set_commands(ModelRc::from(models.commands.clone()));
+        ui.app()
+            .set_readings(ModelRc::from(models.readings.clone()));
+        models
+    }
+}
+
+/// Atualiza o painel dos comandos e o estado dos aparelhos da folha à vista.
+pub(crate) fn refresh_panel(ui: &AppWindow, state: &State) {
+    ui.app().set_running(state.running);
+    ui.app().set_paused(state.paused);
+    if !state.running {
+        return;
+    }
+    sync_model(&state.panel.commands, command_rows(state));
+    drive::show(ui, state);
+    let readings: Vec<Reading> = commands::readings(state.lang, state.doc(), 30)
+        .into_iter()
+        .map(|r| Reading {
+            id: r.id,
+            tag: r.tag.into(),
+            value: r.value.into(),
+            timer: r.timer,
+            active: r.active,
+        })
+        .collect();
+    sync_model(&state.panel.readings, readings);
+}
+
+/// Depois de premir, soltar ou avançar a simulação: painel e folha.
+pub(crate) fn after_sim_change(ui: &AppWindow, state: &mut State) {
+    refresh_panel(ui, state);
+    redraw(ui, state, true);
+}
+
+pub(crate) fn toggle_sim(ui: &AppWindow, state: &mut State) {
+    if state.running {
+        state.stop();
+        state.drive = None;
+        ui.app().set_drive_open(false);
+    } else {
+        state.editor.set_tool(Tool::Select);
+        ui.app().set_screen(0);
+        state.start();
+    }
+    if ui.app().get_compact() {
+        // A área da folha muda de tamanho.
+        state.fitted = false;
+        state.moved = false;
+    }
+    state.look.simulation = state.running;
+    after_sim_change(ui, state);
+    refresh_edit(ui, state);
+    if state.fitted {
+        return;
+    }
+    redraw(ui, state, false);
+}
+
+/// Liga os botões da simulação e os comandos do painel.
+pub(crate) fn connect(ui: &AppWindow, link: &Link) {
+    // Simulação
+    on!(ui.app(), link, on_toggle_sim, |ui, s| toggle_sim(ui, s));
+    on!(ui.app(), link, on_pause_sim, |ui, s| {
+        s.paused = !s.paused;
+        ui.app().set_status(s.status().into());
+        refresh_panel(ui, s)
+    });
+    on!(ui.app(), link, on_step_sim, |ui, s| {
+        s.paused = true;
+        s.step(s.tick_ms());
+        ui.app().set_status(s.status().into());
+        after_sim_change(ui, s)
+    });
+    on!(ui.app(), link, on_command_pressed, |ui, s, page, id| {
+        if drive::open(ui, s, page as usize, id) {
+            return;
+        }
+        s.press(page as usize, id);
+        after_sim_change(ui, s)
+    });
+    on!(ui.app(), link, on_sim_all_pages_toggled, |ui, s| {
+        s.sim_all_pages = !s.sim_all_pages;
+        ui.app().set_sim_all_pages(s.sim_all_pages);
+        let key = if s.sim_all_pages {
+            "Simulação multipágina ativada."
+        } else {
+            "Simulação restrita à folha atual."
+        };
+        ui.app().set_status(s.lang.tr(key).into());
+        after_sim_change(ui, s)
+    });
+    on!(ui.app(), link, on_command_released, |ui, s, page, id| {
+        s.release(page as usize, id);
+        after_sim_change(ui, s)
+    });
+    on!(ui.app(), link, on_reading_reset, |ui, s, id| {
+        s.reset_timer(id);
+        let text = s
+            .lang
+            .tr("Temporizador reiniciado para o início da contagem.");
+        ui.app().set_status(text.into());
+        after_sim_change(ui, s)
+    });
+}

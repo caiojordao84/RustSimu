@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Kit de desenho dos símbolos elétricos do RustSimu (skill simbolos-rustsimu).
 
-Gera os SVG de `symbols_qet/cade_native` no padrão da grelha: origem = âncora da peça,
+Gera os SVG das nossas peças no padrão da grelha: origem = âncora da peça,
 1 unidade da folha = 8 px, bornes em `conn_pos × 8`. As medidas estão em SKILL.md (A grelha).
 
-    python3 desenho.py <pasta> [id ...]     # sem ids, gera todos os modelos abaixo
+    python3 desenho.py <pasta> [tipo ...]     # sem tipos, gera todos os modelos abaixo
 
 Para uma peça nova: escreve uma função com as peças do kit (D, contacto, botao, punho, degrau,
-...) e acrescenta-a a MODELOS. Gera para a pasta de rascunho, olha, e só depois para
-symbols_qet/cade_native.
+...) e acrescenta-a a MODELOS. Gera para a pasta de rascunho, olha, e só depois
+põe na biblioteca com catalogo.py.
 """
 import math
 import sys
@@ -386,74 +386,74 @@ def limitador(linhas, pe_x, active):
 
 
 
-# ---------- modelos registados: id do ficheiro -> (título, função(acionado) -> D) ----------
+# ---------- modelos registados: tipo -> (título, função(acionado) -> D) ----------
 _UM_POLO = [
-    ("00016", "Relé Térmico de Sobrecarga 3P", rele_termico),
-    ("0243B", "Disjuntor Termomagnético 2P",
+    (6007, "Relé Térmico de Sobrecarga 3P", rele_termico),
+    (6008, "Disjuntor Termomagnético 2P",
      lambda a: guardamotor((0, 48), a, (("1", "2"), ("3", "4")))),
-    ("00018", "Disjuntor Termomagnético 3P",
+    (6009, "Disjuntor Termomagnético 3P",
      lambda a: guardamotor((0, 48, 96), a, (("1", "2"), ("3", "4"), ("5", "6")))),
-    ("00021", "Botão Pulsador NA (NO)", lambda a: botao(False, a, ("13", "14"))),
-    ("00022", "Botão Pulsador NF (NC)", lambda a: botao(True, a, ("11", "12"))),
-    ("02444", "Sensor Fim de Curso NA (Limit Switch NO)", lambda a: fim_de_curso(False, a, ("13", "14"))),
-    ("02445", "Sensor Fim de Curso NF (Limit Switch NC)", lambda a: fim_de_curso(True, a, ("11", "12"))),
-    ("00026", "Contato Auxiliar Relé Térmico NA (97-98)", lambda a: termico_aux(False, a, ("97", "98"))),
-    ("00027", "Contato Auxiliar Relé Térmico NF (95-96)", lambda a: termico_aux(True, a, ("95", "96"))),
-    ("02448", "Contato Auxiliar Relé Térmico Duplo NA+NF (95-96 / 97-98)", termico_duplo),
-    ("02449", "Contato Auxiliar Relé Térmico Comutador (95-96-98)", termico_comutador),
-    ("0244D", "Botão de Emergência com Trava NF (Emergency Stop Latch NC)",
+    (8000, "Botão Pulsador NA (NO)", lambda a: botao(False, a, ("13", "14"))),
+    (8001, "Botão Pulsador NF (NC)", lambda a: botao(True, a, ("11", "12"))),
+    (8012, "Sensor Fim de Curso NA (Limit Switch NO)", lambda a: fim_de_curso(False, a, ("13", "14"))),
+    (8013, "Sensor Fim de Curso NF (Limit Switch NC)", lambda a: fim_de_curso(True, a, ("11", "12"))),
+    (8016, "Contato Auxiliar Relé Térmico NA (97-98)", lambda a: termico_aux(False, a, ("97", "98"))),
+    (8017, "Contato Auxiliar Relé Térmico NF (95-96)", lambda a: termico_aux(True, a, ("95", "96"))),
+    (8018, "Contato Auxiliar Relé Térmico Duplo NA+NF (95-96 / 97-98)", termico_duplo),
+    (8019, "Contato Auxiliar Relé Térmico Comutador (95-96-98)", termico_comutador),
+    (8030, "Botão de Emergência com Trava NF (Emergency Stop Latch NC)",
      lambda a: emergencia(a, ("11", "12"))),
-    ("02450", "Botão de Emergência Girar para Destravar NF (Emergency Turn-to-Release)",
+    (8033, "Botão de Emergência Girar para Destravar NF (Emergency Turn-to-Release)",
      lambda a: emergencia(a, ("11", "12"), "girar")),
-    ("02451", "Botão de Emergência com Chave NF (Emergency Key-Release)",
+    (8034, "Botão de Emergência com Chave NF (Emergency Key-Release)",
      lambda a: emergencia(a, ("11", "12"), "chave")),
 ]
 
 TM = [
-    ("02455", "Disjuntor Termomagnético 1P", [(0, True, "1", "2")]),
-    ("02456", "Disjuntor Termomagnético I+N", [(0, True, "1", "2"), (48, False, "N", "N")]),
-    ("0243B", "Disjuntor Termomagnético 2P", [(0, True, "1", "2"), (48, True, "3", "4")]),
-    ("00018", "Disjuntor Termomagnético 3P",
+    (6010, "Disjuntor Termomagnético 1P", [(0, True, "1", "2")]),
+    (6011, "Disjuntor Termomagnético I+N", [(0, True, "1", "2"), (48, False, "N", "N")]),
+    (6008, "Disjuntor Termomagnético 2P", [(0, True, "1", "2"), (48, True, "3", "4")]),
+    (6009, "Disjuntor Termomagnético 3P",
      [(0, True, "1", "2"), (48, True, "3", "4"), (96, True, "5", "6")]),
-    ("02457", "Disjuntor Termomagnético IIIN (3P+N)",
+    (6012, "Disjuntor Termomagnético IIIN (3P+N)",
      [(0, True, "1", "2"), (48, True, "3", "4"), (96, True, "5", "6"), (144, False, "N", "N")]),
 ]
 DJ = [
-    ("00014", "Disjuntor-Motor Guardamotor I (1P)", [(0, True, "1", "2")], 96),
-    ("02458", "Disjuntor-Motor Guardamotor IN (1P+N)", [(0, True, "1", "2"), (48, False, "N", "N")], 96),
-    ("02459", "Disjuntor-Motor Guardamotor 2P", [(0, True, "1", "2"), (48, True, "3", "4")], 96),
-    ("02452", "Disjuntor-Motor Guardamotor 3P",
+    (6000, "Disjuntor-Motor Guardamotor I (1P)", [(0, True, "1", "2")], 96),
+    (6001, "Disjuntor-Motor Guardamotor IN (1P+N)", [(0, True, "1", "2"), (48, False, "N", "N")], 96),
+    (6002, "Disjuntor-Motor Guardamotor 2P", [(0, True, "1", "2"), (48, True, "3", "4")], 96),
+    (6003, "Disjuntor-Motor Guardamotor 3P",
      [(0, True, "1", "2"), (48, True, "3", "4"), (96, True, "5", "6")], 96),
-    ("02453", "Disjuntor-Motor Guardamotor 4P",
+    (6004, "Disjuntor-Motor Guardamotor 4P",
      [(0, True, "N", "N"), (48, True, "1", "2"), (96, True, "3", "4"), (144, False, "5", "6")], 96),
 ]
 DF = [
-    ("0245A", "Disjuntor Diferencial Residual DR I+N (2P)", [(0, 1, "1", "2"), (48, 1, "N", "N")]),
-    ("0245B", "Disjuntor Diferencial Residual DR III+N (4P)",
+    (6005, "Disjuntor Diferencial Residual DR I+N (2P)", [(0, 1, "1", "2"), (48, 1, "N", "N")]),
+    (6006, "Disjuntor Diferencial Residual DR III+N (4P)",
      [(0, 1, "1", "2"), (48, 1, "3", "4"), (96, 1, "5", "6"), (144, 1, "N", "N")]),
 ]
 LM = [
-    ("0245C", "Limitador de Sobretensão (DPS I+N)", [(0, "L"), (48, "N")], 24),
-    ("0245D", "Limitador de Sobretensão (DPS III+N)", [(0, "L1"), (48, "L2"), (96, "L3"), (144, "N")], 72),
+    (6013, "Limitador de Sobretensão (DPS I+N)", [(0, "L"), (48, "N")], 24),
+    (6014, "Limitador de Sobretensão (DPS III+N)", [(0, "L1"), (48, "L2"), (96, "L3"), (144, "N")], 72),
 ]
 
 
 
-MODELOS = {fid: (t, f) for fid, t, f in _UM_POLO}
-for _fid, _t, _pol in TM:
-    MODELOS[_fid] = (_t, lambda a, p=_pol: termomagnetico(p, a))
-for _fid, _t, _pol, _h in DJ:
-    MODELOS[_fid] = (_t, lambda a, p=_pol, h=_h: disjuntor(p, a, h))
-for _fid, _t, _pol in DF:
-    MODELOS[_fid] = (_t, lambda a, p=_pol: diferencial(p, a))
-for _fid, _t, _lin, _pe in LM:
-    MODELOS[_fid] = (_t, lambda a, l=_lin, pe=_pe: limitador(l, pe, a))
+MODELOS = {tipo: (t, f) for tipo, t, f in _UM_POLO}
+for _tipo, _t, _pol in TM:
+    MODELOS[_tipo] = (_t, lambda a, p=_pol: termomagnetico(p, a))
+for _tipo, _t, _pol, _h in DJ:
+    MODELOS[_tipo] = (_t, lambda a, p=_pol, h=_h: disjuntor(p, a, h))
+for _tipo, _t, _pol in DF:
+    MODELOS[_tipo] = (_t, lambda a, p=_pol: diferencial(p, a))
+for _tipo, _t, _lin, _pe in LM:
+    MODELOS[_tipo] = (_t, lambda a, l=_lin, pe=_pe: limitador(l, pe, a))
 
 if __name__ == "__main__":
     out = Path(sys.argv[1])
-    ids = [i.upper() for i in sys.argv[2:]] or list(MODELOS)
-    for fid in ids:
-        title, f = MODELOS[fid]
+    tipos = [int(t) for t in sys.argv[2:]] or list(MODELOS)
+    for tipo in tipos:
+        title, f = MODELOS[tipo]
         for st in (0, 1):
-            (out / f"000-{fid}-{st}.svg").write_text(f(bool(st)).svg(title, bool(st)))
-    print(f"{len(ids)} desenhos")
+            (out / f"{tipo}-{st}.svg").write_text(f(bool(st)).svg(title, bool(st)))
+    print(f"{len(tipos)} peças")

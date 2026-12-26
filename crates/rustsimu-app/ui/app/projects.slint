@@ -1,0 +1,289 @@
+// Os projetos abertos: um separador para cada um, por baixo da folha.
+import { Theme, I18n, IconButton, ToolButton } from "../controls/controls.slint";
+
+export struct ProjectTab {
+    name: string,
+    // Do projeto à vista, quem sabe é a janela.
+    modified: bool,
+    running: bool,
+}
+
+export global Projects {
+    in property <[ProjectTab]> tabs;
+    in property <int> active;
+    // Algum dos que não estão à vista tem alterações por salvar.
+    in property <bool> others-unsaved;
+    callback show(int);
+    callback close(int);
+    callback close-others(int);
+    // O separador seguinte (1) ou o anterior (-1).
+    callback step(int);
+}
+
+component Tab inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <bool> modified;
+    in property <bool> running;
+    in property <bool> several;
+    callback clicked();
+    callback close();
+    callback close-others();
+    height: 32px;
+    min-width: 96px;
+    max-width: 240px;
+    preferred-width: clamp(name.preferred-width + 62px, 96px, 240px);
+    border-radius: 6px;
+    background: touch.pressed ? Theme.surface-3
+        : root.active ? Theme.selected
+        : touch.has-hover || cross.has-hover ? Theme.hover : Theme.hover.with-alpha(0);
+    animate background { duration: Theme.motion; }
+    accessible-role: tab;
+    accessible-label: root.modified ? root.text + " · " + I18n.t("por salvar") : root.text;
+    accessible-item-selected: root.active;
+    accessible-action-default => { root.clicked(); }
+    menu := ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: I18n.t("Fechar");
+                activated => { root.close(); }
+            }
+            MenuItem {
+                title: I18n.t("Fechar os outros");
+                enabled: root.several;
+                activated => { root.close-others(); }
+            }
+        }
+        touch := TouchArea {
+            clicked => { root.clicked(); }
+            pointer-event(e) => {
+                // A roda do rato fecha, como nos navegadores.
+                if e.kind == PointerEventKind.up && e.button == PointerEventButton.middle {
+                    root.close();
+                }
+            }
+        }
+    }
+    // Por salvar: um ponto antes do nome. A simular: o triângulo.
+    if root.running: Image {
+        x: 9px;
+        width: 12px;
+        height: 12px;
+        source: @image-url("../icons/play.svg");
+        colorize: Theme.accent;
+    }
+    if root.modified && !root.running: Rectangle {
+        x: 11px;
+        width: 7px;
+        height: 7px;
+        border-radius: 3.5px;
+        background: root.active ? Theme.primary : Theme.text-2;
+    }
+    name := Text {
+        property <length> start: root.modified || root.running ? 26px : 12px;
+        x: self.start;
+        width: root.width - self.start - 32px;
+        height: root.height;
+        text: root.text;
+        color: root.active ? Theme.primary : Theme.text;
+        font-size: 14px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Rectangle {
+        x: root.width - self.width - 5px;
+        width: 24px;
+        height: 24px;
+        border-radius: 5px;
+        background: cross.pressed ? Theme.surface-3 : cross.has-hover ? Theme.hover : transparent;
+        accessible-role: button;
+        accessible-label: I18n.t("Fechar") + " " + root.text;
+        accessible-action-default => { root.close(); }
+        Image {
+            width: 13px;
+            height: 13px;
+            source: @image-url("../icons/close.svg");
+            colorize: Theme.text-2;
+        }
+        cross := TouchArea {
+            clicked => { root.close(); }
+        }
+    }
+}
+
+// A barra por baixo da folha: os projetos abertos, em que folha se está e a lista de peças.
+export component ProjectBar inherits Rectangle {
+    // O projeto à vista.
+    in property <bool> modified;
+    in property <bool> running;
+    in property <int> page;
+    in property <int> pages;
+    // A lista de peças está à vista.
+    in property <bool> in-list;
+    // A árvore não tem outro botão à vista.
+    in property <bool> tree-button;
+    in property <bool> tree-open;
+    callback add();
+    callback show-page(int);
+    callback show-sheet();
+    callback show-list();
+    callback toggle-tree();
+    height: 44px;
+    background: Theme.surface-1;
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 8px;
+        spacing: 4px;
+        if root.tree-button: VerticalLayout {
+            alignment: center;
+            IconButton {
+                background: root.tree-open ? Theme.selected : transparent;
+                icon: @image-url("../icons/tree.svg");
+                label: I18n.t("Árvore de folhas");
+                clicked => { root.toggle-tree(); }
+            }
+        }
+        area := Flickable {
+            horizontal-stretch: 1;
+            min-width: 120px;
+            // Leva a barra até ao separador, se não estava todo à vista.
+            function reveal(at: length, size: length) {
+                if at + self.content-x < 0 || at + size + self.content-x > self.width {
+                    self.content-x = clamp((self.width - size) / 2 - at, min(0px, self.width - self.content-width), 0px);
+                }
+            }
+            HorizontalLayout {
+                spacing: 4px;
+                alignment: start;
+                for tab[i] in Projects.tabs: holder := VerticalLayout {
+                    property <bool> current: i == Projects.active;
+                    alignment: center;
+                    changed current => {
+                        if self.current {
+                            area.reveal(self.x, self.width);
+                        }
+                    }
+                    Tab {
+                        text: tab.name;
+                        active: holder.current && !root.in-list;
+                        modified: holder.current ? root.modified : tab.modified;
+                        running: holder.current ? root.running : tab.running;
+                        several: Projects.tabs.length > 1;
+                        clicked => {
+                            if holder.current {
+                                root.show-sheet();
+                            } else {
+                                Projects.show(i);
+                            }
+                        }
+                        close => { Projects.close(i); }
+                        close-others => { Projects.close-others(i); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: @image-url("../icons/add.svg");
+                        label: I18n.t("Projeto novo");
+                        clicked => { root.add(); }
+                    }
+                }
+            }
+        }
+        if root.pages > 1: HorizontalLayout {
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    width: 32px;
+                    icon: @image-url("../icons/chevron-left.svg");
+                    label: I18n.t("Folha anterior");
+                    enabled: root.page > 0;
+                    clicked => { root.show-page(root.page - 1); }
+                }
+            }
+            Text {
+                text: (root.page + 1) + " / " + root.pages;
+                color: Theme.text;
+                font-size: 13px;
+                vertical-alignment: center;
+                accessible-role: text;
+                accessible-label: I18n.t("Folha") + " " + self.text;
+            }
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    width: 32px;
+                    icon: @image-url("../icons/chevron.svg");
+                    label: I18n.t("Próxima folha");
+                    enabled: root.page + 1 < root.pages;
+                    clicked => { root.show-page(root.page + 1); }
+                }
+            }
+        }
+        if !root.running: VerticalLayout {
+            alignment: center;
+            ToolButton {
+                flat: true;
+                icon: @image-url("../icons/list.svg");
+                text: I18n.t("Lista de peças");
+                active: root.in-list;
+                clicked => {
+                    if root.in-list {
+                        root.show-sheet();
+                    } else {
+                        root.show-list();
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Os separadores do painel à esquerda da folha: as peças (ou os comandos, a simular) e as folhas.
+export component PanelTabs inherits Rectangle {
+    in property <bool> running;
+    in property <bool> tree;
+    callback pick(bool);
+    callback add-page();
+    height: 40px;
+    background: Theme.surface-1;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 4px;
+        for text[i] in [root.running ? I18n.t("Comandos") : I18n.t("Peças"), I18n.t("Folhas")]: option := Rectangle {
+            property <bool> on: root.tree == (i == 1);
+            min-width: label.preferred-width + 24px;
+            horizontal-stretch: 0;
+            accessible-role: tab;
+            accessible-label: text;
+            accessible-item-selected: self.on;
+            accessible-action-default => { root.pick(i == 1); }
+            background: press.has-hover && !self.on ? Theme.hover : transparent;
+            label := Text {
+                text: text;
+                color: option.on ? Theme.primary : Theme.text;
+                font-size: 14px;
+                font-weight: option.on ? 600 : 400;
+            }
+            Rectangle {
+                y: parent.height - 2px;
+                height: 2px;
+                background: option.on ? Theme.primary : transparent;
+            }
+            press := TouchArea {
+                clicked => { root.pick(i == 1); }
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        if root.tree && !root.running: IconButton {
+            icon: @image-url("../icons/add.svg");
+            label: I18n.t("Nova folha");
+            clicked => { root.add-page(); }
+        }
+    }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.border;
+    }
+}

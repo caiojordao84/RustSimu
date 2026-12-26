@@ -1,7 +1,10 @@
+//! A rede elétrica da folha: que bornes e que fios se tocam.
+
 use std::collections::HashMap;
 
+use crate::model::network::NetworkGraph;
 use crate::model::SchematicItem;
-use crate::symbols::find_symbol_ref;
+use crate::symbols::symbol_of;
 
 /// Verifica se um ponto `(px, py)` está exatamente sobre o segmento de cabo `(x1, y1) - (x2, y2)`.
 pub fn point_on_segment(px: i32, py: i32, x1: i32, y1: i32, x2: i32, y2: i32) -> bool {
@@ -23,42 +26,6 @@ pub fn point_on_segment(px: i32, py: i32, x1: i32, y1: i32, x2: i32, y2: i32) ->
     cross == 0
 }
 
-/// Grafo elétrico e topológico estático pré-calculado de uma folha de circuito.
-/// Armazena todos os pontos mundiais únicos (pontas de fios, nós 4001 e pinos de componentes),
-/// mapeamentos de pinos por componente e a matriz de adjacência base formada pelos condutores.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NetworkGraph {
-    /// Hash criptográfico/numérico dos elementos geométricos e conexões que geraram esta topologia.
-    pub topology_hash: u64,
-    /// Lista indexada de coordenadas globais únicas `(x, y)` dos nós elétricos.
-    pub all_points: Vec<(i32, i32)>,
-    /// Mapeamento reverso `(x, y) -> node_index`.
-    pub pt_map: HashMap<(i32, i32), usize>,
-    /// Índices dos fios: `(item_idx, node1, node2)`.
-    pub wire_nodes: Vec<(usize, usize, usize)>,
-    /// Mapeamento de pinos por índice de item no vetor `items`: `item_idx -> [node_a, node_b, ...]`.
-    pub item_pin_nodes: HashMap<usize, Vec<usize>>,
-    /// Lista de adjacência base formada exclusivamente por cabos e derivações de condutores.
-    pub base_adj: Vec<Vec<usize>>,
-}
-
-impl NetworkGraph {
-    #[inline]
-    pub fn is_empty(&self) -> bool {
-        self.all_points.is_empty()
-    }
-
-    #[inline]
-    pub fn num_nodes(&self) -> usize {
-        self.all_points.len()
-    }
-
-    #[inline]
-    pub fn node_at(&self, x: i32, y: i32) -> Option<usize> {
-        self.pt_map.get(&(x, y)).copied()
-    }
-}
-
 /// Posição no mundo de um borne de símbolo SVG dado em unidades de folha relativas à origem.
 pub(crate) fn terminal_world_point(item: &SchematicItem, lx: f32, ly: f32) -> (i32, i32) {
     let (rx, ry) = crate::model::transform_offset_f32(lx, ly, item.orientation);
@@ -70,14 +37,14 @@ pub(crate) fn terminal_world_point(item: &SchematicItem, lx: f32, ly: f32) -> (i
 
 /// Posições no mundo dos bornes de um elemento, ou `None` se não participa da rede.
 fn item_pins(item: &SchematicItem) -> Option<Vec<(i32, i32)>> {
-    if let Some(sym) = find_symbol_ref(item.tipo) {
+    if let Some(sym) = symbol_of(item) {
         return Some(sym.world_pins(item).into_iter().map(|p| p.2).collect());
     }
-    let fluidsim_class = crate::sim::fluids::fluidsim_class_of(item)
-        .filter(|_| !crate::sim::fluids::drawn_from_library(item));
+    let fluidsim_class = crate::symbols::pneu::classe::fluidsim_class_of(item)
+        .filter(|_| !crate::symbols::pneu::classe::drawn_from_library(item));
     if let Some(classe) = fluidsim_class {
-        crate::pneu::palette::ensure_svg_registrados();
-        let (_, terms) = crate::pneu::svg_v1_classe(&classe, false)?;
+        crate::symbols::pneu::palette::ensure_svg_registrados();
+        let (_, terms) = crate::symbols::pneu::svg_v1_classe(&classe, false)?;
         if terms.is_empty() {
             return None;
         }
@@ -94,12 +61,12 @@ fn item_pins(item: &SchematicItem) -> Option<Vec<(i32, i32)>> {
 
     let qet_type = item.symbol_id_or_slug()?;
     // Elementos de montagem visual não cabáveis (kind == "block" ou sem bornes) não participam da simulação.
-    if let Some(el) = crate::canonical::global_dictionary().and_then(|d| d.get(qet_type)) {
+    if let Some(el) = crate::symbols::canonical::global_dictionary().and_then(|d| d.get(qet_type)) {
         if !el.is_wireable() {
             return None;
         }
     }
-    let parsed = crate::svg_symbol::get_parsed_svg(qet_type)?;
+    let parsed = crate::symbols::svg_symbol::get_parsed_svg(qet_type)?;
     Some(
         parsed
             .terminals()
@@ -243,21 +210,4 @@ pub fn build_network_graph(items: &[SchematicItem], topology_hash: u64) -> Netwo
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_point_on_segment_collinearity() {
-        // Horizontal
-        assert!(point_on_segment(50, 20, 10, 20, 100, 20));
-        assert!(!point_on_segment(50, 21, 10, 20, 100, 20));
-
-        // Vertical
-        assert!(point_on_segment(30, 45, 30, 10, 30, 90));
-        assert!(!point_on_segment(31, 45, 30, 10, 30, 90));
-
-        // Diagonal
-        assert!(point_on_segment(20, 20, 10, 10, 30, 30));
-        assert!(!point_on_segment(21, 20, 10, 10, 30, 30));
-    }
-}
+mod tests;

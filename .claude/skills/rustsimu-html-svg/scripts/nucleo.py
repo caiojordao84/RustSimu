@@ -17,7 +17,7 @@ cmd.add_parser("validar", help="relê os arquivos N-A-estado.svg").add_argument(
 )
 args = p.parse_args()
 repo = args.repo.resolve()
-if not (repo / "crates/rustsimu-core/src/symbols.rs").exists():
+if not (repo / "crates/rustsimu-core/src/symbols/mod.rs").exists():
     p.error("Informe a raiz do projeto RustSimu")
 if args.acao == "catalogo":
     folder = args.destino.resolve()

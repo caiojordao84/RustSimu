@@ -1,0 +1,124 @@
+// A barra do editor de legendas.
+
+import { Theme, I18n, IconButton, Field } from "../../controls/controls.slint";
+import { Centered } from "../../controls/form.slint";
+import { BlockOp, BlockPick, BlockEntry, Blocks } from "state.slint";
+
+export component Separator inherits Rectangle {
+    width: 13px;
+    Rectangle {
+        width: 1px;
+        height: 22px;
+        background: Theme.border;
+    }
+}
+
+// O que se faz à seleção: unir, a letra, o alinhamento, linhas e colunas. Não cabendo, desliza.
+export component Toolbar inherits Rectangle {
+    callback used();
+    property <length> room: bar.preferred-width;
+    height: 44px;
+    clip: true;
+    flick := Flickable {
+        content-width: max(self.width, root.room);
+        bar := HorizontalLayout {
+            x: 0;
+            width: self.preferred-width;
+            padding-left: 6px;
+            padding-right: 6px;
+            for action in [
+                { icon: @image-url("../../icons/merge.svg"), label: I18n.t("Unir as células") + " (Ctrl+J)", on: Blocks.can-merge, op: BlockOp.merge },
+                { icon: @image-url("../../icons/split.svg"), label: I18n.t("Dividir a célula") + " (Ctrl+K)", on: Blocks.can-split, op: BlockOp.split },
+            ]: Centered {
+                IconButton {
+                    icon: action.icon;
+                    label: action.label;
+                    enabled: action.on;
+                    clicked => { root.used(); Blocks.op(action.op); }
+                }
+            }
+            Separator { }
+            Centered {
+                IconButton {
+                    icon: @image-url("../../icons/bold.svg");
+                    label: I18n.t("Negrito") + " (Ctrl+B)";
+                    active: Blocks.bold;
+                    clicked => { root.used(); Blocks.op(BlockOp.bold); }
+                }
+            }
+            Centered {
+                IconButton {
+                    icon: @image-url("../../icons/minus.svg");
+                    label: I18n.t("Letra menor");
+                    clicked => { root.used(); Blocks.op(BlockOp.smaller); }
+                }
+            }
+            Centered {
+                Field {
+                    width: 52px;
+                    height: 32px;
+                    label: I18n.t("Tamanho da letra (mm)");
+                    text <=> Blocks.size;
+                    edited(t) => { Blocks.typed(BlockEntry.size, t); }
+                    left => { Blocks.op(BlockOp.settle); }
+                    accepted => { root.used(); }
+                }
+            }
+            Text {
+                text: " mm";
+                color: Theme.text-2;
+                font-size: 13px;
+                vertical-alignment: center;
+            }
+            Centered {
+                IconButton {
+                    icon: @image-url("../../icons/add.svg");
+                    label: I18n.t("Letra maior");
+                    clicked => { root.used(); Blocks.op(BlockOp.larger); }
+                }
+            }
+            Separator { }
+            for action[i] in [
+                { icon: @image-url("../../icons/align-left.svg"), label: I18n.t("Alinhar à esquerda") },
+                { icon: @image-url("../../icons/align-center.svg"), label: I18n.t("Centralizar") },
+                { icon: @image-url("../../icons/align-right.svg"), label: I18n.t("Alinhar à direita") },
+            ]: Centered {
+                IconButton {
+                    icon: action.icon;
+                    label: action.label;
+                    active: Blocks.align == i;
+                    clicked => { root.used(); Blocks.pick(BlockPick.align, i); }
+                }
+            }
+            Separator { }
+            for action[i] in [
+                { icon: @image-url("../../icons/align-top.svg"), label: I18n.t("Alinhar em cima") },
+                { icon: @image-url("../../icons/align-middle.svg"), label: I18n.t("Alinhar ao meio") },
+                { icon: @image-url("../../icons/align-bottom.svg"), label: I18n.t("Alinhar embaixo") },
+            ]: Centered {
+                IconButton {
+                    icon: action.icon;
+                    label: action.label;
+                    active: Blocks.valign == i;
+                    clicked => { root.used(); Blocks.pick(BlockPick.valign, i); }
+                }
+            }
+            Separator { }
+            for action in [
+                { icon: @image-url("../../icons/row-above.svg"), label: I18n.t("Inserir linha acima"), on: true, op: BlockOp.row-above },
+                { icon: @image-url("../../icons/row-below.svg"), label: I18n.t("Inserir linha abaixo"), on: true, op: BlockOp.row-below },
+                { icon: @image-url("../../icons/row-delete.svg"), label: I18n.t("Excluir linha"), on: Blocks.can-delete-rows, op: BlockOp.delete-rows },
+                { icon: @image-url("../../icons/column-before.svg"), label: I18n.t("Inserir coluna à esquerda"), on: true, op: BlockOp.column-before },
+                { icon: @image-url("../../icons/column-after.svg"), label: I18n.t("Inserir coluna à direita"), on: true, op: BlockOp.column-after },
+                { icon: @image-url("../../icons/column-delete.svg"), label: I18n.t("Excluir coluna"), on: Blocks.can-delete-columns, op: BlockOp.delete-columns },
+            ]: Centered {
+                IconButton {
+                    icon: action.icon;
+                    label: action.label;
+                    enabled: action.on;
+                    clicked => { root.used(); Blocks.op(action.op); }
+                }
+            }
+        }
+    }
+}

@@ -3,11 +3,11 @@
 //!
 //! É a mesma lógica para qualquer interface (o painel do computador e o telemóvel).
 
-use crate::i18n::AppLanguage;
-use crate::model::{ItemSimState, SchematicDocument, SchematicItem};
-use crate::symbols::{find_symbol, SymbolCategory};
-
 use super::rules::{is_item_manual, is_item_momentary};
+use crate::model::symbol::SymbolCategory;
+use crate::model::{ItemSimState, SchematicDocument, SchematicItem};
+use crate::symbols::symbol_of;
+use crate::text::i18n::AppLanguage;
 
 /// Um item por TAG, pela ordem da folha.
 pub fn one_per_tag<'a>(items: impl Iterator<Item = &'a SchematicItem>) -> Vec<&'a SchematicItem> {
@@ -26,7 +26,7 @@ pub fn is_protection(item: &SchematicItem) -> bool {
     if matches!(item.tipo, 5000..=5004) || super::rules::is_contactor_breaker(item) {
         return true;
     }
-    let name = crate::parts::part_name(item).to_lowercase();
+    let name = crate::symbols::identity::part_name(item).to_lowercase();
     name.contains("térmico") && !name.contains("disjuntor") && !name.contains("contato")
 }
 
@@ -70,12 +70,12 @@ pub fn reading(lang: AppLanguage, item: &SchematicItem, state: &ItemSimState) ->
     if let Some(pos) = super::fluids::cylinder_position(item, state) {
         return Some(format!("{} %", pos / 10));
     }
-    let name = crate::parts::part_name(item).to_lowercase();
+    let name = crate::symbols::identity::part_name(item).to_lowercase();
     // O curso dos cilindros, da garra, do atuador rotativo e do atuador linear elétrico.
     if name.contains("cilindro") || matches!(item.tipo, 10506 | 10508 | 10550) {
         return Some(format!("{} %", state.actuator_pos_permille / 10));
     }
-    match find_symbol(item.tipo).map(|s| s.category) {
+    match symbol_of(item).map(|s| s.category) {
         Some(SymbolCategory::Motors) => Some(
             match state.motor_dir {
                 0 => lang.tr("parado"),
@@ -146,7 +146,7 @@ pub fn command_at(doc: &SchematicDocument, wx: f32, wy: f32) -> Option<i32> {
         .rev()
         .filter(|i| is_command(i))
         .find(|i| {
-            let (x1, y1, x2, y2) = crate::transform::item_bounds(i);
+            let (x1, y1, x2, y2) = crate::symbols::identity::item_bounds(i);
             wx >= x1 as f32 && wx <= x2 as f32 && wy >= y1 as f32 && wy <= y2 as f32
         })
         .map(|i| i.id)
@@ -231,7 +231,7 @@ pub fn drive_at(doc: &SchematicDocument, wx: f32, wy: f32) -> Option<i32> {
         .rev()
         .filter(|i| is_drive_part(i))
         .find(|i| {
-            let (x1, y1, x2, y2) = crate::transform::item_bounds(i);
+            let (x1, y1, x2, y2) = crate::symbols::identity::item_bounds(i);
             wx >= x1 as f32 && wx <= x2 as f32 && wy >= y1 as f32 && wy <= y2 as f32
         })?;
     drive_for(doc, hit.id)
@@ -250,14 +250,6 @@ pub fn sheet_drives(doc: &SchematicDocument) -> Vec<&SchematicItem> {
         .collect()
 }
 
-/// Comandos da janela do variador, com o número que `set_drive_direction` usa.
-pub const DRIVE_MODES: [(u8, &str); 4] = [
-    (1, "Avanço"),
-    (3, "Parar"),
-    (2, "Reverso"),
-    (0, "Auto (Bornes)"),
-];
-
 /// O que a janela de um variador mostra.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DriveView {
@@ -272,7 +264,7 @@ pub struct DriveView {
     pub output: f32,
     /// Está a dar saída.
     pub on: bool,
-    /// O comando escolhido ([`DRIVE_MODES`]).
+    /// O comando escolhido: 0 pelos bornes, 1 avanço, 2 reverso, 3 parar.
     pub mode: u8,
 }
 
@@ -318,112 +310,4 @@ impl DriveView {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn variador_e_testes_das_protecoes() {
-        let mut doc = SchematicDocument::default();
-        let mut vfd = SchematicItem::new_symbol(1, 1054, 100, 100, "-U1");
-        vfd.value = "35".into();
-        doc.items.push(vfd);
-        doc.items
-            .push(SchematicItem::new_symbol(2, 1056, 300, 100, "-U1"));
-        doc.items
-            .push(SchematicItem::new_symbol(3, 1058, 500, 100, "-U2"));
-        doc.items
-            .push(SchematicItem::new_symbol(4, 6005, 700, 100, "-F1"));
-        assert_eq!(drive_for(&doc, 2), Some(1), "o acessório abre o principal");
-        assert_eq!(drive_for(&doc, 4), None);
-        let (x1, y1, x2, y2) = crate::transform::item_bounds(&doc.items[1]);
-        let mid = ((x1 + x2) as f32 / 2.0, (y1 + y2) as f32 / 2.0);
-        assert_eq!(drive_at(&doc, mid.0, mid.1), Some(1));
-        let ids: Vec<i32> = sheet_drives(&doc).iter().map(|i| i.id).collect();
-        assert_eq!(ids, [1, 3]);
-
-        let vfd = DriveView::of(&doc.items[0], &doc.sim.get(1));
-        assert_eq!(
-            (vfd.unit, vfd.min, vfd.max, vfd.setpoint),
-            ("Hz", 0.0, 120.0, 35.0)
-        );
-        assert_eq!(vfd.tenths(42.26), 425);
-        assert_eq!(vfd.tenths(500.0), 1200);
-        let dc = DriveView::of(&doc.items[2], &doc.sim.get(3));
-        assert_eq!((dc.unit, dc.min, dc.setpoint), ("V", -240.0, 120.0));
-        crate::sim::set_drive_setpoint(&mut doc, 3, -600);
-        assert_eq!(
-            DriveView::of(&doc.items[2], &doc.sim.get(3)).setpoint,
-            -60.0
-        );
-
-        assert_eq!(SimTest::of(&doc.items[3]), Some(SimTest::Rcd));
-        assert_eq!(SimTest::of(&doc.items[0]), None);
-        assert!(!SimTest::Rcd.run(&mut doc, 4), "desarmado não dispara");
-        doc.sim_state_mut(4).manual_latched = true;
-        assert!(SimTest::Rcd.run(&mut doc, 4));
-        assert!(doc.sim.get(4).fault);
-    }
-
-    #[test]
-    fn a_leitura_diz_se_o_aparelho_esta_a_trabalhar() {
-        let mut doc = crate::io::build_dol_starter_preset();
-        let lang = AppLanguage::default();
-        let all = readings(lang, &doc, 30);
-        assert!(!all.is_empty() && all.iter().all(|r| !r.active));
-        let id = all[0].id;
-        doc.sim_state_mut(id).active = true;
-        let on = readings(lang, &doc, 30);
-        assert!(on.iter().all(|r| r.active == (r.id == id)));
-    }
-
-    #[test]
-    fn os_atuadores_mostram_o_curso() {
-        // Todos os que têm curso: os cilindros, a garra, o rotativo e o linear elétrico.
-        for tipo in (10500..=10506).chain([10508, 10550]) {
-            let mut doc = SchematicDocument::default();
-            doc.items.clear();
-            doc.items
-                .push(SchematicItem::new_symbol(1, tipo, 100, 100, "-A1"));
-            let read = |doc: &SchematicDocument| {
-                let r = readings(AppLanguage::default(), doc, 30).remove(0);
-                (r.tag, r.value, r.active)
-            };
-            assert_eq!(read(&doc), ("-A1".into(), "0 %".into(), false), "{tipo}");
-            // Parado a meio do curso, sem comando, continua fora do repouso.
-            doc.sim_state_mut(1).actuator_pos_permille = 420;
-            assert_eq!(read(&doc), ("-A1".into(), "42 %".into(), true), "{tipo}");
-        }
-    }
-
-    #[test]
-    fn partida_direta_tem_comandos_e_protecoes() {
-        let doc = crate::io::build_dol_starter_preset();
-        let (controls, protections) = sheet_commands(&doc);
-        assert!(!controls.is_empty(), "a partida direta tem botões");
-        assert!(protections.iter().all(|p| is_protection(p)));
-        let first = controls[0];
-        let (x1, y1, x2, y2) = crate::transform::item_bounds(first);
-        let hit = command_at(&doc, (x1 + x2) as f32 / 2.0, (y1 + y2) as f32 / 2.0);
-        assert!(hit.is_some());
-        assert_eq!(command_at(&doc, -1000.0, -1000.0), None);
-    }
-
-    #[test]
-    fn leitura_do_cilindro_segue_a_haste() {
-        let mut project = crate::io::load_project(
-            &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../Projetos/Prensa Eletro-hidráulica.json"),
-        )
-        .unwrap();
-        let doc = &mut project.pages[0].doc;
-        let id = doc.items.iter().find(|i| i.tag == "-A1").unwrap().id;
-        doc.sim_state_mut(id).timer_elapsed_ms = 640;
-        let shown = readings(AppLanguage::default(), doc, 30);
-        assert!(
-            shown
-                .iter()
-                .any(|r| r.tag == "-A1" && r.value == "64 %" && !r.timer),
-            "{shown:?}"
-        );
-    }
-}
+mod tests;

@@ -1435,7 +1435,7 @@
     {
       "id": 31,
       "tipo": 8017,
-      "tag": "FT",
+      "tag": "RT",
       "value": "",
       "pins": [
         "95",
@@ -2715,15 +2715,15 @@
     "sheet_bg_color": null
   },
   "title_block": {
-    "drawn_date": "",
+    "drawn_date": "21/03/2018",
     "drawn_by": "",
     "checked_date": "",
     "checked_by": "",
     "entity": "",
-    "title": "",
-    "subtitle": "21-Mar-2018",
-    "sheet": "1",
-    "file_ref": "1",
-    "signature": "Partida Direta.cad"
+    "title": "Partida direta de motor trifásico",
+    "subtitle": "",
+    "sheet": "",
+    "file_ref": "",
+    "signature": ""
   }
 }

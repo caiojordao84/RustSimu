@@ -8,9 +8,9 @@ A revisão começa pela função da peça. Ao alternar o estado de um disjuntor,
 
 ### Como usar este material
 
-Abra o comparador elétrico em `assets/Estilo-Valvulas-SVG/revisao-alimentacoes.html`. Escolha Disjuntores e o código 6012. Alterne o fechamento, ative a grade e edite a quarta entrada. Compare o que muda com a figura acima. Os círculos vermelhos marcam conexões em ambos os estados.
+Abra o comparador elétrico em `assets/revisao-alimentacoes.html`. Escolha Disjuntores e o código 6012. Alterne o fechamento, ative a grade e edite a quarta entrada. Compare o que muda com a figura acima. Os círculos vermelhos marcam conexões em ambos os estados.
 
-Para continuar com outro agente, entregue a pasta completa ou o ZIP. O ponto de entrada é `SKILL.md`. A versão em Markdown deste guia é editável. As pranchas usam os próprios vetores da cópia de referência.
+Para continuar com outro agente, entregue o repositório. O ponto de entrada é `SKILL.md`. A versão em Markdown deste guia é editável. As pranchas usam os próprios vetores da cópia de referência.
 
 ### Percurso de leitura
 
@@ -47,7 +47,7 @@ O lado Atual deve retratar a versão efetivamente usada pelo projeto. A paleta r
 
 ### Rastrear a origem
 
-No núcleo, procure `symbol_catalog()`, `SymbolCategory`, `svg_paths()` e os campos de `SymbolPin`. A definição pode estar em `symbols_phase1.rs`. Para fluidos, confira também `pneu/palette.rs` e o gerador específico. Guarde o estado inicial, o ativo e os dados de conexão.
+No núcleo, procure `symbol_catalog()`, `SymbolCategory`, `svg_paths()` e os campos de `SymbolPin`. Está tudo em `crates/rustsimu-core/src/symbols/`; as definições estão em `catalog/`, um ficheiro por família. Para fluidos, confira também `pneu/palette.rs` e o gerador específico. Guarde o estado inicial, o ativo e os dados de conexão.
 
 O utilitário `scripts/nucleo.py` consulta o checkout fornecido. Ele exporta o SVG inicial com a função temática do catálogo e procura o segundo estado em arquivo ou em comandos vetoriais. Para peças dinâmicas, registre a chave do gerador e os parâmetros da simulação que produzem cada desenho.
 
@@ -227,7 +227,7 @@ Para usar o vácuo externo, ligue a via 2 do PAV1 à via 1 da ventosa simples PA
 
 Observe o estado sem alimentação, com ar aplicado e após a retirada do ar. Verifique a compressão da ventosa, a retenção, a soltura e a resposta dos vacuostatos. Use as condições de ensaio atuais do repositório, inclusive para projetos antigos.
 
-> Os estudos iniciais precedem a separação entre a ventosa simples e o conjunto integrado. Consulte os testes em tests/fase10_tests.rs antes de reproduzir um circuito histórico.
+> Os estudos iniciais precedem a separação entre a ventosa simples e o conjunto integrado. Consulte os testes em crates/rustsimu-core/tests/fluidos/ antes de reproduzir um circuito histórico.
 
 ## Preservar eixo e movimento
 
@@ -245,7 +245,7 @@ No PAR2 os arcos indicam rotação sem atribuir um sentido. No HMOTO a seta acom
 
 Teste 0%, 50% e 100% do curso. Verifique se a mola penetra na haste, se o êmbolo encobre as paredes corretas e se a garra mantém a simetria. Use camadas consistentes e confira como o núcleo interpreta a ordem. Os bornes elétricos ficam independentes do curso.
 
-> Nos conjuntos com eletroválvula, represente também as vias do fluido. Leia a lista real em pneu/atuadores.rs. A ordem lógica 1, 3, 5 pode diferir da ordem horizontal.
+> Nos conjuntos com eletroválvula, represente também as vias do fluido. Leia a lista real em symbols/pneu/atuadores.rs. A ordem lógica 1, 3, 5 pode diferir da ordem horizontal.
 
 ## Compor fluidos e sensores
 

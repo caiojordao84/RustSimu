@@ -34,7 +34,7 @@ mkdir -p \
   "${APPDIR}/usr/share/metainfo"
 
 install -m 0755 "$BIN_PATH" "${APPDIR}/usr/bin/rustsimu"
-cp -a "${REPO_ROOT}/symbols_qet" "${APPDIR}/usr/share/rustsimu/"
+cp -a "${REPO_ROOT}/simbolos" "${APPDIR}/usr/share/rustsimu/"
 cp -a "${REPO_ROOT}/Projetos" "${APPDIR}/usr/share/rustsimu/"
 install -m 0644 "${REPO_ROOT}/packaging/linux/rustsimu.desktop" "${APPDIR}/usr/share/applications/${APP_ID}.desktop"
 install -m 0644 "${REPO_ROOT}/packaging/linux/rustsimu.desktop" "${APPDIR}/${APP_ID}.desktop"

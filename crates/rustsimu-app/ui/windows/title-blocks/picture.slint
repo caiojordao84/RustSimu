@@ -1,0 +1,43 @@
+// O desenho de uma legenda, medido em unidades da folha e multiplicado por `unit`.
+
+import { Theme } from "../../controls/controls.slint";
+import { BlockRule, BlockText, BlockPlate } from "state.slint";
+
+// Uma legenda desenhada.
+export component BlockPicture inherits Rectangle {
+    in property <length> unit;
+    in property <float> wide;
+    in property <float> tall;
+    in property <[BlockRule]> rules;
+    in property <[BlockText]> texts;
+    in property <[BlockPlate]> plates;
+    width: root.wide * root.unit;
+    height: root.tall * root.unit;
+    background: Theme.surface-2;
+    for rule in root.rules: Rectangle {
+        x: rule.x * root.unit;
+        y: rule.y * root.unit;
+        width: max(1px, rule.w * root.unit);
+        height: max(1px, rule.h * root.unit);
+        background: Theme.text-2;
+    }
+    for plate in root.plates: Image {
+        x: plate.x * root.unit;
+        y: plate.y * root.unit;
+        width: plate.w * root.unit;
+        height: plate.h * root.unit;
+        source: plate.picture;
+    }
+    for line in root.texts: Text {
+        x: line.x * root.unit - (line.align == 0 ? 0px : line.align == 1 ? self.width / 2 : self.width);
+        y: line.y * root.unit - self.height / 2;
+        text: line.text;
+        color: line.faint ? Theme.text-2 : Theme.text;
+        font-size: max(1px, line.size * root.unit);
+        font-weight: line.bold ? 700 : 400;
+    }
+    Rectangle {
+        border-width: 1px;
+        border-color: Theme.text;
+    }
+}

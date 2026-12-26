@@ -1,0 +1,355 @@
+// O editor de legendas.
+
+import { Theme, Typing, I18n, ToolButton, IconButton, Field } from "../../controls/controls.slint";
+import { UnsavedDialog } from "../dialogs.slint";
+import { Centered } from "../../controls/form.slint";
+import { BlockOp, BlockEntry, Blocks } from "state.slint";
+import { Toolbar } from "toolbar.slint";
+import { Grid } from "grid.slint";
+import { CellForm, LinesForm, WholeForm } from "forms.slint";
+
+export component TitleBlockPage inherits Rectangle {
+    in property <length> top;
+    in property <length> bottom;
+    // Há outra janela por cima.
+    in property <bool> covered;
+    property <bool> wide: root.width >= 820px;
+    // De forma a caber, mas nunca tão pequena que não se leia.
+    property <length> fitted: (root.width - table.side - 24px) / max(1, Blocks.wide);
+    property <length> unit: clamp(root.fitted, 3.4px, 7.5px) * Blocks.zoom;
+    background: Theme.surface-1;
+    TouchArea { }
+
+    keys := FocusScope {
+        property <bool> free: self.has-focus && !Blocks.asking && !root.covered;
+        init => { self.focus(); }
+        changed has-focus => { if self.has-focus { Typing.on = false; } }
+        function write() {
+            Blocks.op(BlockOp.write);
+            formula.append();
+        }
+        KeyBinding { keys: @keys(Control + Z); enabled: keys.free; activated => { Blocks.op(BlockOp.undo); } }
+        KeyBinding { keys: @keys(Control + Y); enabled: keys.free; activated => { Blocks.op(BlockOp.redo); } }
+        KeyBinding { keys: @keys(Control + Shift + Z); enabled: keys.free; activated => { Blocks.op(BlockOp.redo); } }
+        KeyBinding { keys: @keys(Control + X); enabled: keys.free; activated => { Blocks.op(BlockOp.cut); } }
+        KeyBinding { keys: @keys(Control + C); enabled: keys.free; activated => { Blocks.op(BlockOp.copy); } }
+        KeyBinding { keys: @keys(Control + V); enabled: keys.free; activated => { Blocks.op(BlockOp.paste); } }
+        KeyBinding { keys: @keys(Control + A); enabled: keys.free; activated => { Blocks.op(BlockOp.select-all); } }
+        KeyBinding { keys: @keys(Control + B); enabled: !Blocks.asking && !root.covered; activated => { Blocks.op(BlockOp.bold); } }
+        KeyBinding { keys: @keys(Control + J); enabled: keys.free; activated => { Blocks.op(BlockOp.merge); } }
+        KeyBinding { keys: @keys(Control + K); enabled: keys.free; activated => { Blocks.op(BlockOp.split); } }
+        KeyBinding { keys: @keys(Control + S); enabled: !Blocks.asking && !root.covered; activated => { Blocks.op(BlockOp.save); } }
+        KeyBinding { keys: @keys(Delete); enabled: keys.free; activated => { Blocks.op(BlockOp.clear); } }
+        KeyBinding { keys: @keys(Backspace); enabled: keys.free; activated => { Blocks.op(BlockOp.clear); } }
+        KeyBinding { keys: @keys(LeftArrow); enabled: keys.free; activated => { Blocks.op(BlockOp.left); } }
+        KeyBinding { keys: @keys(RightArrow); enabled: keys.free; activated => { Blocks.op(BlockOp.right); } }
+        KeyBinding { keys: @keys(UpArrow); enabled: keys.free; activated => { Blocks.op(BlockOp.up); } }
+        KeyBinding { keys: @keys(DownArrow); enabled: keys.free; activated => { Blocks.op(BlockOp.down); } }
+        KeyBinding { keys: @keys(Shift + LeftArrow); enabled: keys.free; activated => { Blocks.op(BlockOp.extend-left); } }
+        KeyBinding { keys: @keys(Shift + RightArrow); enabled: keys.free; activated => { Blocks.op(BlockOp.extend-right); } }
+        KeyBinding { keys: @keys(Shift + UpArrow); enabled: keys.free; activated => { Blocks.op(BlockOp.extend-up); } }
+        KeyBinding { keys: @keys(Shift + DownArrow); enabled: keys.free; activated => { Blocks.op(BlockOp.extend-down); } }
+        KeyBinding { keys: @keys(Return); enabled: keys.free; activated => { keys.write(); } }
+        KeyBinding { keys: @keys(F2); enabled: keys.free; activated => { keys.write(); } }
+        KeyBinding { keys: @keys(Control + "+"); enabled: keys.free; activated => { Blocks.zoom = min(5, Blocks.zoom * 1.25); } }
+        KeyBinding { keys: @keys(Control + "="); enabled: keys.free; activated => { Blocks.zoom = min(5, Blocks.zoom * 1.25); } }
+        KeyBinding { keys: @keys(Control + "-"); enabled: keys.free; activated => { Blocks.zoom = max(0.5, Blocks.zoom / 1.25); } }
+        KeyBinding {
+            keys: @keys(Escape);
+            enabled: !root.covered;
+            activated => {
+                if Blocks.asking {
+                    Blocks.op(BlockOp.stay);
+                } else if keys.has-focus {
+                    Blocks.op(BlockOp.close);
+                } else {
+                    // Num campo, desiste do que se escreveu, como numa folha de cálculo.
+                    Blocks.op(BlockOp.revert);
+                    keys.focus();
+                }
+            }
+        }
+        key-pressed(event) => {
+            if !keys.free {
+                return reject;
+            }
+            if event.text == Key.Tab {
+                Blocks.op(BlockOp.next);
+                return accept;
+            }
+            if event.text == Key.Backtab {
+                Blocks.op(BlockOp.previous);
+                return accept;
+            }
+            // Escrever em cima de uma célula começa um texto novo.
+            if !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta && Blocks.printable(event.text) {
+                Blocks.op(BlockOp.write);
+                Blocks.text = event.text;
+                Blocks.typed(BlockEntry.text, event.text);
+                formula.append();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            padding-top: root.top;
+            padding-bottom: root.bottom;
+            HorizontalLayout {
+                height: 52px;
+                padding-left: 6px;
+                padding-right: root.wide ? 14px : 10px;
+                spacing: 4px;
+                Centered {
+                    IconButton {
+                        icon: @image-url("../../icons/close.svg");
+                        label: I18n.t("Fechar o editor");
+                        clicked => { Blocks.op(BlockOp.close); }
+                    }
+                }
+                Centered {
+                    horizontal-stretch: 1;
+                    min-width: 0;
+                    preferred-width: 0;
+                    spacing: 1px;
+                    Text {
+                        text: Blocks.name == "" ? I18n.t("Carimbo sem nome") : Blocks.name;
+                        color: Theme.text;
+                        font-size: 15px;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: Blocks.place;
+                        color: Theme.text-2;
+                        font-size: 12px;
+                        overflow: elide;
+                    }
+                }
+                for action in [
+                    { icon: @image-url("../../icons/undo.svg"), label: I18n.t("Desfazer"), on: Blocks.can-undo, op: BlockOp.undo },
+                    { icon: @image-url("../../icons/redo.svg"), label: I18n.t("Refazer"), on: Blocks.can-redo, op: BlockOp.redo },
+                ]: Centered {
+                    IconButton {
+                        icon: action.icon;
+                        label: action.label;
+                        enabled: action.on;
+                        clicked => {
+                            keys.focus();
+                            Blocks.op(action.op);
+                        }
+                    }
+                }
+                Centered {
+                    ToolButton {
+                        height: 36px;
+                        text: I18n.t("Salvar");
+                        primary: true;
+                        tint: Theme.primary;
+                        enabled: Blocks.modified;
+                        clicked => { Blocks.op(BlockOp.save); }
+                    }
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.border;
+            }
+            Toolbar {
+                used => { keys.focus(); }
+            }
+            HorizontalLayout {
+                height: 46px;
+                padding-left: 10px;
+                padding-right: 10px;
+                padding-bottom: 8px;
+                spacing: 8px;
+                Text {
+                    min-width: table.side - 18px;
+                    text: Blocks.cell;
+                    color: Theme.primary;
+                    font-size: 14px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                formula := Field {
+                    // Sem se ter posto o cursor nesta célula, um campo novo vai para o fim.
+                    property <bool> placed;
+                    property <string> of: Blocks.cell;
+                    changed of => { self.placed = false; }
+                    horizontal-stretch: 1;
+                    height: 38px;
+                    label: I18n.t("Texto da célula");
+                    placeholder: Blocks.logo != "" ? Blocks.logo : I18n.t("Texto da célula");
+                    text <=> Blocks.text;
+                    edited(t) => { Blocks.typed(BlockEntry.text, t); }
+                    entered => {
+                        self.placed = true;
+                        Blocks.op(BlockOp.write);
+                    }
+                    left => { Blocks.op(BlockOp.settle); }
+                    accepted => {
+                        keys.focus();
+                        Blocks.op(BlockOp.down);
+                    }
+                }
+                Rectangle {
+                    height: 38px;
+                    width: field-button.preferred-width;
+                    field-button := ToolButton {
+                        text: I18n.t("Campo");
+                        icon: @image-url("../../icons/add.svg");
+                        clicked => { field-menu.show({ x: 0px, y: self.height }); }
+                    }
+                    // Ao fechar, o menu devolve o teclado à tabela, e a letra seguinte apagava o
+                    // texto: só depois disso é que se continua a escrever na caixa.
+                    after-menu := Timer {
+                        interval: 60ms;
+                        running: false;
+                        triggered => {
+                            self.running = false;
+                            formula.append();
+                        }
+                    }
+                    field-menu := ContextMenuArea {
+                        Menu {
+                            for name[i] in Blocks.fields: MenuItem {
+                                title: name;
+                                activated => {
+                                    Blocks.insert-field(i, formula.placed ? formula.cursor : -1);
+                                    after-menu.running = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.border-strong;
+            }
+            table := Grid {
+                unit: root.unit;
+                vertical-stretch: 1;
+                min-height: 100px;
+                preferred-height: 0px;
+                max-height: root.wide ? 100000px : min(root.height * 0.42, self.head + Blocks.tall * root.unit + 24px);
+                touched => { keys.focus(); }
+                write => { keys.write(); }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.border-strong;
+            }
+            panel := Rectangle {
+                vertical-stretch: root.wide ? 0 : 1;
+                property <length> natural: min(wide-form.preferred-height, root.height * 0.42);
+                min-height: root.wide ? self.natural : 120px;
+                max-height: root.wide ? self.natural : 100000px;
+                clip: true;
+                Flickable {
+                    content-height: root.wide ? wide-form.preferred-height : narrow-form.preferred-height;
+                    interactive: !Theme.desktop || Theme.fingers;
+                    wide-form := HorizontalLayout {
+                        visible: root.wide;
+                        property <length> each: (root.width - 28px - 48px) / 3;
+                        padding: 14px;
+                        spacing: 24px;
+                        if root.wide: CellForm {
+                            width: wide-form.each;
+                            inner: wide-form.each;
+                            done => { keys.focus(); }
+                        }
+                        if root.wide: LinesForm {
+                            width: wide-form.each;
+                            inner: wide-form.each;
+                            done => { keys.focus(); }
+                        }
+                        if root.wide: WholeForm {
+                            width: wide-form.each;
+                            inner: wide-form.each;
+                            done => { keys.focus(); }
+                        }
+                    }
+                    narrow-form := VerticalLayout {
+                        visible: !root.wide;
+                        padding: 14px;
+                        spacing: 22px;
+                        if !root.wide: CellForm {
+                            inner: root.width - 28px;
+                            done => { keys.focus(); }
+                        }
+                        if !root.wide: LinesForm {
+                            inner: root.width - 28px;
+                            done => { keys.focus(); }
+                        }
+                        if !root.wide: WholeForm {
+                            inner: root.width - 28px;
+                            done => { keys.focus(); }
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.border;
+            }
+            HorizontalLayout {
+                height: root.wide ? 34px : 44px;
+                padding-left: 12px;
+                padding-right: 6px;
+                spacing: 4px;
+                Text {
+                    horizontal-stretch: 1;
+                    min-width: 0;
+                    preferred-width: 0;
+                    text: Blocks.hint;
+                    color: Theme.text-2;
+                    font-size: 13px;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+                Centered {
+                    IconButton {
+                        width: 32px;
+                        height: 32px;
+                        icon: @image-url("../../icons/minus.svg");
+                        label: I18n.t("Reduzir");
+                        clicked => { Blocks.zoom = max(0.5, Blocks.zoom / 1.25); }
+                    }
+                }
+                Centered {
+                    IconButton {
+                        width: 32px;
+                        height: 32px;
+                        icon: @image-url("../../icons/fit.svg");
+                        label: I18n.t("Ajustar");
+                        clicked => { Blocks.zoom = 1; }
+                    }
+                }
+                Centered {
+                    IconButton {
+                        width: 32px;
+                        height: 32px;
+                        icon: @image-url("../../icons/add.svg");
+                        label: I18n.t("Ampliar");
+                        clicked => { Blocks.zoom = min(5, Blocks.zoom * 1.25); }
+                    }
+                }
+            }
+        }
+    }
+
+    if Blocks.asking: UnsavedDialog {
+        top: root.top;
+        file-name: Blocks.name;
+        save => { Blocks.op(BlockOp.save-close); }
+        discard => { Blocks.op(BlockOp.discard); }
+        cancel => { Blocks.op(BlockOp.stay); }
+    }
+}

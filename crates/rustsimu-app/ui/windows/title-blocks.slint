@@ -1,0 +1,183 @@
+// As legendas da folha: a janela onde se escolhe uma. O editor está em `title-blocks/`. As regras estão
+// em `rustsimu_core::sheet::title_block`; aqui diz-se onde se tocou e mostra-se o desenho.
+
+import { Theme, I18n, ToolButton } from "../controls/controls.slint";
+import { Card, ScrollArea } from "../controls/card.slint";
+import { Note } from "../controls/form.slint";
+import { BlockRow, Blocks } from "title-blocks/state.slint";
+import { BlockPicture } from "title-blocks/picture.slint";
+export * from "title-blocks/state.slint";
+export { TitleBlockPage } from "title-blocks/page.slint";
+
+component Choice inherits Rectangle {
+    in property <BlockRow> entry;
+    in property <bool> on;
+    callback clicked();
+    callback opened();
+    property <length> unit: min((root.width - 24px) / max(1, root.entry.wide), 3px);
+    height: words.preferred-height + (root.entry.none ? 20px : picture.height + 30px);
+    border-radius: 8px;
+    background: root.on ? Theme.selected : touch.has-hover ? Theme.hover : Theme.surface-1;
+    border-width: root.on ? 2px : 1px;
+    border-color: root.on ? Theme.primary : Theme.border;
+    accessible-role: radio-button;
+    accessible-label: root.entry.name;
+    accessible-checked: root.on;
+    accessible-action-default => { root.clicked(); }
+    words := HorizontalLayout {
+        x: 12px;
+        y: 10px;
+        width: parent.width - 24px;
+        spacing: 8px;
+        Text {
+            text: root.entry.name;
+            color: Theme.text;
+            font-size: 14px;
+            font-weight: 600;
+            overflow: elide;
+        }
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0;
+            preferred-width: 0;
+            text: root.entry.origin;
+            color: Theme.text-2;
+            font-size: 13px;
+            overflow: elide;
+        }
+        if root.entry.current: Text {
+            text: I18n.t("Nesta folha");
+            color: Theme.primary;
+            font-size: 13px;
+            font-weight: 600;
+        }
+    }
+    picture := BlockPicture {
+        x: 12px;
+        y: words.y + words.preferred-height + 8px;
+        visible: !root.entry.none;
+        unit: root.unit;
+        wide: root.entry.wide;
+        tall: root.entry.tall;
+        rules: root.entry.rules;
+        texts: root.entry.texts;
+        plates: root.entry.plates;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+        double-clicked => { root.opened(); }
+    }
+}
+
+export component TitleBlocksDialog inherits Card {
+    property <BlockRow> picked: Blocks.rows[Blocks.chosen];
+    // Só depois do primeiro desenho se sabe onde fica cada modelo.
+    property <bool> drawn;
+    Timer {
+        interval: 30ms;
+        running: !root.drawn;
+        triggered => { root.drawn = true; }
+    }
+    title: I18n.t("Carimbo da folha");
+    closable: true;
+    card-width: 760px;
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        ToolButton {
+            icon: @image-url("../icons/add.svg");
+            text: I18n.t("Em branco");
+            clicked => { Blocks.blank(); }
+        }
+        ToolButton {
+            text: I18n.t("Importar...");
+            clicked => { Blocks.import(); }
+        }
+    }
+    if Blocks.message != "": Note {
+        text: Blocks.message;
+        color: Theme.text;
+    }
+    area := ScrollArea {
+        // Os botões passam para duas linhas numa janela estreita.
+        limit: root.free-height - (root.inner-width < 620px ? 130px : 90px) - (Blocks.message != "" ? 34px : 0px);
+        VerticalLayout {
+            spacing: 8px;
+            for entry[i] in Blocks.rows: Choice {
+                entry: entry;
+                on: i == Blocks.chosen;
+                // Um modelo acabado de importar pode ficar fora da vista.
+                property <length> shown-at: self.on && root.drawn ? self.y : -1px;
+                changed shown-at => {
+                    if self.shown-at >= 0px {
+                        area.reveal(self.shown-at, self.height);
+                    }
+                }
+                clicked => {
+                    Blocks.deleting = false;
+                    Blocks.chosen = i;
+                }
+                opened => {
+                    Blocks.chosen = i;
+                    if !entry.none {
+                        Blocks.edit();
+                    }
+                }
+            }
+        }
+    }
+    if Blocks.deleting: Note {
+        text: I18n.f("Excluir o modelo “{}” deste computador?", root.picked.name);
+        color: Theme.text;
+    }
+    if Blocks.deleting: HorizontalLayout {
+        spacing: 8px;
+        alignment: end;
+        ToolButton {
+            height: 36px;
+            text: I18n.t("Cancelar");
+            clicked => { Blocks.deleting = false; }
+        }
+        ToolButton {
+            height: 36px;
+            text: I18n.t("Excluir");
+            primary: true;
+            tint: Theme.danger;
+            clicked => { Blocks.delete(); }
+        }
+    }
+    if !Blocks.deleting: FlexboxLayout {
+        width: root.inner-width;
+        spacing: 8px;
+        ToolButton {
+            height: 36px;
+            primary: true;
+            tint: Theme.primary;
+            text: I18n.t("Usar nesta folha");
+            enabled: !root.picked.current;
+            clicked => { Blocks.apply(false); }
+        }
+        ToolButton {
+            height: 36px;
+            text: I18n.t("Usar em todas as folhas");
+            clicked => { Blocks.apply(true); }
+        }
+        if !root.picked.none: ToolButton {
+            height: 36px;
+            icon: @image-url("../icons/edit.svg");
+            text: root.picked.ours ? I18n.t("Editar uma cópia") : I18n.t("Editar");
+            clicked => { Blocks.edit(); }
+        }
+        if !root.picked.none: ToolButton {
+            height: 36px;
+            text: I18n.t("Exportar...");
+            clicked => { Blocks.hand-over(); }
+        }
+        if root.picked.own: ToolButton {
+            height: 36px;
+            text: I18n.t("Excluir");
+            danger: true;
+            clicked => { Blocks.deleting = true; }
+        }
+    }
+}

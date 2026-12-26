@@ -7,10 +7,10 @@ use std::time::Instant;
 fn main() {
     let doc = match std::env::args_os().nth(1) {
         Some(p) => {
-            let proj = rustsimu_core::io::load_project(p.as_ref()).expect("projeto");
+            let proj = rustsimu_core::files::io::load_project(p.as_ref()).expect("projeto");
             proj.pages.into_iter().next().expect("folha").doc
         }
-        None => rustsimu_core::io::build_dol_starter_preset(),
+        None => rustsimu_core::files::starter::build_dol_starter_preset(),
     };
     let (w, h, dpr) = (744.0, 1237.0, 2.0);
     let mut doc = doc;

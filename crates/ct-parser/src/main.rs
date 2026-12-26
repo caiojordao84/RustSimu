@@ -1,4 +1,4 @@
-//! CLI do ct-parser: faz o parse de um corpo .ct decifrado e imprime o resumo.
+//! O leitor na linha de comandos: lê um corpo `.ct` decifrado e escreve o resumo.
 //!
 //! Uso: `ct-parser <corpo.txt> [--json <saida>]`
 //!      `ct-parser --pic <PIC.BIN> [--svg <dir>]`

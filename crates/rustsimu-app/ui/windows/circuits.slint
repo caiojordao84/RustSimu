@@ -1,0 +1,390 @@
+// Blocos prontos: a lista de um lado, o bloco escolhido do outro, com as TAGs e os valores que
+// vai ter na folha. Num telemóvel, um de cada vez.
+import { Theme, I18n, Field, Heading, OptionChip, ToolButton } from "../controls/controls.slint";
+import { Card } from "../controls/card.slint";
+import { Label, Note } from "../controls/form.slint";
+import { Half, Picture, ScrollMark } from "symbols.slint";
+
+export struct CircuitRow {
+    heading: bool,
+    name: string,
+    detail: string,
+    icon: image,
+}
+
+// Um aparelho do bloco, com o que vai ter na folha.
+export struct CircuitDevice {
+    tag: string,
+    name: string,
+    value: string,
+    // O valor é um tempo.
+    seconds: bool,
+}
+
+// O Rust fala diretamente com isto, sem passar pela janela principal.
+export global Circuits {
+    in-out property <bool> open;
+    in-out property <string> query;
+    in property <[CircuitRow]> rows;
+    // A linha à vista (-1: nenhuma).
+    in property <int> current: -1;
+    in-out property <length> scroll;
+    in property <bool> chosen;
+    // É do utilizador: pode mudar-se e apagar-se.
+    in property <bool> own;
+    // Há peças escolhidas na folha.
+    in property <bool> can-save;
+    // O que acabou de acontecer.
+    in property <string> message;
+
+    in-out property <string> name;
+    in-out property <string> group;
+    in-out property <string> description;
+    // Os grupos que já há.
+    in property <[string]> groups;
+    in property <image> picture;
+    in property <[CircuitDevice]> devices;
+    // TAGs que o projeto ainda não tem, em vez das do bloco.
+    in property <bool> fresh: true;
+
+    callback show();
+    callback close();
+    callback search();
+    callback picked(int);
+    callback back();
+    callback save-selection();
+    callback import();
+    callback file-picked(string);
+    callback edited();
+    callback tags-picked(bool);
+    callback tag-edited(int, string);
+    callback value-edited(int, string);
+    // Deixou de se escrever: o desenho mostra as TAGs novas.
+    callback redraw();
+    callback place();
+    callback export();
+    callback remove();
+}
+
+component Line inherits Rectangle {
+    in property <CircuitRow> entry;
+    in property <bool> current;
+    callback clicked();
+    height: 54px;
+    border-radius: 6px;
+    background: root.current ? Theme.selected : touch.pressed ? Theme.surface-3 : touch.has-hover ? Theme.hover : Theme.hover.with-alpha(0);
+    accessible-role: list-item;
+    accessible-label: root.entry.name + " " + root.entry.detail;
+    accessible-item-selected: root.current;
+    accessible-action-default => { root.clicked(); }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding: 5px;
+        padding-left: 8px;
+        spacing: 10px;
+        Picture {
+            width: 60px;
+            margin: 2px;
+            source: root.entry.icon;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.entry.name;
+                color: root.current ? Theme.primary : Theme.text;
+                font-size: 14px;
+                overflow: elide;
+            }
+            if root.entry.detail != "": Text {
+                text: root.entry.detail;
+                color: Theme.text-2;
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+component CircuitList inherits VerticalLayout {
+    spacing: 8px;
+    Field {
+        icon: @image-url("../icons/search.svg");
+        label: I18n.t("Procurar bloco");
+        placeholder: I18n.t("Procurar bloco");
+        clear-label: I18n.t("Limpar a procura");
+        text <=> Circuits.query;
+        edited(t) => { Circuits.search(); }
+    }
+    area := Rectangle {
+        vertical-stretch: 1;
+        min-height: 80px;
+        flick := Flickable {
+            content-height: list.preferred-height;
+            content-y <=> Circuits.scroll;
+            list := VerticalLayout {
+                alignment: start;
+                spacing: 2px;
+                for row[i] in Circuits.rows: VerticalLayout {
+                    if row.heading: VerticalLayout {
+                        padding: 8px;
+                        Heading { text: row.name; }
+                    }
+                    if !row.heading: Line {
+                        entry: row;
+                        current: i == Circuits.current;
+                        clicked => { Circuits.picked(i); }
+                    }
+                }
+                if Circuits.rows.length == 0: Note { text: I18n.t("Nenhum bloco encontrado."); }
+            }
+        }
+        if list.preferred-height > area.height + 1px: ScrollMark {
+            x: area.width + 6px;
+            content: list.preferred-height;
+            view: area.height;
+            at: flick.content-y;
+        }
+    }
+    if Circuits.message != "": Text {
+        text: Circuits.message;
+        color: Theme.text;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+    if !Circuits.can-save: Note {
+        text: I18n.t("Para salvar um bloco seu, selecione antes as peças na folha.");
+    }
+    HorizontalLayout {
+        spacing: 6px;
+        Half {
+            text: I18n.t("Salvar a seleção...");
+            enabled: Circuits.can-save;
+            clicked => { Circuits.save-selection(); }
+        }
+        Half {
+            text: I18n.t("Importar...");
+            clicked => { Circuits.import(); }
+        }
+    }
+}
+
+// Um campo com o nome por cima.
+component Named inherits VerticalLayout {
+    in property <string> name;
+    in-out property <string> text <=> input.text;
+    spacing: 5px;
+    horizontal-stretch: 1;
+    min-width: 0;
+    preferred-width: 0;
+    Label { text: root.name; }
+    input := Field {
+        label: root.name;
+        edited(t) => { Circuits.edited(); }
+    }
+}
+
+component DeviceLine inherits HorizontalLayout {
+    in property <CircuitDevice> device;
+    in property <int> index;
+    height: Theme.desktop ? 36px : 42px;
+    spacing: 10px;
+    Field {
+        width: 92px;
+        label: "TAG";
+        text: root.device.tag;
+        edited(t) => { Circuits.tag-edited(root.index, t); }
+    }
+    Text {
+        horizontal-stretch: 1;
+        min-width: 0;
+        preferred-width: 0;
+        text: root.device.name;
+        color: Theme.text;
+        font-size: 13px;
+        wrap: word-wrap;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+    Field {
+        width: 92px;
+        label: I18n.t("Valor");
+        placeholder: I18n.t("Valor");
+        text: root.device.value;
+        edited(t) => { Circuits.value-edited(root.index, t); }
+    }
+    // A unidade fica alinhada em todas as linhas.
+    Text {
+        width: 10px;
+        text: root.device.seconds ? "s" : "";
+        color: Theme.text-2;
+        font-size: 13px;
+        vertical-alignment: center;
+    }
+}
+
+component CircuitPage inherits VerticalLayout {
+    in property <bool> back;
+    property <bool> removing;
+    property <int> shown: Circuits.current;
+    changed shown => {
+        root.removing = false;
+        flick.content-y = 0;
+    }
+    spacing: 12px;
+    if root.back: HorizontalLayout {
+        // A seta alinha com os campos, e não a área de toque.
+        padding-left: -10px;
+        alignment: start;
+        ToolButton {
+            icon: @image-url("../icons/chevron-left.svg");
+            text: I18n.t("Voltar");
+            flat: true;
+            clicked => { Circuits.back(); }
+        }
+    }
+    area := Rectangle {
+        vertical-stretch: 1;
+        min-height: 80px;
+        flick := Flickable {
+            content-height: form.preferred-height;
+            form := VerticalLayout {
+                alignment: start;
+                spacing: 12px;
+                if !Circuits.own: Text {
+                    text: Circuits.name;
+                    color: Theme.text;
+                    font-size: 16px;
+                    font-weight: 600;
+                    wrap: word-wrap;
+                }
+                Picture {
+                    height: 280px;
+                    margin: 8px;
+                    source: Circuits.picture;
+                }
+                if !Circuits.own && Circuits.description != "": Note {
+                    text: Circuits.description;
+                }
+                if Circuits.own: HorizontalLayout {
+                    spacing: 8px;
+                    Named { name: I18n.t("Nome"); text <=> Circuits.name; }
+                    Named { name: I18n.t("Grupo"); text <=> Circuits.group; }
+                }
+                if Circuits.own: Named {
+                    name: I18n.t("Descrição");
+                    text <=> Circuits.description;
+                }
+                if Circuits.devices.length > 0: VerticalLayout {
+                    spacing: 6px;
+                    Heading { text: I18n.t("Na folha").to-uppercase(); }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 6px;
+                        OptionChip {
+                            limit: 220px;
+                            text: I18n.t("TAGs novas");
+                            on: Circuits.fresh;
+                            clicked => { Circuits.tags-picked(true); }
+                        }
+                        OptionChip {
+                            limit: 220px;
+                            text: I18n.t("As TAGs do bloco");
+                            on: !Circuits.fresh;
+                            clicked => { Circuits.tags-picked(false); }
+                        }
+                    }
+                    for device[i] in Circuits.devices: DeviceLine {
+                        device: device;
+                        index: i;
+                    }
+                }
+            }
+        }
+        if form.preferred-height > area.height + 1px: ScrollMark {
+            x: area.width + 6px;
+            content: form.preferred-height;
+            view: area.height;
+            at: flick.content-y;
+        }
+    }
+    if root.back && Circuits.message != "": Note { text: Circuits.message; }
+    if !root.removing: HorizontalLayout {
+        spacing: 8px;
+        if Circuits.own: ToolButton {
+            height: 40px;
+            text: I18n.t("Excluir");
+            danger: true;
+            clicked => { root.removing = true; }
+        }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Exportar...");
+            clicked => { Circuits.export(); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Colocar na folha");
+            primary: true;
+            tint: Theme.primary;
+            clicked => { Circuits.place(); }
+        }
+    }
+    if root.removing: HorizontalLayout {
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0;
+            preferred-width: 0;
+            text: I18n.t("Excluir este bloco?");
+            color: Theme.text;
+            font-size: 14px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Cancelar");
+            clicked => { root.removing = false; }
+        }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Excluir");
+            danger: true;
+            clicked => {
+                root.removing = false;
+                Circuits.remove();
+            }
+        }
+    }
+}
+
+export component CircuitsDialog inherits Card {
+    title: I18n.t("Blocos prontos");
+    closable: true;
+    card-width: 940px;
+    // Há largura para a lista e o bloco lado a lado.
+    in property <bool> wide;
+    if root.wide: HorizontalLayout {
+        height: max(200px, min(root.free-height, 620px));
+        spacing: 16px;
+        CircuitList { width: 310px; }
+        Rectangle {
+            width: 1px;
+            background: Theme.border;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            if Circuits.chosen: CircuitPage { }
+        }
+    }
+    if !root.wide: Rectangle {
+        height: max(200px, root.free-height);
+        if !Circuits.chosen: CircuitList { }
+        if Circuits.chosen: CircuitPage { back: true; }
+    }
+}

@@ -1,0 +1,98 @@
+// As janelas por cima da folha: a moldura e a zona que corre.
+import { Theme, I18n, IconButton } from "controls.slint";
+
+// A moldura de todas as janelas: o título e, se for só para ver, o X (tocar fora também a
+// fecha). No computador fica ao centro; nos aparelhos fica em cima, por causa do teclado.
+export component Card inherits Rectangle {
+    // O que as barras do sistema tapam, em cima e em baixo.
+    in property <length> top;
+    in property <length> bottom;
+    in property <string> title;
+    in property <image> logo;
+    in property <bool> closable;
+    in property <length> card-width: 440px;
+    // Largura para o conteúdo.
+    out property <length> inner-width: card.width - 40px;
+    // Altura livre, fora as margens, a moldura e o título.
+    out property <length> free-height: root.height - root.top - root.bottom - 124px;
+    callback close();
+    background: Theme.scrim;
+    TouchArea {
+        clicked => { if root.closable { root.close(); } }
+    }
+    card := Rectangle {
+        y: Theme.desktop ? max(root.top + 16px, (root.height - self.height) / 2) : root.top + 16px;
+        width: min(root.card-width, root.width - 24px);
+        height: inner.preferred-height;
+        border-radius: 12px;
+        background: Theme.surface-1;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        drop-shadow-color: #00000050;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 8px;
+        TouchArea { }
+        inner := VerticalLayout {
+            padding: 20px;
+            padding-top: root.closable ? 12px : 20px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                if root.logo.width > 0: VerticalLayout {
+                    alignment: center;
+                    Image {
+                        width: 44px;
+                        height: 44px;
+                        source: root.logo;
+                    }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.title;
+                    color: Theme.text;
+                    font-size: root.logo.width > 0 ? 20px : 16px;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                }
+                if root.closable: VerticalLayout {
+                    alignment: center;
+                    // O X alinha pelo desenho e não pela área de toque.
+                    padding-right: -10px;
+                    IconButton {
+                        icon: @image-url("../icons/close.svg");
+                        label: I18n.t("Fechar");
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+            @children
+        }
+    }
+}
+
+// Uma lista que desliza dentro de uma janela, com uma barra fina na margem se não couber.
+export component ScrollArea inherits Rectangle {
+    in property <length> limit;
+    height: min(content.preferred-height, max(80px, root.limit));
+    flick := Flickable {
+        content-height: content.preferred-height;
+        content := VerticalLayout { @children }
+    }
+    // Rola só o preciso para se ver o que está em `y`.
+    public function reveal(y: length, height: length) {
+        if y + flick.content-y < 0px {
+            flick.content-y = -y;
+        } else if y + height + flick.content-y > root.height {
+            flick.content-y = root.height - y - height;
+        }
+    }
+    if content.preferred-height > root.height + 1px: Rectangle {
+        x: root.width + 8px;
+        y: -flick.content-y / content.preferred-height * root.height;
+        width: 4px;
+        height: root.height * (root.height / content.preferred-height);
+        border-radius: 2px;
+        background: Theme.border-strong;
+    }
+}

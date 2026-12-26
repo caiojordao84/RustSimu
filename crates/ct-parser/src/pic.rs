@@ -1,4 +1,4 @@
-//! Parser + renderizador do `PIC.BIN` (símbolos vetoriais do FluidSIM P4).
+//! Ler o `PIC.BIN`, os desenhos das peças do FluidSIM, e passá-los a SVG.
 //!
 //! Formato decifrado via REA/Ghidra (ver `analise/NOTAS.md`, seção "Elementos
 //! gráficos"):
@@ -19,10 +19,12 @@
 //!
 //! Especificação de referência: `analise/scripts/parse_pic.py` (renderização
 //! validada visualmente — galeria `decifrados/pics_svg/index.html`).
-//! Fixtures: `tests/fixtures/PIC.BIN` (binário real) + SVGs dourados gerados
-//! pelo Python (paridade byte a byte).
+//! Os testes comparam com SVGs dourados gerados pelo Python (paridade byte a byte).
 
 use crate::ErroParse;
+
+/// O catálogo de símbolos, tal como vem.
+pub const PIC_BIN: &[u8] = include_bytes!("../dados/PIC.BIN");
 
 /// Comando do blob: opcode + 8 parâmetros `i32` (`ps[0..8]`).
 #[derive(Debug, Clone, PartialEq, Eq)]

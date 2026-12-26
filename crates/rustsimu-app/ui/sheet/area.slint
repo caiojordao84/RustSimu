@@ -1,0 +1,378 @@
+// A folha: a imagem que o núcleo desenha, o que se mostra por cima dela, o rato, os dedos e o menu do botão direito.
+
+import { Theme, I18n, ToolButton, IconButton } from "../controls/controls.slint";
+import { Circuits } from "../windows/circuits.slint";
+import { Drawing } from "../windows/symbol-editor.slint";
+import { PageOp } from "sheets.slint";
+import { App, EditOp } from "../app/state.slint";
+
+export component SheetArea inherits Rectangle {
+    // Um dedo ou um botão do rato tocou na folha.
+    callback pressed();
+    // Abre o menu do botão direito no ponto (x, y) da folha.
+    public function show-menu(x: length, y: length) { sheet-menu.show({ x: x, y: y }); }
+
+    background: Theme.canvas;
+    clip: true;
+
+    changed width => { App.sheet-resized(); }
+    changed height => { App.sheet-resized(); }
+
+    Image {
+        x: App.view-x;
+        y: App.view-y;
+        width: App.page-width * App.view-zoom * 1px;
+        height: App.page-height * App.view-zoom * 1px;
+        source: App.overview;
+        image-fit: fill;
+        visible: !App.gpu;
+    }
+
+    Image {
+        x: App.view-x - App.drawn-x * App.stretch;
+        y: App.view-y - App.drawn-y * App.stretch;
+        width: App.drawn-width * App.stretch;
+        height: App.drawn-height * App.stretch;
+        source: App.sheet;
+        image-fit: fill;
+        visible: !App.gpu;
+    }
+
+    // A textura é maior que a vista; ao arrastar só muda de sítio e, durante
+    // um gesto de zoom, estica-se até vir a folha nítida.
+    if App.gpu: Image {
+        property <float> k: App.view-zoom / App.gpu-drawn-zoom;
+        x: App.view-x - App.gpu-drawn-x * self.k;
+        y: App.view-y - App.gpu-drawn-y * self.k;
+        width: App.gpu-width * self.k;
+        height: App.gpu-height * self.k;
+        source: App.gpu-sheet;
+        image-fit: fill;
+    }
+
+    // Seleção e fio a meio, por cima da imagem.
+    for area in App.running ? [] : App.selection: Rectangle {
+        x: App.view-x + area.x1 * App.view-zoom * 1px - 5px;
+        y: App.view-y + area.y1 * App.view-zoom * 1px - 5px;
+        width: (area.x2 - area.x1) * App.view-zoom * 1px + 10px;
+        height: (area.y2 - area.y1) * App.view-zoom * 1px + 10px;
+        border-width: 2px;
+        border-radius: 4px;
+        border-color: Theme.primary;
+        background: Theme.primary.with-alpha(0.10);
+    }
+    if App.marquee-shown: Rectangle {
+        x: App.marquee-x;
+        y: App.marquee-y;
+        width: App.marquee-width;
+        height: App.marquee-height;
+        border-width: 1px;
+        border-color: Theme.primary;
+        background: Theme.primary.with-alpha(0.08);
+    }
+    for piece in App.wire-preview: Rectangle {
+        property <float> left: min(piece.x1, piece.x2);
+        property <float> top: min(piece.y1, piece.y2);
+        // Sem comprimento é a ponta de onde o fio sai.
+        property <length> thick: piece.x1 == piece.x2 && piece.y1 == piece.y2 ? 12px : 3px;
+        x: App.view-x + self.left * App.view-zoom * 1px - self.thick / 2;
+        y: App.view-y + self.top * App.view-zoom * 1px - self.thick / 2;
+        width: abs(piece.x2 - piece.x1) * App.view-zoom * 1px + self.thick;
+        height: abs(piece.y2 - piece.y1) * App.view-zoom * 1px + self.thick;
+        border-radius: self.thick / 2;
+        background: Theme.primary;
+    }
+
+    if !App.running && App.landing-picture.width > 0: Image {
+        x: App.view-x + App.landing-picture-area.x1 * App.view-zoom * 1px;
+        y: App.view-y + App.landing-picture-area.y1 * App.view-zoom * 1px;
+        width: (App.landing-picture-area.x2 - App.landing-picture-area.x1) * App.view-zoom * 1px;
+        height: (App.landing-picture-area.y2 - App.landing-picture-area.y1) * App.view-zoom * 1px;
+        source: App.landing-picture;
+        image-fit: fill;
+        opacity: 0.6;
+    }
+
+    // Onde vai cair a peça que se está a colocar.
+    for area in App.running ? [] : App.landing: Rectangle {
+        x: App.view-x + area.x1 * App.view-zoom * 1px;
+        y: App.view-y + area.y1 * App.view-zoom * 1px;
+        width: (area.x2 - area.x1) * App.view-zoom * 1px;
+        height: (area.y2 - area.y1) * App.view-zoom * 1px;
+        border-width: 1px;
+        border-radius: 4px;
+        border-color: Theme.primary;
+        background: Theme.primary.with-alpha(0.08);
+    }
+
+    // Guias de alinhamento: verticais ou horizontais, a âmbar.
+    for piece in App.guides: Rectangle {
+        x: App.view-x + min(piece.x1, piece.x2) * App.view-zoom * 1px;
+        y: App.view-y + min(piece.y1, piece.y2) * App.view-zoom * 1px;
+        width: max(1px, abs(piece.x2 - piece.x1) * App.view-zoom * 1px);
+        height: max(1px, abs(piece.y2 - piece.y1) * App.view-zoom * 1px);
+        background: Theme.amber.with-alpha(0.72);
+    }
+    // Leitura do tubo sob o rato, a simular.
+    if App.running && App.tube-text != "": Rectangle {
+        x: min(App.tube-x + 12px, parent.width - self.width - 4px);
+        y: max(4px, App.tube-y - 30px);
+        width: tube-label.preferred-width + 14px;
+        height: 24px;
+        border-radius: 4px;
+        background: Theme.surface-1;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        tube-label := Text {
+            text: App.tube-text;
+            color: Theme.text;
+            font-size: 12px;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+    // Mira em toda a folha: segue o rato.
+    if App.crosshair && touch.has-hover && !App.running: Rectangle {
+        x: 0;
+        y: touch.mouse-y;
+        width: parent.width;
+        height: 1px;
+        background: Theme.primary.with-alpha(0.45);
+    }
+    if App.crosshair && touch.has-hover && !App.running: Rectangle {
+        x: touch.mouse-x;
+        y: 0;
+        width: 1px;
+        height: parent.height;
+        background: Theme.primary.with-alpha(0.45);
+    }
+    // Cabeçalhos sempre visíveis: quando a margem da folha sai do ecrã.
+    if App.keep-headers && App.view-y < 0: Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 18px;
+        background: Theme.surface-1.with-alpha(0.88);
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.border;
+        }
+        for label in App.header-cols: Text {
+            x: App.view-x + label.pos * App.view-zoom * 1px - self.width / 2;
+            y: 2px;
+            visible: self.x > 18px && self.x < parent.width - 8px;
+            text: label.text;
+            color: Theme.text;
+            font-size: 11px;
+        }
+    }
+    if App.keep-headers && App.view-x < 0: Rectangle {
+        x: 0;
+        y: 0;
+        width: 20px;
+        height: parent.height;
+        background: Theme.surface-1.with-alpha(0.88);
+        Rectangle {
+            x: parent.width - 1px;
+            width: 1px;
+            background: Theme.border;
+        }
+        for label in App.header-rows: Text {
+            x: 5px;
+            y: App.view-y + label.pos * App.view-zoom * 1px - self.height / 2;
+            visible: self.y > 18px && self.y < parent.height - 8px;
+            text: label.text;
+            color: Theme.text;
+            font-size: 11px;
+        }
+    }
+
+    // Por baixo da área de toque, que fica com os eventos: só abre por `show`.
+    sheet-menu := ContextMenuArea {
+        width: 100%;
+        height: 100%;
+        Menu {
+            if App.menu-part: MenuItem {
+                title: I18n.t("Editar TAG e valor");
+                activated => { App.sheet-menu-op(0); }
+            }
+            if App.menu-part: MenuItem {
+                title: I18n.t("Girar");
+                activated => { App.rotate(); }
+            }
+            if App.menu-part: MenuItem {
+                title: I18n.t("Espelhar");
+                activated => { App.mirror(); }
+            }
+            if App.menu-symbol: MenuItem {
+                title: I18n.t("Editar o símbolo...");
+                activated => { Drawing.show(); }
+            }
+            if App.menu-part: MenuSeparator { }
+            if App.menu-item: MenuItem {
+                title: I18n.t("Copiar");
+                activated => { App.edit-op(EditOp.copy); }
+            }
+            if App.menu-item: MenuItem {
+                title: I18n.t("Recortar");
+                activated => { App.edit-op(EditOp.cut); }
+            }
+            if App.menu-item: MenuItem {
+                title: I18n.t("Duplicar");
+                activated => { App.edit-op(EditOp.duplicate); }
+            }
+            if App.menu-item: MenuItem {
+                title: I18n.t("Salvar como bloco...");
+                activated => { Circuits.save-selection(); }
+            }
+            if App.menu-item && App.menu-links != "": MenuItem {
+                title: App.menu-links;
+                activated => { App.sheet-menu-op(1); }
+            }
+            if App.menu-item: MenuSeparator { }
+            if App.menu-item: MenuItem {
+                title: I18n.t("Excluir");
+                activated => { App.delete-selected(); }
+            }
+            if !App.menu-item: MenuItem {
+                title: I18n.t("Colar");
+                enabled: App.can-paste;
+                activated => { App.edit-op(EditOp.paste); }
+            }
+            if !App.menu-item: MenuItem {
+                title: I18n.t("Selecionar tudo");
+                activated => { App.edit-op(EditOp.select-all); }
+            }
+            if !App.menu-item: MenuSeparator { }
+            if !App.menu-item: MenuItem {
+                title: I18n.t("Ajustar à folha");
+                activated => { App.fit(); }
+            }
+            if !App.menu-item: MenuItem {
+                title: I18n.t("Propriedades da folha");
+                activated => { App.page-op(PageOp.properties, App.active-page); }
+            }
+        }
+    }
+
+    pinch := ScaleRotateGestureHandler {
+        started => { App.pinch-started(); }
+        updated => { App.pinch-updated(self.scale, self.center.x, self.center.y); }
+
+        touch := TouchArea {
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down {
+                    // O cursor sai da caixa de texto onde estava.
+                    root.pressed();
+                }
+                if event.kind == PointerEventKind.down && (event.button == PointerEventButton.left || event.button == PointerEventButton.middle) {
+                    App.sheet-down(self.mouse-x, self.mouse-y, event.touch-finger-id == 0 && !Theme.fingers, event.modifiers, event.button == PointerEventButton.middle || App.space-held);
+                } else if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                    App.sheet-context(self.mouse-x, self.mouse-y);
+                } else if event.kind == PointerEventKind.up && event.button != PointerEventButton.right {
+                    App.sheet-up(self.mouse-x, self.mouse-y);
+                } else if event.kind == PointerEventKind.cancel {
+                    App.sheet-cancelled();
+                } else if event.kind == PointerEventKind.move && !self.pressed {
+                    App.sheet-hover(self.mouse-x, self.mouse-y);
+                }
+            }
+            changed has-hover => {
+                if !self.has-hover {
+                    App.sheet-left();
+                }
+            }
+            moved => {
+                if !pinch.active {
+                    App.sheet-moved(self.mouse-x, self.mouse-y);
+                }
+            }
+            scroll-event(event) => {
+                if event.modifiers.shift {
+                    App.sheet-pan(event.delta-y + event.delta-x, 0px);
+                } else {
+                    App.zoom-at(event.delta-y / 1px, self.mouse-x, self.mouse-y);
+                }
+                accept
+            }
+        }
+    }
+
+    if App.compact: IconButton {
+        x: parent.width - self.width - 8px;
+        y: parent.height - self.height - 8px;
+        background: Theme.surface-1;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        icon: @image-url("../icons/fit.svg");
+        label: I18n.t("Ajustar");
+        clicked => { App.fit(); }
+    }
+
+    // Num ecrã estreito, o que se faz à peça aparece junto dela.
+    if App.narrow && App.has-selection && !App.running: Rectangle {
+        x: 8px;
+        y: parent.height - self.height - 8px;
+        width: actions.preferred-width;
+        height: 44px;
+        border-radius: 8px;
+        background: Theme.surface-1;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        actions := HorizontalLayout {
+            padding-left: 4px;
+            padding-right: 4px;
+            for entry[i] in [
+                { label: I18n.t("Rodar"), icon: @image-url("../icons/rotate.svg") },
+                { label: I18n.t("Espelhar"), icon: @image-url("../icons/mirror.svg") },
+                { label: I18n.t("Editar"), icon: @image-url("../icons/edit.svg") },
+                { label: I18n.t("Apagar"), icon: @image-url("../icons/delete.svg") },
+            ]: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: entry.icon;
+                    label: entry.label;
+                    enabled: App.has-selection;
+                    clicked => {
+                        if i == 0 {
+                            App.rotate();
+                        } else if i == 1 {
+                            App.mirror();
+                        } else if i == 2 {
+                            App.edit-selected();
+                        } else {
+                            App.delete-selected();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // No tablet as peças usadas estão no painel: aqui só os tipos de fio.
+    if !App.narrow && !App.running && (App.tool == 1 || App.tool == 2): Rectangle {
+        x: 8px;
+        y: 8px;
+        width: min(kinds.preferred-width, parent.width - 16px);
+        height: 46px;
+        border-radius: 8px;
+        background: Theme.surface-1;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        clip: true;
+        kinds := HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            spacing: 6px;
+            for chip[i] in App.chips: VerticalLayout {
+                alignment: center;
+                ToolButton {
+                    text: chip.text;
+                    active: chip.on;
+                    clicked => { App.pick-chip(i); }
+                }
+            }
+        }
+    }
+}

@@ -9,16 +9,20 @@
 
 # RustSimu
 
-Editor e simulador de circuitos de **comando e potência**, **pneumática** e **hidráulica**, escrito em Rust com interface em [Slint](https://slint.dev) e inspirado no CADe_SIMU. O mesmo aplicativo serve o computador (Windows, Linux e macOS), o tablet e o celular (Android).
-
 Desenhe o esquema, aperte `F5` e veja o circuito funcionar: os contatores atracam, os motores giram, os cilindros avançam e as proteções desarmam.
+
+O RustSimu é um editor e simulador livre de circuitos de **comando e potência**, **pneumática** e **hidráulica**. O mesmo aplicativo serve o computador (Windows, Linux e macOS), o tablet e o celular (Android). É escrito em Rust, com a interface em [Slint](https://slint.dev), e inspirado no CADe_SIMU.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="Docs/imagens/app-escuro.png">
-    <img src="Docs/imagens/app-claro.png" alt="Uma partida estrela-triângulo sendo simulada no RustSimu" width="760">
+    <source media="(prefers-color-scheme: dark)" srcset="Docs/imagens/pt-BR/app-escuro.webp">
+    <img src="Docs/imagens/pt-BR/app-claro.webp" alt="Uma partida estrela-triângulo sendo simulada no RustSimu" width="820">
   </picture>
 </p>
+
+<p align="center"><a href="#baixar">Baixar</a> · <a href="#o-que-faz">O que faz</a> · <a href="#formatos-de-arquivo">Formatos</a> · <a href="#atalhos">Atalhos</a> · <a href="#compilar-a-partir-do-código">Compilar</a> · <a href="Docs/README.md">Documentação</a></p>
+
+**Novo na 0.0.3:** blocos prontos, relatórios do projeto, editor de símbolos, fios numerados e cabos, catálogo de artigos, vários projetos abertos e verificação do projeto. Veja [tudo o que mudou](CHANGELOG.md).
 
 ## Baixar
 
@@ -63,36 +67,63 @@ Os nomes dos menus mudam um pouco de marca para marca.
 
 ## O que faz
 
-### Simulação
+### Simular
+
+<p align="center"><img src="Docs/imagens/pt-BR/ar.webp" alt="Um cilindro de ar recuando durante a simulação, com o comando elétrico ao lado" width="760"></p>
 
 - **Comando e potência:** alimentação trifásica, monofásica e em corrente contínua; contatores, temporizadores, relés, sensores, inversores de frequência e soft starters.
 - **Motores:** sentido de rotação, estrela-triângulo, Dahlander, rotor bobinado, corrente contínua e motor de passo.
-- **Proteções:** disjuntores, fusíveis e o contator disjuntor atuam em curto-circuito, o DR atua em fuga à terra, e o relé térmico e o contator disjuntor podem ser disparados durante a simulação.
+- **Proteções:** os disjuntores, os fusíveis e o contator disjuntor atuam em curto-circuito, e o DR em fuga à terra. O relé térmico pode ser disparado à mão, para experimentar.
 - **Pneumática e hidráulica:** ar e óleo em circuitos separados, com cilindros, bombas, válvulas e pressostatos. A cor do tubo mostra a pressão, e a leitura aparece ao passar o mouse.
-- **Circuitos mistos:** a TAG liga solenoides, fins de curso e pressostatos ao comando elétrico, mesmo em folhas diferentes.
-- **Painel da simulação:** os comandos e as proteções de todas as folhas ficam à mão, com o estado dos aparelhos da folha aberta sempre à vista. Dá para pausar e avançar passo a passo.
+- **Tudo ligado:** a TAG une solenoides, fins de curso e pressostatos ao comando elétrico, mesmo em folhas diferentes.
+- **Painel da simulação:** os comandos e as proteções de todas as folhas ficam à mão, com o estado dos aparelhos à vista. Dá para pausar e avançar passo a passo.
 
-### Desenho
+### Desenhar rápido
 
-- **Biblioteca com busca:** peças elétricas, pneumáticas e hidráulicas próprias, e mais símbolos que aparecem na busca.
-- **Válvula configurável:** vias, posições, centros e acionamentos escolhidos nas propriedades; o desenho e a simulação acompanham.
-- **Fios e tubos a 90°,** presos aos bornes. Eles acompanham a peça quando ela é movida, girada ou espelhada.
-- **Cores dos condutores** (L1, L2, L3, N, PE, CC+ e CC−) à sua escolha.
-- **Várias folhas por projeto,** com referências cruzadas e numeração de bornes segundo a IEC 60947-1 e a IEC 81346.
-- **Lista de peças automática,** com modelo, marca, preço, subtotais e total. Sai em CSV ou junto com o PDF.
+<p align="center"><img src="Docs/imagens/pt-BR/blocos.webp" alt="A janela dos blocos prontos, com uma partida estrela-triângulo escolhida" width="760"></p>
 
-### Computador, tablet e celular
+- **Blocos prontos:** coloque na folha um circuito inteiro, já ligado e com TAGs que o projeto ainda não tem: partida direta, inversão de marcha, estrela-triângulo, comando com selo e cilindros de ar e de óleo. Salve também os seus. Ficam em **Inserir > Blocos prontos**.
+- **Ligações que se fazem sozinhas:** uma peça solta sobre os fios corta-os e fica em série, com um ou vários polos. Os bornes alinhados se ligam, e ao excluir um contato ou uma proteção o fio volta a fechar.
+- **Fios e tubos a 90°,** presos aos bornes: acompanham a peça quando ela é movida, girada ou espelhada. As três fases são traçadas de uma vez, com ou sem neutro.
+- **Fios numerados por potencial,** com seção e comprimento, e as **cores dos condutores** (L1, L2, L3, N, PE, CC+ e CC−) à sua escolha.
+- **Cabos:** um traço sobre os fios faz de cada um deles um condutor, com número ou cor.
+- **Válvula configurável:** escolha as vias, as posições, o centro e os acionamentos; o desenho e a simulação acompanham.
 
-<img src="Docs/imagens/app-telefone.png" alt="A simulação em um celular" width="220" align="right">
+### Usar os seus símbolos
+
+<p align="center"><img src="Docs/imagens/pt-BR/editor.webp" alt="O editor de símbolos com um botão de pressão aberto, em repouso e acionado" width="760"></p>
+
+- **Editor de símbolos:** desenhe um símbolo novo, ou corrija o de uma peça, com linhas, figuras, arcos, texto e bornes, e um segundo desenho para quando ele está acionado. O [guia ilustrado (PDF)](Docs/utilizador/Guia-Editor-de-Simbolos.pt-BR.pdf) explica tudo passo a passo e também abre em **Ajuda**.
+- **Suas bibliotecas:** adicione os símbolos de outra norma, como a NEMA ou a ABNT, a partir de arquivos `.svg`. Diga de que peça é cada desenho e ele simula como ela. A biblioteca vai dentro do projeto e passa para outro computador em um `.zip`.
+
+### Organizar o projeto
+
+- **Vários projetos abertos** ao mesmo tempo, cada um na sua aba. Copie de um e cole em outro.
+- **Várias folhas por projeto,** em uma árvore por local e por função, como Quadro › Comando, com referências cruzadas e numeração de bornes segundo a IEC 60947-1 e a IEC 81346.
+- **Carimbo da folha do seu jeito:** escolha um modelo ou faça o seu em uma tabela, com campos que se preenchem sozinhos e logotipos. Também importa e exporta `.titleblock` do QElectroTech.
+- **Verificação do projeto** (`F8`): curtos-circuitos, circuitos sem alimentação, fios soltos, contatos sem bobina e bornes repetidos; no ar e no óleo, ramais sem pressão e solenoides sem comando. Um toque leva à peça.
+
+### Gerar listas e relatórios
+
+<p align="center"><img src="Docs/imagens/pt-BR/relatorios.webp" alt="A janela dos relatórios, com a lista do que entra e a prévia de uma página" width="760"></p>
+
+- **Relatórios do projeto:** capa, índice das folhas, listas de peças, réguas de bornes, ligações e cabos. Dá para vê-los antes de gerar o PDF ou imprimir junto com as folhas, ou levá-los para Excel e CSV.
+- **Tabela de peças na folha,** do projeto inteiro ou só daquela folha, que se atualiza sozinha.
+- **Catálogo de artigos:** a referência, a marca, o preço, a ficha técnica e a foto do que você costuma comprar, para usar em todos os projetos. Os preços são atualizados com a tabela do fornecedor, em Excel ou CSV, e a lista de peças impressa leva a foto e um QR code para a ficha técnica.
+
+### No computador, no tablet e no celular
+
+<p align="center">
+  <img src="Docs/imagens/pt-BR/tablet.webp" alt="Uma prensa hidráulica sendo simulada em um tablet" width="590">
+  <img src="Docs/imagens/pt-BR/telefone.webp" alt="A simulação em um celular, com os comandos embaixo da folha" width="190">
+</p>
 
 - **Um só aplicativo:** o layout muda com o tamanho da janela. No computador há a barra de menus, os atalhos e o mouse; nos aparelhos, os gestos e um menu lateral.
-- **Quatro idiomas:** português do Brasil e de Portugal, espanhol latino-americano e inglês dos EUA, em **Configurações**. Veja o [guia de idiomas e o glossário técnico](Docs/Idiomas.md).
+- **Quatro idiomas:** português do Brasil e de Portugal, espanhol latino-americano e inglês dos EUA, em **Configurações**. Veja o [guia de idiomas e o glossário técnico](Docs/utilizador/Idiomas.md).
 - **Tema claro, escuro ou do sistema.**
 - **Recuperação:** se o programa fechar de repente, o trabalho não salvo é oferecido na abertura seguinte.
 
-O editor de símbolos e as bibliotecas `.lib` só existem, por enquanto, na interface anterior. Os projetos de exemplo estão em **Arquivo > Exemplos** e abrem como cópia.
-
-<br clear="right">
+No computador, os projetos de exemplo ficam em **Arquivo > Exemplos** e abrem como cópia.
 
 ## Formatos de arquivo
 
@@ -102,7 +133,7 @@ O editor de símbolos e as bibliotecas `.lib` só existem, por enquanto, na inte
 | `.json` | Sim | Sim | Com várias folhas |
 | `.qet` (QElectroTech) | Sim | Sim | Com várias folhas |
 | `.cad` (CADe_SIMU) | Sim | Só exportação | Leva uma folha, sem pneumática nem hidráulica |
-| `.ct` (FluidSIM) | Sim | Não | Só importação de circuitos pneumáticos |
+| `.ct` (FluidSIM) | Sim | Não | Só importação, de circuitos pneumáticos e eletropneumáticos |
 | PDF, SVG, DXF, PNG, JPEG, BMP | Não | Só exportação | O PDF pode levar o projeto inteiro |
 
 Ao abrir um arquivo de outro programa, ou ao exportar para `.cad`, um relatório mostra o que foi convertido, o que ficou só como desenho e o que ficou de fora.
@@ -111,7 +142,10 @@ A pasta [Projetos](Projetos) traz exemplos prontos: partida direta, inversão de
 
 ## Atalhos
 
-No programa, `F1` mostra esta lista. No Mac, use `Cmd` no lugar de `Ctrl`.
+No programa, `F1` mostra esta lista ou, no editor de símbolos, a dele. No Mac, use `Cmd` no lugar de `Ctrl`.
+
+<details>
+<summary>Ver todos os atalhos</summary>
 
 | Ação | Atalho |
 | --- | --- |
@@ -121,7 +155,7 @@ No programa, `F1` mostra esta lista. No Mac, use `Cmd` no lugar de `Ctrl`.
 | Selecionar ou cancelar a ação | `Esc` |
 | Fio / tubo / texto | `W` / `P` / `T` |
 | Buscar uma peça | `/` |
-| Repetir a última peça | `Enter` |
+| Repetir a última peça ou o último bloco | `Enter` |
 | Girar / girar ao contrário | `R` / `Shift + R` |
 | Espelhar na horizontal / na vertical | `H` / `V` |
 | Mover a seleção 1 / 5 passos | Setas / `Shift` + setas |
@@ -134,11 +168,14 @@ No programa, `F1` mostra esta lista. No Mac, use `Cmd` no lugar de `Ctrl`.
 | Selecionar tudo / nada | `Ctrl + A` / `Ctrl + Shift + A` |
 | Copiar / colar a TAG e os bornes | `Ctrl + Alt + C` / `Ctrl + Alt + V` |
 | Buscar referências cruzadas | `Ctrl + F` |
+| Verificar o projeto | `F8` |
+| Árvore de folhas | `F9` |
 | Novo / abrir | `Ctrl + N` / `Ctrl + O` |
 | Salvar / salvar como | `Ctrl + S` / `Ctrl + Shift + S` |
 | Salvar uma cópia | `Ctrl + Alt + S` |
 | Exportar / imprimir | `Ctrl + E` / `Ctrl + P` |
 | Fechar o projeto | `Ctrl + W` |
+| Projeto seguinte / anterior | `Ctrl + Tab` / `Ctrl + Shift + Tab` |
 | Nova folha | `Ctrl + T` |
 | Folha anterior / seguinte | `Ctrl + PgUp` / `Ctrl + PgDn` |
 | Ajustar à folha | `F` ou `Ctrl + 9` |
@@ -153,13 +190,17 @@ Com o mouse:
 | --- | --- |
 | Menu de contexto, ou cancelar a ação em curso | Botão direito |
 | Editar a TAG e o valor | Clique duplo em uma peça |
+| Propriedades da folha | Clique duplo no carimbo |
 | Deslocar a folha | Botão do meio, ou `Espaço` + arrastar |
 | Zoom no cursor / deslocar na horizontal | Roda / `Shift` + roda |
 | Seleção por caixa | Arrastar no vazio |
 | Juntar ou tirar da seleção | `Ctrl` + clique |
 | Arrastar uma cópia | `Ctrl` + arrastar uma peça |
 | Selecionar a peça de baixo | `Alt` + clique |
+| Mudar a largura de um painel | Arrastar a borda dele |
 | Linha reta, quadrado ou círculo | `Shift` ao desenhar formas |
+
+</details>
 
 ## Compilar a partir do código
 
@@ -181,32 +222,30 @@ Com o mouse:
    cargo run --release
    ```
 
-Para o Android, `packaging/android/build-apk.sh` gera um APK de testes (Android 8 ou mais recente, arm64). É preciso ter o JDK e o SDK e NDK do Android. A interface anterior abre com `cargo run --release -p cade-simu-rs --bin cade-simu-rs`.
+Para o Android, `packaging/android/build-apk.sh` gera um APK de testes (Android 8 ou mais recente, arm64). É preciso ter o JDK e o SDK e NDK do Android.
 
 Antes de enviar uma alteração:
 
 ```bash
 cargo fmt --all -- --check
-cargo clippy --all-targets -- -D warnings
-cargo test --all-targets
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --all-targets
 ```
 
-O CI repete os testes em Linux, Windows e macOS. As regras de desenvolvimento estão em [AGENTS.md](AGENTS.md), e o histórico e os limites conhecidos, em [Docs/Plano-Reconstrucao.md](Docs/Plano-Reconstrucao.md).
+O CI repete os testes em Linux, Windows e macOS. As regras de desenvolvimento estão em [AGENTS.md](AGENTS.md), e a documentação, com as decisões, as normas e o histórico, em [Docs](Docs/README.md). Cada pasta de código tem o seu README.
 
 ## Estrutura do repositório
 
-O **núcleo** não depende de nenhuma interface: tem as peças, a simulação, os arquivos e as regras de edição. O **aplicativo** em Slint o mostra no computador e nos aparelhos. A interface anterior, em Iced, fica até a nova ter tudo.
+O **núcleo** não depende de nenhuma interface: tem as peças, a simulação, os arquivos e as regras de edição. O **aplicativo** em Slint o mostra no computador e nos aparelhos.
 
 ```text
 ├── crates/rustsimu-app/        # O aplicativo, em Slint
 ├── crates/rustsimu-core/       # Núcleo: modelo, símbolos, simulação, i18n, exportação
-├── crates/ct-parser/           # Leitor do FluidSIM e cálculo de ar e óleo
-├── src/                        # Interface anterior para computador, em Iced
-├── vendor/iced_tiny_skia/      # Renderizador por software do Iced, com correções
-├── symbols_qet/                # Símbolos SVG e catálogo
+├── crates/fluidos/             # Cálculo de ar e de óleo
+├── crates/ct-parser/           # Leitor dos arquivos do FluidSIM
+├── simbolos/                   # Símbolos do programa: bibliotecas IEC e QET
 ├── Projetos/                   # Exemplos
 ├── packaging/                  # Pacotes para Windows, Linux, macOS e Android
-├── tests/                      # Testes de integração
 └── Docs/                       # Documentação
 ```
 
@@ -219,6 +258,5 @@ Qualquer pessoa pode usar, estudar, copiar, modificar e redistribuir o programa,
 Partes de terceiros, com licenças próprias compatíveis:
 
 - [Slint](https://slint.dev), usado sob a GPLv3;
-- símbolos da coleção do [QElectroTech](https://qelectrotech.org), que mantêm a licença da coleção original;
-- `vendor/iced_tiny_skia`: cópia corrigida do renderizador do [Iced](https://github.com/iced-rs/iced), licença MIT;
+- símbolos da coleção do [QElectroTech](https://qelectrotech.org) (`simbolos/QET`), convertidos para `.svg`, licença [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/);
 - fonte Inter (`assets/fonts`), licença SIL Open Font License 1.1.

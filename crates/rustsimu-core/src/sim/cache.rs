@@ -1,9 +1,12 @@
+//! A rede da folha guardada entre passos: só se refaz quando um fio ou uma peça muda.
+
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
+use crate::model::network::NetworkGraph;
 use crate::model::{SchematicItem, SimState};
-use crate::sim::graph::{build_network_graph, NetworkGraph};
+use crate::sim::graph::build_network_graph;
 
 /// Gerenciador e utilitários de cache para a rede topológica do circuito.
 /// Evita a reconstrução custosa $O(N^2)$ de colinearidade (`point_on_segment`) e
@@ -33,6 +36,9 @@ impl NetworkCache {
             if let Some(st) = item.symbol_state {
                 st.hash(&mut hasher);
             }
+            if let Some(link) = &item.library {
+                link.hash(&mut hasher);
+            }
         }
         hasher.finish()
     }
@@ -56,49 +62,7 @@ impl NetworkCache {
             .expect("network_cache must be populated")
             .clone()
     }
-
-    /// Invalida explicitamente o cache de rede do `SimState`.
-    #[inline]
-    pub fn invalidate(sim: &mut SimState) {
-        sim.network_cache = None;
-    }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_topology_hash_sensitivity() {
-        let item1 = SchematicItem::new_wire(1, 4000, 10, 10, 100, 10);
-
-        let hash1 = NetworkCache::compute_topology_hash(std::slice::from_ref(&item1));
-
-        // Modifica coordenada -> hash deve mudar
-        let item2 = SchematicItem::new_wire(1, 4000, 10, 10, 120, 10);
-        let hash2 = NetworkCache::compute_topology_hash(std::slice::from_ref(&item2));
-        assert_ne!(hash1, hash2);
-
-        // Altera tag não-geométrica -> hash topológico permanece idêntico
-        let mut item3 = item1.clone();
-        item3.tag = "KM1".to_string();
-        let hash3 = NetworkCache::compute_topology_hash(std::slice::from_ref(&item3));
-        assert_eq!(hash1, hash3);
-    }
-
-    #[test]
-    fn test_network_cache_hit_and_reuse() {
-        let mut sim = SimState::default();
-        let item = SchematicItem::new_wire(1, 4000, 0, 0, 10, 0);
-
-        let g1 = NetworkCache::get_or_build(std::slice::from_ref(&item), &mut sim);
-        let g2 = NetworkCache::get_or_build(std::slice::from_ref(&item), &mut sim);
-
-        // Deve retornar o mesmo Arc (ponteiro idêntico no cache)
-        assert!(Arc::ptr_eq(&g1, &g2));
-
-        // Invalidação
-        NetworkCache::invalidate(&mut sim);
-        assert!(sim.network_cache.is_none());
-    }
-}
+mod tests;

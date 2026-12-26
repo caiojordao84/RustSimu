@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
-"""Passa propostas A aprovadas para symbols_qet/cade_native e para o catálogo.
+"""Passa propostas A aprovadas para a biblioteca IEC do programa (simbolos/IEC).
 
     python3 revisao.py extrair <pasta> --html <comparador.html>
     python3 integrar.py <repo> <pasta> <código> [<código> ...]
 
-Cada peça mantém o id que já tem em `svg_paths()` ou no catálogo; senão recebe o próximo livre.
+Cada peça mantém o id e os nomes de ficheiro que já tem em `biblioteca.toml`; senão recebe os próximos.
 Uma chave de várias posições traz também `<código>-A-2.svg`, `-3.svg`: ficam ao lado dos outros
-dois, como estados do catálogo, e o programa escolhe-os pela posição da simulação. O programa lê
+dois, em `positions`, e o programa escolhe-os pela posição da simulação. O programa lê
 `data-traco` (traço de base) para dar a cada forma a sua espessura e `data-aviso` para o que
-fica vermelho. Imprime os pares para `svg_paths()`. Não altera código Rust.
+fica vermelho. Não altera código Rust.
 """
-import json
 import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "simbolos-rustsimu/scripts"))
+from catalogo import guardar  # noqa: E402
 
 NS = "{http://www.w3.org/2000/svg}"
 TINTA, AVISO, BASE = "#111827", "#dc2626", "1.6"
@@ -30,6 +32,15 @@ ESPECIAL = {
     **dict.fromkeys(range(9000, 9017), "relay_coil"), **dict.fromkeys((9008, 9009), "lamp"),
     **dict.fromkeys(range(9010, 9014), "load"),
     **dict.fromkeys((4011, 4012, 4015, 4016, 4017), "terminal"),
+}
+# `SymbolCategory::title()`.
+GRUPO = {
+    "PowerSupply": "Alimentações", "Fuses": "Fusíveis", "BreakersRelays": "Disjuntores/Térmicos",
+    "ContactorsSwitches": "Contatores/Chaves", "Motors": "Motores", "PowerElectronics": "Potência / Drives",
+    "ElectronicRelays": "Relés Eletrônicos", "AuxiliaryContacts": "Contatos NA/NC/Temp",
+    "PushbuttonsActuators": "Botões/Acionamentos", "Detectors": "Detectores / Sensores",
+    "CoilsTimersLamps": "Bobinas/Sinalização", "PneumaticActuators": "Atuadores Pneumáticos / Linear",
+    "WiresConnections": "Cabos/Conexões",
 }
 GEOM = {
     "line": ("x1", "y1", "x2", "y2"), "rect": ("x", "y", "width", "height"),
@@ -103,66 +114,32 @@ def adaptar(origem, titulo, bornes):
           for t, n in zip(ts, bornes)),
         "  </g>", "</svg>", "",
     ]
-    terms, vistos = [], {}
-    for t, n in zip(ts, bornes):
-        vistos[n] = vistos.get(n, 0) + 1
-        nome = n if vistos[n] == 1 else f"{n}_{vistos[n]}"
-        terms.append({"name": nome, "x": float(t.get("cx")), "y": float(t.get("cy")), "orientation": "n"})
-    return "\n".join(linhas), [float(v) for v in vb], terms
+    terms = [{"name": n, "x": float(t.get("cx")), "y": float(t.get("cy"))} for t, n in zip(ts, bornes)]
+    return "\n".join(linhas), terms
 
 
 def main():
     repo, pasta, codigos = Path(sys.argv[1]), Path(sys.argv[2]), [int(c) for c in sys.argv[3:]]
-    src = repo / "crates/rustsimu-core/src"
-    pecas = {}
-    for f in sorted(src.glob("symbols*.rs")):
+    src = repo / "crates/rustsimu-core/src/symbols"
+    pecas, pecas_grupo = {}, {}
+    for f in [src / "mod.rs", *sorted(src.glob("symbols_*.rs"))]:
         if "retired" in f.name:
             continue
-        for m in re.finditer(r'tipo: (\d+),\s*category: [^,]+,\s*name: "([^"]+)"(?:(?!tipo: ).)*?pins: vec!\[((?:(?!tipo: ).)*?)\],\s*idle_cmds', f.read_text(), re.S):
-            pecas[int(m[1])] = (m[2], re.findall(r'_pin\(\s*\d+,\s*"([^"]*)"', m[3]))
-    paths = dict(re.findall(r'\n            (\d+) => Some\(\(\s*"symbols_qet/cade_native/000-([0-9A-F]+)-0\.svg"', (src / "symbols.rs").read_text()))
-    base = repo / "symbols_qet"
-    cat, sm = (json.loads((base / n).read_text()) for n in ("catalog.json", "slug_map.json"))
-    por_id = {e["id"]: e for e in cat["elements"]}
-    livre = max(int(f.name[4:9], 16) for f in (base / "cade_native").glob("000-*-0.svg")) + 1
+        for m in re.finditer(r'tipo: (\d+),\s*category: [\w:]*?(\w+),\s*name: "([^"]+)"(?:(?!tipo: ).)*?pins: vec!\[((?:(?!tipo: ).)*?)\],\s*idle_cmds', f.read_text(), re.S):
+            pecas[int(m[1])] = (m[3], re.findall(r'_pin\(\s*\d+,\s*"([^"]*)"', m[4]))
+            pecas_grupo[int(m[1])] = m[2]
     for c in codigos:
         nome, bornes = pecas[c]
-        fid = paths.get(str(c))
-        novo = fid is None
-        if novo:
-            fid = max((e["id"] for e in cat["elements"] if e["slug"].startswith(f"{c:04d}_") and e["family"] == "cade_native"), default=None)
-        if fid is None:
-            fid, livre = f"{livre:05X}", livre + 1
         fixo = pasta / f"{c}-A-fixo.svg"
-        estados = [fixo, fixo] if fixo.exists() else [pasta / f"{c}-A-{s}.svg" for s in "01"]
-        # Um desenho fixo só leva o segundo ficheiro se a peça já o tinha.
-        dois = estados[0] != estados[1] or (base / "cade_native" / f"000-{fid}-1.svg").exists()
+        # Um desenho fixo leva um só ficheiro.
+        estados = [fixo] if fixo.exists() else [pasta / f"{c}-A-{s}.svg" for s in "01"]
         posicoes = [f for s in range(2, 10) if (f := pasta / f"{c}-A-{s}.svg").exists()]
-        for s, f in enumerate(estados[: 1 + dois] + posicoes):
-            txt, vb, terms = adaptar(f, nome + (f" (Posição {s})" if posicoes else " (Ativo)" if s else ""), bornes)
-            (base / "cade_native" / f"000-{fid}-{s}.svg").write_text(txt)
-        medidas = {"bbox": {"w": vb[2], "h": vb[3]}, "hotspot": {"x": -vb[0], "y": -vb[1]}, "terminals": terms}
-        if fid in por_id:
-            por_id[fid].update(medidas)
-            if posicoes:
-                por_id[fid]["states"] = [{"code": "0", "name": "repouso"}] + [
-                    {"code": str(s), "name": f"posição {s}", "svg": f"000-{fid}-{s}.svg"} for s in range(1, 2 + len(posicoes))]
-        else:
-            slug = f"{c:04d}_" + re.sub(r"[()]", "", nome).replace("/", "-").replace(" ", "_").replace("+", "_").lower()
-            sts = [{"code": "0", "name": "repouso"}] + [{"code": "1", "name": "ativo", "svg": f"000-{fid}-1.svg"}] * dois
-            por_id[fid] = {
-                "id": fid, "slug": slug, "category": "000", "family": "cade_native",
-                "kind": ESPECIAL.get(c) or KIND[c // 1000], "name_pt": nome, "name_en": nome,
-                "source": {"origin": "cade_native"}, "svg_base": f"000-{fid}-0.svg", "bbox": medidas["bbox"],
-                "hotspot": medidas["hotspot"], "states": sts, "overlays": ["selected"], "terminals": terms,
-                "tags": [str(c), "cade", "native"] + [w for w in re.split(r"[\s/()+]+", nome.lower()) if w],
-            }
-            cat["elements"].append(por_id[fid])
-            sm[slug] = fid
-        if novo:
-            print(f'            {c} => Some((\n                "symbols_qet/cade_native/000-{fid}-0.svg",\n                "symbols_qet/cade_native/000-{fid}-{int(dois)}.svg",\n            )),')
-    for n, d in (("catalog.json", cat), ("slug_map.json", sm)):
-        (base / n).write_text(json.dumps(d, ensure_ascii=False, indent=2))
+        textos = []
+        for s, f in enumerate(estados + posicoes):
+            txt, terms = adaptar(f, nome + (f" (Posição {s})" if posicoes else " (Ativo)" if s else ""), bornes)
+            textos.append(txt)
+        fid = guardar(repo, c, textos, terms, nome, ESPECIAL.get(c) or KIND.get(c // 1000), GRUPO[pecas_grupo[c]])
+        print(f"{c}: {fid}, {len(textos)} desenhos")
 
 
 if __name__ == "__main__":

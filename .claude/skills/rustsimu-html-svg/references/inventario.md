@@ -6,7 +6,7 @@ Esta é uma fotografia dos ativos de trabalho. Consulte a versão mais recente d
 
 ## Comparador elétrico
 
-Abra [Alimentações, Fusíveis e Disjuntores](../assets/Estilo-Valvulas-SVG/revisao-alimentacoes.html). A ordem dos bornes é a do vetor de propriedades, começando pelo índice 0. Em 3020 a proposta acrescenta três saídas. As duas últimas colunas explicam a mudança de desenho em cada posição. Um traço na última coluna indica que a geometria A é fixa.
+Abra [Alimentações, Fusíveis e Disjuntores](../assets/revisao-alimentacoes.html). A ordem dos bornes é a do vetor de propriedades, começando pelo índice 0. Em 3020 a proposta acrescenta três saídas. As duas últimas colunas explicam a mudança de desenho em cada posição. Um traço na última coluna indica que a geometria A é fixa.
 
 46 peças, 139 desenhos, dos quais 71 propostas. Há 25 peças com mudança de geometria ou indicação gráfica no estado alternativo.
 
@@ -118,7 +118,7 @@ Abra [Alimentações, Fusíveis e Disjuntores](../assets/Estilo-Valvulas-SVG/rev
 
 ## Hidráulica, sensores e medição
 
-Abra o [comparador de fluidos](../assets/Estilo-Valvulas-SVG/revisao-hidraulica-sensores.html). Os nomes dos arquivos são os do acervo editável. Veja os pares de cada família no índice abaixo.
+Abra o [comparador de fluidos](../../../../Docs/Estilo-Valvulas-SVG/revisao-hidraulica-sensores.html). Os nomes dos arquivos são os do acervo editável. Veja os pares de cada família no índice abaixo.
 
 | Código | Peça | Base do nome de arquivo |
 |---|---|---|
@@ -197,90 +197,90 @@ Os links abrem os arquivos originais. A coluna de repouso identifica o sufixo do
 
 | Nome-base | Repouso | Atuado | Único ou centro |
 |---|---|---|---|
-| `actuators` | — | — | [abrir](../assets/Estilo-Valvulas-SVG/actuators.svg) |
+| `actuators` | — | — | [abrir](../../../../crates/rustsimu-core/desenhos/actuators.svg) |
 
 ### atuadores-eletrovalvula
 
 | Nome-base | Repouso | Atuado | Único ou centro |
 |---|---|---|---|
-| `double_acting_cylinder_valve` | [rest](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/double_acting_cylinder_valve_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/double_acting_cylinder_valve_act.svg) | — |
-| `double_rod_cylinder` | [rest](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/double_rod_cylinder_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/double_rod_cylinder_act.svg) | — |
-| `gripper` | [rest](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/gripper_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/gripper_act.svg) | — |
-| `magnetic_cylinder` | [rest](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/magnetic_cylinder_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/magnetic_cylinder_act.svg) | — |
-| `reversible_air_motor` | [rest](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/reversible_air_motor_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/reversible_air_motor_act.svg) | — |
-| `rodless_cylinder` | [rest](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/rodless_cylinder_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/rodless_cylinder_act.svg) | — |
-| `rotary_actuator` | [rest](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/rotary_actuator_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/rotary_actuator_act.svg) | — |
-| `single_acting_cylinder_spring_extend` | [rest](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/single_acting_cylinder_spring_extend_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/single_acting_cylinder_spring_extend_act.svg) | — |
-| `single_acting_cylinder_spring_return` | [rest](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/single_acting_cylinder_spring_return_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/atuadores-eletrovalvula/single_acting_cylinder_spring_return_act.svg) | — |
+| `double_acting_cylinder_valve` | [rest](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/double_acting_cylinder_valve_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/double_acting_cylinder_valve_act.svg) | — |
+| `double_rod_cylinder` | [rest](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/double_rod_cylinder_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/double_rod_cylinder_act.svg) | — |
+| `gripper` | [rest](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/gripper_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/gripper_act.svg) | — |
+| `magnetic_cylinder` | [rest](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/magnetic_cylinder_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/magnetic_cylinder_act.svg) | — |
+| `reversible_air_motor` | [rest](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/reversible_air_motor_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/reversible_air_motor_act.svg) | — |
+| `rodless_cylinder` | [rest](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/rodless_cylinder_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/rodless_cylinder_act.svg) | — |
+| `rotary_actuator` | [rest](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/rotary_actuator_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/rotary_actuator_act.svg) | — |
+| `single_acting_cylinder_spring_extend` | [rest](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/single_acting_cylinder_spring_extend_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/single_acting_cylinder_spring_extend_act.svg) | — |
+| `single_acting_cylinder_spring_return` | [rest](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/single_acting_cylinder_spring_return_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/atuadores-eletrovalvula/single_acting_cylinder_spring_return_act.svg) | — |
 
 ### cilindros-motores
 
 | Nome-base | Repouso | Atuado | Único ou centro |
 |---|---|---|---|
-| `air_motor` | [rest](../assets/Estilo-Valvulas-SVG/cilindros-motores/air_motor_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/cilindros-motores/air_motor_act.svg) | — |
-| `hydraulic_cylinder_double` | [rest](../assets/Estilo-Valvulas-SVG/cilindros-motores/hydraulic_cylinder_double_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/cilindros-motores/hydraulic_cylinder_double_act.svg) | — |
-| `hydraulic_cylinder_single` | [rest](../assets/Estilo-Valvulas-SVG/cilindros-motores/hydraulic_cylinder_single_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/cilindros-motores/hydraulic_cylinder_single_act.svg) | — |
-| `hydraulic_motor` | [rest](../assets/Estilo-Valvulas-SVG/cilindros-motores/hydraulic_motor_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/cilindros-motores/hydraulic_motor_act.svg) | — |
+| `air_motor` | [rest](../../../../crates/rustsimu-core/desenhos/cilindros-motores/air_motor_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/cilindros-motores/air_motor_act.svg) | — |
+| `hydraulic_cylinder_double` | [rest](../../../../crates/rustsimu-core/desenhos/cilindros-motores/hydraulic_cylinder_double_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/cilindros-motores/hydraulic_cylinder_double_act.svg) | — |
+| `hydraulic_cylinder_single` | [rest](../../../../crates/rustsimu-core/desenhos/cilindros-motores/hydraulic_cylinder_single_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/cilindros-motores/hydraulic_cylinder_single_act.svg) | — |
+| `hydraulic_motor` | [rest](../../../../crates/rustsimu-core/desenhos/cilindros-motores/hydraulic_motor_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/cilindros-motores/hydraulic_motor_act.svg) | — |
 
 ### fontes-ar
 
 | Nome-base | Repouso | Atuado | Único ou centro |
 |---|---|---|---|
-| `air_service_unit` | — | — | [abrir](../assets/Estilo-Valvulas-SVG/fontes-ar/air_service_unit.svg) |
-| `compressed_air_source` | — | — | [abrir](../assets/Estilo-Valvulas-SVG/fontes-ar/compressed_air_source.svg) |
-| `vacuum_generator` | — | — | [abrir](../assets/Estilo-Valvulas-SVG/fontes-ar/vacuum_generator.svg) |
-| `vacuum_suction_cup` | [rest](../assets/Estilo-Valvulas-SVG/fontes-ar/vacuum_suction_cup_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/fontes-ar/vacuum_suction_cup_act.svg) | — |
-| `vacuum_suction_cup_simple` | [rest](../assets/Estilo-Valvulas-SVG/fontes-ar/vacuum_suction_cup_simple_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/fontes-ar/vacuum_suction_cup_simple_act.svg) | — |
+| `air_service_unit` | — | — | [abrir](../../../../crates/rustsimu-core/desenhos/fontes-ar/air_service_unit.svg) |
+| `compressed_air_source` | — | — | [abrir](../../../../crates/rustsimu-core/desenhos/fontes-ar/compressed_air_source.svg) |
+| `vacuum_generator` | — | — | [abrir](../../../../crates/rustsimu-core/desenhos/fontes-ar/vacuum_generator.svg) |
+| `vacuum_suction_cup` | [rest](../../../../crates/rustsimu-core/desenhos/fontes-ar/vacuum_suction_cup_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/fontes-ar/vacuum_suction_cup_act.svg) | — |
+| `vacuum_suction_cup_simple` | [rest](../../../../crates/rustsimu-core/desenhos/fontes-ar/vacuum_suction_cup_simple_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/fontes-ar/vacuum_suction_cup_simple_act.svg) | — |
 
 ### hidraulica
 
 | Nome-base | Repouso | Atuado | Único ou centro |
 |---|---|---|---|
-| `hydraulic_accumulator` | [rest](../assets/Estilo-Valvulas-SVG/hidraulica/hydraulic_accumulator_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/hidraulica/hydraulic_accumulator_act.svg) | — |
-| `hydraulic_check_valve` | [rest](../assets/Estilo-Valvulas-SVG/hidraulica/hydraulic_check_valve_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/hidraulica/hydraulic_check_valve_act.svg) | — |
-| `hydraulic_flow_control_check` | [rest](../assets/Estilo-Valvulas-SVG/hidraulica/hydraulic_flow_control_check_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/hidraulica/hydraulic_flow_control_check_act.svg) | — |
-| `hydraulic_flow_control` | [rest](../assets/Estilo-Valvulas-SVG/hidraulica/hydraulic_flow_control_rest.svg) | — | — |
-| `hydraulic_pressure_relief` | [rest](../assets/Estilo-Valvulas-SVG/hidraulica/hydraulic_pressure_relief_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/hidraulica/hydraulic_pressure_relief_act.svg) | — |
-| `hydraulic_pump` | [rest](../assets/Estilo-Valvulas-SVG/hidraulica/hydraulic_pump_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/hidraulica/hydraulic_pump_act.svg) | — |
-| `hydraulic_reservoir` | [rest](../assets/Estilo-Valvulas-SVG/hidraulica/hydraulic_reservoir_rest.svg) | — | — |
+| `hydraulic_accumulator` | [rest](../../../../crates/rustsimu-core/desenhos/hidraulica/hydraulic_accumulator_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/hidraulica/hydraulic_accumulator_act.svg) | — |
+| `hydraulic_check_valve` | [rest](../../../../crates/rustsimu-core/desenhos/hidraulica/hydraulic_check_valve_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/hidraulica/hydraulic_check_valve_act.svg) | — |
+| `hydraulic_flow_control_check` | [rest](../../../../crates/rustsimu-core/desenhos/hidraulica/hydraulic_flow_control_check_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/hidraulica/hydraulic_flow_control_check_act.svg) | — |
+| `hydraulic_flow_control` | [rest](../../../../crates/rustsimu-core/desenhos/hidraulica/hydraulic_flow_control_rest.svg) | — | — |
+| `hydraulic_pressure_relief` | [rest](../../../../crates/rustsimu-core/desenhos/hidraulica/hydraulic_pressure_relief_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/hidraulica/hydraulic_pressure_relief_act.svg) | — |
+| `hydraulic_pump` | [rest](../../../../crates/rustsimu-core/desenhos/hidraulica/hydraulic_pump_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/hidraulica/hydraulic_pump_act.svg) | — |
+| `hydraulic_reservoir` | [rest](../../../../crates/rustsimu-core/desenhos/hidraulica/hydraulic_reservoir_rest.svg) | — | — |
 
 ### Diretório principal
 
 | Nome-base | Repouso | Atuado | Único ou centro |
 |---|---|---|---|
-| `hydraulic_valve_4-3_solenoid_center` | — | — | [abrir](../assets/Estilo-Valvulas-SVG/hydraulic_valve_4-3_solenoid_center.svg) |
+| `hydraulic_valve_4-3_solenoid_center` | — | — | [abrir](../../../../crates/rustsimu-core/desenhos/hydraulic_valve_4-3_solenoid_center.svg) |
 
 ### outras-valvulas-ar
 
 | Nome-base | Repouso | Atuado | Único ou centro |
 |---|---|---|---|
-| `flow_control_check` | [rest](../assets/Estilo-Valvulas-SVG/outras-valvulas-ar/flow_control_check_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/outras-valvulas-ar/flow_control_check_act.svg) | — |
-| `pressure_regulator` | — | — | [abrir](../assets/Estilo-Valvulas-SVG/outras-valvulas-ar/pressure_regulator.svg) |
-| `quick_exhaust` | [rest](../assets/Estilo-Valvulas-SVG/outras-valvulas-ar/quick_exhaust_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/outras-valvulas-ar/quick_exhaust_act.svg) | — |
-| `shuttle_valve_or` | [rest](../assets/Estilo-Valvulas-SVG/outras-valvulas-ar/shuttle_valve_or_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/outras-valvulas-ar/shuttle_valve_or_act.svg) | — |
-| `time_delay_nc` | [rest](../assets/Estilo-Valvulas-SVG/outras-valvulas-ar/time_delay_nc_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/outras-valvulas-ar/time_delay_nc_act.svg) | — |
-| `time_delay_no` | [rest](../assets/Estilo-Valvulas-SVG/outras-valvulas-ar/time_delay_no_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/outras-valvulas-ar/time_delay_no_act.svg) | — |
-| `two_pressure_valve_and` | — | — | [abrir](../assets/Estilo-Valvulas-SVG/outras-valvulas-ar/two_pressure_valve_and.svg) |
+| `flow_control_check` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/flow_control_check_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/flow_control_check_act.svg) | — |
+| `pressure_regulator` | — | — | [abrir](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/pressure_regulator.svg) |
+| `quick_exhaust` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/quick_exhaust_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/quick_exhaust_act.svg) | — |
+| `shuttle_valve_or` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/shuttle_valve_or_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/shuttle_valve_or_act.svg) | — |
+| `time_delay_nc` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/time_delay_nc_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/time_delay_nc_act.svg) | — |
+| `time_delay_no` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/time_delay_no_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/time_delay_no_act.svg) | — |
+| `two_pressure_valve_and` | — | — | [abrir](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/two_pressure_valve_and.svg) |
 
 ### sensores-medicao
 
 | Nome-base | Repouso | Atuado | Único ou centro |
 |---|---|---|---|
-| `air_pressure_gauge` | [rest](../assets/Estilo-Valvulas-SVG/sensores-medicao/air_pressure_gauge_rest.svg) | — | — |
-| `air_pressure_switch` | [rest](../assets/Estilo-Valvulas-SVG/sensores-medicao/air_pressure_switch_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/sensores-medicao/air_pressure_switch_act.svg) | — |
-| `air_vacuum_switch_nc` | [rest](../assets/Estilo-Valvulas-SVG/sensores-medicao/air_vacuum_switch_nc_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/sensores-medicao/air_vacuum_switch_nc_act.svg) | — |
-| `air_vacuum_switch_no` | [rest](../assets/Estilo-Valvulas-SVG/sensores-medicao/air_vacuum_switch_no_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/sensores-medicao/air_vacuum_switch_no_act.svg) | — |
-| `hydraulic_pressure_gauge` | [rest](../assets/Estilo-Valvulas-SVG/sensores-medicao/hydraulic_pressure_gauge_rest.svg) | — | — |
-| `hydraulic_pressure_switch` | [rest](../assets/Estilo-Valvulas-SVG/sensores-medicao/hydraulic_pressure_switch_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/sensores-medicao/hydraulic_pressure_switch_act.svg) | — |
-| `pressure_electric_converter` | [rest](../assets/Estilo-Valvulas-SVG/sensores-medicao/pressure_electric_converter_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/sensores-medicao/pressure_electric_converter_act.svg) | — |
+| `air_pressure_gauge` | [rest](../../../../crates/rustsimu-core/desenhos/sensores-medicao/air_pressure_gauge_rest.svg) | — | — |
+| `air_pressure_switch` | [rest](../../../../crates/rustsimu-core/desenhos/sensores-medicao/air_pressure_switch_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/sensores-medicao/air_pressure_switch_act.svg) | — |
+| `air_vacuum_switch_nc` | [rest](../../../../crates/rustsimu-core/desenhos/sensores-medicao/air_vacuum_switch_nc_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/sensores-medicao/air_vacuum_switch_nc_act.svg) | — |
+| `air_vacuum_switch_no` | [rest](../../../../crates/rustsimu-core/desenhos/sensores-medicao/air_vacuum_switch_no_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/sensores-medicao/air_vacuum_switch_no_act.svg) | — |
+| `hydraulic_pressure_gauge` | [rest](../../../../crates/rustsimu-core/desenhos/sensores-medicao/hydraulic_pressure_gauge_rest.svg) | — | — |
+| `hydraulic_pressure_switch` | [rest](../../../../crates/rustsimu-core/desenhos/sensores-medicao/hydraulic_pressure_switch_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/sensores-medicao/hydraulic_pressure_switch_act.svg) | — |
+| `pressure_electric_converter` | [rest](../../../../crates/rustsimu-core/desenhos/sensores-medicao/pressure_electric_converter_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/sensores-medicao/pressure_electric_converter_act.svg) | — |
 
 ### Diretório principal
 
 | Nome-base | Repouso | Atuado | Único ou centro |
 |---|---|---|---|
-| `valve_3-2_push-button` | [rest](../assets/Estilo-Valvulas-SVG/valve_3-2_push-button_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/valve_3-2_push-button_act.svg) | — |
-| `valve_5-2_solenoid` | [rest](../assets/Estilo-Valvulas-SVG/valve_5-2_solenoid_rest.svg) | [act](../assets/Estilo-Valvulas-SVG/valve_5-2_solenoid_act.svg) | — |
-| `valve_5-3_solenoid_center` | — | — | [abrir](../assets/Estilo-Valvulas-SVG/valve_5-3_solenoid_center.svg) |
+| `valve_3-2_push-button` | [rest](../../../../crates/rustsimu-core/desenhos/valve_3-2_push-button_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/valve_3-2_push-button_act.svg) | — |
+| `valve_5-2_solenoid` | [rest](../../../../crates/rustsimu-core/desenhos/valve_5-2_solenoid_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/valve_5-2_solenoid_act.svg) | — |
+| `valve_5-3_solenoid_center` | — | — | [abrir](../../../../crates/rustsimu-core/desenhos/valve_5-3_solenoid_center.svg) |
 
 ## Circuitos históricos e continuidade
 

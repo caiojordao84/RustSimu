@@ -1,0 +1,758 @@
+// Bibliotecas de símbolos: a lista de um lado, a biblioteca ou o símbolo escolhido do outro. Num
+// telemóvel, um de cada vez. O que se escreve guarda-se sozinho.
+import { Theme, I18n, Field, Heading, IconButton, ToolButton } from "../controls/controls.slint";
+import { Card } from "../controls/card.slint";
+import { Label, Note } from "../controls/form.slint";
+
+// kind: 0 biblioteca, 1 símbolo, 2 símbolo que não se consegue ler.
+export struct SymbolRow {
+    kind: int,
+    name: string,
+    detail: string,
+    count: int,
+    open: bool,
+    icon: image,
+}
+
+// Uma peça do programa de que o símbolo pode ser o desenho.
+export struct SymbolPart {
+    name: string,
+    icon: image,
+}
+
+// O Rust fala diretamente com isto, sem passar pela janela principal.
+export global Symbols {
+    in-out property <bool> open;
+    in-out property <string> query;
+    in property <[SymbolRow]> rows;
+    // A linha à vista (-1: nenhuma).
+    in property <int> current: -1;
+    // 0 nada, 1 biblioteca, 2 símbolo.
+    in property <int> page;
+    // É do utilizador: pode mudar-se. Os do programa só se copiam.
+    in property <bool> own;
+    in property <string> note;
+    // O que acabou de acontecer.
+    in property <string> message;
+    in-out property <length> scroll;
+    // A biblioteca a importar tem símbolos diferentes dos de cá ("": não há pergunta).
+    in property <string> import-question;
+
+    in-out property <string> name;
+    in-out property <string> description;
+    // Quantos símbolos tem.
+    in property <string> summary;
+    in property <string> problems;
+    // Peças do projeto com uma versão mais antiga dos símbolos.
+    in property <int> outdated;
+    in property <bool> has-folder;
+
+    in-out property <string> group;
+    in-out property <string> tag;
+    // O início da TAG da peça que ele é.
+    in property <string> tag-hint;
+    in property <string> part-name;
+    in property <image> part-icon;
+    in property <image> drawing;
+    // Desenho da peça acionada (sem largura: não tem).
+    in property <image> active;
+    in property <[string]> terminals;
+    // Onde se copia um símbolo do programa.
+    in property <string> copy-text;
+
+    // A escolher a peça do programa.
+    in-out property <bool> picking-part;
+    in-out property <string> part-query;
+    in property <[SymbolPart]> parts;
+
+    callback show();
+    callback close();
+    callback search();
+    // `true`: num ecrã onde só cabe uma coisa.
+    callback picked(int, bool);
+    // Mostra a página da linha, num ecrã onde só cabe uma coisa.
+    callback details(int);
+    callback back();
+    callback add();
+    callback import();
+    callback import-decided(int);
+    callback edited();
+    callback terminal-edited(int, string);
+    callback remove();
+    callback copy();
+    callback apply();
+    callback refresh();
+    callback export();
+    callback open-folder();
+    callback place();
+    // Um símbolo novo a partir de uma peça do programa, ou a peça do símbolo à vista.
+    callback add-symbol();
+    callback pick-part();
+    callback part-search(string);
+    callback part-picked(int);
+    callback import-svg();
+    callback pick-drawing(bool);
+    callback remove-active();
+    // Abre o editor; `true`: no desenho da peça acionada.
+    callback draw(bool);
+    callback files-picked([string]);
+}
+
+// Um campo com o nome por cima.
+component Named inherits VerticalLayout {
+    in property <string> name;
+    in property <string> hint;
+    in-out property <string> text <=> input.text;
+    spacing: 5px;
+    horizontal-stretch: 1;
+    min-width: 0;
+    preferred-width: 0;
+    Label { text: root.name; }
+    input := Field {
+        label: root.name;
+        placeholder: root.hint;
+        edited(t) => { Symbols.edited(); }
+    }
+}
+
+export component Picture inherits Rectangle {
+    in property <image> source;
+    in property <length> margin: 4px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: Theme.surface-2;
+    clip: true;
+    Image {
+        x: root.margin;
+        y: root.margin;
+        width: root.width - 2 * root.margin;
+        height: root.height - 2 * root.margin;
+        source: root.source;
+        image-fit: contain;
+    }
+}
+
+component Line inherits Rectangle {
+    in property <SymbolRow> entry;
+    in property <bool> current;
+    // Num telemóvel, a página da biblioteca abre-se num botão à parte.
+    in property <bool> more;
+    callback clicked();
+    callback details();
+    height: root.entry.kind == 1 ? 48px : 44px;
+    border-radius: 6px;
+    background: root.current ? Theme.selected : touch.pressed ? Theme.surface-3 : touch.has-hover ? Theme.hover : Theme.hover.with-alpha(0);
+    accessible-role: list-item;
+    accessible-label: root.entry.name + " " + root.entry.detail;
+    accessible-item-selected: root.current;
+    accessible-action-default => { root.clicked(); }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    if root.entry.kind == 0: HorizontalLayout {
+        padding-left: 8px;
+        padding-right: root.more ? 0px : 8px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: 14px;
+                height: 14px;
+                source: root.entry.open ? @image-url("../icons/chevron-down.svg") : @image-url("../icons/chevron.svg");
+                colorize: Theme.text-2;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.entry.name;
+            color: root.current ? Theme.primary : Theme.text;
+            font-size: 14px;
+            font-weight: 600;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: root.entry.count;
+            color: Theme.text-2;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+        if root.more: IconButton {
+            icon: @image-url("../icons/edit.svg");
+            label: I18n.t("Abrir");
+            clicked => { root.details(); }
+        }
+    }
+    if root.entry.kind != 0: HorizontalLayout {
+        padding: 5px;
+        padding-left: 12px;
+        spacing: 10px;
+        if root.entry.kind == 1: Picture {
+            width: 42px;
+            margin: 3px;
+            source: root.entry.icon;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.entry.name;
+                color: root.entry.kind == 2 ? Theme.amber : root.current ? Theme.primary : Theme.text;
+                font-size: 14px;
+                overflow: elide;
+            }
+            if root.entry.detail != "": Text {
+                text: root.entry.detail;
+                color: Theme.text-2;
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+// Um de dois botões lado a lado, com a mesma largura.
+export component Half inherits ToolButton {
+    horizontal-stretch: 1;
+    preferred-width: 0;
+    height: 36px;
+}
+
+// Um conteúdo que desliza, com a barra que mostra onde se vai.
+export component ScrollMark inherits Rectangle {
+    in property <length> content;
+    in property <length> view;
+    in property <length> at;
+    width: 4px;
+    y: -root.at / root.content * root.view;
+    height: max(24px, root.view * (root.view / root.content));
+    border-radius: 2px;
+    background: Theme.border-strong;
+}
+
+component SymbolList inherits VerticalLayout {
+    in property <bool> more;
+    spacing: 8px;
+    Field {
+        icon: @image-url("../icons/search.svg");
+        label: I18n.t("Procurar símbolo");
+        placeholder: I18n.t("Procurar símbolo");
+        clear-label: I18n.t("Limpar a procura");
+        text <=> Symbols.query;
+        edited(t) => { Symbols.search(); }
+    }
+    area := Rectangle {
+        vertical-stretch: 1;
+        min-height: 80px;
+        flick := Flickable {
+            content-height: list.preferred-height;
+            content-y <=> Symbols.scroll;
+            list := VerticalLayout {
+                alignment: start;
+                spacing: 2px;
+                for row[i] in Symbols.rows: Line {
+                    entry: row;
+                    current: i == Symbols.current;
+                    more: root.more;
+                    clicked => { Symbols.picked(i, root.more); }
+                    details => { Symbols.details(i); }
+                }
+                if Symbols.note != "": Note { text: Symbols.note; }
+            }
+        }
+        if list.preferred-height > area.height + 1px: ScrollMark {
+            x: area.width + 6px;
+            content: list.preferred-height;
+            view: area.height;
+            at: flick.content-y;
+        }
+    }
+    if Symbols.import-question == "" && Symbols.message != "": Text {
+        text: Symbols.message;
+        color: Theme.text;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+    if Symbols.import-question == "": HorizontalLayout {
+        spacing: 6px;
+        Half {
+            text: I18n.t("Nova biblioteca");
+            clicked => { Symbols.add(); }
+        }
+        Half {
+            text: I18n.t("Importar...");
+            clicked => { Symbols.import(); }
+        }
+    }
+    if Symbols.import-question != "": VerticalLayout {
+        spacing: 6px;
+        Text {
+            text: Symbols.import-question;
+            color: Theme.text;
+            font-size: 14px;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            Half { text: I18n.t("Manter os meus"); clicked => { Symbols.import-decided(1); } }
+            Half { text: I18n.t("Substituir"); clicked => { Symbols.import-decided(2); } }
+        }
+        ToolButton {
+            height: 36px;
+            text: I18n.t("Cancelar");
+            flat: true;
+            clicked => { Symbols.import-decided(0); }
+        }
+    }
+}
+
+component Back inherits HorizontalLayout {
+    // A seta alinha com os campos, e não a área de toque.
+    padding-left: -10px;
+    alignment: start;
+    ToolButton {
+        icon: @image-url("../icons/chevron-left.svg");
+        text: I18n.t("Bibliotecas");
+        flat: true;
+        clicked => { Symbols.back(); }
+    }
+}
+
+// Os botões de baixo: apagar, com a pergunta no mesmo sítio, e o principal.
+component Footer inherits VerticalLayout {
+    in property <string> question;
+    in property <string> main-text;
+    // Num telemóvel, copiar e o principal não cabem lado a lado.
+    in property <bool> narrow;
+    callback main();
+    property <bool> removing;
+    property <int> shown: Symbols.current;
+    changed shown => { root.removing = false; }
+    if !Symbols.own && root.narrow: VerticalLayout {
+        spacing: 8px;
+        ToolButton {
+            height: 40px;
+            text: Symbols.copy-text;
+            clicked => { Symbols.copy(); }
+        }
+        ToolButton {
+            height: 40px;
+            text: root.main-text;
+            primary: true;
+            tint: Theme.primary;
+            clicked => { root.main(); }
+        }
+    }
+    if !root.removing && (Symbols.own || !root.narrow): HorizontalLayout {
+        spacing: 8px;
+        if Symbols.own: ToolButton {
+            height: 40px;
+            text: I18n.t("Excluir");
+            danger: true;
+            clicked => { root.removing = true; }
+        }
+        if !Symbols.own: ToolButton {
+            height: 40px;
+            text: Symbols.copy-text;
+            clicked => { Symbols.copy(); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        ToolButton {
+            height: 40px;
+            text: root.main-text;
+            primary: true;
+            tint: Theme.primary;
+            clicked => { root.main(); }
+        }
+    }
+    if root.removing: HorizontalLayout {
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0;
+            preferred-width: 0;
+            text: root.question;
+            color: Theme.text;
+            font-size: 14px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Cancelar");
+            clicked => { root.removing = false; }
+        }
+        ToolButton {
+            height: 40px;
+            text: I18n.t("Excluir");
+            danger: true;
+            clicked => {
+                root.removing = false;
+                Symbols.remove();
+            }
+        }
+    }
+}
+
+// O projeto ainda tem os desenhos de antes.
+component Outdated inherits VerticalLayout {
+    in property <string> text;
+    spacing: 6px;
+    Note { text: root.text; }
+    HorizontalLayout {
+        alignment: start;
+        ToolButton {
+            height: 36px;
+            text: I18n.t("Atualizar no projeto");
+            clicked => { Symbols.refresh(); }
+        }
+    }
+}
+
+component LibraryPage inherits VerticalLayout {
+    in property <bool> back;
+    spacing: 12px;
+    if root.back: Back { }
+    area := Rectangle {
+        vertical-stretch: 1;
+        min-height: 80px;
+        flick := Flickable {
+            content-height: form.preferred-height;
+            form := VerticalLayout {
+                alignment: start;
+                spacing: 12px;
+                if !Symbols.own: Text {
+                    text: Symbols.name;
+                    color: Theme.text;
+                    font-size: 16px;
+                    font-weight: 600;
+                }
+                if !Symbols.own: Note {
+                    text: Symbols.description;
+                }
+                if Symbols.own: Named {
+                    name: I18n.t("Nome");
+                    hint: I18n.t("ex: NEMA, ABNT, JIS");
+                    text <=> Symbols.name;
+                }
+                if Symbols.own: Named {
+                    name: I18n.t("Descrição");
+                    text <=> Symbols.description;
+                }
+                Note { text: Symbols.summary; }
+                if Symbols.problems != "": Text {
+                    text: Symbols.problems;
+                    color: Theme.amber;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                if Symbols.own: VerticalLayout {
+                    spacing: 6px;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Half { text: I18n.t("Novo símbolo..."); clicked => { Symbols.add-symbol(); } }
+                        Half { text: I18n.t("Importar .svg..."); clicked => { Symbols.import-svg(); } }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Half { text: I18n.t("Exportar..."); clicked => { Symbols.export(); } }
+                        if Symbols.has-folder: Half { text: I18n.t("Abrir a pasta"); clicked => { Symbols.open-folder(); } }
+                    }
+                }
+                if Symbols.own: Note {
+                    text: I18n.t("Um símbolo novo começa em branco ou com o desenho de uma peça do programa. Desenhe-o no editor ou traga um .svg seu.");
+                }
+                if Symbols.outdated > 0: Outdated {
+                    text: I18n.t("Este projeto tem versões mais antigas destes símbolos.");
+                }
+            }
+        }
+        if form.preferred-height > area.height + 1px: ScrollMark {
+            x: area.width + 6px;
+            content: form.preferred-height;
+            view: area.height;
+            at: flick.content-y;
+        }
+    }
+    if root.back && Symbols.message != "": Note { text: Symbols.message; }
+    // Os outros símbolos do programa não redesenham um projeto.
+    if Symbols.own || Symbols.copy-text != "": Footer {
+        narrow: root.back;
+        question: I18n.t("Excluir esta biblioteca e os desenhos dela? Os projetos que a usam ficam como estão.");
+        main-text: I18n.t("Usar no projeto");
+        main => { Symbols.apply(); }
+    }
+}
+
+// Mudar um dos dois desenhos: no editor ou por um ficheiro.
+component Draw inherits VerticalLayout {
+    in property <bool> active;
+    spacing: 6px;
+    HorizontalLayout {
+        spacing: 6px;
+        Half {
+            icon: @image-url("../icons/edit.svg");
+            text: I18n.t("Desenhar...");
+            clicked => { Symbols.draw(root.active); }
+        }
+        if root.active && Symbols.active.width > 0: IconButton {
+            width: 36px;
+            height: 36px;
+            icon: @image-url("../icons/delete.svg");
+            label: I18n.t("Remover");
+            clicked => { Symbols.remove-active(); }
+        }
+    }
+    ToolButton {
+        height: 36px;
+        text: I18n.t("Importar .svg...");
+        clicked => { Symbols.pick-drawing(root.active); }
+    }
+}
+
+component SymbolPage inherits VerticalLayout {
+    in property <bool> back;
+    spacing: 12px;
+    if root.back: Back { }
+    area := Rectangle {
+        vertical-stretch: 1;
+        min-height: 80px;
+        flick := Flickable {
+            content-height: form.preferred-height;
+            form := VerticalLayout {
+                alignment: start;
+                spacing: 12px;
+                if !Symbols.own: Text {
+                    text: Symbols.name;
+                    color: Theme.text;
+                    font-size: 16px;
+                    font-weight: 600;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        spacing: 5px;
+                        Label { text: I18n.t("Desenho"); }
+                        Picture {
+                            height: 150px;
+                            margin: 8px;
+                            source: Symbols.drawing;
+                        }
+                        if Symbols.own: Draw { }
+                    }
+                    if Symbols.own || Symbols.active.width > 0: VerticalLayout {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        spacing: 5px;
+                        Label { text: I18n.t("Acionado"); }
+                        Picture {
+                            height: 150px;
+                            margin: 8px;
+                            source: Symbols.active;
+                            if Symbols.active.width == 0: Text {
+                                width: parent.width - 24px;
+                                text: I18n.t("O mesmo, com a cor da simulação");
+                                color: Theme.text-2;
+                                font-size: 12px;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                            }
+                        }
+                        if Symbols.own: Draw { active: true; }
+                    }
+                }
+                if Symbols.own && Symbols.outdated > 0: Outdated {
+                    text: I18n.t("Este projeto tem uma versão mais antiga deste símbolo.");
+                }
+                if Symbols.own: Named {
+                    name: I18n.t("Nome");
+                    text <=> Symbols.name;
+                }
+                if Symbols.own: VerticalLayout {
+                    spacing: 5px;
+                    Label { text: I18n.t("Simula como"); }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        if Symbols.part-name != "": Picture {
+                            width: 56px;
+                            height: 48px;
+                            source: Symbols.part-icon;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            min-width: 0;
+                            preferred-width: 0;
+                            text: Symbols.part-name == "" ? I18n.t("Nenhuma peça: é só um desenho") : Symbols.part-name;
+                            color: Symbols.part-name == "" ? Theme.text-2 : Theme.text;
+                            font-size: 14px;
+                            wrap: word-wrap;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            ToolButton {
+                                height: 36px;
+                                text: I18n.t("Escolher...");
+                                clicked => { Symbols.pick-part(); }
+                            }
+                        }
+                    }
+                }
+                if Symbols.own: HorizontalLayout {
+                    spacing: 8px;
+                    Named { name: I18n.t("Grupo"); text <=> Symbols.group; }
+                    Named { name: I18n.t("Início da TAG"); hint: Symbols.tag-hint; text <=> Symbols.tag; }
+                }
+                if Symbols.own && Symbols.terminals.length > 0: VerticalLayout {
+                    spacing: 5px;
+                    Label { text: I18n.t("Nomes dos bornes"); }
+                    for r in ceil(Symbols.terminals.length / 3): HorizontalLayout {
+                        spacing: 8px;
+                        for c in 3: Rectangle {
+                            horizontal-stretch: 1;
+                            preferred-width: 0;
+                            height: Theme.desktop ? 36px : 42px;
+                            property <int> at: r * 3 + c;
+                            if self.at < Symbols.terminals.length: Field {
+                                width: 100%;
+                                label: I18n.t("Borne") + " " + (parent.at + 1);
+                                text: Symbols.terminals[parent.at];
+                                edited(t) => { Symbols.terminal-edited(parent.at, t); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if form.preferred-height > area.height + 1px: ScrollMark {
+            x: area.width + 6px;
+            content: form.preferred-height;
+            view: area.height;
+            at: flick.content-y;
+        }
+    }
+    if root.back && Symbols.message != "": Note { text: Symbols.message; }
+    Footer {
+        narrow: root.back;
+        question: I18n.t("Excluir este símbolo da biblioteca?");
+        main-text: I18n.t("Colocar na folha");
+        main => { Symbols.place(); }
+    }
+}
+
+// Escolher a peça do programa de que o símbolo é o desenho.
+export component PartPicker inherits VerticalLayout {
+    // Está numa janela só dele, que já tem por onde fechar.
+    in property <bool> alone;
+    spacing: 8px;
+    HorizontalLayout {
+        spacing: 4px;
+        if !root.alone: ToolButton {
+            height: Theme.desktop ? 36px : 42px;
+            icon: @image-url("../icons/chevron-left.svg");
+            text: I18n.t("Voltar");
+            flat: true;
+            clicked => { Symbols.picking-part = false; }
+        }
+        Field {
+            horizontal-stretch: 1;
+            icon: @image-url("../icons/search.svg");
+            label: I18n.t("Procurar peça");
+            placeholder: I18n.t("Procurar peça");
+            clear-label: I18n.t("Limpar a procura");
+            text <=> Symbols.part-query;
+            edited(t) => { Symbols.part-search(t); }
+            init => { self.focus(); }
+        }
+    }
+    Flickable {
+        vertical-stretch: 1;
+        min-height: 80px;
+        VerticalLayout {
+            alignment: start;
+            spacing: 2px;
+            for part[i] in Symbols.parts: Rectangle {
+                height: 44px;
+                border-radius: 6px;
+                background: touch.pressed ? Theme.surface-3 : touch.has-hover ? Theme.hover : Theme.hover.with-alpha(0);
+                accessible-role: button;
+                accessible-label: part.name;
+                accessible-action-default => { Symbols.part-picked(i); }
+                HorizontalLayout {
+                    padding-left: 6px;
+                    padding-right: 6px;
+                    spacing: 10px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            // Sem peça, é um desenho que se faz.
+                            property <bool> drawn: part.icon.width == 0;
+                            width: 44px;
+                            height: self.drawn ? 20px : 36px;
+                            source: self.drawn ? @image-url("../icons/edit.svg") : part.icon;
+                            colorize: self.drawn ? Theme.text : transparent;
+                            image-fit: contain;
+                        }
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: part.name;
+                        color: Theme.text;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                touch := TouchArea {
+                    clicked => { Symbols.part-picked(i); }
+                }
+            }
+        }
+    }
+}
+
+export component SymbolsDialog inherits Card {
+    title: I18n.t("Bibliotecas de símbolos");
+    closable: true;
+    card-width: 940px;
+    property <bool> wide: root.inner-width >= 640px;
+    property <bool> chosen: Symbols.page > 0;
+    if root.wide: HorizontalLayout {
+        height: max(200px, min(root.free-height, 620px));
+        spacing: 16px;
+        SymbolList { width: 330px; }
+        Rectangle {
+            width: 1px;
+            background: Theme.border;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            if Symbols.page == 1 && !Symbols.picking-part: LibraryPage { }
+            if Symbols.page == 2 && !Symbols.picking-part: SymbolPage { }
+            if root.chosen && Symbols.picking-part: PartPicker { }
+            if !root.chosen: Text {
+                width: min(parent.width - 40px, 360px);
+                text: I18n.t("Os mesmos aparelhos com outro desenho: NEMA, ABNT, JIS ou os símbolos da sua empresa. Escolha uma biblioteca na lista ou crie uma nova.");
+                color: Theme.text-2;
+                font-size: 14px;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if !root.wide: Rectangle {
+        height: max(200px, root.free-height);
+        if !root.chosen: SymbolList { more: true; }
+        if Symbols.page == 1 && !Symbols.picking-part: LibraryPage { back: true; }
+        if Symbols.page == 2 && !Symbols.picking-part: SymbolPage { back: true; }
+        if root.chosen && Symbols.picking-part: PartPicker { }
+    }
+}

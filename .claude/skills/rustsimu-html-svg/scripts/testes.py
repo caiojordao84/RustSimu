@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 from adicionar import gerar
 from revisao import PADRAO, conferir, sem_marca_de_motor, vetores
 
-AULA = PADRAO.parent.parent / "exercicio-7000" / "secao.json"
+AULA = PADRAO.parent / "exercicio-7000" / "secao.json"
 
 
 class TesteDeRevisao(unittest.TestCase):

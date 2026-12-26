@@ -44,10 +44,10 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Static analysis (cargo clippy)
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Run test suite (cargo test)
-        run: cargo test --all-targets
+        run: cargo test --workspace --all-targets
 
   ci-windows:
     name: Build & Test (Windows)
@@ -69,8 +69,8 @@ jobs:
 
       - name: Build and Test on Windows
         run: |
-          cargo check --all-targets
-          cargo test --all-targets
+          cargo check --workspace --all-targets
+          cargo test --workspace --all-targets
 
   ci-macos:
     name: Build & Test (macOS)
@@ -87,8 +87,8 @@ jobs:
 
       - name: Build and Test on macOS
         run: |
-          cargo check --all-targets
-          cargo test --all-targets
+          cargo check --workspace --all-targets
+          cargo test --workspace --all-targets
 
   ci-android:
     name: Build (Android)

@@ -1,5 +1,4 @@
-//! Renderizador dos SYMs textuais do `.ct` (blocos `BEGINSYM`/`SYM`) para SVG —
-//! o desenho por estado de cada objeto da página.
+//! Os desenhos que vêm dentro do `.ct` (blocos `BEGINSYM`/`SYM`), um por estado, passados a SVG.
 //!
 //! Vínculo objeto->símbolo (validado nos 4 corpus + RE):
 //!

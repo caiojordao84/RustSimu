@@ -1,0 +1,142 @@
+// O que o Rust dá ao editor de símbolos e o que recebe dele.
+
+// Um traçado, em píxeis da tela. As cores são as de `ink`, na tela.
+export struct DrawLayer {
+    path: string,
+    stroke: int,
+    width: float,
+    fill: int,
+}
+
+export struct DrawMark {
+    x: float,
+    y: float,
+    name: string,
+    name-x: float,
+    name-y: float,
+    size: float,
+    chosen: bool,
+}
+
+export struct DrawHandle {
+    x: float,
+    y: float,
+    round: bool,
+}
+
+// O que se faz pelos botões e pelas teclas.
+export enum DrawOp {
+    escape, finish, close-line,
+    undo, redo, cut, copy, paste, duplicate, delete, select-all,
+    rotate, mirror, mirror-v, front, back,
+    left, right, up, down, left-far, right-far, up-far, down-far,
+    fit, zoom-in, zoom-out, step, ghost,
+    start-copy, start-blank, remove-active,
+    save, close, save-close, discard, stay,
+}
+
+// O que se escolhe para o traço, com um número.
+export enum DrawStyle { width, dashed, fill, alert, closed, size }
+
+// O Rust fala diretamente com isto, sem passar pela janela principal.
+export global Drawing {
+    in-out property <bool> open;
+    in-out property <string> name;
+    // A peça de que é o desenho, e a biblioteca onde fica.
+    in property <string> part;
+    in-out property <bool> picking-part;
+    in property <string> place;
+    in property <bool> modified;
+    // Fechar com alterações por salvar: a pergunta.
+    in property <bool> asking;
+
+    // Está à vista o desenho da peça acionada, e se ela tem um.
+    in property <bool> active;
+    in property <bool> has-active;
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in property <int> tool;
+    // O que fazer a seguir, ou o que acabou de acontecer.
+    in property <string> hint;
+    in property <string> position;
+    in property <string> step;
+    in property <bool> ghost;
+    // Quantos cantos já tem a linha a meio.
+    in property <int> corners;
+
+    in property <string> grid-fine;
+    in property <string> grid-modules;
+    in property <[DrawLayer]> layers;
+    in property <[DrawMark]> marks;
+    in property <[DrawHandle]> handles;
+    in property <bool> cursor-shown;
+    in property <length> cursor-x;
+    in property <length> cursor-y;
+    in property <bool> frame-shown;
+    in property <length> frame-x;
+    in property <length> frame-y;
+    in property <length> frame-width;
+    in property <length> frame-height;
+
+    // O que está escolhido ou, sem nada, o que se vai desenhar.
+    in property <string> heading;
+    // Há formas escolhidas: rodam-se, espelham-se e passam para a frente ou para trás.
+    in property <bool> shapes;
+    in property <bool> can-delete;
+    in property <bool> can-paste;
+    // Nada escolhido nem para desenhar: mostra o símbolo.
+    in property <bool> whole;
+    in property <bool> has-stroke;
+    in property <int> width: -1;
+    in property <bool> has-dashed;
+    in property <bool> dashed;
+    in property <bool> has-fill;
+    in property <int> fill: -1;
+    in property <bool> has-alert;
+    in property <bool> alert;
+    // -1 não se aplica, 0 linha aberta, 1 figura fechada.
+    in property <int> closed: -1;
+    in property <bool> has-text;
+    in-out property <string> text;
+    in property <bool> has-size;
+    in property <int> size: -1;
+    in property <int> terminal: -1;
+    in-out property <string> terminal-name;
+    in property <[string]> terminals;
+    // Os bornes são os da peça: não se juntam nem se tiram.
+    in property <bool> fixed-terminals;
+    // O texto acabou de se pôr: escreve-se já por cima dele.
+    in property <int> writing;
+    // Num ecrã estreito, o painel abre-se por cima da tela.
+    in-out property <bool> props-open;
+    // Com a barra de espaços premida, arrastar move a vista.
+    in-out property <bool> space-held;
+
+    // Abre o editor com o símbolo da peça escolhida na folha, ou em branco.
+    callback show();
+    // Faz o guia ilustrado, em PDF; depois está em `path`, ou `error` diz o que falhou.
+    callback guide();
+    callback guide-ready(string, string);
+    callback op(DrawOp);
+    callback pick-tool(int);
+    callback pick-active(bool);
+    callback pick-style(DrawStyle, int);
+    callback choose-part();
+    callback name-edited(string);
+    callback text-edited(string);
+    callback terminal-edited(int, string);
+
+    callback sized(length, length);
+    // Um painel tapa a tela, de cima até esta altura.
+    callback covered(length);
+    callback down(length, length, bool, KeyboardModifiers, bool);
+    callback moved(length, length, KeyboardModifiers);
+    callback up(length, length, KeyboardModifiers);
+    callback hovered(length, length, KeyboardModifiers);
+    callback left-canvas();
+    callback cancelled();
+    callback zoomed(float, length, length);
+    callback panned(length, length);
+    callback pinch-started();
+    callback pinched(float, length, length);
+}

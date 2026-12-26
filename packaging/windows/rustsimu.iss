@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.0.2"
+  #define AppVersion "0.0.3"
 #endif
 
 #define MyAppName "RustSimu"
@@ -48,11 +48,15 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+[InstallDelete]
+; A pasta dos símbolos até à versão 0.0.2.
+Type: filesandordirs; Name: "{app}\symbols_qet"
+
 [Files]
 Source: "..\..\dist\RustSimu\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\RustSimu\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\RustSimu\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\..\dist\RustSimu\symbols_qet\*"; DestDir: "{app}\symbols_qet"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\dist\RustSimu\simbolos\*"; DestDir: "{app}\simbolos"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\dist\RustSimu\Projetos\*"; DestDir: "{app}\Projetos"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]

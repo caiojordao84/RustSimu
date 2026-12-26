@@ -1,5 +1,5 @@
 ---
-description: Implementa e corrige o motor de simulação elétrica (sim.rs) validando com a suíte de circuitos reais
+description: Implementa e corrige o motor de simulação elétrica (sim/) validando com a suíte de circuitos reais
 mode: subagent
 color: "#e05561"
 permissions:
@@ -18,17 +18,19 @@ eletrotécnicas do §3, as diretrizes de engenharia do §5 e o protocolo de entr
 
 ## Escopo
 
-- `crates/rustsimu-core/src/sim/` — motor de simulação modularizado em 5 componentes:
+- `crates/rustsimu-core/src/sim/` — motor de simulação:
   - `graph.rs`: grafo topológico espacial por coordenadas `(x, y)` e isolamento de blocos visuais (`!is_wireable()`).
   - `cache.rs`: cache de adjacência de rede por hash topológico.
   - `rules.rs`: classificação funcional de componentes via `CanonicalKind`.
-  - `solver.rs`: propagação BFS de potenciais, injeção de fontes e cascata de ponto fixo.
+  - `solver.rs` e `solver/`: propagação BFS de potenciais, injeção de fontes e cascata de ponto fixo.
   - `timers.rs`: temporizadores determinísticos TON e TOF.
-- `src/canonical.rs` — tipagem de componentes (`CanonicalKind`) e predicado `is_wireable()`.
-- `crates/rustsimu-core/src/model.rs` — representação de dados e campos transitórios em `SimState`.
-- `tests/integration_tests.rs` e unittests em `crates/rustsimu-core/src/sim/` — testes de simulação de circuitos reais (rede de proteção).
+  - `motors/`, `drives.rs`, `detectors.rs`, `actuators.rs`, `commands.rs`: um assunto por ficheiro.
+  - `fluids.rs` e `fluids/`: ar e óleo, ligados ao cálculo de `crates/fluidos`.
+- `crates/rustsimu-core/src/symbols/canonical.rs` — tipagem de componentes (`CanonicalKind`) e predicado `is_wireable()`.
+- `crates/rustsimu-core/src/model/mod.rs` — representação de dados e campos transitórios em `SimState`.
+- `crates/rustsimu-core/tests/simulacao/` e `tests/fluidos/`, e os `tests.rs` de `crates/rustsimu-core/src/sim/` — testes de simulação de circuitos reais (rede de proteção).
 
-Evite tocar em código de UI (`canvas_view.rs`, `theme.rs`, `icons.rs`, `layout.rs`).
+Evite tocar em código de UI (`crates/rustsimu-app`).
 
 ## Fluxo obrigatório
 
@@ -53,7 +55,7 @@ Evite tocar em código de UI (`canvas_view.rs`, `theme.rs`, `icons.rs`, `layout.
   contatos NA com dígito 3/4, NF com dígito 1/2.
 - **Momentâneos** conduzem apenas enquanto pressionados; **retentivos** alternam e
   retêm estado (§3.4).
-- Nunca altere códigos `tipo` sem sincronizar `sim.rs` + `symbols.rs` + `io.rs`
+- Nunca altere códigos `tipo` sem sincronizar `sim/` + `symbols/` + `files/io.rs`
   (§5.1), nem remova comentários de engenharia reversa (§5.2).
 
 ## Reporte ao final

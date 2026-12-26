@@ -1,0 +1,170 @@
+// A tela onde se desenha.
+
+import { Theme, I18n, ToolButton } from "../../controls/controls.slint";
+import { DrawOp, Drawing } from "state.slint";
+
+export component Canvas inherits Rectangle {
+    callback touched();
+    background: Theme.surface-2;
+    clip: true;
+    // Por esta ordem: nada, traço, aviso, fundo, suave, o outro desenho, escolhido, a meio.
+    pure function ink(i: int) -> color {
+        return i == 1 ? Theme.text
+            : i == 2 ? Theme.danger
+            : i == 3 ? Theme.surface-2
+            : i == 4 ? Theme.text.with-alpha(0.1)
+            : i == 5 ? Theme.text-2.with-alpha(0.4)
+            : i == 6 ? Theme.primary.with-alpha(0.4)
+            : i == 7 ? Theme.primary
+            : transparent;
+    }
+    function resized() {
+        Drawing.sized(self.width, self.height);
+    }
+    init => { self.resized(); }
+    changed width => { self.resized(); }
+    changed height => { self.resized(); }
+
+    Path {
+        fit: preserve;
+        commands: Drawing.grid-fine;
+        stroke: Theme.border.with-alpha(0.7);
+        stroke-width: 1px;
+    }
+    Path {
+        fit: preserve;
+        commands: Drawing.grid-modules;
+        stroke: Theme.border-strong.with-alpha(0.8);
+        stroke-width: 1px;
+    }
+    for layer in Drawing.layers: Path {
+        fit: preserve;
+        commands: layer.path;
+        stroke: root.ink(layer.stroke);
+        stroke-width: layer.width * 1px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: root.ink(layer.fill);
+    }
+    for mark in Drawing.marks: Rectangle {
+        Rectangle {
+            x: mark.x * 1px - self.width / 2;
+            y: mark.y * 1px - self.height / 2;
+            width: mark.chosen ? 17px : 9px;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: mark.chosen ? Theme.primary.with-alpha(0.25) : Theme.primary;
+            border-width: mark.chosen ? 2px : 0px;
+            border-color: Theme.primary;
+        }
+        Text {
+            x: mark.name-x * 1px;
+            y: mark.name-y * 1px;
+            text: mark.name;
+            color: Theme.primary;
+            font-size: max(1px, mark.size * 1px);
+        }
+    }
+    for handle in Drawing.handles: Rectangle {
+        x: handle.x * 1px - self.width / 2;
+        y: handle.y * 1px - self.height / 2;
+        width: Theme.desktop ? 10px : 14px;
+        height: self.width;
+        border-radius: handle.round ? self.width / 2 : 2px;
+        background: Theme.surface-1;
+        border-width: 2px;
+        border-color: Theme.primary;
+    }
+    if Drawing.cursor-shown: Rectangle {
+        x: Drawing.cursor-x - self.width / 2;
+        y: Drawing.cursor-y - self.height / 2;
+        width: 11px;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: 2px;
+        border-color: Theme.primary;
+    }
+    if Drawing.frame-shown: Rectangle {
+        x: Drawing.frame-x;
+        y: Drawing.frame-y;
+        width: Drawing.frame-width;
+        height: Drawing.frame-height;
+        background: Theme.primary.with-alpha(0.12);
+        border-width: 1px;
+        border-color: Theme.primary;
+    }
+
+    pinch := ScaleRotateGestureHandler {
+        started => { Drawing.pinch-started(); }
+        updated => { Drawing.pinched(self.scale, self.center.x, self.center.y); }
+
+        touch := TouchArea {
+            // Há um botão carregado, seja qual for: `pressed` só conta o esquerdo.
+            property <bool> held;
+            mouse-cursor: Drawing.space-held ? MouseCursor.grab : Drawing.tool == 0 ? MouseCursor.default : MouseCursor.crosshair;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down && event.button != PointerEventButton.right {
+                    root.touched();
+                    self.held = true;
+                    Drawing.down(self.mouse-x, self.mouse-y, event.touch-finger-id == 0 && !Theme.fingers, event.modifiers, event.button == PointerEventButton.middle || Drawing.space-held);
+                } else if event.kind == PointerEventKind.up && event.button != PointerEventButton.right {
+                    self.held = false;
+                    Drawing.up(self.mouse-x, self.mouse-y, event.modifiers);
+                } else if event.kind == PointerEventKind.cancel {
+                    self.held = false;
+                    Drawing.cancelled();
+                } else if event.kind == PointerEventKind.move && self.held && !pinch.active {
+                    Drawing.moved(self.mouse-x, self.mouse-y, event.modifiers);
+                } else if event.kind == PointerEventKind.move && !self.held && !Theme.fingers {
+                    Drawing.hovered(self.mouse-x, self.mouse-y, event.modifiers);
+                }
+            }
+            changed has-hover => {
+                if !self.has-hover {
+                    Drawing.left-canvas();
+                }
+            }
+            scroll-event(event) => {
+                if event.modifiers.shift {
+                    Drawing.panned(event.delta-y + event.delta-x, 0px);
+                } else {
+                    Drawing.zoomed(event.delta-y / 1px, self.mouse-x, self.mouse-y);
+                }
+                accept
+            }
+        }
+    }
+
+    // Acionada, a peça ainda não tem desenho dela.
+    if Drawing.active && !Drawing.has-active: Rectangle {
+        width: min(parent.width - 32px, 400px);
+        height: ask.preferred-height;
+        border-radius: 10px;
+        background: Theme.surface-1;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        TouchArea { }
+        ask := VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+            Text {
+                text: I18n.t("Acionado, o símbolo é o mesmo com a cor da simulação. Faça outro desenho se a peça muda de forma, como um contato que fecha.");
+                color: Theme.text;
+                font-size: 14px;
+                wrap: word-wrap;
+            }
+            ToolButton {
+                height: 40px;
+                text: I18n.t("Começar por uma cópia");
+                primary: true;
+                tint: Theme.primary;
+                clicked => { Drawing.op(DrawOp.start-copy); }
+            }
+            ToolButton {
+                height: 40px;
+                text: I18n.t("Começar em branco");
+                clicked => { Drawing.op(DrawOp.start-blank); }
+            }
+        }
+    }
+}

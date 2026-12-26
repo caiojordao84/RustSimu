@@ -19,11 +19,12 @@ removidos ou alterados (§5.2).
 
 ## Escopo
 
-- `crates/rustsimu-core/src/io.rs` — `serialize_cad_str`, `parse_cad_str`, `save_document`,
+- `crates/rustsimu-core/src/files/io.rs` — `serialize_cad_str`, `parse_cad_str`, `save_document`,
   `load_document`.
-- Sinalizadores de compatibilidade em `crates/rustsimu-core/src/model.rs` — `is_extended_cad_type`,
+- Sinalizadores de compatibilidade em `crates/rustsimu-core/src/model/mod.rs` — `is_extended_cad_type`,
   `is_wire`, `is_junction`.
-- Testes de roundtrip (`mod tests` do `main.rs`) e fixtures de `Projetos/*.cad`.
+- Testes de roundtrip em `crates/rustsimu-core/tests/`, com os exemplos de `Projetos/*.cad` e os
+  projetos de ensaio de `crates/rustsimu-core/tests/fixtures/projetos/`.
 
 ## Fluxo obrigatório
 
@@ -38,8 +39,10 @@ removidos ou alterados (§5.2).
 
 - O layout reproduz `OnFileSave` (0x00431600) e `OnFileOpen` (0x0042c290): itens
   `*id*tipo#tag#value#p1..#p8(9)#`, inteiros de visibilidade de pinos, 15 inteiros
-  de coordenadas/propriedades, `$$$`, settings, `&&&`, cajetín com truncamentos
-  fixos (11, 11, 11, 11, 25, 25, 11, 11, 11, 21 caracteres), 14 flags de 1 dígito e
+  de coordenadas/propriedades, `$$$`, settings, `&&&`, cajetín com larguras
+  fixas (11, 11, 11, 11, 25, 25, 11, 11, 11, 21 caracteres; um nome de ficheiro mais
+  comprido baralha-lhe as 14 flags): desenhado (data e nome), verificado (data e nome), entidade, título, data,
+  número, "de" e arquivo, com os campos às vezes cheios de `*` em vez de espaços; 14 flags de 1 dígito e
   trailer `***$$$&&&***$$$&&&`.
 - Pinos: 8 por padrão; 9 para tipos estendidos (1052, 1073, 10500..=10550).
 - Codificação: nova escrita é UTF-8; leitura legada é ANSI/Latin-1 (na prática

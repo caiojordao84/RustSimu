@@ -1,0 +1,2854 @@
+# Os símbolos elétricos com que o programa vem: um .svg por desenho, nesta pasta.
+# O formato é o das bibliotecas do utilizador, com mais estes campos:
+#   kind: o que a peça é na simulação   slug: o nome dela em projetos antigos
+#   positions: os desenhos das outras posições, a seguir a "active"
+# Não mudar "id" nem "slug": os projetos guardados usam-nos.
+version = 1
+name = "IEC"
+description = "Os símbolos do RustSimu, segundo a IEC 60617."
+
+[[symbols]]
+id = "00001"
+name = "Motor Assíncrono Trifásico"
+group = "Motores"
+like = "t1000"
+kind = "motor"
+slug = "1000_motor_assíncrono_trifásico"
+drawing = "1000-motor-assincrono-trifasico.svg"
+active = "1000-motor-assincrono-trifasico-1.svg"
+terminals = [
+    { name = "U1", x = 0, y = 0 },
+    { name = "V1", x = 48, y = 0 },
+    { name = "W1", x = 96, y = 0 },
+    { name = "PE", x = 144, y = 0 },
+]
+
+[[symbols]]
+id = "00002"
+name = "Motor Trifásico 6 Terminais (Estrela-Triângulo)"
+group = "Motores"
+like = "t1001"
+kind = "motor"
+slug = "1001_motor_trifásico_6_terminais_estrela-triângulo"
+drawing = "1001-motor-trifasico-6-terminais-estrela-triangulo.svg"
+active = "1001-motor-trifasico-6-terminais-estrela-triangulo-1.svg"
+terminals = [
+    { name = "U1", x = 0, y = 0 },
+    { name = "V1", x = 48, y = 0 },
+    { name = "W1", x = 96, y = 0 },
+    { name = "PE", x = 144, y = 0 },
+    { name = "W2", x = 0, y = 192 },
+    { name = "U2", x = 48, y = 192 },
+    { name = "V2", x = 96, y = 192 },
+]
+
+[[symbols]]
+id = "00003"
+name = "Motor Monofásico"
+group = "Motores"
+like = "t1002"
+kind = "motor"
+slug = "1002_motor_monofásico"
+drawing = "1002-motor-monofasico.svg"
+active = "1002-motor-monofasico-1.svg"
+terminals = [
+    { name = "U1", x = 0, y = 0 },
+    { name = "V1", x = 96, y = 0 },
+    { name = "PE", x = 144, y = 0 },
+]
+
+[[symbols]]
+id = "0245E"
+name = "Motor Trifásico Dahlander (2 Velocidades)"
+group = "Motores"
+like = "t1003"
+kind = "motor"
+slug = "1003_motor_trifásico_dahlander_2_velocidades"
+drawing = "1003-motor-trifasico-dahlander-2-velocidades.svg"
+active = "1003-motor-trifasico-dahlander-2-velocidades-1.svg"
+terminals = [
+    { name = "1U", x = 0, y = 0 },
+    { name = "1V", x = 48, y = 0 },
+    { name = "1W", x = 96, y = 0 },
+    { name = "PE", x = 144, y = 0 },
+    { name = "2U", x = 0, y = 144 },
+    { name = "2V", x = 48, y = 144 },
+    { name = "2W", x = 96, y = 144 },
+]
+
+[[symbols]]
+id = "0245F"
+name = "Motor Trifásico de Rotor Bobinado (Anéis)"
+group = "Motores"
+like = "t1004"
+kind = "motor"
+slug = "1004_motor_trifásico_de_rotor_bobinado_anéis"
+drawing = "1004-motor-trifasico-de-rotor-bobinado-aneis.svg"
+active = "1004-motor-trifasico-de-rotor-bobinado-aneis-1.svg"
+terminals = [
+    { name = "U", x = 0, y = 0 },
+    { name = "V", x = 48, y = 0 },
+    { name = "W", x = 96, y = 0 },
+    { name = "PE", x = 144, y = 0 },
+    { name = "K", x = 0, y = 144 },
+    { name = "L", x = 48, y = 144 },
+    { name = "M", x = 96, y = 144 },
+]
+
+[[symbols]]
+id = "02460"
+name = "Motor 2 Velocidades (Enrolamentos Separados)"
+group = "Motores"
+like = "t1005"
+kind = "motor"
+slug = "1005_motor_2_velocidades_enrolamentos_separados"
+drawing = "1005-motor-2-velocidades-enrolamentos-separados.svg"
+active = "1005-motor-2-velocidades-enrolamentos-separados-1.svg"
+terminals = [
+    { name = "1U", x = 0, y = 0 },
+    { name = "1V", x = 48, y = 0 },
+    { name = "1W", x = 96, y = 0 },
+    { name = "PE", x = 144, y = 0 },
+    { name = "2U", x = 0, y = 144 },
+    { name = "2V", x = 48, y = 144 },
+    { name = "2W", x = 96, y = 144 },
+]
+
+[[symbols]]
+id = "02461"
+name = "Motor CC de Ímã Permanente"
+group = "Motores"
+like = "t1006"
+kind = "motor"
+slug = "1006_motor_cc_de_ímã_permanente"
+drawing = "1006-motor-cc-de-ima-permanente.svg"
+active = "1006-motor-cc-de-ima-permanente-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+    { name = "PE", x = 96, y = 0 },
+]
+
+[[symbols]]
+id = "02462"
+name = "Motor CC de Excitação Independente"
+group = "Motores"
+like = "t1007"
+kind = "motor"
+slug = "1007_motor_cc_de_excitação_independente"
+drawing = "1007-motor-cc-de-excitacao-independente.svg"
+active = "1007-motor-cc-de-excitacao-independente-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 48, y = 0 },
+    { name = "F1", x = 96, y = 0 },
+    { name = "F2", x = 144, y = 0 },
+    { name = "PE", x = 192, y = 0 },
+]
+
+[[symbols]]
+id = "02463"
+name = "Motor Monofásico 4 Fios (U1-U2 / Z1-Z2)"
+group = "Motores"
+like = "t1008"
+kind = "motor"
+slug = "1008_motor_monofásico_4_fios_u1-u2_-_z1-z2"
+drawing = "1008-motor-monofasico-4-fios-u1-u2-z1-z2.svg"
+active = "1008-motor-monofasico-4-fios-u1-u2-z1-z2-1.svg"
+terminals = [
+    { name = "U1", x = 0, y = 0 },
+    { name = "U2", x = 48, y = 0 },
+    { name = "Z1", x = 96, y = 0 },
+    { name = "Z2", x = 144, y = 0 },
+    { name = "PE", x = 192, y = 0 },
+]
+
+[[symbols]]
+id = "02464"
+name = "Freio Eletromagnético de Motor"
+group = "Motores"
+like = "t1009"
+kind = "motor"
+slug = "1009_freio_eletromagnético_de_motor"
+drawing = "1009-freio-eletromagnetico-de-motor.svg"
+active = "1009-freio-eletromagnetico-de-motor-1.svg"
+terminals = [
+    { name = "B1", x = 0, y = 0 },
+    { name = "B2", x = 48, y = 0 },
+]
+
+[[symbols]]
+id = "02465"
+name = "Motor Trifásico Ligação Monofásica (Steinmetz)"
+group = "Motores"
+like = "t1010"
+kind = "motor"
+slug = "1010_motor_trifásico_ligação_monofásica_steinmetz"
+drawing = "1010-motor-trifasico-ligacao-monofasica-steinmetz.svg"
+active = "1010-motor-trifasico-ligacao-monofasica-steinmetz-1.svg"
+terminals = [
+    { name = "U1", x = 0, y = 0 },
+    { name = "V1", x = 48, y = 0 },
+    { name = "W1", x = 96, y = 0 },
+    { name = "PE", x = 144, y = 0 },
+]
+
+[[symbols]]
+id = "02466"
+name = "Motor de Passo Unipolar (5 Fios)"
+group = "Motores"
+like = "t1011"
+kind = "motor"
+slug = "1011_motor_de_passo_unipolar_5_fios"
+drawing = "1011-motor-de-passo-unipolar-5-fios.svg"
+active = "1011-motor-de-passo-unipolar-5-fios-1.svg"
+terminals = [
+    { name = "A", x = 0, y = 0 },
+    { name = "B", x = 48, y = 0 },
+    { name = "C", x = 96, y = 0 },
+    { name = "D", x = 144, y = 0 },
+    { name = "COM", x = 192, y = 0 },
+]
+
+[[symbols]]
+id = "02467"
+name = "Motor de Passo Bipolar (4 Fios)"
+group = "Motores"
+like = "t1012"
+kind = "motor"
+slug = "1012_motor_de_passo_bipolar_4_fios"
+drawing = "1012-motor-de-passo-bipolar-4-fios.svg"
+active = "1012-motor-de-passo-bipolar-4-fios-1.svg"
+terminals = [
+    { name = "A+", x = 0, y = 0 },
+    { name = "A-", x = 48, y = 0 },
+    { name = "B+", x = 96, y = 0 },
+    { name = "B-", x = 144, y = 0 },
+]
+
+[[symbols]]
+id = "02484"
+name = "Resistência de Potência (1P)"
+group = "Potência / Drives"
+like = "t1050"
+kind = "passive"
+slug = "1050_resistência_de_potência_1p"
+drawing = "1050-resistencia-de-potencia-1p.svg"
+terminals = [
+    { name = "R1", x = 0, y = 0 },
+    { name = "R2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02485"
+name = "Banco de Resistências Trifásico (3P)"
+group = "Potência / Drives"
+like = "t1051"
+kind = "passive"
+slug = "1051_banco_de_resistências_trifásico_3p"
+drawing = "1051-banco-de-resistencias-trifasico-3p.svg"
+terminals = [
+    { name = "U1", x = 0, y = 0 },
+    { name = "V1", x = 48, y = 0 },
+    { name = "W1", x = 96, y = 0 },
+    { name = "U2", x = 0, y = 96 },
+    { name = "V2", x = 48, y = 96 },
+    { name = "W2", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "02486"
+name = "Autotransformador Trifásico de Partida"
+group = "Potência / Drives"
+like = "t1052"
+kind = "passive"
+slug = "1052_autotransformador_trifásico_de_partida"
+drawing = "1052-autotransformador-trifasico-de-partida.svg"
+terminals = [
+    { name = "U1", x = 0, y = 0 },
+    { name = "V1", x = 48, y = 0 },
+    { name = "W1", x = 96, y = 0 },
+    { name = "U2", x = 144, y = 96 },
+    { name = "V2", x = 192, y = 96 },
+    { name = "W2", x = 240, y = 96 },
+    { name = "K", x = 0, y = 144 },
+    { name = "L", x = 48, y = 144 },
+    { name = "M", x = 96, y = 144 },
+]
+
+[[symbols]]
+id = "02487"
+name = "Soft-Starter CA (Estágio de Potência)"
+group = "Potência / Drives"
+like = "t1053"
+kind = "load"
+slug = "1053_soft-starter_ca_estágio_de_potência"
+drawing = "1053-soft-starter-ca-estagio-de-potencia.svg"
+active = "1053-soft-starter-ca-estagio-de-potencia-1.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "U", x = 0, y = 144 },
+    { name = "V", x = 48, y = 144 },
+    { name = "W", x = 96, y = 144 },
+]
+
+[[symbols]]
+id = "02488"
+name = "Inversor de Frequência VFD (Monofásico -> 3~)"
+group = "Potência / Drives"
+like = "t1054"
+kind = "load"
+slug = "1054_inversor_de_frequência_vfd_monofásico_->_3~"
+drawing = "1054-inversor-de-frequencia-vfd-monofasico-3.svg"
+active = "1054-inversor-de-frequencia-vfd-monofasico-3-1.svg"
+terminals = [
+    { name = "L", x = 0, y = 0 },
+    { name = "N", x = 48, y = 0 },
+    { name = "PE", x = 96, y = 0 },
+    { name = "U", x = 0, y = 144 },
+    { name = "V", x = 48, y = 144 },
+    { name = "W", x = 96, y = 144 },
+]
+
+[[symbols]]
+id = "02489"
+name = "Inversor de Frequência VFD (Trifásico 3~)"
+group = "Potência / Drives"
+like = "t1055"
+kind = "load"
+slug = "1055_inversor_de_frequência_vfd_trifásico_3~"
+drawing = "1055-inversor-de-frequencia-vfd-trifasico-3.svg"
+active = "1055-inversor-de-frequencia-vfd-trifasico-3-1.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "U", x = 0, y = 144 },
+    { name = "V", x = 48, y = 144 },
+    { name = "W", x = 96, y = 144 },
+]
+
+[[symbols]]
+id = "0248A"
+name = "Unidade de Controle VFD CA"
+group = "Potência / Drives"
+like = "t1056"
+kind = "block"
+slug = "1056_unidade_de_controle_vfd_ca"
+drawing = "1056-unidade-de-controle-vfd-ca.svg"
+active = "1056-unidade-de-controle-vfd-ca-1.svg"
+terminals = [
+    { name = "FWD", x = 0, y = 0 },
+    { name = "REV", x = 48, y = 0 },
+    { name = "V1", x = 96, y = 0 },
+    { name = "V2", x = 144, y = 0 },
+    { name = "COM", x = 192, y = 0 },
+    { name = "ALM", x = 0, y = 96 },
+    { name = "OK", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "0248B"
+name = "Variador CC Monofásico 2Q"
+group = "Potência / Drives"
+like = "t1057"
+kind = "load"
+slug = "1057_variador_cc_monofásico_2q"
+drawing = "1057-variador-cc-monofasico-2q.svg"
+active = "1057-variador-cc-monofasico-2q-1.svg"
+terminals = [
+    { name = "L", x = 0, y = 0 },
+    { name = "N", x = 48, y = 0 },
+    { name = "A+", x = 0, y = 144 },
+    { name = "A-", x = 48, y = 144 },
+    { name = "F+", x = 96, y = 144 },
+    { name = "F-", x = 144, y = 144 },
+]
+
+[[symbols]]
+id = "0248C"
+name = "Variador CC Monofásico 4Q Reversível"
+group = "Potência / Drives"
+like = "t1058"
+kind = "load"
+slug = "1058_variador_cc_monofásico_4q_reversível"
+drawing = "1058-variador-cc-monofasico-4q-reversivel.svg"
+active = "1058-variador-cc-monofasico-4q-reversivel-1.svg"
+terminals = [
+    { name = "L", x = 0, y = 0 },
+    { name = "N", x = 48, y = 0 },
+    { name = "A+", x = 0, y = 144 },
+    { name = "A-", x = 48, y = 144 },
+    { name = "F+", x = 96, y = 144 },
+    { name = "F-", x = 144, y = 144 },
+]
+
+[[symbols]]
+id = "0248D"
+name = "Variador CC Trifásico 2Q"
+group = "Potência / Drives"
+like = "t1059"
+kind = "load"
+slug = "1059_variador_cc_trifásico_2q"
+drawing = "1059-variador-cc-trifasico-2q.svg"
+active = "1059-variador-cc-trifasico-2q-1.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "A+", x = 0, y = 144 },
+    { name = "A-", x = 48, y = 144 },
+    { name = "F+", x = 96, y = 144 },
+    { name = "F-", x = 144, y = 144 },
+]
+
+[[symbols]]
+id = "0248E"
+name = "Variador CC Trifásico 4Q Reversível"
+group = "Potência / Drives"
+like = "t1060"
+kind = "load"
+slug = "1060_variador_cc_trifásico_4q_reversível"
+drawing = "1060-variador-cc-trifasico-4q-reversivel.svg"
+active = "1060-variador-cc-trifasico-4q-reversivel-1.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "A+", x = 0, y = 144 },
+    { name = "A-", x = 48, y = 144 },
+    { name = "F+", x = 96, y = 144 },
+    { name = "F-", x = 144, y = 144 },
+]
+
+[[symbols]]
+id = "0248F"
+name = "Unidade de Controle Variador CC"
+group = "Potência / Drives"
+like = "t1061"
+kind = "block"
+slug = "1061_unidade_de_controle_variador_cc"
+drawing = "1061-unidade-de-controle-variador-cc.svg"
+active = "1061-unidade-de-controle-variador-cc-1.svg"
+terminals = [
+    { name = "FWD", x = 0, y = 0 },
+    { name = "REV", x = 48, y = 0 },
+    { name = "V1", x = 96, y = 0 },
+    { name = "V2", x = 144, y = 0 },
+    { name = "COM", x = 192, y = 0 },
+    { name = "OK", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02490"
+name = "Unidade de Controle Soft-Starter"
+group = "Potência / Drives"
+like = "t1062"
+kind = "block"
+slug = "1062_unidade_de_controle_soft-starter"
+drawing = "1062-unidade-de-controle-soft-starter.svg"
+active = "1062-unidade-de-controle-soft-starter-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 48, y = 0 },
+    { name = "RUN", x = 96, y = 0 },
+    { name = "STOP", x = 144, y = 0 },
+    { name = "BYP", x = 0, y = 96 },
+    { name = "ALM", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "02491"
+name = "Unidade de Controle VFD CA Estendida"
+group = "Potência / Drives"
+like = "t1063"
+kind = "block"
+slug = "1063_unidade_de_controle_vfd_ca_estendida"
+drawing = "1063-unidade-de-controle-vfd-ca-estendida.svg"
+active = "1063-unidade-de-controle-vfd-ca-estendida-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 48, y = 0 },
+    { name = "I1", x = 96, y = 0 },
+    { name = "I2", x = 144, y = 0 },
+    { name = "I3", x = 192, y = 0 },
+    { name = "I4", x = 240, y = 0 },
+    { name = "COM", x = 288, y = 0 },
+    { name = "R1", x = 0, y = 96 },
+    { name = "R2", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "02492"
+name = "Driver Motor de Passo Unipolar (CLK/DIR)"
+group = "Potência / Drives"
+like = "t1065"
+kind = "load"
+slug = "1065_driver_motor_de_passo_unipolar_clk-dir"
+drawing = "1065-driver-motor-de-passo-unipolar-clk-dir.svg"
+active = "1065-driver-motor-de-passo-unipolar-clk-dir-1.svg"
+terminals = [
+    { name = "+V", x = 0, y = 0 },
+    { name = "0V", x = 48, y = 0 },
+    { name = "CLK", x = 96, y = 0 },
+    { name = "DIR", x = 144, y = 0 },
+    { name = "A", x = 0, y = 144 },
+    { name = "B", x = 48, y = 144 },
+    { name = "C", x = 96, y = 144 },
+    { name = "D", x = 144, y = 144 },
+]
+
+[[symbols]]
+id = "02493"
+name = "Driver Motor de Passo Bipolar (2 CLK)"
+group = "Potência / Drives"
+like = "t1066"
+kind = "load"
+slug = "1066_driver_motor_de_passo_bipolar_2_clk"
+drawing = "1066-driver-motor-de-passo-bipolar-2-clk.svg"
+active = "1066-driver-motor-de-passo-bipolar-2-clk-1.svg"
+terminals = [
+    { name = "+V", x = 0, y = 0 },
+    { name = "0V", x = 48, y = 0 },
+    { name = "CW", x = 96, y = 0 },
+    { name = "CCW", x = 144, y = 0 },
+    { name = "A+", x = 0, y = 144 },
+    { name = "A-", x = 48, y = 144 },
+    { name = "B+", x = 96, y = 144 },
+    { name = "B-", x = 144, y = 144 },
+]
+
+[[symbols]]
+id = "02494"
+name = "Driver Motor de Passo Bipolar (CLK/DIR)"
+group = "Potência / Drives"
+like = "t1067"
+kind = "load"
+slug = "1067_driver_motor_de_passo_bipolar_clk-dir"
+drawing = "1067-driver-motor-de-passo-bipolar-clk-dir.svg"
+active = "1067-driver-motor-de-passo-bipolar-clk-dir-1.svg"
+terminals = [
+    { name = "+V", x = 0, y = 0 },
+    { name = "0V", x = 48, y = 0 },
+    { name = "CLK", x = 96, y = 0 },
+    { name = "DIR", x = 144, y = 0 },
+    { name = "A+", x = 0, y = 144 },
+    { name = "A-", x = 48, y = 144 },
+    { name = "B+", x = 96, y = 144 },
+    { name = "B-", x = 144, y = 144 },
+]
+
+[[symbols]]
+id = "02495"
+name = "Relé de Estado Sólido SSR (Controle CC)"
+group = "Relés Eletrônicos"
+like = "t1070"
+kind = "relay_coil"
+slug = "1070_relé_de_estado_sólido_ssr_controle_cc"
+drawing = "1070-rele-de-estado-solido-ssr-controle-cc.svg"
+active = "1070-rele-de-estado-solido-ssr-controle-cc-1.svg"
+terminals = [
+    { name = "A1+", x = 0, y = 0 },
+    { name = "A2-", x = 0, y = 96 },
+    { name = "1", x = 48, y = 0 },
+    { name = "2", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "02496"
+name = "Relé de Estado Sólido SSR (Controle CA)"
+group = "Relés Eletrônicos"
+like = "t1071"
+kind = "relay_coil"
+slug = "1071_relé_de_estado_sólido_ssr_controle_ca"
+drawing = "1071-rele-de-estado-solido-ssr-controle-ca.svg"
+active = "1071-rele-de-estado-solido-ssr-controle-ca-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+    { name = "1", x = 48, y = 0 },
+    { name = "2", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "02497"
+name = "Contator de Estado Sólido SSR Trifásico"
+group = "Relés Eletrônicos"
+like = "t1072"
+kind = "relay_coil"
+slug = "1072_contator_de_estado_sólido_ssr_trifásico"
+drawing = "1072-contator-de-estado-solido-ssr-trifasico.svg"
+active = "1072-contator-de-estado-solido-ssr-trifasico-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 48, y = 0 },
+    { name = "L1", x = 96, y = 0 },
+    { name = "L2", x = 144, y = 0 },
+    { name = "L3", x = 192, y = 0 },
+    { name = "T1", x = 96, y = 96 },
+    { name = "T2", x = 144, y = 96 },
+    { name = "T3", x = 192, y = 96 },
+]
+
+[[symbols]]
+id = "02498"
+name = "Contator Inversor de Estado Sólido SSR 3~"
+group = "Relés Eletrônicos"
+like = "t1073"
+kind = "relay_coil"
+slug = "1073_contator_inversor_de_estado_sólido_ssr_3~"
+drawing = "1073-contator-inversor-de-estado-solido-ssr-3.svg"
+active = "1073-contator-inversor-de-estado-solido-ssr-3-1.svg"
+terminals = [
+    { name = "FWD", x = 0, y = 0 },
+    { name = "REV", x = 48, y = 0 },
+    { name = "COM", x = 96, y = 0 },
+    { name = "L1", x = 144, y = 0 },
+    { name = "L2", x = 192, y = 0 },
+    { name = "L3", x = 240, y = 0 },
+    { name = "T1", x = 144, y = 96 },
+    { name = "T2", x = 192, y = 96 },
+    { name = "T3", x = 240, y = 96 },
+]
+
+[[symbols]]
+id = "02499"
+name = "Relé Eletrônico SPST (NA)"
+group = "Relés Eletrônicos"
+like = "t1074"
+kind = "relay_coil"
+slug = "1074_relé_eletrônico_spst_na"
+drawing = "1074-rele-eletronico-spst-na.svg"
+active = "1074-rele-eletronico-spst-na-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+    { name = "13", x = 48, y = 0 },
+    { name = "14", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "0249A"
+name = "Relé Eletrônico SPDT (Comutador)"
+group = "Relés Eletrônicos"
+like = "t1075"
+kind = "relay_coil"
+slug = "1075_relé_eletrônico_spdt_comutador"
+drawing = "1075-rele-eletronico-spdt-comutador.svg"
+active = "1075-rele-eletronico-spdt-comutador-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+    { name = "11", x = 48, y = 0 },
+    { name = "12", x = 48, y = 96 },
+    { name = "14", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "0249B"
+name = "Módulo Relé Eletrônico 1 Canal"
+group = "Relés Eletrônicos"
+like = "t1076"
+kind = "relay_coil"
+slug = "1076_módulo_relé_eletrônico_1_canal"
+drawing = "1076-modulo-rele-eletronico-1-canal.svg"
+active = "1076-modulo-rele-eletronico-1-canal-1.svg"
+terminals = [
+    { name = "VCC", x = 0, y = 0 },
+    { name = "GND", x = 48, y = 0 },
+    { name = "IN", x = 96, y = 0 },
+    { name = "COM", x = 0, y = 96 },
+    { name = "NO", x = 48, y = 96 },
+    { name = "NC", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "00004"
+name = "Contator de Potência 2P"
+group = "Contatores/Chaves"
+like = "t2000"
+kind = "contactor_contact"
+slug = "2000_contator_de_potência_2p"
+drawing = "2000-contator-de-potencia-2p.svg"
+active = "2000-contator-de-potencia-2p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "00005"
+name = "Contator Trifásico 3P"
+group = "Contatores/Chaves"
+like = "t2001"
+kind = "contactor_contact"
+slug = "2001_contator_trifásico_3p"
+drawing = "2001-contator-trifasico-3p.svg"
+active = "2001-contator-trifasico-3p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "024C0"
+name = "Contator Tetrapolar IIII (4P)"
+group = "Contatores/Chaves"
+like = "t2002"
+kind = "contactor_contact"
+slug = "2002_contator_tetrapolar_iiii_4p"
+drawing = "2002-contator-tetrapolar-iiii-4p.svg"
+active = "2002-contator-tetrapolar-iiii-4p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "7", x = 144, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+    { name = "8", x = 144, y = 96 },
+]
+
+[[symbols]]
+id = "024C1"
+name = "Interruptor de Potência Bipolar (2P)"
+group = "Contatores/Chaves"
+like = "t2003"
+kind = "disconnector"
+slug = "2003_interruptor_de_potência_bipolar_2p"
+drawing = "2003-interruptor-de-potencia-bipolar-2p.svg"
+active = "2003-interruptor-de-potencia-bipolar-2p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "00006"
+name = "Chave Seccionadora Tripolar 3P"
+group = "Contatores/Chaves"
+like = "t2004"
+kind = "disconnector"
+slug = "2004_chave_seccionadora_tripolar_3p"
+drawing = "2004-chave-seccionadora-tripolar-3p.svg"
+active = "2004-chave-seccionadora-tripolar-3p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "024C2"
+name = "Interruptor de Potência Tetrapolar (4P)"
+group = "Contatores/Chaves"
+like = "t2005"
+kind = "disconnector"
+slug = "2005_interruptor_de_potência_tetrapolar_4p"
+drawing = "2005-interruptor-de-potencia-tetrapolar-4p.svg"
+active = "2005-interruptor-de-potencia-tetrapolar-4p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "7", x = 144, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+    { name = "8", x = 144, y = 96 },
+]
+
+[[symbols]]
+id = "00007"
+name = "Contator de Potência 1P"
+group = "Contatores/Chaves"
+like = "t2006"
+kind = "contactor_contact"
+slug = "2006_contator_de_potência_1p"
+drawing = "2006-contator-de-potencia-1p.svg"
+active = "2006-contator-de-potencia-1p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024C3"
+name = "Interruptor de Potência Unipolar (1P)"
+group = "Contatores/Chaves"
+like = "t2007"
+kind = "disconnector"
+slug = "2007_interruptor_de_potência_unipolar_1p"
+drawing = "2007-interruptor-de-potencia-unipolar-1p.svg"
+active = "2007-interruptor-de-potencia-unipolar-1p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "00008"
+name = "Contator Disjuntor Trifásico 3P"
+group = "Contatores/Chaves"
+like = "t2008"
+kind = "circuit_breaker"
+slug = "2008_contator_disjuntor_trifásico_3p"
+drawing = "2008-contator-disjuntor-trifasico-3p.svg"
+active = "2008-contator-disjuntor-trifasico-3p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "024C4"
+name = "Intertravamento Mecânico"
+group = "Contatores/Chaves"
+like = "t2009"
+kind = "block"
+slug = "2009_intertravamento_mecânico"
+drawing = "2009-intertravamento-mecanico.svg"
+
+[[symbols]]
+id = "00009"
+name = "Alimentação Fase (L)"
+group = "Alimentações"
+like = "t3000"
+kind = "source"
+slug = "3000_alimentação_fase_l"
+drawing = "3000-alimentacao-fase-l.svg"
+active = "3000-alimentacao-fase-l-1.svg"
+terminals = [
+    { name = "L", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "0000A"
+name = "Alimentação Neutro (N)"
+group = "Alimentações"
+like = "t3001"
+kind = "source"
+slug = "3001_alimentação_neutro_n"
+drawing = "3001-alimentacao-neutro-n.svg"
+active = "3001-alimentacao-neutro-n-1.svg"
+terminals = [
+    { name = "N", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "0000B"
+name = "Proteção Terra (PE)"
+group = "Alimentações"
+like = "t3002"
+kind = "passive"
+slug = "3002_proteção_terra_pe"
+drawing = "3002-protecao-terra-pe.svg"
+active = "3002-protecao-terra-pe-1.svg"
+terminals = [
+    { name = "PE", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "0000C"
+name = "Alimentação L + N"
+group = "Alimentações"
+like = "t3003"
+kind = "source"
+slug = "3003_alimentação_l___n"
+drawing = "3003-alimentacao-l-n.svg"
+active = "3003-alimentacao-l-n-1.svg"
+terminals = [
+    { name = "L", x = 0, y = 0 },
+    { name = "N", x = 48, y = 0 },
+]
+
+[[symbols]]
+id = "0000D"
+name = "Alimentação Trifásica (L1+L2+L3)"
+group = "Alimentações"
+like = "t3004"
+kind = "source"
+slug = "3004_alimentação_trifásica_l1_l2_l3"
+drawing = "3004-alimentacao-trifasica-l1-l2-l3.svg"
+active = "3004-alimentacao-trifasica-l1-l2-l3-1.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+]
+
+[[symbols]]
+id = "0000E"
+name = "Alimentação Trifásica + PE (L1+L2+L3+PE)"
+group = "Alimentações"
+like = "t3005"
+kind = "source"
+slug = "3005_alimentação_trifásica___pe_l1_l2_l3_pe"
+drawing = "3005-alimentacao-trifasica-pe-l1-l2-l3-pe.svg"
+active = "3005-alimentacao-trifasica-pe-l1-l2-l3-pe-1.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "PE", x = 144, y = 0 },
+]
+
+[[symbols]]
+id = "02468"
+name = "Alimentação Trifásica + N (L1+L2+L3+N)"
+group = "Alimentações"
+like = "t3006"
+kind = "source"
+slug = "3006_alimentação_trifásica___n_l1_l2_l3_n"
+drawing = "3006-alimentacao-trifasica-n-l1-l2-l3-n.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "N", x = 144, y = 0 },
+]
+
+[[symbols]]
+id = "02469"
+name = "Alimentação Trifásica + N + PE"
+group = "Alimentações"
+like = "t3007"
+kind = "source"
+slug = "3007_alimentação_trifásica___n___pe"
+drawing = "3007-alimentacao-trifasica-n-pe.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "N", x = 144, y = 0 },
+    { name = "PE", x = 192, y = 0 },
+]
+
+[[symbols]]
+id = "0000F"
+name = "Alimentação CC Positivo (+)"
+group = "Alimentações"
+like = "t3008"
+kind = "source"
+slug = "3008_alimentação_cc_positivo__"
+drawing = "3008-alimentacao-cc-positivo.svg"
+active = "3008-alimentacao-cc-positivo-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "00010"
+name = "Alimentação CC Negativo (-)"
+group = "Alimentações"
+like = "t3009"
+kind = "source"
+slug = "3009_alimentação_cc_negativo_-"
+drawing = "3009-alimentacao-cc-negativo.svg"
+active = "3009-alimentacao-cc-negativo-1.svg"
+terminals = [
+    { name = "-", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "0246A"
+name = "Alimentação CC Bipolar (+ / -)"
+group = "Alimentações"
+like = "t3010"
+kind = "source"
+slug = "3010_alimentação_cc_bipolar___-_-"
+drawing = "3010-alimentacao-cc-bipolar.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+]
+
+[[symbols]]
+id = "0246B"
+name = "Alimentação Fase + Neutro + PE"
+group = "Alimentações"
+like = "t3011"
+kind = "source"
+slug = "3011_alimentação_fase___neutro___pe"
+drawing = "3011-alimentacao-fase-neutro-pe.svg"
+terminals = [
+    { name = "L", x = 0, y = 0 },
+    { name = "N", x = 48, y = 0 },
+    { name = "PE", x = 96, y = 0 },
+]
+
+[[symbols]]
+id = "0246C"
+name = "Transformador Monofásico"
+group = "Alimentações"
+like = "t3012"
+kind = "passive"
+slug = "3012_transformador_monofásico"
+drawing = "3012-transformador-monofasico.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 48, y = 0 },
+    { name = "3", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "0246D"
+name = "Ponte Retificadora"
+group = "Alimentações"
+like = "t3013"
+kind = "source"
+slug = "3013_ponte_retificadora"
+drawing = "3013-ponte-retificadora.svg"
+terminals = [
+    { name = "~", x = 0, y = 0 },
+    { name = "~", x = 48, y = 0 },
+    { name = "+", x = 0, y = 96 },
+    { name = "-", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "0246E"
+name = "Fonte de Alimentação CA/CC Monofásica"
+group = "Alimentações"
+like = "t3014"
+kind = "source"
+slug = "3014_fonte_de_alimentação_ca-cc_monofásica"
+drawing = "3014-fonte-de-alimentacao-ca-cc-monofasica.svg"
+terminals = [
+    { name = "L", x = 0, y = 0 },
+    { name = "N", x = 48, y = 0 },
+    { name = "PE", x = 96, y = 0 },
+    { name = "+", x = 0, y = 96 },
+    { name = "-", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "0246F"
+name = "Alimentação Proteção (PE Barra)"
+group = "Alimentações"
+like = "t3015"
+kind = "source"
+slug = "3015_alimentação_proteção_pe_barra"
+drawing = "3015-alimentacao-protecao-pe-barra.svg"
+terminals = [
+    { name = "PE", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "02470"
+name = "Diodo Semicondutor"
+group = "Alimentações"
+like = "t3016"
+kind = "passive"
+slug = "3016_diodo_semicondutor"
+drawing = "3016-diodo-semicondutor.svg"
+terminals = [
+    { name = "A", x = 0, y = 0 },
+    { name = "K", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02471"
+name = "Transformador Trifásico III"
+group = "Alimentações"
+like = "t3017"
+kind = "passive"
+slug = "3017_transformador_trifásico_iii"
+drawing = "3017-transformador-trifasico-iii.svg"
+terminals = [
+    { name = "1U", x = 0, y = 0 },
+    { name = "1V", x = 48, y = 0 },
+    { name = "1W", x = 96, y = 0 },
+    { name = "2U", x = 0, y = 96 },
+    { name = "2V", x = 48, y = 96 },
+    { name = "2W", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "02472"
+name = "Fonte de Alimentação Trifásica CA/CC III"
+group = "Alimentações"
+like = "t3018"
+kind = "source"
+slug = "3018_fonte_de_alimentação_trifásica_ca-cc_iii"
+drawing = "3018-fonte-de-alimentacao-trifasica-ca-cc-iii.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "PE", x = 144, y = 0 },
+    { name = "+", x = 0, y = 96 },
+    { name = "-", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "02473"
+name = "Bateria CC"
+group = "Alimentações"
+like = "t3019"
+kind = "source"
+slug = "3019_bateria_cc"
+drawing = "3019-bateria-cc.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02474"
+name = "Tomada de Corrente (Schuko 2P+T)"
+group = "Alimentações"
+like = "t3020"
+kind = "connector"
+slug = "3020_tomada_de_corrente_schuko_2p_t"
+drawing = "3020-tomada-de-corrente-schuko-2p-t.svg"
+terminals = [
+    { name = "L", x = 0, y = 0 },
+    { name = "PE", x = 48, y = 0 },
+    { name = "N", x = 96, y = 0 },
+    { name = "L", x = 0, y = 96 },
+    { name = "PE", x = 48, y = 96 },
+    { name = "N", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "024BB"
+name = "Borne Quadrado (1P)"
+group = "Cabos/Conexões"
+like = "t4011"
+kind = "terminal"
+slug = "4011_borne_quadrado_1p"
+drawing = "4011-borne-quadrado-1p.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "1", x = 0, y = 48 },
+]
+
+[[symbols]]
+id = "024BC"
+name = "Borne Redondo (1P)"
+group = "Cabos/Conexões"
+like = "t4012"
+kind = "terminal"
+slug = "4012_borne_redondo_1p"
+drawing = "4012-borne-redondo-1p.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "1", x = 0, y = 48 },
+]
+
+[[symbols]]
+id = "024BD"
+name = "Régua de Bornes (2P)"
+group = "Cabos/Conexões"
+like = "t4015"
+kind = "terminal"
+slug = "4015_régua_de_bornes_2p"
+drawing = "4015-regua-de-bornes-2p.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 48, y = 0 },
+    { name = "1", x = 0, y = 48 },
+    { name = "2", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "024BE"
+name = "Régua de Bornes (3P)"
+group = "Cabos/Conexões"
+like = "t4016"
+kind = "terminal"
+slug = "4016_régua_de_bornes_3p"
+drawing = "4016-regua-de-bornes-3p.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 48, y = 0 },
+    { name = "3", x = 96, y = 0 },
+    { name = "1", x = 0, y = 48 },
+    { name = "2", x = 48, y = 48 },
+    { name = "3", x = 96, y = 48 },
+]
+
+[[symbols]]
+id = "024BF"
+name = "Régua de Bornes (4P)"
+group = "Cabos/Conexões"
+like = "t4017"
+kind = "terminal"
+slug = "4017_régua_de_bornes_4p"
+drawing = "4017-regua-de-bornes-4p.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 48, y = 0 },
+    { name = "3", x = 96, y = 0 },
+    { name = "4", x = 144, y = 0 },
+    { name = "1", x = 0, y = 48 },
+    { name = "2", x = 48, y = 48 },
+    { name = "3", x = 96, y = 48 },
+    { name = "4", x = 144, y = 48 },
+]
+
+[[symbols]]
+id = "00011"
+name = "Fusível 1P"
+group = "Fusíveis"
+like = "t5000"
+kind = "fuse"
+slug = "5000_fusível_1p"
+drawing = "5000-fusivel-1p.svg"
+active = "5000-fusivel-1p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02475"
+name = "Fusível Bipolar I+N"
+group = "Fusíveis"
+like = "t5001"
+kind = "fuse"
+slug = "5001_fusível_bipolar_i_n"
+drawing = "5001-fusivel-bipolar-i-n.svg"
+active = "5001-fusivel-bipolar-i-n-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "N", x = 48, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "N", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "02476"
+name = "Fusível Bipolar II"
+group = "Fusíveis"
+like = "t5002"
+kind = "fuse"
+slug = "5002_fusível_bipolar_ii"
+drawing = "5002-fusivel-bipolar-ii.svg"
+active = "5002-fusivel-bipolar-ii-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "00012"
+name = "Fusível Tripolar 3P"
+group = "Fusíveis"
+like = "t5003"
+kind = "fuse"
+slug = "5003_fusível_tripolar_3p"
+drawing = "5003-fusivel-tripolar-3p.svg"
+active = "5003-fusivel-tripolar-3p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "02477"
+name = "Fusível Tetrapolar IIIN (3P+N)"
+group = "Fusíveis"
+like = "t5004"
+kind = "fuse"
+slug = "5004_fusível_tetrapolar_iiin_3p_n"
+drawing = "5004-fusivel-tetrapolar-iiin-3p-n.svg"
+active = "5004-fusivel-tetrapolar-iiin-3p-n-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "N", x = 144, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+    { name = "N", x = 144, y = 96 },
+]
+
+[[symbols]]
+id = "02478"
+name = "Fusível Seccionador 1P"
+group = "Fusíveis"
+like = "t5005"
+kind = "fuse"
+slug = "5005_fusível_seccionador_1p"
+drawing = "5005-fusivel-seccionador-1p.svg"
+active = "5005-fusivel-seccionador-1p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02479"
+name = "Fusível Seccionador IN (1P+N)"
+group = "Fusíveis"
+like = "t5006"
+kind = "fuse"
+slug = "5006_fusível_seccionador_in_1p_n"
+drawing = "5006-fusivel-seccionador-in-1p-n.svg"
+active = "5006-fusivel-seccionador-in-1p-n-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "N", x = 48, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "N", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "0247A"
+name = "Fusível Seccionador II (2P)"
+group = "Fusíveis"
+like = "t5007"
+kind = "fuse"
+slug = "5007_fusível_seccionador_ii_2p"
+drawing = "5007-fusivel-seccionador-ii-2p.svg"
+active = "5007-fusivel-seccionador-ii-2p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "00013"
+name = "Fusível Seccionador 3P"
+group = "Fusíveis"
+like = "t5008"
+kind = "fuse"
+slug = "5008_fusível_seccionador_3p"
+drawing = "5008-fusivel-seccionador-3p.svg"
+active = "5008-fusivel-seccionador-3p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "0247B"
+name = "Fusível Seccionador IIIN (3P+N)"
+group = "Fusíveis"
+like = "t5009"
+kind = "fuse"
+slug = "5009_fusível_seccionador_iiin_3p_n"
+drawing = "5009-fusivel-seccionador-iiin-3p-n.svg"
+active = "5009-fusivel-seccionador-iiin-3p-n-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "N", x = 144, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+    { name = "N", x = 144, y = 96 },
+]
+
+[[symbols]]
+id = "00014"
+name = "Disjuntor-Motor Guardamotor I (1P)"
+group = "Disjuntores/Térmicos"
+like = "t6000"
+kind = "circuit_breaker"
+slug = "6000_disjuntor_termomagnético_1p"
+drawing = "6000-disjuntor-motor-guardamotor-i-1p.svg"
+active = "6000-disjuntor-motor-guardamotor-i-1p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02458"
+name = "Disjuntor-Motor Guardamotor IN (1P+N)"
+group = "Disjuntores/Térmicos"
+like = "t6001"
+kind = "circuit_breaker"
+slug = "6001_disjuntor_termomagnético_i_n"
+drawing = "6001-disjuntor-motor-guardamotor-in-1p-n.svg"
+active = "6001-disjuntor-motor-guardamotor-in-1p-n-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "N", x = 48, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "N", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "02459"
+name = "Disjuntor-Motor Guardamotor 2P"
+group = "Disjuntores/Térmicos"
+like = "t6002"
+kind = "circuit_breaker"
+slug = "6002_disjuntor_termomagnético_2p"
+drawing = "6002-disjuntor-motor-guardamotor-2p.svg"
+active = "6002-disjuntor-motor-guardamotor-2p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "02452"
+name = "Disjuntor-Motor Guardamotor 3P"
+group = "Disjuntores/Térmicos"
+like = "t6003"
+kind = "circuit_breaker"
+slug = "6003_disjuntor_termomagnético_3p"
+drawing = "6003-disjuntor-motor-guardamotor-3p.svg"
+active = "6003-disjuntor-motor-guardamotor-3p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "02453"
+name = "Disjuntor-Motor Guardamotor 4P"
+group = "Disjuntores/Térmicos"
+like = "t6004"
+kind = "circuit_breaker"
+slug = "6004_disjuntor_termomagnético_4p"
+drawing = "6004-disjuntor-motor-guardamotor-4p.svg"
+active = "6004-disjuntor-motor-guardamotor-4p-1.svg"
+terminals = [
+    { name = "N", x = 0, y = 0 },
+    { name = "1", x = 48, y = 0 },
+    { name = "3", x = 96, y = 0 },
+    { name = "5", x = 144, y = 0 },
+    { name = "N", x = 0, y = 96 },
+    { name = "2", x = 48, y = 96 },
+    { name = "4", x = 96, y = 96 },
+    { name = "6", x = 144, y = 96 },
+]
+
+[[symbols]]
+id = "0245A"
+name = "Disjuntor Diferencial Residual DR I+N (2P)"
+group = "Disjuntores/Térmicos"
+like = "t6005"
+kind = "circuit_breaker"
+slug = "6005_disjuntor_diferencial_residual_dr_i_n_2p"
+drawing = "6005-disjuntor-diferencial-residual-dr-i-n-2p.svg"
+active = "6005-disjuntor-diferencial-residual-dr-i-n-2p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "N", x = 48, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "N", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "0245B"
+name = "Disjuntor Diferencial Residual DR III+N (4P)"
+group = "Disjuntores/Térmicos"
+like = "t6006"
+kind = "circuit_breaker"
+slug = "6006_disjuntor_diferencial_residual_dr_iii_n_4p"
+drawing = "6006-disjuntor-diferencial-residual-dr-iii-n-4p.svg"
+active = "6006-disjuntor-diferencial-residual-dr-iii-n-4p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "N", x = 144, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+    { name = "N", x = 144, y = 96 },
+]
+
+[[symbols]]
+id = "00016"
+name = "Relé Térmico de Sobrecarga 3P"
+group = "Disjuntores/Térmicos"
+like = "t6007"
+kind = "passive"
+slug = "6007_relé_térmico_de_sobrecarga_3p"
+drawing = "6007-rele-termico-de-sobrecarga-3p.svg"
+active = "6007-rele-termico-de-sobrecarga-3p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "0243B"
+name = "Disjuntor Termomagnético 2P"
+group = "Disjuntores/Térmicos"
+like = "t6008"
+kind = "circuit_breaker"
+slug = "6008_disjuntor-motor_guardamotor_2p"
+drawing = "6008-disjuntor-termomagnetico-2p.svg"
+active = "6008-disjuntor-termomagnetico-2p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "2", x = 0, y = 168 },
+    { name = "4", x = 48, y = 168 },
+]
+
+[[symbols]]
+id = "00018"
+name = "Disjuntor Termomagnético 3P"
+group = "Disjuntores/Térmicos"
+like = "t6009"
+kind = "circuit_breaker"
+slug = "6009_disjuntor-motor_guardamotor_3p"
+drawing = "6009-disjuntor-termomagnetico-3p.svg"
+active = "6009-disjuntor-termomagnetico-3p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "2", x = 0, y = 168 },
+    { name = "4", x = 48, y = 168 },
+    { name = "6", x = 96, y = 168 },
+]
+
+[[symbols]]
+id = "02455"
+name = "Disjuntor Termomagnético 1P"
+group = "Disjuntores/Térmicos"
+like = "t6010"
+kind = "circuit_breaker"
+slug = "6010_disjuntor-motor_guardamotor_i_1p"
+drawing = "6010-disjuntor-termomagnetico-1p.svg"
+active = "6010-disjuntor-termomagnetico-1p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 168 },
+]
+
+[[symbols]]
+id = "02456"
+name = "Disjuntor Termomagnético I+N"
+group = "Disjuntores/Térmicos"
+like = "t6011"
+kind = "circuit_breaker"
+slug = "6011_disjuntor-motor_guardamotor_in_1p_n"
+drawing = "6011-disjuntor-termomagnetico-i-n.svg"
+active = "6011-disjuntor-termomagnetico-i-n-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "N", x = 48, y = 0 },
+    { name = "2", x = 0, y = 168 },
+    { name = "N", x = 48, y = 168 },
+]
+
+[[symbols]]
+id = "02457"
+name = "Disjuntor Termomagnético IIIN (3P+N)"
+group = "Disjuntores/Térmicos"
+like = "t6012"
+kind = "circuit_breaker"
+slug = "6012_disjuntor-motor_guardamotor_iiin_3p_n"
+drawing = "6012-disjuntor-termomagnetico-iiin-3p-n.svg"
+active = "6012-disjuntor-termomagnetico-iiin-3p-n-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "N", x = 144, y = 0 },
+    { name = "2", x = 0, y = 168 },
+    { name = "4", x = 48, y = 168 },
+    { name = "6", x = 96, y = 168 },
+    { name = "N", x = 144, y = 168 },
+]
+
+[[symbols]]
+id = "0245C"
+name = "Limitador de Sobretensão (DPS I+N)"
+group = "Disjuntores/Térmicos"
+like = "t6013"
+kind = "passive"
+slug = "6013_limitador_de_sobretensão_dps_i_n"
+drawing = "6013-limitador-de-sobretensao-dps-i-n.svg"
+active = "6013-limitador-de-sobretensao-dps-i-n-1.svg"
+terminals = [
+    { name = "L", x = 0, y = 0 },
+    { name = "N", x = 48, y = 0 },
+    { name = "PE", x = 24, y = 96 },
+]
+
+[[symbols]]
+id = "0245D"
+name = "Limitador de Sobretensão (DPS III+N)"
+group = "Disjuntores/Térmicos"
+like = "t6014"
+kind = "passive"
+slug = "6014_limitador_de_sobretensão_dps_iii_n"
+drawing = "6014-limitador-de-sobretensao-dps-iii-n.svg"
+active = "6014-limitador-de-sobretensao-dps-iii-n-1.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "N", x = 144, y = 0 },
+    { name = "PE", x = 72, y = 96 },
+]
+
+[[symbols]]
+id = "00019"
+name = "Contato Auxiliar NA (NO)"
+group = "Contatos NA/NC/Temp"
+like = "t7000"
+kind = "contactor_contact"
+slug = "7000_contato_auxiliar_na_no"
+drawing = "7000-contato-auxiliar-na-no.svg"
+active = "7000-contato-auxiliar-na-no-1.svg"
+terminals = [
+    { name = "13", x = 0, y = 0 },
+    { name = "14", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0001A"
+name = "Contato Auxiliar NF (NC)"
+group = "Contatos NA/NC/Temp"
+like = "t7001"
+kind = "contactor_contact"
+slug = "7001_contato_auxiliar_nf_nc"
+drawing = "7001-contato-auxiliar-nf-nc.svg"
+active = "7001-contato-auxiliar-nf-nc-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "12", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0001B"
+name = "Contato Duplo NA + NF"
+group = "Contatos NA/NC/Temp"
+like = "t7002"
+kind = "contactor_contact"
+slug = "7002_contato_duplo_na___nf"
+drawing = "7002-contato-duplo-na-nf.svg"
+active = "7002-contato-duplo-na-nf-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "13", x = 72, y = 0 },
+    { name = "12", x = 0, y = 96 },
+    { name = "14", x = 72, y = 96 },
+]
+
+[[symbols]]
+id = "0247C"
+name = "Contato Auxiliar Comutador (CON)"
+group = "Contatos NA/NC/Temp"
+like = "t7003"
+kind = "contactor_contact"
+slug = "7003_contato_auxiliar_comutador_con"
+drawing = "7003-contato-auxiliar-comutador-con.svg"
+active = "7003-contato-auxiliar-comutador-con-1.svg"
+terminals = [
+    { name = "11", x = 24, y = 0 },
+    { name = "12", x = 0, y = 96 },
+    { name = "14", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "0001C"
+name = "Contato Temporizado NA (On-Delay)"
+group = "Contatos NA/NC/Temp"
+like = "t7004"
+kind = "contactor_contact"
+slug = "7004_contato_temporizado_na_on-delay"
+drawing = "7004-contato-temporizado-na-on-delay.svg"
+active = "7004-contato-temporizado-na-on-delay-1.svg"
+terminals = [
+    { name = "67", x = 0, y = 0 },
+    { name = "68", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0001D"
+name = "Contato Temporizado NF (On-Delay)"
+group = "Contatos NA/NC/Temp"
+like = "t7005"
+kind = "contactor_contact"
+slug = "7005_contato_temporizado_nf_on-delay"
+drawing = "7005-contato-temporizado-nf-on-delay.svg"
+active = "7005-contato-temporizado-nf-on-delay-1.svg"
+terminals = [
+    { name = "55", x = 0, y = 0 },
+    { name = "56", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0001E"
+name = "Contato Temporizado Comutador NA+NF (On-Delay)"
+group = "Contatos NA/NC/Temp"
+like = "t7006"
+kind = "contactor_contact"
+slug = "7006_contato_temporizado_comutador_na_nf_on-delay"
+drawing = "7006-contato-temporizado-comutador-na-nf-on-delay.svg"
+active = "7006-contato-temporizado-comutador-na-nf-on-delay-1.svg"
+terminals = [
+    { name = "15", x = 0, y = 0 },
+    { name = "17", x = 72, y = 0 },
+    { name = "16", x = 0, y = 96 },
+    { name = "18", x = 72, y = 96 },
+]
+
+[[symbols]]
+id = "0247D"
+name = "Contato Temporizado Comutador (On-Delay CON)"
+group = "Contatos NA/NC/Temp"
+like = "t7007"
+kind = "contactor_contact"
+slug = "7007_contato_temporizado_comutador_on-delay_con"
+drawing = "7007-contato-temporizado-comutador-on-delay-con.svg"
+active = "7007-contato-temporizado-comutador-on-delay-con-1.svg"
+terminals = [
+    { name = "15", x = 24, y = 0 },
+    { name = "16", x = 0, y = 96 },
+    { name = "18", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "0001F"
+name = "Contato Temporizado NA (Off-Delay)"
+group = "Contatos NA/NC/Temp"
+like = "t7008"
+kind = "contactor_contact"
+slug = "7008_contato_temporizado_na_off-delay"
+drawing = "7008-contato-temporizado-na-off-delay.svg"
+active = "7008-contato-temporizado-na-off-delay-1.svg"
+terminals = [
+    { name = "27", x = 0, y = 0 },
+    { name = "28", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "00020"
+name = "Contato Temporizado NF (Off-Delay)"
+group = "Contatos NA/NC/Temp"
+like = "t7009"
+kind = "contactor_contact"
+slug = "7009_contato_temporizado_nf_off-delay"
+drawing = "7009-contato-temporizado-nf-off-delay.svg"
+active = "7009-contato-temporizado-nf-off-delay-1.svg"
+terminals = [
+    { name = "15", x = 0, y = 0 },
+    { name = "16", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0247E"
+name = "Contato Temporizado Duplo NA+NF (Off-Delay)"
+group = "Contatos NA/NC/Temp"
+like = "t7010"
+kind = "contactor_contact"
+slug = "7010_contato_temporizado_duplo_na_nf_off-delay"
+drawing = "7010-contato-temporizado-duplo-na-nf-off-delay.svg"
+active = "7010-contato-temporizado-duplo-na-nf-off-delay-1.svg"
+terminals = [
+    { name = "15", x = 0, y = 0 },
+    { name = "17", x = 72, y = 0 },
+    { name = "16", x = 0, y = 96 },
+    { name = "18", x = 72, y = 96 },
+]
+
+[[symbols]]
+id = "0247F"
+name = "Contato Temporizado Comutador CON (Off-Delay)"
+group = "Contatos NA/NC/Temp"
+like = "t7011"
+kind = "contactor_contact"
+slug = "7011_contato_temporizado_comutador_con_off-delay"
+drawing = "7011-contato-temporizado-comutador-con-off-delay.svg"
+active = "7011-contato-temporizado-comutador-con-off-delay-1.svg"
+terminals = [
+    { name = "15", x = 24, y = 0 },
+    { name = "16", x = 0, y = 96 },
+    { name = "18", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "02480"
+name = "Contato Temporizado NA (TON+TOF)"
+group = "Contatos NA/NC/Temp"
+like = "t7012"
+kind = "contactor_contact"
+slug = "7012_contato_temporizado_na_ton_tof"
+drawing = "7012-contato-temporizado-na-ton-tof.svg"
+active = "7012-contato-temporizado-na-ton-tof-1.svg"
+terminals = [
+    { name = "67", x = 0, y = 0 },
+    { name = "68", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02481"
+name = "Contato Temporizado NF (TON+TOF)"
+group = "Contatos NA/NC/Temp"
+like = "t7013"
+kind = "contactor_contact"
+slug = "7013_contato_temporizado_nf_ton_tof"
+drawing = "7013-contato-temporizado-nf-ton-tof.svg"
+active = "7013-contato-temporizado-nf-ton-tof-1.svg"
+terminals = [
+    { name = "55", x = 0, y = 0 },
+    { name = "56", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02482"
+name = "Contato Temporizado Duplo NA+NF (TON+TOF)"
+group = "Contatos NA/NC/Temp"
+like = "t7014"
+kind = "contactor_contact"
+slug = "7014_contato_temporizado_duplo_na_nf_ton_tof"
+drawing = "7014-contato-temporizado-duplo-na-nf-ton-tof.svg"
+active = "7014-contato-temporizado-duplo-na-nf-ton-tof-1.svg"
+terminals = [
+    { name = "15", x = 0, y = 0 },
+    { name = "17", x = 72, y = 0 },
+    { name = "16", x = 0, y = 96 },
+    { name = "18", x = 72, y = 96 },
+]
+
+[[symbols]]
+id = "02483"
+name = "Contato Temporizado Comutador CON (TON+TOF)"
+group = "Contatos NA/NC/Temp"
+like = "t7015"
+kind = "contactor_contact"
+slug = "7015_contato_temporizado_comutador_con_ton_tof"
+drawing = "7015-contato-temporizado-comutador-con-ton-tof.svg"
+active = "7015-contato-temporizado-comutador-con-ton-tof-1.svg"
+terminals = [
+    { name = "15", x = 24, y = 0 },
+    { name = "16", x = 0, y = 96 },
+    { name = "18", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "024A2"
+name = "Detector Indutivo NA (Proximidade)"
+group = "Detectores / Sensores"
+like = "t7500"
+kind = "limit_switch"
+slug = "7500_detector_indutivo_na_proximidade"
+drawing = "7500-detector-indutivo-na-proximidade.svg"
+active = "7500-detector-indutivo-na-proximidade-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+    { name = "Q", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "024A3"
+name = "Detector Capacitivo NA"
+group = "Detectores / Sensores"
+like = "t7506"
+kind = "limit_switch"
+slug = "7506_detector_capacitivo_na"
+drawing = "7506-detector-capacitivo-na.svg"
+active = "7506-detector-capacitivo-na-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+    { name = "Q", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "024A4"
+name = "Detector Magnético (Reed) NA"
+group = "Detectores / Sensores"
+like = "t7512"
+kind = "limit_switch"
+slug = "7512_detector_magnético_reed_na"
+drawing = "7512-detector-magnetico-reed-na.svg"
+active = "7512-detector-magnetico-reed-na-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+    { name = "Q", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "024A5"
+name = "Detector Indutivo NF (Proximidade)"
+group = "Detectores / Sensores"
+like = "t7520"
+kind = "limit_switch"
+slug = "7520_detector_indutivo_nf_proximidade"
+drawing = "7520-detector-indutivo-nf-proximidade.svg"
+active = "7520-detector-indutivo-nf-proximidade-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+    { name = "Q", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "024A6"
+name = "Detector Capacitivo NF"
+group = "Detectores / Sensores"
+like = "t7526"
+kind = "limit_switch"
+slug = "7526_detector_capacitivo_nf"
+drawing = "7526-detector-capacitivo-nf.svg"
+active = "7526-detector-capacitivo-nf-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+    { name = "Q", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "024A7"
+name = "Detector Magnético (Reed) NF"
+group = "Detectores / Sensores"
+like = "t7532"
+kind = "limit_switch"
+slug = "7532_detector_magnético_reed_nf"
+drawing = "7532-detector-magnetico-reed-nf.svg"
+active = "7532-detector-magnetico-reed-nf-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+    { name = "Q", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "024A8"
+name = "Detector Fotoelétrico Difuso NA"
+group = "Detectores / Sensores"
+like = "t7550"
+kind = "limit_switch"
+slug = "7550_detector_fotoelétrico_difuso_na"
+drawing = "7550-detector-fotoeletrico-difuso-na.svg"
+active = "7550-detector-fotoeletrico-difuso-na-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+    { name = "Q", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "024A9"
+name = "Detector Fotoelétrico Barreira (Emissor)"
+group = "Detectores / Sensores"
+like = "t7551"
+kind = "block"
+slug = "7551_detector_fotoelétrico_barreira_emissor"
+drawing = "7551-detector-fotoeletrico-barreira-emissor.svg"
+active = "7551-detector-fotoeletrico-barreira-emissor-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024AA"
+name = "Detector Fotoelétrico Barreira (Receptor)"
+group = "Detectores / Sensores"
+like = "t7553"
+kind = "limit_switch"
+slug = "7553_detector_fotoelétrico_barreira_receptor"
+drawing = "7553-detector-fotoeletrico-barreira-receptor.svg"
+active = "7553-detector-fotoeletrico-barreira-receptor-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+    { name = "Q", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "024AB"
+name = "Detector Fotoelétrico Reflexivo (Espelho)"
+group = "Detectores / Sensores"
+like = "t7559"
+kind = "limit_switch"
+slug = "7559_detector_fotoelétrico_reflexivo_espelho"
+drawing = "7559-detector-fotoeletrico-reflexivo-espelho.svg"
+active = "7559-detector-fotoeletrico-reflexivo-espelho-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+    { name = "Q", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "024AC"
+name = "Detector Ultrassônico NA"
+group = "Detectores / Sensores"
+like = "t7570"
+kind = "limit_switch"
+slug = "7570_detector_ultrassônico_na"
+drawing = "7570-detector-ultrassonico-na.svg"
+active = "7570-detector-ultrassonico-na-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+    { name = "Q", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "024AD"
+name = "Detector Ultrassônico NF"
+group = "Detectores / Sensores"
+like = "t7582"
+kind = "limit_switch"
+slug = "7582_detector_ultrassônico_nf"
+drawing = "7582-detector-ultrassonico-nf.svg"
+active = "7582-detector-ultrassonico-nf-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+    { name = "Q", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "024AE"
+name = "Detector Final de Curso 2 Fios NA"
+group = "Detectores / Sensores"
+like = "t7594"
+kind = "limit_switch"
+slug = "7594_detector_final_de_curso_2_fios_na"
+drawing = "7594-detector-final-de-curso-2-fios-na.svg"
+active = "7594-detector-final-de-curso-2-fios-na-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024AF"
+name = "Detector Final de Curso 2 Fios NF"
+group = "Detectores / Sensores"
+like = "t7600"
+kind = "limit_switch"
+slug = "7600_detector_final_de_curso_2_fios_nf"
+drawing = "7600-detector-final-de-curso-2-fios-nf.svg"
+active = "7600-detector-final-de-curso-2-fios-nf-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "00021"
+name = "Botão Pulsador NA (NO)"
+group = "Botões/Acionamentos"
+like = "t8000"
+kind = "momentary_button"
+slug = "8000_botão_pulsador_na_no"
+drawing = "8000-botao-pulsador-na-no.svg"
+active = "8000-botao-pulsador-na-no-1.svg"
+terminals = [
+    { name = "13", x = 0, y = 0 },
+    { name = "14", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "00022"
+name = "Botão Pulsador NF (NC)"
+group = "Botões/Acionamentos"
+like = "t8001"
+kind = "momentary_button"
+slug = "8001_botão_pulsador_nf_nc"
+drawing = "8001-botao-pulsador-nf-nc.svg"
+active = "8001-botao-pulsador-nf-nc-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "12", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "00023"
+name = "Botão Pulsador Duplo NA+NF (NO-NC)"
+group = "Botões/Acionamentos"
+like = "t8002"
+kind = "momentary_button"
+slug = "8002_botão_pulsador_duplo_na_nf_no-nc"
+drawing = "8002-botao-pulsador-duplo-na-nf-no-nc.svg"
+active = "8002-botao-pulsador-duplo-na-nf-no-nc-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "13", x = 72, y = 0 },
+    { name = "12", x = 0, y = 96 },
+    { name = "14", x = 72, y = 96 },
+]
+
+[[symbols]]
+id = "00024"
+name = "Botão Pulsador Comutador (CON)"
+group = "Botões/Acionamentos"
+like = "t8003"
+kind = "momentary_button"
+slug = "8003_botão_pulsador_comutador_con"
+drawing = "8003-botao-pulsador-comutador-con.svg"
+active = "8003-botao-pulsador-comutador-con-1.svg"
+terminals = [
+    { name = "11", x = 24, y = 0 },
+    { name = "12", x = 0, y = 96 },
+    { name = "14", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "0243C"
+name = "Botão Cogumelo NA (Pulsador Seta NA)"
+group = "Botões/Acionamentos"
+like = "t8004"
+kind = "momentary_button"
+slug = "8004_botão_cogumelo_na_pulsador_seta_na"
+drawing = "8004-botao-cogumelo-na-pulsador-seta-na.svg"
+active = "8004-botao-cogumelo-na-pulsador-seta-na-1.svg"
+terminals = [
+    { name = "13", x = 0, y = 0 },
+    { name = "14", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0243D"
+name = "Botão Cogumelo NF (Pulsador Seta NF)"
+group = "Botões/Acionamentos"
+like = "t8005"
+kind = "momentary_button"
+slug = "8005_botão_cogumelo_nf_pulsador_seta_nf"
+drawing = "8005-botao-cogumelo-nf-pulsador-seta-nf.svg"
+active = "8005-botao-cogumelo-nf-pulsador-seta-nf-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "12", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0243E"
+name = "Botão Cogumelo Duplo NA+NF (Pulsador Seta NA-NC)"
+group = "Botões/Acionamentos"
+like = "t8006"
+kind = "momentary_button"
+slug = "8006_botão_cogumelo_duplo_na_nf_pulsador_seta_na-nc"
+drawing = "8006-botao-cogumelo-duplo-na-nf-pulsador-seta-na-nc.svg"
+active = "8006-botao-cogumelo-duplo-na-nf-pulsador-seta-na-nc-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "13", x = 72, y = 0 },
+    { name = "12", x = 0, y = 96 },
+    { name = "14", x = 72, y = 96 },
+]
+
+[[symbols]]
+id = "0243F"
+name = "Botão Cogumelo Comutador (Pulsador Seta CON)"
+group = "Botões/Acionamentos"
+like = "t8007"
+kind = "momentary_button"
+slug = "8007_botão_cogumelo_comutador_pulsador_seta_con"
+drawing = "8007-botao-cogumelo-comutador-pulsador-seta-con.svg"
+active = "8007-botao-cogumelo-comutador-pulsador-seta-con-1.svg"
+terminals = [
+    { name = "11", x = 24, y = 0 },
+    { name = "12", x = 0, y = 96 },
+    { name = "14", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "02440"
+name = "Chave Seletora / Interruptor NA (NO Switch)"
+group = "Botões/Acionamentos"
+like = "t8008"
+kind = "latching_switch"
+slug = "8008_chave_seletora_-_interruptor_na_no_switch"
+drawing = "8008-chave-seletora-interruptor-na-no-switch.svg"
+active = "8008-chave-seletora-interruptor-na-no-switch-1.svg"
+terminals = [
+    { name = "13", x = 0, y = 0 },
+    { name = "14", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02441"
+name = "Chave Seletora / Interruptor NF (NC Switch)"
+group = "Botões/Acionamentos"
+like = "t8009"
+kind = "latching_switch"
+slug = "8009_chave_seletora_-_interruptor_nf_nc_switch"
+drawing = "8009-chave-seletora-interruptor-nf-nc-switch.svg"
+active = "8009-chave-seletora-interruptor-nf-nc-switch-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "12", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02442"
+name = "Chave Seletora / Interruptor Duplo NA+NF (NO-NC Switch)"
+group = "Botões/Acionamentos"
+like = "t8010"
+kind = "latching_switch"
+slug = "8010_chave_seletora_-_interruptor_duplo_na_nf_no-nc_switch"
+drawing = "8010-chave-seletora-interruptor-duplo-na-nf-no-nc-switch.svg"
+active = "8010-chave-seletora-interruptor-duplo-na-nf-no-nc-switch-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "13", x = 72, y = 0 },
+    { name = "12", x = 0, y = 96 },
+    { name = "14", x = 72, y = 96 },
+]
+
+[[symbols]]
+id = "02443"
+name = "Chave Seletora / Interruptor Comutador (CON/COM Switch)"
+group = "Botões/Acionamentos"
+like = "t8011"
+kind = "latching_switch"
+slug = "8011_chave_seletora_-_interruptor_comutador_con-com_switch"
+drawing = "8011-chave-seletora-interruptor-comutador-con-com-switch.svg"
+active = "8011-chave-seletora-interruptor-comutador-con-com-switch-1.svg"
+terminals = [
+    { name = "11", x = 24, y = 0 },
+    { name = "12", x = 0, y = 96 },
+    { name = "14", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "02444"
+name = "Sensor Fim de Curso NA (Limit Switch NO)"
+group = "Botões/Acionamentos"
+like = "t8012"
+kind = "limit_switch"
+slug = "8012_sensor_fim_de_curso_na_limit_switch_no"
+drawing = "8012-sensor-fim-de-curso-na-limit-switch-no.svg"
+active = "8012-sensor-fim-de-curso-na-limit-switch-no-1.svg"
+terminals = [
+    { name = "13", x = 0, y = 0 },
+    { name = "14", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02445"
+name = "Sensor Fim de Curso NF (Limit Switch NC)"
+group = "Botões/Acionamentos"
+like = "t8013"
+kind = "limit_switch"
+slug = "8013_sensor_fim_de_curso_nf_limit_switch_nc"
+drawing = "8013-sensor-fim-de-curso-nf-limit-switch-nc.svg"
+active = "8013-sensor-fim-de-curso-nf-limit-switch-nc-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "12", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02446"
+name = "Sensor Fim de Curso Duplo NA+NF (Limit Switch NO-NC)"
+group = "Botões/Acionamentos"
+like = "t8014"
+kind = "limit_switch"
+slug = "8014_sensor_fim_de_curso_duplo_na_nf_limit_switch_no-nc"
+drawing = "8014-sensor-fim-de-curso-duplo-na-nf-limit-switch-no-nc.svg"
+active = "8014-sensor-fim-de-curso-duplo-na-nf-limit-switch-no-nc-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "13", x = 72, y = 0 },
+    { name = "12", x = 0, y = 96 },
+    { name = "14", x = 72, y = 96 },
+]
+
+[[symbols]]
+id = "02447"
+name = "Sensor Fim de Curso Comutador (Limit Switch CON/COM)"
+group = "Botões/Acionamentos"
+like = "t8015"
+kind = "limit_switch"
+slug = "8015_sensor_fim_de_curso_comutador_limit_switch_con-com"
+drawing = "8015-sensor-fim-de-curso-comutador-limit-switch-con-com.svg"
+active = "8015-sensor-fim-de-curso-comutador-limit-switch-con-com-1.svg"
+terminals = [
+    { name = "11", x = 24, y = 0 },
+    { name = "12", x = 0, y = 96 },
+    { name = "14", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "00026"
+name = "Contato Auxiliar Relé Térmico NA (97-98)"
+group = "Botões/Acionamentos"
+like = "t8016"
+kind = "contactor_contact"
+slug = "8016_contato_auxiliar_relé_térmico_na_97-98"
+drawing = "8016-contato-auxiliar-rele-termico-na-97-98.svg"
+active = "8016-contato-auxiliar-rele-termico-na-97-98-1.svg"
+terminals = [
+    { name = "97", x = 0, y = 0 },
+    { name = "98", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "00027"
+name = "Contato Auxiliar Relé Térmico NF (95-96)"
+group = "Botões/Acionamentos"
+like = "t8017"
+kind = "contactor_contact"
+slug = "8017_contato_auxiliar_relé_térmico_nf_95-96"
+drawing = "8017-contato-auxiliar-rele-termico-nf-95-96.svg"
+active = "8017-contato-auxiliar-rele-termico-nf-95-96-1.svg"
+terminals = [
+    { name = "95", x = 0, y = 0 },
+    { name = "96", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02448"
+name = "Contato Auxiliar Relé Térmico Duplo NA+NF (95-96 / 97-98)"
+group = "Contatos NA/NC/Temp"
+like = "t8018"
+kind = "contactor_contact"
+slug = "8018_contato_auxiliar_relé_térmico_duplo_na_nf_95-96_-_97-98"
+drawing = "8018-contato-auxiliar-rele-termico-duplo-na-nf-95-96-97-98.svg"
+active = "8018-contato-auxiliar-rele-termico-duplo-na-nf-95-96-97-98-1.svg"
+terminals = [
+    { name = "95", x = 0, y = 0 },
+    { name = "97", x = 72, y = 0 },
+    { name = "96", x = 0, y = 96 },
+    { name = "98", x = 72, y = 96 },
+]
+
+[[symbols]]
+id = "02449"
+name = "Contato Auxiliar Relé Térmico Comutador (95-96-98)"
+group = "Contatos NA/NC/Temp"
+like = "t8019"
+kind = "contactor_contact"
+slug = "8019_contato_auxiliar_relé_térmico_comutador_95-96-98"
+drawing = "8019-contato-auxiliar-rele-termico-comutador-95-96-98.svg"
+active = "8019-contato-auxiliar-rele-termico-comutador-95-96-98-1.svg"
+terminals = [
+    { name = "95", x = 24, y = 0 },
+    { name = "96", x = 0, y = 96 },
+    { name = "98", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "0244A"
+name = "Chave Seletora 3 Posições (I-0-II)"
+group = "Botões/Acionamentos"
+like = "t8020"
+kind = "selector_switch"
+slug = "8020_chave_seletora_3_posições_i-0-ii"
+drawing = "8020-chave-seletora-3-posicoes-i-0-ii.svg"
+active = "8020-chave-seletora-3-posicoes-i-0-ii-1.svg"
+positions = ["8020-chave-seletora-3-posicoes-i-0-ii-2.svg"]
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "0244B"
+name = "Chave Seletora 3 Posições (I-II-III)"
+group = "Botões/Acionamentos"
+like = "t8021"
+kind = "selector_switch"
+slug = "8021_chave_seletora_3_posições_i-ii-iii"
+drawing = "8021-chave-seletora-3-posicoes-i-ii-iii.svg"
+active = "8021-chave-seletora-3-posicoes-i-ii-iii-1.svg"
+positions = ["8021-chave-seletora-3-posicoes-i-ii-iii-2.svg", "8021-chave-seletora-3-posicoes-i-ii-iii-3.svg"]
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "0244C"
+name = "Chave Inversora / Cruzamento (Crossover Switch)"
+group = "Botões/Acionamentos"
+like = "t8022"
+kind = "selector_switch"
+slug = "8022_chave_inversora_-_cruzamento_crossover_switch"
+drawing = "8022-chave-inversora-cruzamento-crossover-switch.svg"
+active = "8022-chave-inversora-cruzamento-crossover-switch-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "00028"
+name = "Botão Pulsador 2D (Painel)"
+group = "Botões/Acionamentos"
+like = "t8023"
+kind = "block"
+slug = "8023_botão_pulsador_2d_painel"
+drawing = "8023-botao-pulsador-2d-painel.svg"
+active = "8023-botao-pulsador-2d-painel-1.svg"
+
+[[symbols]]
+id = "0244D"
+name = "Botão de Emergência com Trava NF (Emergency Stop Latch NC)"
+group = "Botões/Acionamentos"
+like = "t8030"
+kind = "emergency_stop"
+slug = "8030_botão_de_emergência_com_trava_nf_emergency_stop_latch_nc"
+drawing = "8030-botao-de-emergencia-com-trava-nf-emergency-stop-latch-nc.svg"
+active = "8030-botao-de-emergencia-com-trava-nf-emergency-stop-latch-nc-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "12", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0244E"
+name = "Botão de Emergência com Trava NA (Emergency Stop Latch NO)"
+group = "Botões/Acionamentos"
+like = "t8031"
+kind = "emergency_stop"
+slug = "8031_botão_de_emergência_com_trava_na_emergency_stop_latch_no"
+drawing = "8031-botao-de-emergencia-com-trava-na-emergency-stop-latch-no.svg"
+active = "8031-botao-de-emergencia-com-trava-na-emergency-stop-latch-no-1.svg"
+terminals = [
+    { name = "13", x = 0, y = 0 },
+    { name = "14", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0244F"
+name = "Botão de Emergência com Trava Duplo NA+NF (Emergency Stop NO-NC)"
+group = "Botões/Acionamentos"
+like = "t8032"
+kind = "emergency_stop"
+slug = "8032_botão_de_emergência_com_trava_duplo_na_nf_emergency_stop_no-nc"
+drawing = "8032-botao-de-emergencia-com-trava-duplo-na-nf-emergency-stop-no.svg"
+active = "8032-botao-de-emergencia-com-trava-duplo-na-nf-emergency-stop-no-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "13", x = 72, y = 0 },
+    { name = "12", x = 0, y = 96 },
+    { name = "14", x = 72, y = 96 },
+]
+
+[[symbols]]
+id = "02450"
+name = "Botão de Emergência Girar para Destravar NF (Emergency Turn-to-Release)"
+group = "Botões/Acionamentos"
+like = "t8033"
+kind = "emergency_stop"
+slug = "8033_botão_de_emergência_girar_para_destravar_nf_emergency_turn-to-release"
+drawing = "8033-botao-de-emergencia-girar-para-destravar-nf-emergency-turn-t.svg"
+active = "8033-botao-de-emergencia-girar-para-destravar-nf-emergency-turn-t-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "12", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02451"
+name = "Botão de Emergência com Chave NF (Emergency Key-Release)"
+group = "Botões/Acionamentos"
+like = "t8034"
+kind = "emergency_stop"
+slug = "8034_botão_de_emergência_com_chave_nf_emergency_key-release"
+drawing = "8034-botao-de-emergencia-com-chave-nf-emergency-key-release.svg"
+active = "8034-botao-de-emergencia-com-chave-nf-emergency-key-release-1.svg"
+terminals = [
+    { name = "11", x = 0, y = 0 },
+    { name = "12", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "00029"
+name = "Bobina de Contator / Relé"
+group = "Bobinas/Sinalização"
+like = "t9000"
+kind = "relay_coil"
+slug = "9000_bobina_de_contator_-_relé"
+drawing = "9000-bobina-de-contator-rele.svg"
+active = "9000-bobina-de-contator-rele-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024B0"
+name = "Bobina Biestável (Set / Reset)"
+group = "Bobinas/Sinalização"
+like = "t9001"
+kind = "relay_coil"
+slug = "9001_bobina_biestável_set_-_reset"
+drawing = "9001-bobina-biestavel-set-reset.svg"
+active = "9001-bobina-biestavel-set-reset-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+    { name = "A3", x = 48, y = 0 },
+    { name = "A4", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "024B1"
+name = "Bobina de Telerruptor (Pulso Alternado)"
+group = "Bobinas/Sinalização"
+like = "t9002"
+kind = "relay_coil"
+slug = "9002_bobina_de_telerruptor_pulso_alternado"
+drawing = "9002-bobina-de-telerruptor-pulso-alternado.svg"
+active = "9002-bobina-de-telerruptor-pulso-alternado-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "02454"
+name = "Bobina de Solenoide / Eletroválvula"
+group = "Bobinas/Sinalização"
+like = "t9003"
+kind = "relay_coil"
+slug = "9003_bobina_de_solenoide_-_eletroválvula"
+drawing = "9003-bobina-de-solenoide-eletrovalvula.svg"
+active = "9003-bobina-de-solenoide-eletrovalvula-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0002A"
+name = "Temporizador ao Trabalho (On-Delay)"
+group = "Bobinas/Sinalização"
+like = "t9004"
+kind = "passive"
+slug = "9004_temporizador_ao_trabalho_on-delay"
+drawing = "9004-temporizador-ao-trabalho-on-delay.svg"
+active = "9004-temporizador-ao-trabalho-on-delay-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0002B"
+name = "Temporizador à Desconexão (Off-Delay)"
+group = "Bobinas/Sinalização"
+like = "t9005"
+kind = "passive"
+slug = "9005_temporizador_à_desconexão_off-delay"
+drawing = "9005-temporizador-a-desconexao-off-delay.svg"
+active = "9005-temporizador-a-desconexao-off-delay-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024B2"
+name = "Temporizador Conexão-Desconexão (TON+TOF)"
+group = "Bobinas/Sinalização"
+like = "t9006"
+kind = "relay_coil"
+slug = "9006_temporizador_conexão-desconexão_ton_tof"
+drawing = "9006-temporizador-conexao-desconexao-ton-tof.svg"
+active = "9006-temporizador-conexao-desconexao-ton-tof-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024B3"
+name = "Relé Intermitente (Pisca-Pisca)"
+group = "Bobinas/Sinalização"
+like = "t9007"
+kind = "relay_coil"
+slug = "9007_relé_intermitente_pisca-pisca"
+drawing = "9007-rele-intermitente-pisca-pisca.svg"
+active = "9007-rele-intermitente-pisca-pisca-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0002C"
+name = "Sinaleiro Luminoso (Piloto)"
+group = "Bobinas/Sinalização"
+like = "t9008"
+kind = "lamp"
+slug = "9008_sinaleiro_luminoso_piloto"
+drawing = "9008-sinaleiro-luminoso-piloto.svg"
+active = "9008-sinaleiro-luminoso-piloto-1.svg"
+terminals = [
+    { name = "X1", x = 0, y = 0 },
+    { name = "X2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024B4"
+name = "Piloto de Sinalização Intermitente"
+group = "Bobinas/Sinalização"
+like = "t9009"
+kind = "lamp"
+slug = "9009_piloto_de_sinalização_intermitente"
+drawing = "9009-piloto-de-sinalizacao-intermitente.svg"
+active = "9009-piloto-de-sinalizacao-intermitente-1.svg"
+terminals = [
+    { name = "X1", x = 0, y = 0 },
+    { name = "X2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024B5"
+name = "Timbre / Campainha"
+group = "Bobinas/Sinalização"
+like = "t9010"
+kind = "load"
+slug = "9010_timbre_-_campainha"
+drawing = "9010-timbre-campainha.svg"
+active = "9010-timbre-campainha-1.svg"
+terminals = [
+    { name = "X1", x = 0, y = 0 },
+    { name = "X2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024B6"
+name = "Zumbador (Buzzer)"
+group = "Bobinas/Sinalização"
+like = "t9011"
+kind = "load"
+slug = "9011_zumbador_buzzer"
+drawing = "9011-zumbador-buzzer.svg"
+active = "9011-zumbador-buzzer-1.svg"
+terminals = [
+    { name = "X1", x = 0, y = 0 },
+    { name = "X2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024B7"
+name = "Sirene Industrial"
+group = "Bobinas/Sinalização"
+like = "t9012"
+kind = "load"
+slug = "9012_sirene_industrial"
+drawing = "9012-sirene-industrial.svg"
+active = "9012-sirene-industrial-1.svg"
+terminals = [
+    { name = "X1", x = 0, y = 0 },
+    { name = "X2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0002D"
+name = "Sirene / Alarme Sonoro (Buzzer)"
+group = "Bobinas/Sinalização"
+like = "t9013"
+kind = "load"
+slug = "9013_sirene_-_alarme_sonoro_buzzer"
+drawing = "9013-sirene-alarme-sonoro-buzzer.svg"
+active = "9013-sirene-alarme-sonoro-buzzer-1.svg"
+terminals = [
+    { name = "X1", x = 0, y = 0 },
+    { name = "X2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024B8"
+name = "Interruptor Horário Semanal"
+group = "Bobinas/Sinalização"
+like = "t9014"
+kind = "relay_coil"
+slug = "9014_interruptor_horário_semanal"
+drawing = "9014-interruptor-horario-semanal.svg"
+active = "9014-interruptor-horario-semanal-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024B9"
+name = "Gerador de Pulsos"
+group = "Bobinas/Sinalização"
+like = "t9015"
+kind = "relay_coil"
+slug = "9015_gerador_de_pulsos"
+drawing = "9015-gerador-de-pulsos.svg"
+active = "9015-gerador-de-pulsos-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024BA"
+name = "Contador de Pulsos Eletromecânico"
+group = "Bobinas/Sinalização"
+like = "t9016"
+kind = "relay_coil"
+slug = "9016_contador_de_pulsos_eletromecânico"
+drawing = "9016-contador-de-pulsos-eletromecanico.svg"
+active = "9016-contador-de-pulsos-eletromecanico-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+    { name = "R1", x = 48, y = 0 },
+    { name = "R2", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "0249C"
+name = "Relé Supervisor Falta de Fase + Neutro"
+group = "Relés Eletrônicos"
+like = "t9040"
+kind = "relay_coil"
+slug = "9040_relé_supervisor_falta_de_fase___neutro"
+drawing = "9040-rele-supervisor-falta-de-fase-neutro.svg"
+active = "9040-rele-supervisor-falta-de-fase-neutro-1.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "N", x = 144, y = 0 },
+    { name = "11", x = 0, y = 96 },
+    { name = "12", x = 48, y = 96 },
+    { name = "14", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "0249D"
+name = "Relé Supervisor Falta de Fase"
+group = "Relés Eletrônicos"
+like = "t9041"
+kind = "relay_coil"
+slug = "9041_relé_supervisor_falta_de_fase"
+drawing = "9041-rele-supervisor-falta-de-fase.svg"
+active = "9041-rele-supervisor-falta-de-fase-1.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "11", x = 0, y = 96 },
+    { name = "12", x = 48, y = 96 },
+    { name = "14", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "0249E"
+name = "Relé Supervisor Sequência de Fase + Neutro"
+group = "Relés Eletrônicos"
+like = "t9042"
+kind = "relay_coil"
+slug = "9042_relé_supervisor_sequência_de_fase___neutro"
+drawing = "9042-rele-supervisor-sequencia-de-fase-neutro.svg"
+active = "9042-rele-supervisor-sequencia-de-fase-neutro-1.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "N", x = 144, y = 0 },
+    { name = "11", x = 0, y = 96 },
+    { name = "12", x = 48, y = 96 },
+    { name = "14", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "0249F"
+name = "Relé Supervisor Sequência de Fase"
+group = "Relés Eletrônicos"
+like = "t9043"
+kind = "relay_coil"
+slug = "9043_relé_supervisor_sequência_de_fase"
+drawing = "9043-rele-supervisor-sequencia-de-fase.svg"
+active = "9043-rele-supervisor-sequencia-de-fase-1.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "11", x = 0, y = 96 },
+    { name = "12", x = 48, y = 96 },
+    { name = "14", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "024A0"
+name = "Proteção Sobretensões IGA + POP (2P)"
+group = "Relés Eletrônicos"
+like = "t9044"
+kind = "circuit_breaker"
+slug = "9044_proteção_sobretensões_iga___pop_2p"
+drawing = "9044-protecao-sobretensoes-iga-pop-2p.svg"
+active = "9044-protecao-sobretensoes-iga-pop-2p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "N", x = 48, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "N", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "024A1"
+name = "Proteção Sobretensões IGA + POP (4P)"
+group = "Relés Eletrônicos"
+like = "t9045"
+kind = "circuit_breaker"
+slug = "9045_proteção_sobretensões_iga___pop_4p"
+drawing = "9045-protecao-sobretensoes-iga-pop-4p.svg"
+active = "9045-protecao-sobretensoes-iga-pop-4p-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "3", x = 48, y = 0 },
+    { name = "5", x = 96, y = 0 },
+    { name = "N", x = 144, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "4", x = 48, y = 96 },
+    { name = "6", x = 96, y = 96 },
+    { name = "N", x = 144, y = 96 },
+]

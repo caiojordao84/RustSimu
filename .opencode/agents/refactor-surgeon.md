@@ -19,11 +19,11 @@ rígido de tipos, preservação dos comentários de engenharia reversa) e o §6
 ## Metas do saneamento técnico
 
 Todas as metas fundamentais de dívida técnica P0 e P1 foram **concluídas com sucesso**:
-- Desacoplar `main.rs` em `src/ui/` (8 módulos de view) e `src/app.rs` (update particionado por domínio de `Message`).
-- Mover testes de integração para `tests/integration_tests.rs` (46 testes).
+- Separar o núcleo (`crates/rustsimu-core`) da interface (`crates/rustsimu-app`, em Slint); a interface antiga, em Iced, já saiu.
+- Mover testes de integração para `crates/rustsimu-core/tests/` e `crates/rustsimu-app/tests/`.
 - Extrair estado transitório `sim_*` de `SchematicItem` para `SimState`.
 - Memoizar `symbol_catalog()` via `LazyLock` e catálogo canônico via `CanonicalDictionary::global()`.
-- Modularizar `crates/rustsimu-core/src/sim/` em 5 submódulos (`graph.rs`, `solver.rs`, `rules.rs`, `cache.rs`, `timers.rs`) com cache topológico.
+- Modularizar `crates/rustsimu-core/src/sim/` em ficheiros por assunto, com cache topológico.
 
 Próximos alvos de engenharia e produto:
 - **P2-#15**: Numeração global de bornes e referência cruzada inter-folhas.

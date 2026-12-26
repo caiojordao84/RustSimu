@@ -1,0 +1,200 @@
+// O que se pode mudar no que está escolhido, e no símbolo.
+
+import { Theme, I18n, ToolButton, IconButton, Field } from "../../controls/controls.slint";
+import { Label, Note, Centered, Check, Options } from "../../controls/form.slint";
+import { DrawOp, DrawStyle, Drawing } from "state.slint";
+
+export component Properties inherits VerticalLayout {
+    // Largura para os campos.
+    in property <length> inner;
+    // Acabou de se escrever: o teclado volta à tela.
+    callback done();
+    alignment: start;
+    spacing: 14px;
+
+    Text {
+        text: Drawing.heading;
+        color: Theme.text;
+        font-size: 16px;
+        font-weight: 700;
+        wrap: word-wrap;
+    }
+
+    if Drawing.has-text: VerticalLayout {
+        spacing: 5px;
+        Label { text: I18n.t("Texto"); }
+        letters := Field {
+            label: I18n.t("Texto");
+            text <=> Drawing.text;
+            edited(t) => { Drawing.text-edited(t); }
+            accepted => { root.done(); }
+            property <int> writing: Drawing.writing;
+            changed writing => { self.replace(); }
+            init => { if Drawing.writing > 0 { self.replace(); } }
+        }
+    }
+    if Drawing.has-size: Options {
+        name: I18n.t("Tamanho do texto");
+        choices: [I18n.t("P"), "M", I18n.t("G"), I18n.t("GG")];
+        current: Drawing.size;
+        inner: root.inner;
+        picked(i) => { Drawing.pick-style(DrawStyle.size, i); }
+    }
+    if Drawing.terminal >= 0: VerticalLayout {
+        spacing: 5px;
+        Label { text: I18n.t("Nome do borne"); }
+        Field {
+            label: I18n.t("Nome do borne");
+            text <=> Drawing.terminal-name;
+            edited(t) => { Drawing.terminal-edited(Drawing.terminal, t); }
+            accepted => { root.done(); }
+        }
+        Note { text: I18n.t("Os bornes encaixam nas linhas fortes da grade ou a meio delas, onde os fios da folha chegam."); }
+    }
+    if Drawing.has-stroke: Options {
+        name: I18n.t("Traço");
+        choices: [I18n.t("Fino"), I18n.t("Normal"), I18n.t("Grosso")];
+        current: Drawing.width;
+        inner: root.inner;
+        picked(i) => { Drawing.pick-style(DrawStyle.width, i); }
+    }
+    if Drawing.has-fill: Options {
+        name: I18n.t("Preenchimento");
+        choices: [I18n.t("Nenhum"), I18n.t("Suave"), I18n.t("Cheio"), I18n.t("Cor do fundo")];
+        current: Drawing.fill;
+        inner: root.inner;
+        picked(i) => { Drawing.pick-style(DrawStyle.fill, i); }
+    }
+    if Drawing.has-dashed || Drawing.has-alert: VerticalLayout {
+        spacing: 2px;
+        if Drawing.has-dashed: Check {
+            label: I18n.t("Tracejado");
+            checked: Drawing.dashed;
+            clicked => { Drawing.pick-style(DrawStyle.dashed, Drawing.dashed ? 0 : 1); }
+        }
+        if Drawing.has-alert: Check {
+            label: I18n.t("Vermelho, de aviso");
+            checked: Drawing.alert;
+            clicked => { Drawing.pick-style(DrawStyle.alert, Drawing.alert ? 0 : 1); }
+        }
+    }
+    if Drawing.closed >= 0: ToolButton {
+        height: 36px;
+        text: Drawing.closed == 1 ? I18n.t("Abrir a figura") : I18n.t("Fechar a figura");
+        clicked => { Drawing.pick-style(DrawStyle.closed, 1 - Drawing.closed); }
+    }
+    if Drawing.shapes: VerticalLayout {
+        spacing: 2px;
+        for line in 2: HorizontalLayout {
+            // Os ícones alinham com os campos, e não a área de toque.
+            padding-left: -9px;
+            alignment: start;
+            for action in line == 0 ? [
+                { icon: @image-url("../../icons/rotate.svg"), label: I18n.t("Girar"), op: DrawOp.rotate },
+                { icon: @image-url("../../icons/mirror.svg"), label: I18n.t("Espelhar na horizontal"), op: DrawOp.mirror },
+                { icon: @image-url("../../icons/mirror-v.svg"), label: I18n.t("Espelhar na vertical"), op: DrawOp.mirror-v },
+                { icon: @image-url("../../icons/duplicate.svg"), label: I18n.t("Duplicar"), op: DrawOp.duplicate },
+            ] : [
+                { icon: @image-url("../../icons/front.svg"), label: I18n.t("Trazer para a frente"), op: DrawOp.front },
+                { icon: @image-url("../../icons/back.svg"), label: I18n.t("Enviar para trás"), op: DrawOp.back },
+                { icon: @image-url("../../icons/delete.svg"), label: I18n.t("Excluir"), op: DrawOp.delete },
+            ]: IconButton {
+                icon: action.icon;
+                label: action.label;
+                clicked => { Drawing.op(action.op); }
+            }
+        }
+    }
+    if !Drawing.shapes && Drawing.can-delete: ToolButton {
+        height: 36px;
+        text: I18n.t("Excluir");
+        danger: true;
+        clicked => { Drawing.op(DrawOp.delete); }
+    }
+
+    if Drawing.whole: VerticalLayout {
+        spacing: 5px;
+        Label { text: I18n.t("Nome"); }
+        Field {
+            label: I18n.t("Nome");
+            text <=> Drawing.name;
+            edited(t) => { Drawing.name-edited(t); }
+            accepted => { root.done(); }
+        }
+    }
+    if Drawing.whole: VerticalLayout {
+        spacing: 5px;
+        Label { text: I18n.t("Simula como"); }
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0;
+                preferred-width: 0;
+                text: Drawing.part == "" ? I18n.t("Nenhuma peça: é só um desenho") : Drawing.part;
+                color: Theme.text;
+                font-size: 14px;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+            Centered {
+                ToolButton {
+                    height: Theme.desktop ? 32px : 40px;
+                    text: I18n.t("Escolher...");
+                    clicked => { Drawing.choose-part(); }
+                }
+            }
+        }
+    }
+    if Drawing.whole: VerticalLayout {
+        spacing: 5px;
+        if Drawing.terminals.length > 0: Label { text: I18n.t("Nomes dos bornes"); }
+        for r in ceil(Drawing.terminals.length / 3): HorizontalLayout {
+            spacing: 6px;
+            for c in 3: Rectangle {
+                horizontal-stretch: 1;
+                preferred-width: 0;
+                height: Theme.desktop ? 36px : 42px;
+                property <int> at: r * 3 + c;
+                if self.at < Drawing.terminals.length: Field {
+                    width: 100%;
+                    label: I18n.t("Borne") + " " + (parent.at + 1);
+                    text: Drawing.terminals[parent.at];
+                    edited(t) => { Drawing.terminal-edited(parent.at, t); }
+                    accepted => { root.done(); }
+                }
+            }
+        }
+        Note {
+            text: Drawing.fixed-terminals
+                ? I18n.t("Os bornes são os da peça: aqui só mudam de nome e de lugar.")
+                : I18n.t("Sem peça, os bornes são os que colocar no desenho.");
+        }
+    }
+    if Drawing.whole && Drawing.has-active: VerticalLayout {
+        spacing: 6px;
+        Check {
+            label: I18n.t("Ver o outro desenho por trás");
+            checked: Drawing.ghost;
+            clicked => { Drawing.op(DrawOp.ghost); }
+        }
+        if Drawing.active: ToolButton {
+            height: 36px;
+            text: I18n.t("Remover o desenho acionado");
+            danger: true;
+            clicked => { Drawing.op(DrawOp.remove-active); }
+        }
+    }
+    if Drawing.whole: HorizontalLayout {
+        // O ícone alinha com os campos, e não a área de toque.
+        padding-left: -9px;
+        alignment: start;
+        ToolButton {
+            height: 36px;
+            icon: @image-url("../../icons/help.svg");
+            text: Theme.desktop ? I18n.t("Ver o guia (PDF)") : I18n.t("Salvar o guia (PDF)");
+            flat: true;
+            clicked => { Drawing.guide(); }
+        }
+    }
+}

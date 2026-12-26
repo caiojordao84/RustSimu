@@ -3,7 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() -> Result<(), slint::PlatformError> {
-    rustsimu_core::recovery::install_panic_log();
+    rustsimu_core::files::recovery::install_panic_log();
     let path = std::env::args_os().nth(1).map(std::path::PathBuf::from);
     rustsimu_app::run(path)
 }

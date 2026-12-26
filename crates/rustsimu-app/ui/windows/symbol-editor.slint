@@ -1,0 +1,489 @@
+// O editor de símbolos: a tela, as ferramentas e o que se pode mudar no que está escolhido. As regras
+// estão em `rustsimu_core::library::libraries::editor`; aqui só se pinta o desenho e se diz onde se tocou.
+
+import { Theme, Typing, I18n, ToolButton, IconButton } from "../controls/controls.slint";
+import { Card } from "../controls/card.slint";
+import { UnsavedDialog } from "dialogs.slint";
+import { PartPicker } from "symbols.slint";
+import { Centered } from "../controls/form.slint";
+import { DrawOp, Drawing } from "symbol-editor/state.slint";
+import { Canvas } from "symbol-editor/canvas.slint";
+import { Properties } from "symbol-editor/properties.slint";
+export * from "symbol-editor/state.slint";
+
+// Uma ferramenta. O nome aparece ao parar o rato em cima, com o número que a escolhe.
+component ToolPick inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> active;
+    callback clicked();
+    border-radius: 6px;
+    background: root.active ? Theme.selected : touch.pressed ? Theme.surface-3 : touch.has-hover ? Theme.hover : Theme.hover.with-alpha(0);
+    animate background { duration: Theme.motion; }
+    border-width: root.active ? 1px : 0px;
+    border-color: Theme.primary;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checked: root.active;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        width: 20px;
+        height: 20px;
+        source: root.icon;
+        colorize: root.active ? Theme.primary : Theme.text;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    Tooltip { text: @markdown("\{root.label}"); }
+}
+
+// Uma barra pequena por cima da tela.
+component Floating inherits Rectangle {
+    width: content.preferred-width;
+    height: 46px;
+    border-radius: 8px;
+    background: Theme.surface-1;
+    border-width: 1px;
+    border-color: Theme.border-strong;
+    TouchArea { }
+    content := HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 4px;
+        @children
+    }
+}
+
+// Os dois desenhos do símbolo.
+component Tabs inherits HorizontalLayout {
+    in property <bool> filled;
+    spacing: 4px;
+    for name[i] in [I18n.t("Em repouso"), I18n.t("Acionado")]: Centered {
+        horizontal-stretch: root.filled ? 1 : 0;
+        ToolButton {
+            text: name;
+            flat: true;
+            active: Drawing.active == (i == 1);
+            clicked => { Drawing.pick-active(i == 1); }
+        }
+    }
+}
+
+export component SymbolEditorPage inherits Rectangle {
+    in property <length> top;
+    in property <length> bottom;
+    // Há outra janela por cima.
+    in property <bool> covered;
+    // Cabem as ferramentas de um lado e as propriedades do outro.
+    property <bool> wide: root.width >= 700px;
+    background: Theme.surface-1;
+    // Os toques aqui não passam para o que está por baixo.
+    TouchArea { }
+
+    keys := FocusScope {
+        // O teclado é da tela, e não de um campo nem da pergunta que está por cima.
+        property <bool> free: self.has-focus && !Drawing.asking && !Drawing.picking-part && !root.covered;
+        init => { self.focus(); }
+        changed has-focus => { if self.has-focus { Typing.on = false; } }
+        KeyBinding { keys: @keys(Control + Z); enabled: keys.free; activated => { Drawing.op(DrawOp.undo); } }
+        KeyBinding { keys: @keys(Control + Y); enabled: keys.free; activated => { Drawing.op(DrawOp.redo); } }
+        KeyBinding { keys: @keys(Control + Shift + Z); enabled: keys.free; activated => { Drawing.op(DrawOp.redo); } }
+        KeyBinding { keys: @keys(Control + X); enabled: keys.free; activated => { Drawing.op(DrawOp.cut); } }
+        KeyBinding { keys: @keys(Control + C); enabled: keys.free; activated => { Drawing.op(DrawOp.copy); } }
+        KeyBinding { keys: @keys(Control + V); enabled: keys.free; activated => { Drawing.op(DrawOp.paste); } }
+        KeyBinding { keys: @keys(Control + D); enabled: keys.free; activated => { Drawing.op(DrawOp.duplicate); } }
+        KeyBinding { keys: @keys(Control + A); enabled: keys.free; activated => { Drawing.op(DrawOp.select-all); } }
+        KeyBinding { keys: @keys(Control + S); enabled: !Drawing.asking && !root.covered; activated => { Drawing.op(DrawOp.save); } }
+        KeyBinding { keys: @keys(Delete); enabled: keys.free; activated => { Drawing.op(DrawOp.delete); } }
+        KeyBinding { keys: @keys(Backspace); enabled: keys.free; activated => { Drawing.op(DrawOp.delete); } }
+        KeyBinding { keys: @keys(R); enabled: keys.free; activated => { Drawing.op(DrawOp.rotate); } }
+        KeyBinding { keys: @keys(H); enabled: keys.free; activated => { Drawing.op(DrawOp.mirror); } }
+        KeyBinding { keys: @keys(V); enabled: keys.free; activated => { Drawing.op(DrawOp.mirror-v); } }
+        KeyBinding { keys: @keys(LeftArrow); enabled: keys.free; activated => { Drawing.op(DrawOp.left); } }
+        KeyBinding { keys: @keys(RightArrow); enabled: keys.free; activated => { Drawing.op(DrawOp.right); } }
+        KeyBinding { keys: @keys(UpArrow); enabled: keys.free; activated => { Drawing.op(DrawOp.up); } }
+        KeyBinding { keys: @keys(DownArrow); enabled: keys.free; activated => { Drawing.op(DrawOp.down); } }
+        KeyBinding { keys: @keys(Shift + LeftArrow); enabled: keys.free; activated => { Drawing.op(DrawOp.left-far); } }
+        KeyBinding { keys: @keys(Shift + RightArrow); enabled: keys.free; activated => { Drawing.op(DrawOp.right-far); } }
+        KeyBinding { keys: @keys(Shift + UpArrow); enabled: keys.free; activated => { Drawing.op(DrawOp.up-far); } }
+        KeyBinding { keys: @keys(Shift + DownArrow); enabled: keys.free; activated => { Drawing.op(DrawOp.down-far); } }
+        KeyBinding { keys: @keys(F); enabled: keys.free; activated => { Drawing.op(DrawOp.fit); } }
+        KeyBinding { keys: @keys(G); enabled: keys.free; activated => { Drawing.op(DrawOp.step); } }
+        KeyBinding { keys: @keys(Control + "+"); enabled: keys.free; activated => { Drawing.op(DrawOp.zoom-in); } }
+        KeyBinding { keys: @keys(Control + "="); enabled: keys.free; activated => { Drawing.op(DrawOp.zoom-in); } }
+        KeyBinding { keys: @keys(Control + "-"); enabled: keys.free; activated => { Drawing.op(DrawOp.zoom-out); } }
+        KeyBinding { keys: @keys(Return); enabled: keys.free; activated => { Drawing.op(DrawOp.finish); } }
+        KeyBinding {
+            keys: @keys(Escape);
+            enabled: !root.covered;
+            activated => {
+                // Com o cursor num campo, o primeiro Esc devolve o teclado à tela.
+                if keys.has-focus || Drawing.picking-part || !Theme.desktop {
+                    Drawing.op(DrawOp.escape);
+                } else {
+                    keys.focus();
+                }
+            }
+        }
+        key-pressed(event) => {
+            if !keys.free {
+                return reject;
+            }
+            if event.text == " " {
+                Drawing.space-held = true;
+                return accept;
+            }
+            // As ferramentas, pelo número de ordem.
+            if !event.modifiers.control && !event.modifiers.alt && event.text.is-float() {
+                if event.text.to-float() >= 1 && event.text.to-float() <= 8 {
+                    Drawing.pick-tool(event.text.to-float() - 1);
+                    return accept;
+                }
+            }
+            reject
+        }
+        key-released(event) => {
+            if event.text == " " {
+                Drawing.space-held = false;
+                return accept;
+            }
+            reject
+        }
+
+        page := VerticalLayout {
+            // Com posição própria, para o tamanho da janela não depender do que ela mostra.
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            padding-top: root.top;
+            padding-bottom: root.bottom;
+            HorizontalLayout {
+                height: 52px;
+                padding-left: 6px;
+                padding-right: root.wide ? 14px : 10px;
+                spacing: 4px;
+                Centered {
+                    IconButton {
+                        icon: @image-url("../icons/close.svg");
+                        label: I18n.t("Fechar o editor");
+                        clicked => { Drawing.op(DrawOp.close); }
+                    }
+                }
+                Centered {
+                    horizontal-stretch: 1;
+                    min-width: 0;
+                    preferred-width: 0;
+                    spacing: 1px;
+                    Text {
+                        text: Drawing.name;
+                        color: Theme.text;
+                        font-size: 15px;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: Drawing.place;
+                        color: Theme.text-2;
+                        font-size: 12px;
+                        overflow: elide;
+                    }
+                }
+                if root.wide: Tabs { }
+                if root.wide: Rectangle {
+                    horizontal-stretch: 1;
+                    min-width: 0;
+                    preferred-width: 0;
+                }
+                for action in [
+                    { icon: @image-url("../icons/undo.svg"), label: I18n.t("Desfazer"), on: Drawing.can-undo, op: DrawOp.undo },
+                    { icon: @image-url("../icons/redo.svg"), label: I18n.t("Refazer"), on: Drawing.can-redo, op: DrawOp.redo },
+                ]: Centered {
+                    IconButton {
+                        icon: action.icon;
+                        label: action.label;
+                        enabled: action.on;
+                        clicked => { Drawing.op(action.op); }
+                    }
+                }
+                Centered {
+                    ToolButton {
+                        height: 36px;
+                        text: I18n.t("Salvar");
+                        primary: true;
+                        tint: Theme.primary;
+                        enabled: Drawing.modified;
+                        clicked => { Drawing.op(DrawOp.save); }
+                    }
+                }
+            }
+            if !root.wide: Tabs {
+                filled: true;
+                height: 40px;
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-bottom: 4px;
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.border;
+            }
+            HorizontalLayout {
+                vertical-stretch: 1;
+                if root.wide: VerticalLayout {
+                    padding: 6px;
+                    spacing: 4px;
+                    alignment: start;
+                    for tool[i] in root.tools: ToolPick {
+                        width: 42px;
+                        height: 42px;
+                        icon: tool.icon;
+                        label: tool.label + " (" + (i + 1) + ")";
+                        active: Drawing.tool == i;
+                        clicked => {
+                            keys.focus();
+                            Drawing.pick-tool(i);
+                        }
+                    }
+                }
+                if root.wide: Rectangle {
+                    width: 1px;
+                    background: Theme.border;
+                }
+                stage := Rectangle {
+                    horizontal-stretch: 1;
+                    min-height: 80px;
+                    Canvas {
+                        touched => { keys.focus(); }
+                    }
+                    if Drawing.corners > 1: Floating {
+                        x: (parent.width - self.width) / 2;
+                        y: 8px;
+                        for action in Drawing.corners > 2 ? [
+                            { text: I18n.t("Concluir"), op: DrawOp.finish },
+                            { text: I18n.t("Fechar a figura"), op: DrawOp.close-line },
+                        ] : [
+                            { text: I18n.t("Concluir"), op: DrawOp.finish },
+                        ]: Centered {
+                            ToolButton {
+                                text: action.text;
+                                flat: true;
+                                clicked => { Drawing.op(action.op); }
+                            }
+                        }
+                    }
+                    // Num ecrã estreito, o que se faz ao que está escolhido fica junto dele.
+                    if !root.wide && Drawing.can-delete && Drawing.corners == 0: Floating {
+                        x: 8px;
+                        y: parent.height - self.height - 8px;
+                        for action in Drawing.shapes ? [
+                            { icon: @image-url("../icons/rotate.svg"), label: I18n.t("Girar"), op: DrawOp.rotate },
+                            { icon: @image-url("../icons/mirror.svg"), label: I18n.t("Espelhar na horizontal"), op: DrawOp.mirror },
+                            { icon: @image-url("../icons/duplicate.svg"), label: I18n.t("Duplicar"), op: DrawOp.duplicate },
+                            { icon: @image-url("../icons/delete.svg"), label: I18n.t("Excluir"), op: DrawOp.delete },
+                        ] : [
+                            { icon: @image-url("../icons/delete.svg"), label: I18n.t("Excluir"), op: DrawOp.delete },
+                        ]: Centered {
+                            IconButton {
+                                icon: action.icon;
+                                label: action.label;
+                                clicked => { Drawing.op(action.op); }
+                            }
+                        }
+                    }
+                    Floating {
+                        x: parent.width - self.width - 8px;
+                        y: parent.height - self.height - 8px;
+                        if !root.wide: Centered {
+                            IconButton {
+                                icon: @image-url("../icons/edit.svg");
+                                label: I18n.t("Propriedades");
+                                clicked => { Drawing.props-open = !Drawing.props-open; }
+                            }
+                        }
+                        Centered {
+                            IconButton {
+                                icon: @image-url("../icons/fit.svg");
+                                label: I18n.t("Ajustar");
+                                clicked => { Drawing.op(DrawOp.fit); }
+                            }
+                        }
+                    }
+                    if !root.wide && Drawing.props-open: sheet := Rectangle {
+                        init => { Drawing.covered(self.height); }
+                        changed height => { Drawing.covered(self.height); }
+                        // Em cima, por causa do teclado do aparelho.
+                        y: 0;
+                        height: min(sheet-form.preferred-height, parent.height * 0.72);
+                        background: Theme.surface-1;
+                        drop-shadow-color: #00000050;
+                        drop-shadow-blur: 16px;
+                        TouchArea { }
+                        Flickable {
+                            content-height: sheet-form.preferred-height;
+                            sheet-form := VerticalLayout {
+                                padding: 14px;
+                                Properties {
+                                    inner: sheet.width - 28px;
+                                    done => {
+                                        Drawing.props-open = false;
+                                        keys.focus();
+                                    }
+                                }
+                            }
+                        }
+                        IconButton {
+                            x: parent.width - self.width - 6px;
+                            y: 6px;
+                            icon: @image-url("../icons/close.svg");
+                            label: I18n.t("Fechar propriedades");
+                            clicked => {
+                                Drawing.props-open = false;
+                                keys.focus();
+                            }
+                        }
+                        Rectangle {
+                            y: parent.height - 1px;
+                            height: 1px;
+                            background: Theme.border-strong;
+                        }
+                    }
+                }
+                if root.wide: Rectangle {
+                    width: 1px;
+                    background: Theme.border;
+                }
+                if root.wide: side := Rectangle {
+                    width: 264px;
+                    clip: true;
+                    Flickable {
+                        content-height: side-form.preferred-height;
+                        side-form := VerticalLayout {
+                            padding: 14px;
+                            Properties {
+                                inner: side.width - 28px;
+                                done => { keys.focus(); }
+                            }
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.border;
+            }
+            HorizontalLayout {
+                // Sempre a mesma altura, para a tela não saltar com cada frase.
+                height: root.wide ? 34px : 44px;
+                padding-left: 12px;
+                padding-right: 6px;
+                spacing: 10px;
+                Text {
+                    horizontal-stretch: 1;
+                    min-width: 0;
+                    preferred-width: 0;
+                    text: Drawing.hint;
+                    color: Theme.text-2;
+                    font-size: 13px;
+                    wrap: root.wide ? no-wrap : word-wrap;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+                if root.wide && Drawing.position != "": Text {
+                    text: Drawing.position;
+                    color: Theme.text-2;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                }
+                if root.wide: Centered {
+                    ToolButton {
+                        height: 28px;
+                        text: Drawing.step;
+                        flat: true;
+                        clicked => { Drawing.op(DrawOp.step); }
+                    }
+                }
+                // Num ecrã estreito, um por cima do outro, para a frase caber em duas linhas.
+                if !root.wide: Rectangle {
+                    border-radius: 6px;
+                    background: step-touch.pressed ? Theme.surface-3 : Theme.surface-3.with-alpha(0);
+                    accessible-role: button;
+                    accessible-label: Drawing.step;
+                    accessible-action-default => { Drawing.op(DrawOp.step); }
+                    VerticalLayout {
+                        padding-left: 6px;
+                        padding-right: 6px;
+                        alignment: center;
+                        spacing: 2px;
+                        if Drawing.position != "": Text {
+                            text: Drawing.position;
+                            color: Theme.text-2;
+                            font-size: 12px;
+                            horizontal-alignment: right;
+                        }
+                        Text {
+                            text: Drawing.step;
+                            color: Theme.text;
+                            font-size: 13px;
+                            font-weight: 600;
+                            horizontal-alignment: right;
+                        }
+                    }
+                    step-touch := TouchArea {
+                        clicked => { Drawing.op(DrawOp.step); }
+                    }
+                }
+            }
+            if !root.wide: HorizontalLayout {
+                height: 50px;
+                padding-left: 4px;
+                padding-right: 4px;
+                padding-bottom: 4px;
+                spacing: 2px;
+                for tool[i] in root.tools: ToolPick {
+                    horizontal-stretch: 1;
+                    icon: tool.icon;
+                    label: tool.label;
+                    active: Drawing.tool == i;
+                    clicked => {
+                        keys.focus();
+                        Drawing.pick-tool(i);
+                    }
+                }
+            }
+        }
+    }
+
+    property <[{icon: image, label: string}]> tools: [
+        { icon: @image-url("../icons/select.svg"), label: I18n.t("Selecionar") },
+        { icon: @image-url("../icons/line.svg"), label: I18n.t("Linha") },
+        { icon: @image-url("../icons/polyline.svg"), label: I18n.t("Polilinha") },
+        { icon: @image-url("../icons/rect.svg"), label: I18n.t("Retângulo") },
+        { icon: @image-url("../icons/circle.svg"), label: I18n.t("Círculo") },
+        { icon: @image-url("../icons/arc.svg"), label: I18n.t("Arco") },
+        { icon: @image-url("../icons/text.svg"), label: I18n.t("Texto") },
+        { icon: @image-url("../icons/terminal.svg"), label: I18n.t("Borne") },
+    ];
+
+    property <bool> picking: Drawing.picking-part;
+    changed picking => { if !root.picking { keys.focus(); } }
+    if Drawing.picking-part: picker := Card {
+        top: root.top;
+        bottom: root.bottom;
+        title: I18n.t("Simula como");
+        closable: true;
+        close => { Drawing.picking-part = false; }
+        PartPicker {
+            alone: true;
+            height: max(200px, min(picker.free-height, 560px));
+        }
+    }
+
+    if Drawing.asking: UnsavedDialog {
+        top: root.top;
+        file-name: Drawing.name;
+        save => { Drawing.op(DrawOp.save-close); }
+        discard => { Drawing.op(DrawOp.discard); }
+        cancel => { Drawing.op(DrawOp.stay); }
+    }
+}

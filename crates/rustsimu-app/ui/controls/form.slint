@@ -1,0 +1,64 @@
+// Os textos, as caixas e as opções dos formulários das janelas.
+
+import { Theme, OptionChip, CheckBox } from "controls.slint";
+
+export component Label inherits Text {
+    color: Theme.text-2;
+    font-size: 13px;
+    overflow: elide;
+}
+
+export component Note inherits Text {
+    color: Theme.text-2;
+    font-size: 13px;
+    wrap: word-wrap;
+}
+
+export component Centered inherits VerticalLayout {
+    alignment: center;
+}
+
+export component Check inherits HorizontalLayout {
+    in property <bool> checked;
+    in property <string> label;
+    callback clicked();
+    CheckBox {
+        flush: true;
+        checked: root.checked;
+        label: root.label;
+        clicked => { root.clicked(); }
+    }
+    Text {
+        horizontal-stretch: 1;
+        min-height: 32px;
+        text: root.label;
+        color: Theme.text;
+        font-size: 14px;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        TouchArea {
+            clicked => { root.clicked(); }
+        }
+    }
+}
+
+// Opções lado a lado, que passam de linha se não couberem.
+export component Options inherits VerticalLayout {
+    in property <string> name;
+    in property <[string]> choices;
+    in property <int> current;
+    in property <length> inner;
+    callback picked(int);
+    spacing: 5px;
+    if root.name != "": Label { text: root.name; }
+    FlexboxLayout {
+        width: root.inner;
+        spacing: 6px;
+        for choice[i] in root.choices: OptionChip {
+            text: choice;
+            on: i == root.current;
+            limit: root.inner;
+            clicked => { root.picked(i); }
+        }
+    }
+}

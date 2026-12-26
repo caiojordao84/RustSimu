@@ -1,44 +1,23 @@
 # RustSimu. A aplicação é `crates/rustsimu-app` (Slint: computador, tablet e telemóvel);
-# `cargo run` abre-a. O pacote desta raiz é a interface anterior, em Iced, que fica até a
-# nova ter tudo: `cargo run -p cade-simu-rs --bin cade-simu-rs`.
+# `cargo run` abre-a.
 [workspace]
-members = [".", "crates/ct-parser", "crates/rustsimu-core", "crates/rustsimu-app"]
-default-members = ["crates/rustsimu-app", "crates/rustsimu-core", "."]
-exclude = ["vendor/iced_tiny_skia"]
+members = ["crates/ct-parser", "crates/fluidos", "crates/rustsimu-core", "crates/rustsimu-app"]
+default-members = ["crates/rustsimu-app", "crates/rustsimu-core"]
+resolver = "2"
 
 # Comum a todos os pacotes. Os scripts de empacotamento leem daqui a versão.
 [workspace.package]
-version = "0.0.2"
+version = "0.0.3"
 edition = "2021"
 # O mínimo que o Slint 1.19 e as suas dependências pedem.
 rust-version = "1.96"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/caiojordao84/RustSimu"
 
-[package]
-name = "cade-simu-rs"
-version.workspace = true
-edition.workspace = true
-rust-version.workspace = true
-license.workspace = true
-repository.workspace = true
-description = "Interface anterior do RustSimu para computador, em Iced"
+# Para depurar basta saber a linha: com tudo, o executável de testes passava de 1 GB e a
+# pasta `target` crescia centenas de gigabytes.
+[profile.dev]
+debug = "line-tables-only"
 
-[dependencies]
-iced = { version = "0.13", features = ["canvas", "tokio", "svg"] }
-image = { version = "0.25", default-features = false, features = ["jpeg", "bmp", "png"] }
-resvg = "0.42"
-rfd = "0.15"
-roxmltree = "0.20"
-serde_json = "1.0"
-tiny-skia = "0.11"
-toml = "0.8"
-# Núcleo sem interface (Fase 11): modelo, símbolos, simulação, ficheiros, exportação.
-rustsimu-core = { path = "crates/rustsimu-core" }
-# Parser do corpo .ct (integração FluidSIM); decifragem Str2+LZ77 fica em `src/ct/`.
-ct-parser = { path = "crates/ct-parser" }
-
-# Renderizador por software do Iced 0.13 (usado sem GPU) com dois defeitos
-# corrigidos: recorte das telas e linhas retas. Ver vendor/iced_tiny_skia/README.md.
-[patch.crates-io]
-iced_tiny_skia = { path = "vendor/iced_tiny_skia" }
+[profile.dev.package."*"]
+debug = false

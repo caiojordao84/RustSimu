@@ -1,0 +1,228 @@
+// O meio da janela: a folha e os painéis de cada lado dela.
+
+import { PanelGrip, Theme } from "../controls/controls.slint";
+import { SimPanel } from "../sheet/simulation.slint";
+import { LibraryPanel } from "../sheet/library.slint";
+import { PartsScreen } from "../sheet/parts.slint";
+import { PropertiesPanel } from "../sheet/properties.slint";
+import { Articles } from "../windows/articles.slint";
+import { Sheets, SheetTree } from "../sheet/sheets.slint";
+import { PanelTabs } from "projects.slint";
+import { App } from "state.slint";
+import { SheetArea } from "../sheet/area.slint";
+
+export component Body inherits Rectangle {
+    // Tamanho da área da folha, em píxeis lógicos.
+    out property <length> sheet-width: sheet-area.width;
+    out property <length> sheet-height: sheet-area.height;
+    callback sheet-pressed();
+    public function show-sheet-menu(x: length, y: length) { sheet-area.show-menu(x, y); }
+
+    // A largura dos painéis; sem painel à esquerda, a folha vai até à borda.
+    property <length> side-width: clamp(App.left-width, 240px, 480px);
+    property <bool> side-hidden: !App.narrow && (App.sheet-only || (!App.library-shown && !Sheets.open && !App.running));
+    property <length> panel-width: root.side-hidden ? 0px : root.side-width;
+    // O ponto (x, y) da janela está em cima da folha?
+    pure function over-sheet(x: length, y: length) -> bool {
+        return x >= sheet-area.absolute-position.x && x <= sheet-area.absolute-position.x + sheet-area.width
+            && y >= sheet-area.absolute-position.y && y <= sheet-area.absolute-position.y + sheet-area.height;
+    }
+
+    // Sem os separadores (num telemóvel deitado), a árvore troca-se por um botão em baixo.
+    property <length> tabs-height: App.panel-tabs ? 40px : 0px;
+    if App.panel-tabs: PanelTabs {
+        x: 0;
+        y: 0;
+        width: root.panel-width - 1px;
+        running: App.running;
+        tree: App.tree-shown;
+        pick(tree) => {
+            if tree != App.tree-shown {
+                App.toggle-tree();
+            }
+        }
+        add-page => {
+            App.screen = 0;
+            App.add-page();
+        }
+    }
+
+    if App.running && !root.side-hidden && !App.tree-shown: SimPanel {
+        x: 0;
+        y: App.narrow ? sheet-area.height + 1px : root.tabs-height;
+        width: App.narrow ? parent.width : root.panel-width - 1px;
+        height: parent.height - self.y;
+        narrow: App.narrow;
+        running: App.running;
+        commands: App.commands;
+        readings: App.readings;
+        // Em pouco espaço, os comandos valem mais do que a dica.
+        hint: App.compact ? "" : App.hint;
+        command-pressed(page, id) => { App.command-pressed(page, id); }
+        command-released(page, id) => { App.command-released(page, id); }
+        reading-reset(id) => { App.reading-reset(id); }
+        command-test(page, id) => { App.command-test(page, id); }
+        several-pages: App.pages.length > 1;
+        all-pages: App.sim-all-pages;
+        all-pages-toggled => { App.sim-all-pages-toggled(); }
+    }
+
+    // Separador entre o painel e a folha.
+    if !root.side-hidden: Rectangle {
+        x: App.narrow ? 0px : root.panel-width - 1px;
+        y: App.narrow ? sheet-area.height : 0px;
+        width: App.narrow ? parent.width : 1px;
+        height: App.narrow ? 1px : parent.height;
+        background: Theme.border;
+    }
+
+    // A folha, desenhada pelo núcleo e mostrada como imagem.
+    sheet-area := SheetArea {
+        x: App.narrow ? 0px : root.panel-width;
+        y: 0;
+        width: parent.width - self.x;
+        height: App.narrow && App.running ? parent.height * 0.42 : parent.height;
+        pressed => { root.sheet-pressed(); }
+    }
+
+    if App.tree-shown && !root.side-hidden && (!App.narrow || App.screen == 0): SheetTree {
+        x: 0;
+        y: root.tabs-height;
+        width: App.narrow ? parent.width : root.panel-width - 1px;
+        height: parent.height - self.y;
+        editable: !App.running;
+        titled: !App.panel-tabs;
+        active-page: App.active-page;
+        away: App.screen == 2;
+        show-page(i) => {
+            // No telemóvel tapa a folha: escolhida uma, já não faz falta.
+            if App.narrow {
+                Sheets.open = false;
+            }
+            App.screen = 0;
+            if i != App.active-page {
+                App.show-page(i);
+            }
+        }
+        page-op(o, i) => { App.page-op(o, i); }
+        add-page => {
+            App.screen = 0;
+            App.add-page();
+        }
+        close => { App.toggle-tree(); }
+    }
+
+    if !App.running && !root.side-hidden && (App.narrow ? App.screen == 1 : !Sheets.open): lib-panel := LibraryPanel {
+        search-request: App.search-request;
+        // Aberta pela tecla "/", começa na procura.
+        init => {
+            if App.search-next {
+                App.search-next = false;
+                self.focus-search();
+            }
+        }
+        x: 0;
+        y: root.tabs-height;
+        width: App.narrow ? parent.width : root.panel-width - 1px;
+        height: parent.height - self.y;
+        short: App.compact && !App.narrow;
+        domain: App.library-domain;
+        used: App.used-parts;
+        rows: App.library-rows;
+        held: App.library-held;
+        query <=> App.library-query;
+        pick-domain(i) => { App.library-pick-domain(i); }
+        search(t) => { App.library-search(t); }
+        row-clicked(i) => { App.library-row(i); }
+        used-clicked(i) => { App.library-used(i); }
+        drag-to-sheet: !App.narrow;
+        row-dragged(i, x, y) => {
+            App.lib-drag-name = App.library-rows[i].name;
+            App.lib-drag-x = x;
+            App.lib-drag-y = y;
+            App.lib-dragging = true;
+            if root.over-sheet(x, y) {
+                App.library-dragged(i, x - sheet-area.absolute-position.x, y - sheet-area.absolute-position.y);
+            } else {
+                App.library-drag-left();
+            }
+        }
+        row-drag-cancelled => {
+            App.lib-dragging = false;
+            App.library-drag-left();
+        }
+        changed previewing => {
+            App.lib-preview-on = self.previewing && !App.lib-dragging;
+            App.lib-preview = self.preview;
+            App.lib-preview-x = self.absolute-position.x + self.width + 12px;
+            App.lib-preview-y = self.preview-y;
+        }
+        changed preview-y => { App.lib-preview-y = self.preview-y; App.lib-preview = self.preview; }
+        row-dropped(i, x, y) => {
+            App.lib-dragging = false;
+            // Só conta se largou em cima da folha.
+            if root.over-sheet(x, y) {
+                App.library-dropped(i, x - sheet-area.absolute-position.x, y - sheet-area.absolute-position.y);
+            }
+        }
+    }
+
+    if !App.running && App.screen == 2: PartsScreen {
+        x: sheet-area.x;
+        y: 0;
+        width: parent.width - self.x;
+        height: parent.height;
+        wide: self.width > 620px;
+        lines: App.part-lines;
+        currency: App.currency;
+        total: App.total;
+        missing: App.missing-prices;
+        toggled(i) => { App.part-toggled(i); }
+        clicked(i) => { App.part-clicked(i); }
+        edit-currency => { App.edit-currency(); }
+        add-line => { App.add-line(); }
+        catalog => { Articles.show(); }
+        export-csv => { App.export-csv(); }
+        export-excel => { App.export-excel(); }
+    }
+
+    if App.props-open && !App.running && !App.sheet-only: PropertiesPanel {
+        x: App.props-right ? parent.width - self.width : 0px;
+        y: 0;
+        width: App.narrow ? parent.width : App.props-right ? App.props-cover : root.side-width - 1px;
+        height: parent.height;
+        edge: App.props-right;
+        title: App.props-title;
+        place: App.props-place;
+        tag: App.props-tag;
+        has-links: App.props-has-links;
+        links: App.props-links;
+        rows: App.props-rows;
+        top <=> App.props-top;
+        close => { App.props-close(); }
+        pick-tab(links) => { App.props-tab(links); }
+        typed(i, second, t) => { App.props-typed(i, second, t); }
+        accepted => { App.props-accepted(); }
+        chosen(i, c) => { App.props-chosen(i, c); }
+    }
+
+    // As bordas dos painéis, com o rato. Por cima deles, para se agarrarem bem.
+    if App.desktop && !App.narrow && !root.side-hidden: PanelGrip {
+        x: root.panel-width - self.width / 2;
+        moved-by(d) => { App.left-width = clamp(root.side-width + d, 240px, 480px); }
+        released => { App.panels-resized(); }
+        reset => {
+            App.left-width = 281px;
+            App.panels-resized();
+        }
+    }
+    if App.desktop && App.props-right && App.props-open && !App.running && !App.sheet-only: PanelGrip {
+        x: parent.width - App.props-cover - self.width / 2;
+        moved-by(d) => { App.right-width = clamp(App.props-cover - d, 280px, 480px); }
+        released => { App.panels-resized(); }
+        reset => {
+            App.right-width = 320px;
+            App.panels-resized();
+        }
+    }
+}

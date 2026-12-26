@@ -1,0 +1,171 @@
+// O que o Rust dá à janela das legendas e ao editor delas, e o que recebe deles.
+
+// Um traço: só tem largura ou só tem altura.
+export struct BlockRule {
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+}
+
+// Uma linha de texto; `y` é o meio dela. `align`: 0 esquerda, 1 centro, 2 direita.
+export struct BlockText {
+    text: string,
+    x: float,
+    y: float,
+    size: float,
+    align: int,
+    bold: bool,
+    faint: bool,
+}
+
+export struct BlockPlate {
+    picture: image,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+}
+
+// Uma coluna ou uma linha, com a medida escrita.
+export struct BlockLine {
+    name: string,
+    size: string,
+    from: float,
+    to: float,
+    on: bool,
+}
+
+// Um modelo na janela de escolher.
+export struct BlockRow {
+    name: string,
+    // De quem é: do programa, do projeto ou do utilizador.
+    origin: string,
+    // É o da folha à vista.
+    current: bool,
+    // "Sem legenda": não tem desenho.
+    none: bool,
+    // Está na pasta do utilizador: pode apagar-se.
+    own: bool,
+    // Do programa: edita-se uma cópia.
+    ours: bool,
+    wide: float,
+    tall: float,
+    rules: [BlockRule],
+    texts: [BlockText],
+    plates: [BlockPlate],
+}
+
+export struct BlockLogo {
+    name: string,
+    picture: image,
+    on: bool,
+}
+
+export enum BlockOp {
+    undo, redo, cut, copy, paste, clear, select-all,
+    merge, split, bold, smaller, larger,
+    left, right, up, down, extend-left, extend-right, extend-up, extend-down, next, previous,
+    row-above, row-below, delete-rows, column-before, column-after, delete-columns, even-columns,
+    // Escrever numa caixa: começa, desiste (volta ao que estava) ou acaba.
+    write, revert, settle,
+    save, close, save-close, discard, stay,
+}
+
+// O que se escolhe entre várias opções.
+export enum BlockPick { align, valign, kind, beside, unit, whole-width, scope, logo, remove-logo }
+
+export enum BlockEntry { text, label, size, column, row, width, name }
+
+// O Rust fala diretamente com isto, sem passar pela janela principal.
+export global Blocks {
+    // --- Escolher ---
+    in-out property <bool> open;
+    in property <[BlockRow]> rows;
+    in-out property <int> chosen;
+    in-out property <string> message;
+    // A pergunta antes de apagar o modelo escolhido.
+    in-out property <bool> deleting;
+    callback show();
+    callback close();
+    // Na folha à vista ou, com `true`, em todas.
+    callback apply(bool);
+    callback edit();
+    callback blank();
+    callback import();
+    callback hand-over();
+    callback delete();
+    // O ficheiro escolhido na janela do sistema: um modelo ou um logótipo.
+    callback file-picked(string);
+
+    // --- Editar ---
+    in-out property <bool> editing;
+    in property <bool> asking;
+    in property <bool> modified;
+    in property <string> place;
+    in property <string> hint;
+    in property <float> wide;
+    in property <float> tall;
+    in property <[BlockRule]> rules;
+    in property <[BlockText]> texts;
+    in property <[BlockPlate]> plates;
+    in property <[BlockLine]> columns;
+    in property <[BlockLine]> lines;
+    in-out property <float> zoom: 1;
+    // A seleção, em unidades, e o nome dela ("B2", "B2:C3").
+    in property <float> at-x;
+    in property <float> at-y;
+    in property <float> at-w;
+    in property <float> at-h;
+    in property <string> cell;
+    in property <string> column-heading;
+    in property <string> row-heading;
+    in property <bool> several-columns;
+
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in property <bool> can-merge;
+    in property <bool> can-split;
+    in property <bool> can-paste;
+    in property <bool> can-delete-rows;
+    in property <bool> can-delete-columns;
+
+    in-out property <string> text;
+    in-out property <string> label;
+    in-out property <string> size;
+    in-out property <string> column-size;
+    in-out property <string> row-size;
+    in-out property <string> width-size;
+    in-out property <string> name;
+    in property <bool> bold;
+    in property <int> align;
+    in property <int> valign;
+    in property <bool> beside;
+    // 0 texto, 1 logótipo.
+    in property <int> kind;
+    in property <string> logo;
+    in property <[BlockLogo]> logos;
+    // 0 milímetros, 1 percentagem da legenda, 2 parte do resto.
+    in property <int> unit;
+    // 0 de um lado ao outro da folha, 1 com largura certa.
+    in property <int> whole-width;
+    // Ao salvar, a que folhas se dá: 0 à que está à vista, 1 a todas, 2 a nenhuma.
+    in property <int> scope;
+    in property <[string]> fields;
+
+    callback op(BlockOp);
+    callback pick(BlockPick, int);
+    callback typed(BlockEntry, string);
+    // O campo `i` no texto, na posição do cursor (-1: no fim).
+    callback insert-field(int, int);
+    callback pick-column(int, bool);
+    callback pick-row(int, bool);
+    // Em unidades desde o canto da legenda. `keep`: dentro da seleção, ela fica como está.
+    callback pressed(float, float, bool, bool);
+    callback dragged(float, float);
+    callback column-dragged(int, float);
+    callback row-dragged(int, float);
+    callback import-logo();
+    // Uma tecla que escreve alguma coisa, e não uma seta ou um Esc.
+    pure callback printable(string) -> bool;
+}
