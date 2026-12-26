@@ -214,6 +214,8 @@ jobs:
   build-android:
     name: Build Android
     uses: ./.github/workflows/android.yml
+    with:
+      release: true
     secrets:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

@@ -3,12 +3,18 @@
 # Segredos do repositório (Settings > Secrets and variables > Actions):
 #   ANDROID_KEYSTORE_BASE64    chave (.jks ou .p12, uma só entrada) codificada em base64
 #   ANDROID_KEYSTORE_PASSWORD  palavra-passe da chave
-# Sem eles, o APK sai com uma chave de testes nova em cada execução: instala-se, mas não
-# atualiza uma versão já instalada.
+# Só a release os recebe. O CI faz o APK para ver se compila, com uma chave de testes nova em cada
+# execução: esse instala-se, mas não atualiza uma versão já instalada. Numa release sem os segredos
+# acontece o mesmo, e o trabalho avisa.
 name: Android APK
 
 on:
   workflow_call:
+    inputs:
+      release:
+        description: 'O APK é para publicar: avisa se faltar a chave'
+        type: boolean
+        default: false
     secrets:
       ANDROID_KEYSTORE_BASE64:
         required: false
@@ -51,6 +57,7 @@ jobs:
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RELEASE: ${{ inputs.release }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             export ANDROID_KEYSTORE="$RUNNER_TEMP/rustsimu-android.keystore"
@@ -58,7 +65,11 @@ jobs:
             (umask 077; printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE")
           else
             unset ANDROID_KEYSTORE_PASSWORD
-            echo "::notice::Sem chave (ANDROID_KEYSTORE_BASE64): APK com chave de testes, não atualiza uma versão já instalada."
+            if [ "$RELEASE" = true ]; then
+              echo "::warning::Falta o segredo ANDROID_KEYSTORE_BASE64: o APK leva uma chave de testes e não atualiza uma versão já instalada."
+            else
+              echo "APK de ensaio, com chave de testes: só a release usa a chave verdadeira."
+            fi
           fi
           ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" packaging/android/build-apk.sh dist
 
