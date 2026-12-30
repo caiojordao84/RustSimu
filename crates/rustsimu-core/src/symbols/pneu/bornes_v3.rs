@@ -2,6 +2,7 @@
 //! com casas de 96 px de altura e vias a 48 px umas das outras, as outras com o desenho do
 //! FluidSIM. Serve só para religar os tubos dos projetos gravados nessa altura (`grid_migration`).
 
+use crate::symbols::pneu::bloqueio;
 use crate::symbols::pneu::hidraulica as h;
 use crate::symbols::pneu::valvula::{ConfigValvula, LadoId};
 
@@ -45,11 +46,11 @@ pub fn valvula_fixa(classe: &str) -> Option<Bornes> {
         "PVWP4" => ESTREITA_PILOTOS,
         "PVWE3" => ESTREITA,
         "PVG2" | "PVG3" => TEMPORIZADOR,
-        ar::REGULADORA => &[("1", 0, 0), ("2", 36, 0)],
+        bloqueio::REGULADORA => &[("1", 0, 0), ("2", 36, 0)],
         "PVS1" => &[("1", 0, 0), ("2", 36, 0), ("3", 18, -12)],
         "PVS3" => &[("1", 0, 0), ("2", 42, 0), ("3", 24, -12)],
         "PVS2" => &[("1", 0, 0), ("2", 18, -12)],
-        "PVP1" => &[("1", 0, 0), ("2", -6, 36)],
+        "PVP1" => &[("2", 0, 0), ("1", -6, 36)],
         "PRV" => &[("1", 0, 0), ("2", 78, -6)],
         "PAV1" => &[("1", 0, 0), ("2", 12, 12)],
         "PAR2" => &[("1", 0, 0), ("2", 0, 24)],

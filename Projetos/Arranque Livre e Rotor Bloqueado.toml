@@ -1,0 +1,1031 @@
+version = 1
+active_page_index = 0
+
+[[pages]]
+id = 1
+name = "Arranque livre"
+
+[pages.doc]
+pin_grid_version = 12
+
+[[pages.doc.items]]
+id = 1
+tipo = 3021
+tag = "-G1"
+value = ""
+pins = [
+    "+",
+    "-",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 150
+y1 = 54
+x2 = 150
+y2 = 54
+aux_coords = [
+    -5,
+    -5,
+    11,
+    1,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[pages.doc.items.params]
+volts = "220"
+
+[[pages.doc.items]]
+id = 2
+tipo = 5005
+tag = "-F1"
+value = "2 A"
+pins = [
+    "1",
+    "2",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 150
+y1 = 66
+x2 = 150
+y2 = 66
+aux_coords = [
+    -3,
+    0,
+    2,
+    12,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 3
+tipo = 1006
+tag = "-M1"
+value = ""
+pins = [
+    "+",
+    "-",
+    "PE",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 150
+y1 = 102
+x2 = 150
+y2 = 102
+aux_coords = [
+    -6,
+    0,
+    13,
+    14,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 4
+tipo = 3002
+tag = ""
+value = ""
+pins = [
+    "PE",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 174
+y1 = 96
+x2 = 174
+y2 = 96
+aux_coords = [
+    -2,
+    -7,
+    3,
+    1,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 5
+tipo = 1017
+tag = "-B1"
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 144
+y1 = 111
+x2 = 144
+y2 = 111
+aux_coords = [
+    -21,
+    -4,
+    0,
+    4,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 6
+tipo = 4000
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 150
+y1 = 54
+x2 = 150
+y2 = 66
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 7
+tipo = 4000
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 150
+y1 = 78
+x2 = 150
+y2 = 102
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 8
+tipo = 4000
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 156
+y1 = 54
+x2 = 156
+y2 = 102
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 9
+tipo = 4000
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 162
+y1 = 102
+x2 = 162
+y2 = 96
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 10
+tipo = 4000
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 162
+y1 = 96
+x2 = 174
+y2 = 96
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[pages.doc.settings]
+format_code = 1
+format_orientation = 1
+border_ref = 1
+show_pin_refs = 2
+line_thickness = 4
+color_mode = 0
+sim_speed = 1
+auto_number = 0
+displace_lines = 0
+custom_height_mm = 210
+custom_width_mm = 279
+view_flags = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+grid_cols = 8
+grid_rows = 6
+
+[pages.doc.title_block]
+drawn_date = "31/10/2026"
+drawn_by = "RustSimu"
+checked_date = "31/10/2026"
+checked_by = "Engenharia"
+entity = "RustSimu"
+title = "Arranque livre e rotor bloqueado"
+subtitle = "Arranque livre"
+sheet = "1 / 1"
+file_ref = "DOL_3F.cad"
+signature = ""
+
+[[pages]]
+id = 2
+name = "Rotor bloqueado"
+
+[pages.doc]
+pin_grid_version = 12
+
+[[pages.doc.items]]
+id = 1
+tipo = 3021
+tag = "-G2"
+value = ""
+pins = [
+    "+",
+    "-",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 150
+y1 = 54
+x2 = 150
+y2 = 54
+aux_coords = [
+    -5,
+    -5,
+    11,
+    1,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[pages.doc.items.params]
+volts = "220"
+
+[[pages.doc.items]]
+id = 2
+tipo = 5005
+tag = "-F2"
+value = "2 A"
+pins = [
+    "1",
+    "2",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 150
+y1 = 66
+x2 = 150
+y2 = 66
+aux_coords = [
+    -3,
+    0,
+    2,
+    12,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 3
+tipo = 1006
+tag = "-M2"
+value = ""
+pins = [
+    "+",
+    "-",
+    "PE",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 150
+y1 = 102
+x2 = 150
+y2 = 102
+aux_coords = [
+    -6,
+    0,
+    13,
+    14,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 4
+tipo = 3002
+tag = ""
+value = ""
+pins = [
+    "PE",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 174
+y1 = 96
+x2 = 174
+y2 = 96
+aux_coords = [
+    -2,
+    -7,
+    3,
+    1,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 5
+tipo = 1017
+tag = "-B2"
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 144
+y1 = 111
+x2 = 144
+y2 = 111
+aux_coords = [
+    -21,
+    -4,
+    0,
+    4,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[pages.doc.items.params]
+control = "speed"
+
+[[pages.doc.items]]
+id = 6
+tipo = 4000
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 150
+y1 = 54
+x2 = 150
+y2 = 66
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 7
+tipo = 4000
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 150
+y1 = 78
+x2 = 150
+y2 = 102
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 8
+tipo = 4000
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 156
+y1 = 54
+x2 = 156
+y2 = 102
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 9
+tipo = 4000
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 162
+y1 = 102
+x2 = 162
+y2 = 96
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 10
+tipo = 4000
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 162
+y1 = 96
+x2 = 174
+y2 = 96
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[pages.doc.settings]
+format_code = 1
+format_orientation = 1
+border_ref = 1
+show_pin_refs = 2
+line_thickness = 4
+color_mode = 0
+sim_speed = 1
+auto_number = 0
+displace_lines = 0
+custom_height_mm = 210
+custom_width_mm = 279
+view_flags = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+grid_cols = 8
+grid_rows = 6
+
+[pages.doc.title_block]
+drawn_date = "31/10/2026"
+drawn_by = "RustSimu"
+checked_date = "31/10/2026"
+checked_by = "Engenharia"
+entity = "RustSimu"
+title = "Arranque livre e rotor bloqueado"
+subtitle = "Rotor bloqueado"
+sheet = "1 / 1"
+file_ref = "DOL_3F.cad"
+signature = ""

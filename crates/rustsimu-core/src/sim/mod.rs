@@ -7,9 +7,12 @@ pub mod detectors;
 pub mod drives;
 pub mod fluids;
 pub mod graph;
+pub mod instruments;
+pub mod measures;
 mod motors;
 pub mod rules;
 pub mod solver;
+mod start;
 pub mod timers;
 
 pub use cache::NetworkCache;

@@ -136,13 +136,10 @@ fn wire_points(item: &SchematicItem, drawing: &[Point]) -> Vec<Point> {
         (v().fold(f32::MAX, f32::min), v().fold(f32::MIN, f32::max))
     };
     let ((x0, x1), (y0, y1)) = (edge(|p| p.x), edge(|p| p.y));
-    let Some(sym) = rustsimu_core::symbols::find_symbol_ref(item.tipo) else {
-        return Vec::new();
-    };
     // Num canto do desenho o condutor segue o eixo da peça: vertical em pé, horizontal deitada.
     let lying = matches!(item.orientation, 1 | 3 | 6 | 7);
     let mut out = Vec::new();
-    for (_, _, (x, y)) in sym.world_pins(item) {
+    for (x, y) in rustsimu_core::sim::graph::item_pin_points(item) {
         let (x, y) = (x as f32 * ZOOM, y as f32 * ZOOM);
         let (h, v) = ((x - x0).min(x1 - x), (y - y0).min(y1 - y));
         let to = if (lying && h <= v + 1.0) || (!lying && h < v - 1.0) {
@@ -194,6 +191,45 @@ fn state(doc: &mut SchematicDocument) {
     st.active = true;
     st.motor_dir = 1;
     st.sensor_triggered = true;
+}
+
+/// Do encaixe do veio sai outra máquina ou uma ligação: a etiqueta e a rotação não podem ficar ali.
+#[test]
+fn os_textos_fogem_do_lado_do_veio() {
+    use rustsimu_core::model::transform_offset;
+    use rustsimu_core::sheet::labels::{status, tag, PIN_TEXT};
+    use rustsimu_core::symbols::{shaft_ports, SHAFT_LINK};
+    let mut seen = 0;
+    for part in symbol_catalog().iter().filter(|s| s.tipo != SHAFT_LINK) {
+        let mut item = part.instantiate(1, 100, 100, 0);
+        item.tag = "-M12".into();
+        let &[port] = shaft_ports(&item) else {
+            continue;
+        };
+        seen += 1;
+        // Nos motores o veio sai para a esquerda, e na bancada para a direita.
+        let out = if port == (0, 0) { 1 } else { -1 };
+        for o in 1..8 {
+            item.orientation = o;
+            let (px, py) = transform_offset(port.0, port.1, o);
+            let (dx, dy) = transform_offset(out, 0, o);
+            for (place, text) in [
+                (tag(&item, &item.tag), "-M12"),
+                (status(&item, (0.0, 0.0), "2000 1/min"), "2000 1/min"),
+            ] {
+                let chars = text.chars().count();
+                let (x, y) = place.top_left(chars, PIN_TEXT);
+                let right = x + chars as f32 * PIN_TEXT * 0.62;
+                let hit = (0..12).any(|k| {
+                    let at = (100 + px + k * dx, 100 + py + k * dy);
+                    let (ax, ay) = (at.0 as f32, at.1 as f32);
+                    ax > x && ax < right && ay > y && ay < y + PIN_TEXT
+                });
+                assert!(!hit, "{} rodada {o}: «{text}» no veio", part.tipo);
+            }
+        }
+    }
+    assert_eq!(seen, 7);
 }
 
 #[test]

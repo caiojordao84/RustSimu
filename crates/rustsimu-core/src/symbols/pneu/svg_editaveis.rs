@@ -7,6 +7,7 @@
 //! (`item.pins`, a começar nos nomes de [`nomes_eletricos`]), e é a folha que o escreve.
 
 use super::{hidraulica as h, TerminalSimbolo};
+use crate::model::transform_offset_f32;
 
 macro_rules! svg {
     ($ficheiro:literal) => {
@@ -61,6 +62,10 @@ fn ficheiros(classe: &str) -> Option<(&'static str, &'static str)> {
             svg!("sensores-medicao/hydraulic_pressure_switch_rest.svg"),
             svg!("sensores-medicao/hydraulic_pressure_switch_act.svg"),
         ),
+        super::bloqueio::VACUOSTATO => (
+            svg!("sensores-medicao/air_vacuum_switch_rest.svg"),
+            svg!("sensores-medicao/air_vacuum_switch_act.svg"),
+        ),
         "PEW" => (
             svg!("sensores-medicao/pressure_electric_converter_rest.svg"),
             svg!("sensores-medicao/pressure_electric_converter_act.svg"),
@@ -112,7 +117,7 @@ pub fn vacuostato(caminho: &str) -> Option<&'static str> {
 /// Nomes de origem dos bornes elétricos, pela ordem em que aparecem no desenho.
 pub fn nomes_eletricos(classe: &str) -> &'static [&'static str] {
     match classe {
-        "PSW1" => &["13", "14"],
+        "PSW1" | super::bloqueio::VACUOSTATO => &["13", "14"],
         "PEW" => &["A1", "A2"],
         _ => &[],
     }
@@ -129,8 +134,24 @@ fn sem_ponteiro(svg: &str) -> String {
     format!("{}{}", &svg[..inicio], &svg[fim..])
 }
 
-/// Centro do visor de um manómetro, em unidades a partir do borne.
-pub const CENTRO_MANOMETRO: (f32, f32) = (0.0, -4.5);
+/// Onde fica a leitura de um manómetro ou de um reservatório, em unidades da folha a partir do
+/// borne, com a peça nesta orientação.
+pub fn centro_da_leitura(classe: &str, orientacao: i32) -> (f32, f32) {
+    let (x, y) = match classe {
+        super::tratamento::RESERVATORIO => (0.0, -6.0),
+        super::tratamento::RESERVATORIO_DE_PASSAGEM => (6.0, 0.0),
+        // Fora do mostrador, onde não cabe: por cima, ou ao lado se a peça estiver deitada.
+        super::bloqueio::COM_MANOMETRO => match orientacao.rem_euclid(8) {
+            1 | 3 | 6 | 7 => (-6.75, -3.4),
+            _ => (-6.75, -1.6),
+        },
+        super::alimentacao_oleo::DISTRIBUIDOR_COM_MANOMETRO => (15.0, 4.0),
+        c => (super::medidores::centro_da_leitura(c))
+            .or_else(|| super::medida_oleo::centro_da_leitura(c))
+            .unwrap_or((0.0, -4.5)),
+    };
+    transform_offset_f32(x, y, orientacao)
+}
 
 pub fn svg(classe: &str, pos: f64) -> Option<(String, Vec<TerminalSimbolo>)> {
     let (repouso, ativo) = ficheiros(classe)?;
@@ -145,7 +166,7 @@ pub fn svg(classe: &str, pos: f64) -> Option<(String, Vec<TerminalSimbolo>)> {
 }
 
 /// Bornes do desenho, pela ordem do ficheiro, em unidades da folha.
-fn bornes(svg: &str, eletricos: &[&str]) -> Vec<TerminalSimbolo> {
+pub(super) fn bornes(svg: &str, eletricos: &[&str]) -> Vec<TerminalSimbolo> {
     let mut eletricos = eletricos.iter();
     svg.split("<circle")
         .skip(1)

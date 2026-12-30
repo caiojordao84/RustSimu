@@ -9,8 +9,10 @@ impl Sketch {
     /// O ficheiro `.svg`, com as medidas e o cabeçalho dos nossos.
     pub fn write(&self) -> String {
         let (x0, y0, x1, y1) = self.area();
-        let (x0, y0) = ((x0 - 8.0).floor(), (y0 - 8.0).floor());
-        let (w, h) = ((x1 + 8.0).ceil() - x0, (y1 + 8.0).ceil() - y0);
+        // Um arco lido e escrito outra vez não pode mudar a margem por um resto da conta.
+        let clean = |v: f32| (v * 100.0).round() / 100.0;
+        let (x0, y0) = (clean(x0 - 8.0).floor(), clean(y0 - 8.0).floor());
+        let (w, h) = (clean(x1 + 8.0).ceil() - x0, clean(y1 + 8.0).ceil() - y0);
         let mut out = format!(
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" \
              viewBox=\"{x0} {y0} {w} {h}\" data-generator=\"rustsimu-simbolos\" \

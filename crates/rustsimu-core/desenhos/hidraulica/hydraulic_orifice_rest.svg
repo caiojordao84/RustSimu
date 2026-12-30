@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HORI" viewBox="-24 -16 48 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="48" height="104" color="#000000">
+  <title>Orifício · Único</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="68"/>
+    </g>
+    <g id="Orifice">
+      <line x1="-10" y1="29" x2="-3" y2="36"/>
+      <line x1="-3" y1="36" x2="-10" y2="43"/>
+      <line x1="10" y1="29" x2="3" y2="36"/>
+      <line x1="3" y1="36" x2="10" y2="43"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="2"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="1"/>
+  </g>
+</svg>

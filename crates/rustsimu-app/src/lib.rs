@@ -2,7 +2,7 @@
 //!
 //! Abre, edita, simula e salva projetos. A lógica e o desenho da folha vêm de `rustsimu-core`; aqui
 //! liga-se tudo ao Slint. Este ficheiro só abre a janela: [`run`] no computador e `android_main` no
-//! Android. O resto está em três pastas:
+//! Android; numa página é `start`, em `app/web.rs`. O resto está em três pastas:
 //!
 //! - [`app`]: o arranque, o que está aberto, os ficheiros e a língua;
 //! - [`sheet`]: ver, editar e simular a folha, com os painéis de cada lado;
@@ -12,6 +12,7 @@ pub mod app;
 pub mod sheet;
 pub mod windows;
 
+use rustsimu_core::base::disk::OnDisk as _;
 use std::path::{Path, PathBuf};
 
 use app::files::example_name;
@@ -42,7 +43,7 @@ pub fn run(path: Option<PathBuf>) -> Result<(), slint::PlatformError> {
     let examples = paths::find_bundled_projects_dir();
     let listed = path.is_some();
     let (file, dir) = match path {
-        Some(p) if p.is_dir() => (None, p),
+        Some(p) if p.is_folder() => (None, p),
         Some(p) => {
             let dir = p.parent().map(Path::to_path_buf).unwrap_or_default();
             (Some(p), dir)
@@ -56,15 +57,15 @@ pub fn run(path: Option<PathBuf>) -> Result<(), slint::PlatformError> {
     // Preferências, recentes e cópias de recuperação. A subpasta separava-as das da interface
     // antiga; o nome fica, para ninguém perder as suas.
     let private = rustsimu_core::files::recovery::state_dir().join("slint");
-    if let Err(e) = std::fs::create_dir_all(&private) {
+    if let Err(e) = rustsimu_core::base::disk::create_dir_all(&private) {
         eprintln!("Sem pasta para as preferências: {e}");
     }
     let folders = Folders {
         projects: dir,
         private: Some(private),
-        device: false,
         listed,
         examples: projects::examples(&examples),
+        ..Default::default()
     };
     let names: Vec<SharedString> = (folders.examples.iter())
         .map(|p| example_name(p).into())

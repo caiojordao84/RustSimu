@@ -4,19 +4,21 @@ Lista de 25/12/2026, feita a passar os 275 exemplos do FluidSIM pelo nosso impor
 
 Um exemplo está **completo** quando todas as peças dele chegam à folha e entram na simulação. Não quer dizer que o circuito já foi comparado passo a passo com o original.
 
+> **Desde 30/12/2026, o digital e o GRAFCET ficam para uma versão 0.0.x** ([decisão 52](decisoes/52-o-que-entra-na-0-0-4a.md)), e o estado de cada peça segue-se na [lista de peças](Component-Library-RustSimu/README.md). Esta página continua a valer para o que é próprio dos `.ct`: códigos, bornes, dados e exemplos. As letras dos lotes daqui não são as da lista.
+
 ## Resumo
 
 | Lote | O que é | Tipos | Peças nos exemplos | Exemplos | Completos depois |
 | :--- | :--- | ---: | ---: | ---: | ---: |
-| | Hoje | | | | 78 |
-| **A** | Já temos peça: falta ligá-la ou corrigi-la. Quase sem desenho | 12 | 158 | 98 | 126 |
-| **B** | Ar: temporizador, contador, sequência, estrangulador, depósito | 10 | 82 | 48 | 154 |
+| | Em 25/12/2026 | | | | 78 |
+| **A** (feito em 27/12/2026) | Já temos peça: falta ligá-la ou corrigi-la. Quase sem desenho | 12 | 158 | 98 | 126 |
+| **B** (4 dos 10 feitos em 27/12/2026) | Ar: temporizador, contador, sequência, estrangulador, depósito | 10 | 82 | 48 | 154 |
 | **C** | Sinais analógicos e válvula proporcional | 10 | 145 | 29 | 183 |
 | **D** | Lógica digital e módulo lógico | 23 | 1570 | 65 | 246 |
 | **E** | GRAFCET | 2 | 364 | 29 | 275 |
 | **F** | Listas, diagramas e ligações ao exterior (não são peças do circuito) | 6 | 149 | 118 | |
 
-A última coluna soma os lotes pela ordem da tabela e não conta o F, que não muda o funcionamento do circuito. O lote A é o que pede menos trabalho e completa logo 48 exemplos; o que mais completa é o D, com 63.
+A última coluna soma os lotes pela ordem da tabela e não conta o F, que não muda o funcionamento do circuito. **Hoje são 131**, contados pelo teste `quantos_exemplos_ficam_completos`. O que mais completa a seguir é o D, com 63.
 
 ## Antes de começar
 
@@ -36,50 +38,58 @@ A última coluna soma os lotes pela ordem da tabela e não conta o F, que não m
 
 ## A. Já temos peça, falta ligar
 
-Os sete primeiros **chegam à folha mas não funcionam**, e o relatório de importação conta-os como convertidos. Confirmei-o com circuitos de ensaio, e com os mesmos circuitos vi que as peças propostas em troca (7500, 7506, 7512, 7550 e 7003) funcionam.
+**Feito em 27/12/2026.** Cada código passou a ser a nossa peça, com os dados do ficheiro:
 
-| Código | Peças / exemplos | O que se passa | O que fazer | Ensaio |
-| :--- | :--- | :--- | :--- | :--- |
-| `PPE2` unidade de conservação simples | 44 / 44 | Não entra no cálculo do ar. Tem sempre tubo dos dois lados, e **o ar não passa dela para o circuito** | Passar o ar da via 1 para a 2, até à pressão `P_SOLL` (5; 6; 0; 3 bar). O desenho ainda é o antigo: fazer um simplificado, a par do da `PRV` | `TP111/TP111_01.ct` |
-| `PVP1` regulador de pressão | 11 / 9 | É tratado como um compressor na via 1: dá ar sem alimentação, e o ar não passa de 1 para 2. **Está na nossa biblioteca**, por isso o defeito também existe fora da importação | Igual ao anterior: 1 é a entrada, 2 a saída regulada a `P_SOLL` (5; 5,5; 3,5 bar). Rever também a `PRV`, que dá ar na via 2 sem ter compressor | `TP101_17.ct` |
-| `E_B001` sensor magnético | 76 / 37 | Fica com um desenho sem simulação. Tem três fios, e o nosso conceito só lhe dá dois nomes de borne (13 e 14) | Trazer como a peça 7512 (`+`, `-`, `Q`), que já comuta pelo cilindro com a mesma etiqueta | `Grafcet/TP201_09.ct` |
-| `E_B002` sensor indutivo | 2 / 2 | O mesmo | Trazer como 7500 | `TP202/TP202_06.ct` |
-| `E_B003` sensor capacitivo | 2 / 2 | O mesmo | Trazer como 7506 | `TP202/TP202_06.ct` |
-| `E_B008` sensor ótico | 3 / 3 | O mesmo | Trazer como 7550 | `TP202/TP202_02.ct` |
-| `E_S003` contacto comutador | 8 / 5 | Não comuta com a bobina da mesma etiqueta | Trazer como 7003 (11, 12, 14) | `TP111/TP111_04.ct` |
-| `WV_4` válvula de 4 vias | 5 / 5 | Fica de fora | Já se sabe ler: `files/ct/valvulas.rs` traduz `WV_4` para a válvula configurável. Falta aceitar o código em `classe_de_objeto` | `TP101_TB/B_4_20.ct` |
-| `WV_2` válvula de 2 vias | 2 / 2 | Fica de fora | O mesmo | `Grafcet/Grafcet18.ct` |
-| `PVWM_DXF` 3/2 de apalpador | 3 / 3 | Fica de fora | As propriedades e as portas são as de uma `WV_3`: ler como tal | `TP102/TP102_03.ct` |
-| `CylDPZPA` cilindro de êmbolo duplo | 1 / 1 | Fica de fora | Trazer como `PAL2`. Um desenho próprio, com as duas hastes, pode vir depois | `demo_02.ct` |
-| `CylDGPPPVAB` atuador linear | 1 / 1 | Fica de fora | Trazer como `PAL2`, com a posição inicial (`S_RESET` 225 de um curso `HUB` 450). O desenho sem haste já existe na peça 10503 | `TP111/TP111_02.ct` |
-
-**Dados que a importação deixa cair em peças que já funcionam.** Não falta desenhar nada, mas o circuito fica com outros tempos e velocidades:
-
-| Código | Dado | Hoje |
+| Código | Peças / exemplos | O que é agora |
 | :--- | :--- | :--- |
-| `PVS4` reguladora de caudal | `LEVEL`, a abertura em % (50; 20; 30; 0…) | Fica com a abertura inicial em todas (300 / 133) |
-| `PVG2`, `PVG3` temporizadores | `LEVEL` (5; 3; 1,7; 9,3…), a abertura do estrangulador que faz o tempo, com o volume `VOL` (0,01 l) | Demoram sempre 0,5 s, também os da nossa biblioteca (13 / 10 e 3 / 3) |
-| `E_K008` relé temporizado | `DELAY_TIME` (30) | Não se lê |
-| `E_P010` contador | `N` (10) | Não se lê |
+| `PPE2` unidade de conservação simples | 44 / 44 | Regula o que recebe, até `P_SOLL`, com o desenho simplificado. As vias ficaram a 96 px uma da outra, e os projetos antigos religam-se ao abrir |
+| `AccPneu2` depósito de ar | 21 / 15 | `ADEP2`, com o volume do ficheiro; `ADEP1` quando a via 2 está solta |
+| `PVP1` regulador de pressão, `PRV` | 11 / 9 e 5 / 5 | O mesmo. Na `PVP1` o ar entra por baixo e sai por cima, em todos os exemplos: **a via de baixo passou a ser a 1 e a de cima a 2** |
+| `E_B001`, `E_B002`, `E_B003`, `E_B008` detetores | 83 / 37 | 7512, 7500, 7506 e 7550, com `+`, `-` e `Q` |
+| `E_S003` contacto comutador | 8 / 5 | 7003, com 11, 12 e 14 |
+| `WV_2`, `WV_4`, `PVWM_DXF` válvulas | 10 / 10 | A válvula configurável, com as casas e os comandos do ficheiro |
+| `CylDPZPA`, `CylDGPPPVAB` cilindros | 2 / 2 | `PAL2`, com os diâmetros e a massa do ficheiro. O travão e a guia deles não se simulam |
+
+| Código | Dado | Onde fica |
+| :--- | :--- | :--- |
+| `PVS4` | `LEVEL` | A abertura, também 0 (fechada) |
+| `PVG2`, `PVG3` | `LEVEL`, `NN_FLOW`, `VOL` | Ajustes da peça. O tempo é o que o depósito demora a encher até à pressão de comutação, 3 bar de início |
+| `E_K007`, `E_K008` | `DELAY_TIME` | O tempo do relé |
+| `E_P010` | `N` | A contagem |
+| Cilindros | `HUB`, `S_RESET` | Curso e posição inicial. Antes, qualquer posição acima de 0 contava como avançado |
+| `R_SCHALT` | `label1` sem `label0` | O contacto da ponta avançada. Antes perdia-se, e 32 detetores ficavam sem cilindro |
+
+A leitura dos dados está em `files/ct/ajustes.rs`. O caudal nominal das válvulas (`NN_FLOW`) também vem. O das reguladoras também, desde a parte 4.
 
 ## B. Ar
+
+**Feitas em 27/12/2026**, com as peças das fichas:
+
+| Código | O que é agora | O que se confirmou nos exemplos |
+| :--- | :--- | :--- |
+| `TimerClosedP` | `PTNF` | Conta desde o ar na via 1; o tempo vem em `DELAY_TIME` |
+| `DV_P1` | `PEST` | Aperta nos dois sentidos; a abertura vem em `LEVEL` |
+| `CheckValvePilotOperatedP` | `PRETA` | A porta 3 é o piloto 12, e `M` é a relação de áreas |
+| `PAZ1` | `PCNT` | 1 é o impulso (12), 2 o rearme (10), 3 a saída (2), 4 a alimentação (1) |
+
+O caudal de retorno da `PVS4` lê-se em `R_H_R` (?). Um projeto guardado com o `PAZ1` antigo, só desenho, fica como estava.
 
 O cálculo está em `crates/fluidos/src/motor.rs` e na pasta `motor/`, um `Dispositivo` por peça.
 
 | Código | Peças / exemplos | Bornes (u) | Dados | O que faz | Desenho e simulação | Ensaio |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `TimerClosedP` temporizador 3/2 | 3 / 3 | 1 em (0, 0), 2 em (0, -18), 3 em (6, -3). 1 entrada, 2 saída, 3 escape (?) | `DELAY_TIME` 10; 4,5 | Com pressão na entrada, conta o tempo e só depois abre 1→2. O sinal vem de dentro, da própria via 1 (?) | Desenho novo, a partir de `time_delay_nc`. O `Temporizador` já existe: o sinal passa a ser a via 1 e o atraso vem do ficheiro | `TP101_17.ct` |
-| `DV_P1` estrangulador | 4 / 4 | 1 em (0, 0), 2 em (21, 0) | `LEVEL` 5; 100; 50 % | Trava o ar nos dois sentidos | Desenho novo: é a `PVS4` sem a retenção. O `Estrangulamento` já existe, com `retorno_livre: false` | `TP111/TP111_06.ct` |
-| `CheckValvePilotOperatedP` retenção pilotada | 4 / 2 | 1 em (0, 0), 2 em (0, 18), 3 em (12, 18). 3 é a pilotagem | `M` 5, a relação de áreas (?) | Livre de 2 para 1; de 1 para 2 só com pressão em 3 (?) | Desenho novo. Na simulação é uma `Retencao` que a pilotagem abre | `TP202/TP202_11b.ct` |
-| `AccPneu2` depósito de ar | 21 / 15 | 1 em (0, 0), 2 em (33, 0) | `VOL` 0,4 l | Enche e esvazia: a pressão sobe e desce devagar | Desenho novo. O cálculo do ar ainda não tem volumes: é a maior peça deste lote | `TP111/TP111_09.ct` |
 | `PressureSwitchE` pressostato eletrónico | 5 / 5 | 1 em (0, 0), 2 em (0, 24), 3 em (15, 12). 1 é +24 V, 2 é 0 V, 3 a saída | `label` 1B3 | A saída liga quando o pressostato de ar (`PSW1`) com a mesma etiqueta tem pressão | Desenho novo, no estilo dos detetores de três fios. A simulação já está: um detetor comuta com o pressostato da mesma etiqueta (ensaiado com a 7500) | `TP201/TP201_10.ct` |
-| `PVG1` válvula de sequência | 11 / 11 | 1 em (0, 0), 2 em (-42, 57), 3 em (0, 57) | `P_SOLL` 4; 4,5; 3,8; 2,9… bar | Abre quando a pilotagem chega à pressão regulada | Chega com desenho antigo e sem simulação. Refazer no estilo novo, com os bornes nas distâncias do ficheiro | `TP101_TB/B_5_19.CT` |
-| `PG1` módulo de passo A | 22 / 8 | 1 em (0, 0), 2 em (-81, 54), 3 em (33, 54), 4 em (-81, 78), 5 em (33, 78), 6 em (-81, 87), 7 em (33, 87), 8 em (-81, 96), 9 em (33, 96), 10 em (-72, 108). 1 é A, 2 e 3 são Yn e Yn+1, 4 e 5 são P, 6 e 7 são Zn e Zn+1, 8 e 9 são L, 10 é X (?) | `POS_RESET` BLOCKED | Um passo da sequência: Y liga-o, dá ar em A, espera por X, passa ao seguinte e apaga o anterior por Z. L apaga todos | Chega com desenho antigo e sem simulação | `TP102/TP102_04.ct` |
-| `PG2` módulo de passo B | 8 / 8 | Os mesmos do `PG1` | `POS_RESET` OPEN | O último passo: em repouso está ligado, e L liga-o em vez de o apagar (?) | O mesmo. Fazer os dois juntos | `TP102/TP102_04.ct` |
-| `PAZ1` contador pneumático | 3 / 3 | 1 em (0, 0), 2 em (42, 6), 3 em (27, -6), 4 em (27, 12) | `N` 4; 3 | Conta impulsos de ar e dá saída ao chegar a `N`; tem uma via para voltar a zero | Chega com desenho antigo e sem simulação | `TP102/TP102_02.ct` |
-| `QuickStepper` sequenciador de 12 passos | 1 / 1 | 28: em cima A1 a A12, em baixo X1 a X12, à esquerda P, MAN/P, AUTO e L. Entre A vizinhos há 12 u | | Doze módulos de passo numa só caixa | Deixar para o fim: só há um exemplo | `demo_02.ct` |
 
-Os `PG1` e `PG2` encostam uns aos outros: as vias da direita de um ligam às da esquerda do seguinte.
+**Feito em 27/12/2026**, com cada porta no borne do nome dela e os dados do ficheiro:
+
+| Código | Peças / exemplos | O que é agora |
+| :--- | :--- | :--- |
+| `PVG1` válvula de sequência | 11 / 11 | A nossa, com `P_SOLL` na pressão de comutação. A porta 2 do ficheiro é o piloto 12 |
+| `PVG1V` comutada por vácuo | 0 / 0 | O mesmo, com vácuo no piloto |
+| `PG1` e `PG2` módulos de passo | 22 / 8 e 8 / 8 | Os nossos, que encostam uns aos outros como no ficheiro. O B começa ligado, e L liga-o |
+| `QuickStepper` sequenciador | 1 / 1 | `PSEQ`, com as 28 portas |
+
+Os projetos guardados com o desenho antigo do `PVG1`, `PG1` ou `PG2` religam-se ao abrir.
 
 ## C. Sinais analógicos e proporcionais
 
@@ -87,8 +97,8 @@ Os `PG1` e `PG2` encostam uns aos outros: as vias da direita de um ligam às da 
 
 | Código | Peças / exemplos | Bornes (u) | Dados | O que faz | Desenho | Ensaio |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `Generator` gerador de sinal | 21 / 21 | 1, só a saída. O nosso desenho tem mais um, a referência | `FUNCTION` 0; 3; 2; 4. `FREQ` 0,1; 0,5; 1; 2… `AMP` 1; 5; 2; 10… `YOFFSET` 3; 5; 0; -10… `PROFILE` | Dá uma tensão constante ou uma onda. Falta saber que onda é cada número de `FUNCTION` | Já feito | `TP111/TP111_18.ct` |
-| `VMeter` voltímetro | 20 / 16 | 1 em (0, 0), 2 em (0, 15) | | Mostra a tensão entre os dois bornes | Já feito, falta mostrar o valor | `TP111/TP111_18.ct` |
+| `Generator` gerador de sinal | 21 / 21 | 1, só a saída | `FUNCTION` 0; 3; 2; 4. `FREQ` 0,1; 0,5; 1; 2… `AMP` 1; 5; 2; 10… `YOFFSET` 3; 5; 0; -10… `PROFILE` | Dá uma tensão constante ou uma onda. `FUNCTION` de 0 a 4 é quadrada, seno, triangular, constante e perfil, pela ordem dos desenhos que o próprio ficheiro traz. Os pontos do `PROFILE` não se importam: o programa avisa | Feito: entra como o nosso gerador, de um ou de dois bornes | `TP111/TP111_18.ct` |
+| `VMeter` voltímetro | 20 / 16 | 1 em (0, 0), 2 em (0, 15) | | Mostra a tensão entre os dois bornes | Feito: entra como o nosso voltímetro, que mostra o valor | `TP111/TP111_18.ct` |
 | `PressSenseProp` sensor de pressão, lado do ar | 19 / 19 | 1 | `PMIN` 0, `PMAX` 10 bar. `label` | Mede a pressão e passa-a ao `ESenseProp` com a mesma etiqueta | Novo | `TP111/TP111_01.ct` |
 | `ESenseProp` sensor de pressão, lado elétrico | 19 / 19 | 1 em (0, 0), 2 em (0, 24), 3 em (15, 12). 1 é +24 V, 2 é 0 V, 3 o sinal | `label` | Dá na saída uma tensão proporcional à pressão | Novo | `TP111/TP111_01.ct` |
 | `Comparator` comparador | 9 / 6 | 1 em (0, 0), 2 em (0, 24), 3 em (-24, 12). 1 é +24 V, 2 é 0 V, 3 a entrada do sinal | `VS` 3; 4; 3,5; 2,2 V. `HYST` 0; 1; 0,4 V. `label` | Acima de `VS` atua os contactos com a mesma etiqueta, como uma bobina. `HYST` evita que fique a tremer | Novo | `TP111/TP111_02.ct` |
@@ -174,7 +184,7 @@ Não são peças do circuito, por isso não passam pela skill de símbolos.
 | `DXF` | 16 / 16 | Desenho livre, linhas e textos | Trazer como linhas e textos da folha |
 | `TERM_DIAG` | 1 / 1 | Tabela de bornes | Já temos relatórios de bornes: só avisar |
 | `DDEInput`, `DDEOutput` | 3 / 3 e 3 / 3 | Ligação a um equipamento real ou a outro programa | Deixar de fora a ligação. Se fizer falta, trazer como régua de 8 bornes |
-| `group` | 484 / 114 | Só diz que várias peças estão agrupadas | Nada a fazer, mas devia deixar de aparecer no relatório como «de fora» |
+| `group` | 484 / 114 | Só diz que várias peças estão agrupadas | Nada a fazer. Já não aparece no relatório |
 
 ## O que fazer em cada peça
 
@@ -184,7 +194,7 @@ Não são peças do circuito, por isso não passam pela skill de símbolos.
 - [ ] **Simulação**, com um teste do que a peça faz e do que não deve fazer.
 - [ ] **Importação:** o código em `crates/ct-parser/src/dicionario/`, a peça e os dados em `files/ct/pecas.rs`.
 - [ ] **Verificação do projeto** (`project/checks`), senão a peça nova dá avisos falsos.
-- [ ] **Projetos antigos:** se mudarem os bornes de uma peça que já existe (`PPE2`, `PVG1`, `PG1`, `PG2`, `PAZ1`), sobe a versão da grelha em `files/grid_migration.rs`.
+- [ ] **Projetos antigos:** se mudarem os bornes de uma peça que já existe (como a `PVG1` e os `PG1` e `PG2`), sobe a versão da grelha em `files/grid_migration.rs`.
 - [ ] **`CHANGELOG.md`** e a lista de ficheiros `Docs/normas/Pecas-Fluidos-Novo-Estilo.md`, se for de ar.
 
 Para ver se os exemplos continuam a entrar certos (cerca de 20 a 45 segundos):
@@ -197,10 +207,12 @@ Os lotes A e B podem mudar o retrato do programa de propósito, se os projetos d
 
 ## Decisões suas
 
+A lógica digital e o GRAFCET ficaram decididos: voltam os dois, numa versão 0.0.x a seguir à 0.0.4A ([decisão 52](decisoes/52-o-que-entra-na-0-0-4a.md)). O resto da tabela são propostas.
+
 | Decisão | O que proponho |
 | :--- | :--- |
 | Lógica digital de volta | Sim, já que a pediu, mas só o lote D. Escada, CLP e Arduino continuam de fora |
 | GRAFCET | Deixar para depois do D: é o maior trabalho e só 29 exemplos o usam |
 | Números das peças antigas (10000…) | Voltar a usá-los nas portas lógicas, para os `.cad` antigos ganharem vida; os bornes não são os mesmos dos `.ct`, por isso é preciso escolher uns |
 | Circuito dentro do módulo lógico | Uma folha própria do projeto |
-| Relatório de importação | Deixar de contar como convertida uma peça que não simula. Pequeno, e vai bem com o lote A |
+| Relatório de importação | Feito em 27/12/2026: uma peça que não simula aparece em «Apenas desenho» |

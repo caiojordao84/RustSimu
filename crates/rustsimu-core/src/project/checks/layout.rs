@@ -5,6 +5,10 @@ use std::collections::BTreeSet;
 use super::fluids;
 use crate::model::SchematicItem;
 use crate::project::wires;
+use crate::symbols::pneu::{
+    alimentacao_oleo, atuadores_oleo, blocos, bloqueio, bloqueio_oleo, giratorios, medida_oleo,
+    medidores, tratamento, vacuo,
+};
 use crate::symbols::ApparatusRole;
 
 /// Os bornes de uma peça que trabalham juntos.
@@ -59,12 +63,23 @@ pub(super) fn layout(item: &SchematicItem, role: ApparatusRole, names: &[String]
         .collect();
         out.pairs
             .extend(electric.as_chunks().0.iter().map(|&[a, b]| (a, b)));
-        let vents = class.starts_with("PVW") || class.starts_with("VALV:M=AR");
-        let vent = |n: &str| vents && matches!(n, "3" | "5" | "7");
-        let port = |n: &str| !vent(n) && !fluids::is_roller(&class, n);
+        let valves = crate::symbols::pneu::valvulas_fixas::corpos(&class);
+        let vent = |n: &str| valves.iter().any(|v| v.escape(n));
+        let spare = |n: &str| {
+            tratamento::via_opcional(&class, n)
+                || bloqueio::via_opcional(&class, n)
+                || vacuo::via_opcional(&class, n)
+                || blocos::via_opcional(&class, n)
+                || medidores::via_opcional(&class, n)
+                || alimentacao_oleo::via_opcional(&class, n)
+                || bloqueio_oleo::via_opcional(&class, n)
+                || atuadores_oleo::via_opcional(&class, n)
+                || medida_oleo::via_opcional(&class, n)
+        };
+        let port = |n: &str| !vent(n) && !spare(n) && !fluids::is_roller(&class, n);
         let ports = (0..names.len()).filter(|i| !electric.contains(i) && port(&names[*i]));
         // Um motor de ar com um só sentido deixa a outra via a descarregar.
-        if class != "PAR2" {
+        if !giratorios::e_motor(&class) {
             out.needed.extend(ports);
         }
         return out;
@@ -84,6 +99,11 @@ pub(super) fn layout(item: &SchematicItem, role: ApparatusRole, names: &[String]
     }
     if item.symbol_id_or_slug() == Some(crate::symbols::pneu::instrumentos::GERADOR) {
         // A referência pode ficar por desenhar.
+        out.needed.push(0);
+        return out;
+    }
+    if item.tipo == 3036 {
+        // Sem nada ligado à referência, ela é o 0 V.
         out.needed.push(0);
         return out;
     }
@@ -126,6 +146,11 @@ pub(super) fn layout(item: &SchematicItem, role: ApparatusRole, names: &[String]
     let optional = |n: &str| match n.trim() {
         "PE" => role != ApparatusRole::Motor,
         "R1" | "R2" => item.tipo == 9016,
+        // O contacto do termóstato de um motor.
+        "1TB1" | "1TB2" => true,
+        // Um aparelho de medida usa-se pelos bornes que fazem falta.
+        "N" => item.tipo == 1116,
+        _ if matches!(item.tipo, 1084 | 1113 | 1121) => true,
         _ => false,
     };
     if !spare {

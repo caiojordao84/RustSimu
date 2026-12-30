@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="PBIM" viewBox="-16 -16 464 192" data-generator="rustsimu-simbolos" data-standard="48px" width="464" height="192" color="#000000">
+  <title>Bloco de comando bimanual · Repouso</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <rect x="12" y="8" width="408" height="152" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Ports">
+      <line x1="288" y1="4" x2="288" y2="36"/>
+      <line x1="4" y1="120" x2="252" y2="120"/>
+      <line x1="324" y1="120" x2="428" y2="120"/>
+      <circle cx="52" cy="120" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="408" cy="120" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Spool">
+      <rect x="228" y="36" width="48" height="48"/>
+      <rect x="276" y="36" width="48" height="48"/>
+      <line x1="244.329" y1="44.658" x2="254.305" y2="64.609"/>
+      <polygon points="259.671,75.342 250.727,66.398 257.882,62.82" fill="#000000" stroke="none"/>
+      <line x1="240" y1="84" x2="240" y2="76"/>
+      <line x1="236" y1="76" x2="244" y2="76"/>
+      <line x1="288" y1="73.65" x2="288" y2="58.35"/>
+      <polygon points="288,46.35 292,58.35 284,58.35" fill="#000000" stroke="none"/>
+      <line x1="312" y1="84" x2="312" y2="76"/>
+      <line x1="308" y1="76" x2="316" y2="76"/>
+    </g>
+    <g id="Spring">
+      <line x1="324" y1="40" x2="327.36" y2="52"/>
+      <line x1="327.36" y1="52" x2="329.12" y2="40"/>
+      <line x1="329.12" y1="40" x2="332.64" y2="52"/>
+      <line x1="332.64" y1="52" x2="334.4" y2="40"/>
+      <line x1="334.4" y1="40" x2="337.92" y2="52"/>
+      <line x1="337.92" y1="52" x2="340" y2="40"/>
+    </g>
+    <g id="Pilot">
+      <rect x="324" y="66" width="12" height="12"/>
+      <polygon points="326,72 334,68 334,76"/>
+    </g>
+    <g id="Pilot">
+      <rect x="216" y="54" width="12" height="12"/>
+      <polygon points="226,60 218,56 218,64"/>
+    </g>
+    <g id="Hold">
+      <line x1="288" y1="22" x2="404" y2="22" stroke-dasharray="3 2"/>
+      <line x1="404" y1="22" x2="404" y2="72" stroke-dasharray="3 2"/>
+      <line x1="404" y1="72" x2="336" y2="72" stroke-dasharray="3 2"/>
+      <circle cx="288" cy="22" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="And">
+      <line x1="288" y1="84" x2="288" y2="104"/>
+      <rect x="252" y="104" width="72" height="32"/>
+      <line x1="272" y1="104" x2="272" y2="113"/>
+      <line x1="272" y1="136" x2="272" y2="127"/>
+      <line x1="304" y1="104" x2="304" y2="113"/>
+      <line x1="304" y1="136" x2="304" y2="127"/>
+      <line x1="264" y1="110" x2="264" y2="130"/>
+      <line x1="312" y1="110" x2="312" y2="130"/>
+      <line x1="264" y1="118" x2="312" y2="118"/>
+      <line x1="264" y1="122" x2="312" y2="122"/>
+      <line x1="252" y1="120" x2="264" y2="120"/>
+      <line x1="312" y1="120" x2="324" y2="120"/>
+    </g>
+    <g id="Or">
+      <rect x="36" y="24" width="32" height="72"/>
+      <line x1="59" y1="39" x2="52" y2="32"/>
+      <line x1="52" y1="32" x2="45" y2="39"/>
+      <line x1="59" y1="81" x2="52" y2="88"/>
+      <line x1="52" y1="88" x2="45" y2="81"/>
+      <circle cx="52" cy="39.07" r="5"/>
+      <line x1="52" y1="24" x2="52" y2="32"/>
+      <line x1="52" y1="88" x2="52" y2="96"/>
+      <line x1="52" y1="44.07" x2="52" y2="88"/>
+      <line x1="68" y1="60" x2="52" y2="60"/>
+      <circle cx="52" cy="60" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Or_Lines">
+      <line x1="52" y1="96" x2="52" y2="120"/>
+      <line x1="408" y1="120" x2="408" y2="148"/>
+      <line x1="408" y1="148" x2="28" y2="148"/>
+      <line x1="28" y1="148" x2="28" y2="16"/>
+      <line x1="28" y1="16" x2="52" y2="16"/>
+      <line x1="52" y1="16" x2="52" y2="24"/>
+      <line x1="68" y1="60" x2="80" y2="60"/>
+    </g>
+    <g id="Throttle_Body">
+      <rect x="80" y="46" width="56" height="40" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Throttle">
+      <line x1="80" y1="60" x2="148" y2="60"/>
+      <circle cx="88" cy="60" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="128" cy="60" r="1.5" fill="#000000" stroke="none"/>
+      <path d="M103 53.5 A8.4 8.4 0 0 1 103 66.5"/>
+      <path d="M113 53.5 A8.4 8.4 0 0 0 113 66.5"/>
+      <line x1="95" y1="69" x2="116.067" y2="54.415"/>
+      <polygon points="121,51 117.433,56.389 114.701,52.442" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Check">
+      <line x1="88" y1="60" x2="88" y2="76"/>
+      <line x1="88" y1="76" x2="105.34" y2="76"/>
+      <circle cx="109.34" cy="76" r="4"/>
+      <line x1="109" y1="70" x2="115" y2="76"/>
+      <line x1="115" y1="76" x2="109" y2="82"/>
+      <line x1="115" y1="76" x2="128" y2="76"/>
+      <line x1="128" y1="76" x2="128" y2="60"/>
+    </g>
+    <g id="Reservoir">
+      <path d="M156 68 A8 8 0 0 1 156 52"/>
+      <path d="M180 52 A8 8 0 0 1 180 68"/>
+      <line x1="156" y1="52" x2="180" y2="52"/>
+      <line x1="156" y1="68" x2="180" y2="68"/>
+    </g>
+    <g id="Pilot_Line">
+      <line x1="188" y1="60" x2="216" y2="60" stroke-dasharray="3 2"/>
+    </g>
+    <g id="Exhaust">
+      <line x1="312" y1="84" x2="312" y2="96"/>
+      <line x1="312" y1="96" x2="420" y2="96"/>
+      <polygon points="420,92 420,100 428,96"/>
+      <line x1="428" y1="96" x2="432" y2="96"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="-4" y="114" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">11</text>
+    <text x="428" y="114" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">12</text>
+    <text x="279" y="5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+    <text x="430" y="90" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">3</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="w" data-kind="fluid" data-name="11"/>
+    <circle class="qet-terminal" cx="432" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="e" data-kind="fluid" data-name="12"/>
+    <circle class="qet-terminal" cx="288" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="n" data-kind="fluid" data-name="2"/>
+    <circle class="qet-terminal" cx="432" cy="96" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="e" data-kind="fluid" data-name="3"/>
+  </g>
+</svg>

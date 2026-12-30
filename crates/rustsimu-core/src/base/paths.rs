@@ -6,7 +6,8 @@
 //! pacotes Linux instalados em diretórios de sistema (`/usr/share/rustsimu` ou AppImage)
 //! e o pacote `.app` do macOS (`RustSimu.app/Contents/Resources`).
 
-use std::fs;
+use crate::base::disk as fs;
+use crate::base::disk::OnDisk as _;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -28,6 +29,10 @@ fn dev_repo_root() -> Option<PathBuf> {
 /// Retorna candidatos ordenados para a raiz de dados (`simbolos/`, `Projetos/`).
 pub fn data_dir_candidates() -> Vec<PathBuf> {
     let mut candidates = Vec::new();
+
+    // No navegador, o pacote que a página descarregou.
+    #[cfg(target_arch = "wasm32")]
+    candidates.push(PathBuf::from("/rustsimu"));
 
     // 1. Override explícito (ex.: AppRun em AppImage ou variável do usuário)
     if let Some(custom) = std::env::var_os("RUSTSIMU_DATA_DIR") {
@@ -78,7 +83,7 @@ pub fn find_symbols_dir() -> Option<PathBuf> {
     for base in data_dir_candidates() {
         let candidate = base.join(SYMBOLS);
         let ours = candidate.join(IEC);
-        if ours.join(LIBRARY_FILE).exists() {
+        if ours.join(LIBRARY_FILE).on_disk() {
             return Some(candidate);
         }
     }
@@ -88,13 +93,13 @@ pub fn find_symbols_dir() -> Option<PathBuf> {
 /// Resolve o caminho completo de um recurso relativo (ex.: `simbolos/...`).
 pub fn resolve_resource_path(rel_path: &str) -> Option<PathBuf> {
     let p = Path::new(rel_path);
-    if p.is_absolute() && p.exists() {
+    if p.is_absolute() && p.on_disk() {
         return Some(p.to_path_buf());
     }
 
     for base in data_dir_candidates() {
         let candidate = base.join(rel_path);
-        if candidate.exists() {
+        if candidate.on_disk() {
             return Some(candidate);
         }
     }
@@ -105,7 +110,7 @@ pub fn resolve_resource_path(rel_path: &str) -> Option<PathBuf> {
 pub fn find_bundled_projects_dir() -> PathBuf {
     for base in data_dir_candidates() {
         let candidate = base.join("Projetos");
-        if candidate.is_dir() {
+        if candidate.is_folder() {
             return candidate;
         }
     }
@@ -113,7 +118,7 @@ pub fn find_bundled_projects_dir() -> PathBuf {
     if let Some(root) = dev_repo_root() {
         if let Some(parent) = root.parent() {
             let parent_projects = parent.join("Projetos");
-            if parent_projects.is_dir() {
+            if parent_projects.is_folder() {
                 return parent_projects;
             }
         }
@@ -168,10 +173,10 @@ pub fn user_documents_dir() -> PathBuf {
         if let Some(profile) = std::env::var_os("USERPROFILE") {
             let profile_dir = PathBuf::from(profile);
             let docs = profile_dir.join("Documents");
-            if docs.is_dir() {
+            if docs.is_folder() {
                 return docs;
             }
-            if profile_dir.is_dir() {
+            if profile_dir.is_folder() {
                 return profile_dir;
             }
         }
@@ -182,7 +187,7 @@ pub fn user_documents_dir() -> PathBuf {
         if let Some(xdg_docs) = std::env::var_os("XDG_DOCUMENTS_DIR") {
             if !xdg_docs.is_empty() {
                 let p = PathBuf::from(xdg_docs);
-                if p.is_dir() {
+                if p.is_folder() {
                     return p;
                 }
             }
@@ -191,11 +196,11 @@ pub fn user_documents_dir() -> PathBuf {
             let home_dir = PathBuf::from(home);
             for sub in ["Documents", "Documentos"] {
                 let docs = home_dir.join(sub);
-                if docs.is_dir() {
+                if docs.is_folder() {
                     return docs;
                 }
             }
-            if home_dir.is_dir() {
+            if home_dir.is_folder() {
                 return home_dir;
             }
         }
@@ -207,7 +212,7 @@ pub fn user_documents_dir() -> PathBuf {
 /// Escolhe o diretório inicial padrão sem escrever em disco (seguro para startup e testes).
 pub fn default_writable_dir(preferred: Option<&Path>) -> PathBuf {
     if let Some(p) = preferred {
-        if p.is_dir() && !is_system_readonly_path(p) {
+        if p.is_folder() && !is_system_readonly_path(p) {
             return p.to_path_buf();
         }
     }

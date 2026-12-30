@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HRP3P" viewBox="-32 -16 136 104" data-generator="rustsimu-simbolos" data-standard="48px" width="136" height="104" color="#000000">
+  <title>Redutora de pressão de 3 vias, pilotada · Passando</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="0" y1="60" x2="0" y2="68"/>
+      <line x1="24" y1="60" x2="24" y2="68"/>
+    </g>
+    <g id="Body">
+      <rect x="-12" y="12" width="48" height="48"/>
+    </g>
+    <g id="Flow">
+      <line x1="0" y1="56" x2="0" y2="28"/>
+      <polygon points="0,16 4,28 -4,28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Pilot">
+      <line x1="0" y1="8" x2="-22" y2="8" stroke-dasharray="3 2"/>
+      <line x1="-22" y1="8" x2="-22" y2="36" stroke-dasharray="3 2"/>
+      <line x1="-22" y1="36" x2="-12" y2="36" stroke-dasharray="3 2"/>
+      <circle cx="0" cy="8" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Pilot_Stage">
+      <rect x="36" y="36" width="36" height="24"/>
+      <polygon points="38,48 52,41 52,55" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Spring">
+      <line x1="72" y1="42" x2="74.667" y2="54"/>
+      <line x1="74.667" y1="54" x2="77.333" y2="42"/>
+      <line x1="77.333" y1="42" x2="80" y2="54"/>
+      <line x1="80" y1="54" x2="82.667" y2="42"/>
+      <line x1="82.667" y1="42" x2="85.333" y2="54"/>
+      <line x1="85.333" y1="54" x2="88" y2="42"/>
+      <line x1="74" y1="61" x2="88.154" y2="38.009"/>
+      <polygon points="91.3,32.9 90.198,39.268 86.111,36.751" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Drain">
+      <line x1="60" y1="60" x2="60" y2="64" stroke-dasharray="3 2"/>
+      <line x1="60" y1="64" x2="24" y2="64" stroke-dasharray="3 2"/>
+      <circle cx="24" cy="64" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="-13" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+    <text x="32" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">T</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="P"/>
+    <circle class="qet-terminal" cx="24" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="T"/>
+  </g>
+</svg>

@@ -7,6 +7,7 @@ use crate::model::{Potential, SchematicItem, SimState};
 use crate::sim::solver::has_voltage_diff;
 use crate::sim::solver::supply::Supply;
 use crate::symbols::config::{is_detector_two_wire, DetectorWiringMode};
+use crate::symbols::pneu::vacuo;
 
 /// Retorna `true` para detectores com contato de saída Normalmente Fechado (NF / NC).
 #[inline]
@@ -25,14 +26,14 @@ fn normalize_barrier_tag(raw: &str) -> String {
 }
 
 /// Peça que um vacuostato pode vigiar: a ventosa com gerador `10507` e a ventosa simples `PAV1S`
-/// (`Some(true)`), ou o gerador de vácuo `PAV1` (`Some(false)`).
+/// (`Some(true)`), ou um gerador de vácuo (`Some(false)`).
 fn vacuum_part(item: &SchematicItem) -> Option<bool> {
     if item.tipo == 10507 {
         return Some(true);
     }
     match crate::symbols::pneu::classe::fluidsim_class_of(item).as_deref() {
-        Some(crate::symbols::pneu::valvulas_ar::VENTOSA) => Some(true),
-        Some("PAV1") => Some(false),
+        Some(vacuo::VENTOSA) => Some(true),
+        Some(class) if vacuo::e_gerador(class) => Some(false),
         _ => None,
     }
 }
@@ -199,11 +200,11 @@ pub(super) fn update_detectors_in_cascade(
         st.potential = if powered { pot_pos } else { Potential::None };
 
         if output_conducting {
-            let out_pot = match mode {
-                DetectorWiringMode::Pnp | DetectorWiringMode::TwoWire => pot_pos,
-                DetectorWiringMode::Npn => pot_neg,
+            let from = match mode {
+                DetectorWiringMode::Pnp | DetectorWiringMode::TwoWire => p[0],
+                DetectorWiringMode::Npn => p[1],
             };
-            supply.inject(p[2], out_pot);
+            supply.link(p[2], from);
         }
     }
 }

@@ -15,6 +15,8 @@ pub enum SymbolCategory {
     ContactorsSwitches,
     Motors,
     PowerElectronics,
+    Semiconductors,
+    Instruments,
     ElectronicRelays,
     AuxiliaryContacts,
     PushbuttonsActuators,

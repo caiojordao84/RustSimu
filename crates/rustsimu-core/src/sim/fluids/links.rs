@@ -2,13 +2,15 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+use super::blocks::detectors;
 use super::cylinders::{is_cylinder_class, is_pressure_switch_class, match_cylinder};
-use crate::model::{Potential, SchematicItem};
-use crate::sim::solver::has_voltage_diff;
+use crate::model::{Potential, SchematicItem, SimState};
+use crate::sim::solver::volts_between;
 use crate::symbols::canonical::CanonicalKind;
 use crate::symbols::dictionary::global_concept_dictionary;
+use crate::symbols::pneu::alimentacao_oleo;
 use crate::symbols::pneu::classe::fluidsim_class_of;
-use crate::symbols::pneu::hidraulica;
+use crate::symbols::pneu::valvulas_fixas::{corpos, Corpo, TERMINAL};
 
 pub(super) fn tag_upper(item: &SchematicItem) -> String {
     item.tag.trim().to_uppercase()
@@ -88,16 +90,17 @@ pub(super) fn coil_tag_matches(coils: &HashSet<String>, valve_tag: &str) -> bool
     false
 }
 
-pub(super) fn a1_a2_energizado(mapa: &HashMap<String, u32>, potentials: &[Potential]) -> bool {
-    let (Some(&a1), Some(&a2)) = (mapa.get("A1"), mapa.get("A2")) else {
-        return false;
-    };
-    let ia = a1 as usize;
-    let ib = a2 as usize;
-    if ia >= potentials.len() || ib >= potentials.len() {
-        return false;
+/// A tensão entre os bornes `A1` e `A2` de uma válvula que os tenha (V).
+pub(super) fn coil_pins_volts(
+    ports: &HashMap<String, u32>,
+    sim: &SimState,
+    potentials: &[Potential],
+) -> f64 {
+    let at = |pin: &str| ports.get(pin).map(|&n| n as usize);
+    match (at("A1"), at("A2")) {
+        (Some(a), Some(b)) if a.max(b) < potentials.len() => volts_between(sim, potentials, a, b),
+        _ => 0.0,
     }
-    has_voltage_diff(potentials[ia], potentials[ib])
 }
 
 pub(super) fn normalized_tag(raw: &str) -> String {
@@ -107,6 +110,12 @@ pub(super) fn normalized_tag(raw: &str) -> String {
 pub(super) fn has_tag<'a>(mut tags: impl Iterator<Item = &'a String>, wanted: &str) -> bool {
     let wanted = normalized_tag(wanted);
     !wanted.is_empty() && tags.any(|t| normalized_tag(t) == wanted)
+}
+
+/// Uma válvula de ar com rolete, apalpador ou íman, em que a haste de um cilindro toca.
+pub(super) fn touched_by_rod(class: &str) -> bool {
+    let sides = |b: &Corpo| [&b.cfg.esquerdo, &b.cfg.direito].map(|l| l.mecanico.is_some());
+    corpos(class).iter().flat_map(sides).any(|touched| touched)
 }
 
 /// O número e a TAG de um fim de curso.
@@ -122,10 +131,15 @@ pub(super) fn deduced_switch(
         .is_some_and(|r| {
             r.concept.kind == CanonicalKind::LimitSwitch && r.concept.fluidsim_class.is_none()
         });
-    if !is_limit_switch {
+    let tag = tag_upper(item);
+    // Uma válvula só é de um cilindro pela TAG se ela for a de um sensor: uma `1V1` não é.
+    let is_sensor_valve = || {
+        parse_tag(&tag).is_some_and(|t| t.letter.contains(['S', 'B']))
+            && fluidsim_class_of(item).is_some_and(|c| touched_by_rod(&c))
+    };
+    if !is_limit_switch && !is_sensor_valve() {
         return None;
     }
-    let tag = tag_upper(item);
     let cylinder = match_cylinder(named, &tag)?;
     let number = parse_tag(&normalized_tag(&tag))
         .and_then(|t| t.index.parse().ok())
@@ -194,6 +208,12 @@ pub fn deduced_links(
                 .filter(|i| fluidsim_class_of(i).is_some_and(|c| is_pressure_switch_class(&c)))
                 .map(|i| normalized_tag(&i.tag)),
         )
+        .chain(
+            all()
+                .flat_map(detectors)
+                .flatten()
+                .map(|t| normalized_tag(&t)),
+        )
         .collect();
     for (n, sheet) in pages.iter().enumerate() {
         // Primeiro os cilindros da folha dos fins de curso, como na simulação.
@@ -238,7 +258,7 @@ fn is_coil(item: &SchematicItem) -> bool {
 
 /// Quantos solenoides comandados pela TAG de uma bobina tem uma válvula desta classe.
 pub fn solenoid_count(classe: &str) -> usize {
-    if is_cylinder_class(classe) || classe == hidraulica::BOMBA {
+    if is_cylinder_class(classe) || alimentacao_oleo::tem_motor_eletrico(classe) {
         return 0;
     }
     match crate::symbols::pneu::vinculos_da_classe(classe) {
@@ -262,7 +282,24 @@ pub fn solenoid_on(
         return has_tag(coils.iter(), link);
     }
     match classe {
-        "PVWE1" | "PVWE2" | "PVWE3" | "PVWE4" => {
+        "PVWE3" => {
+            let named = |k| has_tag(coils.iter(), &expected_coil(item, classe, k));
+            // Uma `1Y1` é a da esquerda; a da direita só se conhece por `1Y1B`.
+            let right = expected_coil(item, classe, 1);
+            let others = || {
+                let not_right = |c: &&String| normalized_tag(c) != normalized_tag(&right);
+                coils.iter().filter(not_right).cloned().collect()
+            };
+            match side {
+                0 => {
+                    named(0)
+                        || coil_tag_matches(&others(), &item.tag)
+                        || coil_tag_matches(&others(), &item.value)
+                }
+                _ => named(1),
+            }
+        }
+        "PVWE1" | "PVWE2" | "PVWE4" | TERMINAL => {
             side == 0
                 && (coil_tag_matches(coils, &item.tag) || coil_tag_matches(coils, &item.value))
         }
@@ -288,4 +325,12 @@ pub fn expected_coil(item: &SchematicItem, classe: &str, side: usize) -> String 
         _ => "",
     };
     format!("{}{suffix}", tag.replacen('V', "Y", 1))
+}
+
+/// A TAG do detector de posição da gaveta `side` de um bloco redundante: `1B1A` e `1B1B` para o
+/// `1V1`.
+pub(super) fn position_detector(item: &SchematicItem, side: usize) -> Option<String> {
+    let tag = tag_upper(item);
+    let named = tag.contains('V').then(|| tag.replacen('V', "B", 1))?;
+    Some(format!("{named}{}", ["A", "B"][side]))
 }

@@ -1,36 +1,243 @@
-//! Cilindros de ar e de óleo, com o desenho feito pelo utilizador (as peças-base do novo estilo).
-//! O ar tem as vias `1` e `2` com triângulos vazios; o óleo, `A` e `B` com triângulos cheios.
+//! Cilindros de ar e de óleo: as peças, a posição do êmbolo e o ar nas câmaras.
 //!
-//! Cada parte tem o nome da camada do desenho original (`Casing_Internal`, `Piston`, `Rod`...).
-//! As medidas estão nas coordenadas desse desenho e passam para a folha tirando [`ORIGEM`], o
-//! centro do borne de avanço. `pos ∈ [0, 1]` leva o êmbolo do desenho em repouso ao atuado.
+//! `pos ∈ [0, 1]` leva o êmbolo de recolhido a avançado.
+
+mod construcao;
+mod desenho;
+mod oleo;
+
+pub use construcao::{
+    desenho, desenhos_do_configuravel, Acao, Amortecimento, Construcao, Haste, CONFIGURAVEL,
+    CONFIGURAVEL_DE_OLEO,
+};
+pub(super) use desenho::{cilindro_do_musculo, porta};
 
 use fluidos::contrato::NoFluido;
 use fluidos::motor::Dispositivo;
+use fluidos::oleo::PecaOleo;
 
-use crate::model::{SchematicItem, SimState, GRID_MODULE_UNITS, TERMINAL_RADIUS_PX_300DPI};
+use super::estados::{conceito, Peca};
+use super::hidraulica as h;
+use crate::model::network::LeituraTubo;
+use crate::model::{SchematicItem, SimState};
+use crate::symbols::canonical::CanonicalKind;
+use crate::symbols::dictionary::{CanonicalConcept, SimulationDomain};
 use crate::symbols::pneu::pressao::{pintura, Pintura};
 use crate::symbols::pneu::symbols::TerminalSimbolo;
 
 /// Retorno por mola, só com a câmara de avanço.
 pub const SIMPLES: &str = "PAL1";
+/// Avanço por mola, só com a câmara do lado da haste.
+pub const AVANCO_POR_MOLA: &str = "PALM";
 /// Ar dos dois lados.
 pub const DUPLO: &str = "PAL2";
+pub const HASTE_PASSANTE: &str = "PAL2P";
+pub const HASTES_GEMEAS: &str = "PALG";
+pub const HASTES_GEMEAS_PASSANTES: &str = "PALGP";
+/// Um êmbolo solto que leva o da haste até meio.
+pub const VARIAS_POSICOES: &str = "PALMP";
+pub const SEM_HASTE_MAGNETICO: &str = "PALSM";
+pub const SEM_HASTE: &str = "PALS";
+pub const SEM_HASTE_AMORTECIDO: &str = "PALSA";
+/// Os de óleo com o desenho dos de ar. Os dois mais antigos estão em [`super::hidraulica`].
+pub const AMORTECIDO_DE_OLEO: &str = "HCILA";
+pub const PASSANTE_DE_OLEO: &str = "HCILP";
 
-const ORIGEM: (f64, f64) = (20.5, 76.5);
-const CURSO: f64 = 80.0;
-const EMBOLO_X: f64 = 32.5;
-const EMBOLO_LARGURA: f64 = 16.0;
-const HASTE_COMPRIMENTO: f64 = 112.0;
-/// Interior do corpo: esquerda, direita, topo e base. A parede tem 8 px a toda a volta.
-const INTERIOR: (f64, f64, f64, f64) = (8.5, 144.5, 8.5, 56.5);
-/// Topo e base da haste.
-const HASTE: (f64, f64) = (24.5, 40.5);
-/// Distância do borne de recuo ao de avanço: 15 unidades.
-const ENTRE_BORNES: f64 = 120.0;
+/// Os cilindros de ar, pela ordem da biblioteca.
+pub const CLASSES: &[&str] = &[
+    CONFIGURAVEL,
+    SIMPLES,
+    AVANCO_POR_MOLA,
+    DUPLO,
+    HASTE_PASSANTE,
+    HASTES_GEMEAS,
+    HASTES_GEMEAS_PASSANTES,
+    VARIAS_POSICOES,
+    SEM_HASTE_MAGNETICO,
+    SEM_HASTE,
+    SEM_HASTE_AMORTECIDO,
+];
 
+/// Os de óleo desta família.
+pub const CLASSES_DE_OLEO: &[&str] = &[CONFIGURAVEL_DE_OLEO, AMORTECIDO_DE_OLEO, PASSANTE_DE_OLEO];
+
+const DUAS: &[&str] = &["1", "2"];
+const DE_OLEO: &[&str] = &["A", "B"];
+
+/// As que não vêm do catálogo do FluidSIM.
+const PECAS: &[Peca] = &[
+    (
+        CONFIGURAVEL,
+        "pneu.cylinder.configurable",
+        DUAS,
+        ["Cilindro configurável", "Configurable cylinder"],
+    ),
+    (
+        AVANCO_POR_MOLA,
+        "pneu.cylinder.single.spring_extend",
+        &["2"],
+        [
+            "Cilindro simples ação, avanço por mola",
+            "Single-acting cylinder, spring extend",
+        ],
+    ),
+    (
+        HASTE_PASSANTE,
+        "pneu.cylinder.double.through_rod",
+        DUAS,
+        [
+            "Cilindro dupla ação, haste passante",
+            "Double-acting cylinder, through rod",
+        ],
+    ),
+    (
+        HASTES_GEMEAS,
+        "pneu.cylinder.double.twin_rod",
+        DUAS,
+        ["Cilindro de hastes gêmeas", "Twin-rod cylinder"],
+    ),
+    (
+        HASTES_GEMEAS_PASSANTES,
+        "pneu.cylinder.double.twin_through_rod",
+        DUAS,
+        [
+            "Cilindro de hastes gêmeas passantes",
+            "Twin through-rod cylinder",
+        ],
+    ),
+    (
+        VARIAS_POSICOES,
+        "pneu.cylinder.multi_position",
+        &["1", "2", "3"],
+        ["Cilindro de várias posições", "Multi-position cylinder"],
+    ),
+    (
+        SEM_HASTE_MAGNETICO,
+        "pneu.cylinder.rodless.magnetic",
+        DUAS,
+        [
+            "Cilindro sem haste, acoplamento magnético",
+            "Rodless cylinder, magnetic coupling",
+        ],
+    ),
+    (
+        SEM_HASTE,
+        "pneu.cylinder.rodless",
+        DUAS,
+        [
+            "Cilindro sem haste, acoplamento mecânico",
+            "Rodless cylinder, mechanical coupling",
+        ],
+    ),
+    (
+        SEM_HASTE_AMORTECIDO,
+        "pneu.cylinder.rodless.cushioned",
+        DUAS,
+        [
+            "Cilindro sem haste, com amortecimento",
+            "Rodless cylinder, cushioned",
+        ],
+    ),
+];
+
+const PECAS_DE_OLEO: &[Peca] = &[
+    (
+        CONFIGURAVEL_DE_OLEO,
+        "hyd.cylinder.configurable",
+        DE_OLEO,
+        [
+            "Cilindro de óleo configurável",
+            "Configurable hydraulic cylinder",
+        ],
+    ),
+    (
+        AMORTECIDO_DE_OLEO,
+        "hyd.cylinder.double.cushioned",
+        DE_OLEO,
+        [
+            "Cilindro de óleo de dupla ação, com amortecimento",
+            "Double-acting hydraulic cylinder, cushioned",
+        ],
+    ),
+    (
+        PASSANTE_DE_OLEO,
+        "hyd.cylinder.double.through_rod",
+        DE_OLEO,
+        [
+            "Cilindro de óleo de haste passante, com amortecimento",
+            "Double-acting hydraulic cylinder, through rod, cushioned",
+        ],
+    ),
+];
+
+pub(crate) fn conceitos() -> impl Iterator<Item = CanonicalConcept> {
+    let kind = CanonicalKind::PneumaticCylinder;
+    let ar = PECAS.iter().map(|p| (p, SimulationDomain::Pneumatic));
+    let oleo = PECAS_DE_OLEO
+        .iter()
+        .map(|p| (p, SimulationDomain::Hydraulic));
+    ar.chain(oleo)
+        .map(move |(peca, meio)| conceito(peca, meio, kind, "-A"))
+}
+
+/// Se a peça é de óleo: as classes delas começam todas por `H`.
+pub fn de_oleo(classe: &str) -> bool {
+    classe.starts_with('H')
+}
+
+/// Se é um cilindro com o desenho dos de ar, também pelo nome de um dos do configurável.
 pub fn e_cilindro(classe: &str) -> bool {
-    matches!(classe, SIMPLES | DUPLO)
+    classe == VARIAS_POSICOES || Construcao::da_classe(classe).is_some()
+}
+
+/// Se é um atuador com um curso: um cilindro, um rotativo, um músculo ou um simulador de carga.
+pub fn tem_curso(classe: &str) -> bool {
+    e_cilindro(classe)
+        || super::giratorios::e_rotativo(classe)
+        || super::musculos::e_musculo(classe)
+        || super::atuadores_oleo::e_simulador(classe)
+        || matches!(classe, h::CILINDRO_DUPLO | h::CILINDRO_SIMPLES)
+}
+
+/// Onde está o êmbolo quando a simulação começa, em milésimos do curso.
+pub fn inicio_pm(item: &SchematicItem) -> u16 {
+    use crate::symbols::params::{actuators, air, number};
+    let parte = |posicao, curso| match (number(item, posicao), number(item, curso)) {
+        (Some(posicao), Some(curso)) => {
+            (posicao / curso * 1000.0).round().clamp(0.0, 1000.0) as u16
+        }
+        _ => 0,
+    };
+    let classe = item.symbol_id_or_slug().unwrap_or_default();
+    if super::giratorios::e_rotativo(classe) {
+        return parte(actuators::START_ANGLE, actuators::MAX_ANGLE);
+    }
+    if super::musculos::e_musculo(classe) {
+        return super::musculos::inicio_pm(item, classe);
+    }
+    let ajustado = parte(air::PISTON_POSITION, air::STROKE);
+    let construcao = Construcao::da_peca(item, classe);
+    if construcao.is_some_and(|c| c.acao == Acao::AvancoPorMola) {
+        // A posição conta-se do repouso, que é avançado.
+        return 1000 - ajustado;
+    }
+    match ajustado {
+        // Os projetos antigos só dizem se começa avançado.
+        0 if item.symbol_state == Some('1') => 1000,
+        inicio => inicio,
+    }
+}
+
+/// Canto da TAG em relação à âncora, por cima do corpo.
+pub fn canto_da_tag(item: &SchematicItem, classe: &str) -> (i32, i32) {
+    let y = match Construcao::da_peca(item, classe).map(|c| c.haste) {
+        Some(Haste::Magnetica) => -17,
+        Some(Haste::Mecanica) => -16,
+        _ => -14,
+    };
+    // A âncora do que só avança por mola é a via 2.
+    let x = if classe == AVANCO_POR_MOLA { -17 } else { -2 };
+    (x, y)
 }
 
 /// Posição desenhada (`0` a `1`), em passos de 1 % do curso para o cache de desenhos.
@@ -38,159 +245,26 @@ pub fn posicao_desenhada(pos_permille: u64) -> u64 {
     pos_permille.min(1000) / 10 * 10
 }
 
-/// `(duplo efeito, óleo)` de um cilindro desenhado com este corpo.
-fn tipo(classe: &str) -> Option<(bool, bool)> {
-    use crate::symbols::pneu::hidraulica as h;
-    match classe {
-        SIMPLES => Some((false, false)),
-        DUPLO => Some((true, false)),
-        h::CILINDRO_SIMPLES => Some((false, true)),
-        h::CILINDRO_DUPLO => Some((true, true)),
-        _ => None,
-    }
-}
-
 /// SVG e bornes de um cilindro de ar ou de óleo; `None` para as outras classes.
-///
-/// Proposta A da revisão: a haste e o êmbolo, com o fundo da folha, passam à frente das paredes e
-/// da mola; o respiro do simples efeito fica fora do corpo. As vias do ar são `1` e `2`, com
-/// triângulos vazios, e as do óleo `A` e `B`, com triângulos cheios. Desenha-se pela ordem do
-/// documento.
 pub fn svg_cilindro(classe: &str, pos: f64) -> Option<(String, Vec<TerminalSimbolo>)> {
-    let (duplo, oleo) = tipo(classe)?;
-    let embolo = EMBOLO_X + CURSO * pos.clamp(0.0, 1.0);
-    let face = embolo + EMBOLO_LARGURA;
-    let ponta = face + HASTE_COMPRIMENTO;
-    let x = |v: f64| v - ORIGEM.0;
-    let y = |v: f64| v - ORIGEM.1;
-    let (esq, dir, topo, base) = INTERIOR;
-    let mut corpo = String::new();
-    let caixa = |corpo: &mut String, id: &str, cx: f64, cy: f64, w: f64, h: f64, estilo: &str| {
-        corpo.push_str(&format!(
-            "    <rect id=\"{id}\" x=\"{:.2}\" y=\"{:.2}\" width=\"{w:.2}\" height=\"{h:.2}\" {estilo}/>\n",
-            x(cx),
-            y(cy)
-        ));
-    };
-    let (vazio, fundo) = (r#"fill="none""#, r#"fill="white""#);
-    caixa(&mut corpo, "Casing_External", 0.5, 0.5, 152.0, 64.0, vazio);
-    caixa(
-        &mut corpo,
-        "Casing_Internal",
-        esq,
-        topo,
-        dir - esq,
-        base - topo,
-        vazio,
-    );
-    if !duplo {
-        // Mola entre o êmbolo e o cabeçote, com o passo ajustado ao espaço (2 a 6 espiras).
-        let comprimento = dir - face;
-        let espiras = (comprimento / 13.0).round().clamp(2.0, 6.0) as usize;
-        let mut pontos = vec![(face, 32.5), (face + 2.0, 32.5)];
-        for i in 0..espiras * 2 {
-            let px = face + 2.0 + (i as f64 + 0.5) * (comprimento - 4.0) / (espiras * 2) as f64;
-            pontos.push((px, if i % 2 == 1 { 50.5 } else { 14.5 }));
-        }
-        pontos.extend([(dir - 2.0, 32.5), (dir, 32.5)]);
-        let pontos: Vec<String> = pontos
-            .iter()
-            .map(|&(px, py)| format!("{:.2},{:.2}", x(px), y(py)))
-            .collect();
-        corpo.push_str(&format!(
-            "    <polyline id=\"Spring\" points=\"{}\" fill=\"none\"/>\n",
-            pontos.join(" ")
-        ));
+    let pos = pos.clamp(0.0, 1.0);
+    if classe == VARIAS_POSICOES {
+        return Some(desenho::svg_posicoes(pos));
     }
-    let haste_h = HASTE.1 - HASTE.0;
-    caixa(
-        &mut corpo,
-        "Rod",
-        face,
-        HASTE.0,
-        HASTE_COMPRIMENTO,
-        haste_h,
-        fundo,
-    );
-    caixa(&mut corpo, "Rod_Tip", ponta, 16.5, 16.0, 32.0, fundo);
-    caixa(
-        &mut corpo,
-        "Piston",
-        embolo,
-        topo,
-        EMBOLO_LARGURA,
-        base - topo,
-        fundo,
-    );
-    let vedante = r##"fill="#000" stroke="none""##;
-    caixa(
-        &mut corpo,
-        "Piston_Seal",
-        embolo + 7.0,
-        topo,
-        2.0,
-        base - topo,
-        vedante,
-    );
-
-    let recuo = ORIGEM.0 + ENTRE_BORNES;
-    let (avanco, retorno) = if oleo { ("A", "B") } else { ("1", "2") };
-    let mut bornes = vec![(avanco, 0.0)];
-    if duplo {
-        bornes.push((retorno, ENTRE_BORNES));
+    match Construcao::da_classe(classe) {
+        Some(construcao) => Some(desenho::svg(classe, construcao, pos)),
+        None => oleo::svg(classe, pos),
     }
-    // Sem retorno, a segunda via é o respiro: triângulo vazio por baixo do corpo, sem borne.
-    let segunda = if duplo { retorno } else { "Vent" };
-    for (nome, cx) in [(avanco, ORIGEM.0), (segunda, recuo)] {
-        let com_borne = nome != "Vent";
-        let cheio = oleo && com_borne;
-        let enchimento = if cheio { "#000" } else { "none" };
-        corpo.push_str(&format!(
-            "    <polygon id=\"Port_{nome}\" points=\"{:.2},{:.2} {:.2},{:.2} {:.2},{:.2}\" fill=\"{enchimento}\"/>\n",
-            x(cx - 4.0),
-            y(64.5),
-            x(cx + 4.0),
-            y(64.5),
-            x(cx),
-            y(72.5)
-        ));
-        if com_borne {
-            // Da ponta do triângulo ao borne, onde o tubo se liga.
-            let (px, de) = (x(cx), y(72.5));
-            corpo.push_str(&format!(
-                "    <line x1=\"{px:.2}\" y1=\"{de:.2}\" x2=\"{px:.2}\" y2=\"0\"/>\n"
-            ));
-            corpo.push_str(&format!(
-                "    <text id=\"Port_Names_Label_{nome}\" x=\"{:.2}\" y=\"2.5\" font-size=\"7\" font-weight=\"bold\" data-texto=\"exato\" fill=\"#000\" stroke=\"none\">{nome}</text>\n",
-                x(cx + 8.0)
-            ));
-        }
-    }
-    let raio = TERMINAL_RADIUS_PX_300DPI;
-    for (nome, bx) in &bornes {
-        corpo.push_str(&format!(
-            "    <circle class=\"qet-terminal\" cx=\"{bx}\" cy=\"0\" r=\"{raio}\" fill=\"#dc2626\" stroke=\"none\" data-name=\"{nome}\"/>\n"
-        ));
-    }
-    let (vx, vy) = (x(0.5) - 4.0, y(0.5) - 4.0);
-    let vw = x(ponta + 16.0) + 4.0 - vx;
-    let vh = f64::from(raio) + 4.0 - vy;
-    let svg = format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" data-generator=\"cade2svg\" data-standard=\"48px\" data-ordem=\"documento\" viewBox=\"{vx:.2} {vy:.2} {vw:.2} {vh:.2}\" width=\"{vw:.2}\" height=\"{vh:.2}\">\n  <g fill=\"none\" stroke=\"#111827\" stroke-width=\"1\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n{corpo}  </g>\n</svg>\n"
-    );
-    let por_px = f64::from(GRID_MODULE_UNITS) / 48.0;
-    let terminais = bornes
-        .iter()
-        .map(|(nome, bx)| TerminalSimbolo {
-            nome: (*nome).into(),
-            x: (bx * por_px).round() as i32,
-            y: 0,
-        })
-        .collect();
-    Some((svg, terminais))
 }
 
-/// Zona de uma câmara com ar, para pintar por baixo do desenho.
+/// O corpo dos dois cilindros de óleo mais antigos.
+const SEM_ESCOLHAS: Construcao = Construcao {
+    acao: Acao::Dupla,
+    haste: Haste::Uma,
+    amortecimento: Amortecimento::Nenhum,
+};
+
+/// Zona de uma câmara com ar ou óleo, para pintar por baixo do desenho.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ZonaCamara {
     /// `x, y, largura, altura` em unidades de folha, relativas à âncora e sem orientação.
@@ -202,67 +276,62 @@ pub struct ZonaCamara {
 /// Opacidade com que se pintam as câmaras, para o desenho continuar legível.
 pub const OPACIDADE_CAMARA: f32 = 0.45;
 
-/// Câmaras do cilindro com a cor da sua pressão no último passo. Sem ar não há nada a pintar.
+/// Câmaras do cilindro com a cor da sua pressão no último passo. Sem pressão não há nada a pintar.
 pub fn camaras(item: &SchematicItem, sim: &SimState) -> Vec<ZonaCamara> {
-    let Some(classe) = item.symbol_id_or_slug().filter(|c| e_cilindro(c)) else {
+    use super::atuadores_oleo::{curso_do_estado, e_simulador};
+    let Some(classe) = item.symbol_id_or_slug() else {
         return Vec::new();
     };
-    let pos = posicao_desenhada(sim.get(item.id).timer_elapsed_ms) as f64 / 1000.0;
-    let embolo = EMBOLO_X + CURSO * pos;
-    let face = embolo + EMBOLO_LARGURA;
-    let (esq, dir, topo, base) = INTERIOR;
-    let por_px = f64::from(GRID_MODULE_UNITS) / 48.0;
-    let zona = |x0: f64, x1: f64, y0: f64, y1: f64, cor: [f32; 3]| ZonaCamara {
-        area: [x0 - ORIGEM.0, y0 - ORIGEM.1, x1 - x0, y1 - y0].map(|v| (v * por_px) as f32),
-        cor,
+    let curso = curso_do_estado(sim.get(item.id).timer_elapsed_ms);
+    let pos = posicao_desenhada(curso) as f64 / 1000.0;
+    let zonas = match (classe, Construcao::da_peca(item, classe)) {
+        (_, Some(construcao)) => desenho::zonas(classe, construcao, pos),
+        (VARIAS_POSICOES, _) => desenho::zonas_das_posicoes(pos),
+        (h::CILINDRO_DUPLO | h::CILINDRO_SIMPLES, _) => desenho::zonas(classe, SEM_ESCOLHAS, pos),
+        (c, _) if e_simulador(c) => {
+            desenho::zonas_do_simulador(super::atuadores_oleo::acima(c), pos)
+        }
+        _ => return Vec::new(),
     };
-    let [avanco, retorno] = crate::symbols::pneu::cilindro::cylinder_chambers(item, sim);
-    let mut zonas = Vec::new();
-    if let Some(Pintura::Cor(cor, _)) = avanco.map(pintura) {
-        zonas.push(zona(esq, embolo, topo, base, cor));
-    }
-    if let Some(Pintura::Cor(cor, _)) = retorno.map(pintura).filter(|_| classe == DUPLO) {
-        // Por cima e por baixo da haste.
-        zonas.push(zona(face, dir, topo, HASTE.0, cor));
-        zonas.push(zona(face, dir, HASTE.1, base, cor));
-    }
-    zonas
+    let ar = cylinder_chambers(item, sim);
+    (zonas.into_iter())
+        .filter_map(|(via, area)| {
+            let leitura = (*ar.get(via)?)?;
+            let Pintura::Cor(cor, _) = pintura(leitura) else {
+                return None;
+            };
+            Some(ZonaCamara {
+                area: area.map(|v| (v / 8.0) as f32),
+                cor,
+            })
+        })
+        .collect()
 }
 
-/// Ar nas câmaras de um cilindro pneumático no último passo: avanço e retorno. Um cilindro de
-/// simples efeito não tem a segunda.
-pub fn cylinder_chambers(
-    item: &SchematicItem,
-    sim: &SimState,
-) -> [Option<crate::model::network::LeituraTubo>; 2] {
+/// O ar ou o óleo em cada câmara de um cilindro no último passo, pela ordem das vias. Falta a que não tem via.
+pub fn cylinder_chambers(item: &SchematicItem, sim: &SimState) -> Vec<Option<LeituraTubo>> {
     let motor = &sim.fluids;
     let wanted = item.id as u32;
-    let reading = |n: u32| {
-        let estado = motor.no(n);
-        crate::model::network::LeituraTubo {
-            oleo: false,
-            estado,
-            kpa: motor.pressao_kpa(n),
-            vacuo: estado != NoFluido::Suprimento && motor.nos_vacuo.contains(&n),
-            misturado: motor.nos_misturados.contains(&n),
-        }
+    let reading = |n: u32| LeituraTubo {
+        oleo: motor.peca_oleo(wanted).is_some(),
+        estado: motor.no(n),
+        kpa: motor.pressao_kpa(n),
+        vacuo: motor.no(n) != NoFluido::Suprimento && motor.nos_vacuo.contains(&n),
+        misturado: motor.nos_misturados.contains(&n),
     };
-    motor
-        .dispositivos
-        .iter()
-        .find_map(|d| match d {
-            Dispositivo::CilindroDuplo {
-                id,
-                avanco,
-                retorno,
-                ..
-            } if *id == wanted => Some([Some(reading(*avanco)), Some(reading(*retorno))]),
-            Dispositivo::CilindroSimples { id, camara, .. } if *id == wanted => {
-                Some([Some(reading(*camara)), None])
-            }
+    let vias = motor.dispositivos.iter().find_map(|d| match d {
+        Dispositivo::Atuador { id, vias, .. } if *id == wanted => Some(vias),
+        _ => None,
+    });
+    let vias = vias.or_else(|| {
+        motor.pecas_oleo(wanted).find_map(|p| match p {
+            PecaOleo::Atuador { vias, .. } => Some(vias),
             _ => None,
         })
-        .unwrap_or([None, None])
+    });
+    (vias.into_iter().flatten())
+        .map(|via| via.map(reading))
+        .collect()
 }
 
 #[cfg(test)]

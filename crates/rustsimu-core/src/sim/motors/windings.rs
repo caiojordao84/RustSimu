@@ -1,13 +1,13 @@
-//! Os motores que rodam enquanto têm tensão: trifásicos, monofásicos e de corrente contínua.
+//! Os motores que rodam enquanto têm tensão: trifásicos e monofásicos.
 
-use super::{DriveOutputs, Running, Terminals};
+use super::{Running, Terminals};
 use crate::model::{MotorMode, Potential};
 use crate::sim::drives::{has_three_phases, is_ac_diff, is_positive_sequence};
 use crate::sim::solver::has_voltage_diff;
-use Potential::{DcNeg, DcPos, L1, L2, L3};
+use Potential::{L1, L2, L3};
 
 /// O que um motor faz com a tensão nos bornes. `None` se não tiver os bornes que devia.
-pub(super) fn running(tipo: i32, t: &Terminals, outputs: &DriveOutputs) -> Option<Running> {
+pub(super) fn running(tipo: i32, t: &Terminals) -> Option<Running> {
     let pins = t.pins.len();
     Some(match tipo {
         1000 if pins >= 3 => three_phase(t),
@@ -16,8 +16,6 @@ pub(super) fn running(tipo: i32, t: &Terminals, outputs: &DriveOutputs) -> Optio
         1003 if pins >= 7 => dahlander(t),
         1004 if pins >= 7 => wound_rotor(t),
         1005 if pins >= 7 => two_windings(t),
-        1006 if pins >= 2 => permanent_magnet(t, outputs),
-        1007 if pins >= 4 => separate_field(t),
         1008 if pins >= 4 => with_auxiliary_winding(t),
         1010 if pins >= 3 => steinmetz(t),
         _ => return None,
@@ -35,15 +33,6 @@ fn direction(phases: [Potential; 3]) -> i8 {
         1
     } else {
         -1
-    }
-}
-
-/// O sentido em que a tensão contínua faz rodar; 0 sem ela.
-fn polarity(plus: Potential, minus: Potential) -> i8 {
-    match (plus, minus) {
-        (DcPos, DcNeg) => 1,
-        (DcNeg, DcPos) => -1,
-        _ => 0,
     }
 }
 
@@ -122,25 +111,6 @@ fn two_windings(t: &Terminals) -> Running {
         (true, false) => Running::on(direction(low), MotorMode::LowSpeed),
         (false, true) => Running::on(direction(high), MotorMode::HighSpeed),
         (false, false) => Running::Stopped,
-    }
-}
-
-/// Corrente contínua de íman permanente. Sem variador, mostra a velocidade de 120 V.
-fn permanent_magnet(t: &Terminals, outputs: &DriveOutputs) -> Running {
-    let dir = polarity(t.at(0), t.at(1));
-    if dir == 0 {
-        return Running::Stopped;
-    }
-    let from_drive = |pin: usize| outputs.direct_current.get(&t.groups[t.pins[pin]]);
-    let volts = from_drive(0).or_else(|| from_drive(1)).unwrap_or(&1200);
-    Running::at_level(dir, MotorMode::DcDrive, volts.abs() * 2)
-}
-
-/// Corrente contínua de excitação independente: armadura A1 A2 e campo F1 F2.
-fn separate_field(t: &Terminals) -> Running {
-    match polarity(t.at(0), t.at(1)) * polarity(t.at(2), t.at(3)) {
-        0 => Running::Stopped,
-        dir => Running::on(dir, MotorMode::DcDrive),
     }
 }
 

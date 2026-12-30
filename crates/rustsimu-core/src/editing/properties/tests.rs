@@ -23,7 +23,7 @@ fn leitura_da_fonte_de_ar_nas_outras_unidades() {
     let lang = AppLanguage::default();
     assert_eq!(
         pressure_readout(lang, 0.6),
-        "Efetiva: 0.60 MPa (6.0 bar / 88.2 PSI)"
+        "Efetiva: 0.60 MPa (6.0 bar / 87.0 PSI)"
     );
     let lmin = PneuFlowUnit::UsGalMin.to_lpm(264.2);
     assert_eq!(flow_readout(lang, lmin), "Vazão efetiva: 1000 L/min");

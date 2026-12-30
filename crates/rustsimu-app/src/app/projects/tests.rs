@@ -21,7 +21,7 @@ fn guarda_e_lista_so_projetos() {
     assert!(list(&dir).is_empty(), "a pasta ainda não existe");
     for (name, text) in [("a.JSON", "1"), ("b.cad", "2"), ("foto.jpg", "3")] {
         std::fs::write(base.join(name), text).unwrap();
-        keep(&base.join(name), &dir).unwrap();
+        keep(&base.join(name), &dir, true).unwrap();
     }
     let mut names: Vec<_> = list(&dir)
         .iter()
@@ -32,8 +32,24 @@ fn guarda_e_lista_so_projetos() {
 
     // O mesmo nome outra vez: fica a versão nova.
     std::fs::write(base.join("b.cad"), "novo").unwrap();
-    let kept = keep(&base.join("b.cad"), &dir).unwrap();
+    let kept = keep(&base.join("b.cad"), &dir, true).unwrap();
     assert_eq!(std::fs::read_to_string(kept).unwrap(), "novo");
+
+    // No navegador, o que lá está pode ter mudado desde então: ficam os dois.
+    let receive = |text: &str| {
+        std::fs::write(base.join("b.cad"), text).unwrap();
+        keep(&base.join("b.cad"), &dir, false).unwrap()
+    };
+    assert_eq!(receive("novo"), dir.join("b.cad"), "é o mesmo");
+    assert_eq!(receive("outro"), dir.join("b (2).cad"));
+    assert_eq!(receive("terceiro"), dir.join("b (3).cad"));
+    let first = std::fs::read_to_string(dir.join("b.cad")).unwrap();
+    assert_eq!(first, "novo");
+    std::fs::write(base.join("b.cad"), "novo").unwrap();
+    assert_eq!(same(&base.join("b.cad"), &dir), Some(dir.join("b.cad")));
+    assert_eq!(same(&dir.join("b.cad"), &dir), None);
+    std::fs::write(base.join("b.cad"), "outro").unwrap();
+    assert_eq!(same(&base.join("b.cad"), &dir), None);
 
     // Um projeto novo nunca tapa outro nem sai da pasta.
     let first = new_file(&dir, " a/../b ");

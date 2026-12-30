@@ -9,6 +9,7 @@ Não simula, não desenha e não lê ficheiros. Mudar um tipo daqui obriga a rev
 | Ficheiro | O que tem |
 |---|---|
 | `document.rs` | O projeto e as folhas dele |
+| `instruments.rs` e [`instruments/`](instruments/README.md) | O que os aparelhos de medida guardam durante a simulação |
 | `item.rs` | Uma coisa da folha: peça, fio, tubo, texto, desenho livre, cabo ou tabela |
 | `network.rs` | O que a simulação sabe da rede: os nós elétricos e o ar ou o óleo de cada tubo |
 | `page.rs` | As medidas da folha |

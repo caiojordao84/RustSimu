@@ -1,0 +1,1422 @@
+version = 1
+active_page_index = 0
+
+[[pages]]
+id = 1
+name = "Folha 1"
+
+[pages.doc]
+pin_grid_version = 9
+
+[[pages.doc.items]]
+id = 1
+tipo = 20000
+tag = "0P1"
+value = ""
+pins = [
+    "P",
+    "T",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 60
+y1 = 180
+x2 = 60
+y2 = 180
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+qet_type = "HUNID"
+symbol_id = "HUNID"
+symbol_state = "0"
+concept_id = "hyd.power_unit"
+
+[[pages.doc.items]]
+id = 2
+tipo = 20000
+tag = "0V1"
+value = ""
+pins = [
+    "2",
+    "1",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 60
+y1 = 150
+x2 = 60
+y2 = 150
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+qet_type = "HRETN"
+symbol_id = "HRETN"
+symbol_state = "0"
+concept_id = "hyd.sim.valve.check"
+
+[[pages.doc.items]]
+id = 3
+tipo = 20000
+tag = "0P2"
+value = ""
+pins = [
+    "1",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 75
+y1 = 129
+x2 = 75
+y2 = 129
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+qet_type = "HMANO"
+symbol_id = "HMANO"
+symbol_state = "0"
+concept_id = "hyd.sim.gauge"
+
+[[pages.doc.items]]
+id = 4
+tipo = 20000
+tag = "0Z1"
+value = ""
+pins = [
+    "P",
+    "T",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 105
+y1 = 114
+x2 = 105
+y2 = 114
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+qet_type = "HACBL"
+symbol_id = "HACBL"
+symbol_state = "0"
+concept_id = "hyd.accumulator.safety_block"
+
+[pages.doc.items.params]
+precharge = "3"
+volume = "1"
+
+[[pages.doc.items]]
+id = 5
+tipo = 20000
+tag = "0Z2"
+value = ""
+pins = [
+    "T",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 126
+y1 = 120
+x2 = 126
+y2 = 120
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+qet_type = "HTANQ"
+symbol_id = "HTANQ"
+symbol_state = "0"
+concept_id = "hyd.sim.tank"
+
+[[pages.doc.items]]
+id = 6
+tipo = 20000
+tag = "1V1"
+value = ""
+pins = [
+    "A",
+    "B",
+    "P",
+    "T",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 183
+y1 = 102
+x2 = 183
+y2 = 102
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+qet_type = "HV42M"
+symbol_id = "HV42M"
+symbol_state = "0"
+concept_id = "hyd.sim.valve.4_2.lever"
+
+[[pages.doc.items]]
+id = 7
+tipo = 20000
+tag = "1A1"
+value = "40/25x200 30 bar"
+pins = [
+    "A",
+    "B",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 183
+y1 = 66
+x2 = 183
+y2 = 66
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+qet_type = "HCILD"
+symbol_id = "HCILD"
+symbol_state = "0"
+concept_id = "hyd.sim.cylinder.double"
+
+[[pages.doc.items]]
+id = 8
+tipo = 20000
+tag = "0Z3"
+value = ""
+pins = [
+    "1",
+    "2",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+x1 = 201
+y1 = 126
+x2 = 201
+y2 = 126
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 1
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+qet_type = "HFILT"
+symbol_id = "HFILT"
+symbol_state = "0"
+concept_id = "hyd.filter"
+
+[[pages.doc.items]]
+id = 9
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 60
+y1 = 180
+x2 = 60
+y2 = 159
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 10
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 60
+y1 = 150
+x2 = 60
+y2 = 135
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 11
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 60
+y1 = 135
+x2 = 75
+y2 = 135
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 12
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 75
+y1 = 135
+x2 = 105
+y2 = 135
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 13
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 105
+y1 = 135
+x2 = 183
+y2 = 135
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 14
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 183
+y1 = 135
+x2 = 183
+y2 = 111
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 15
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 75
+y1 = 135
+x2 = 75
+y2 = 129
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 16
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 105
+y1 = 135
+x2 = 105
+y2 = 114
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 17
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 126
+y1 = 114
+x2 = 126
+y2 = 120
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 18
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 183
+y1 = 102
+x2 = 183
+y2 = 66
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 19
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 186
+y1 = 102
+x2 = 186
+y2 = 87
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 20
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 186
+y1 = 87
+x2 = 198
+y2 = 87
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 21
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 198
+y1 = 87
+x2 = 198
+y2 = 66
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 22
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 186
+y1 = 111
+x2 = 186
+y2 = 126
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 23
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 186
+y1 = 126
+x2 = 201
+y2 = 126
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 24
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 213
+y1 = 126
+x2 = 222
+y2 = 126
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 25
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 222
+y1 = 126
+x2 = 222
+y2 = 165
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 26
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 222
+y1 = 165
+x2 = 75
+y2 = 165
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 27
+tipo = 4005
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 75
+y1 = 165
+x2 = 75
+y2 = 180
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 28
+tipo = 4001
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 75
+y1 = 135
+x2 = 75
+y2 = 135
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[[pages.doc.items]]
+id = 29
+tipo = 4001
+tag = ""
+value = ""
+pins = [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+]
+pin_visibility = [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+]
+x1 = 105
+y1 = 135
+x2 = 105
+y2 = 135
+aux_coords = [
+    0,
+    0,
+    0,
+    0,
+]
+color = 0
+orientation = 0
+subvariant = 0
+show_tag = 0
+show_value = 0
+extra_int1 = 0
+extra_int2 = 0
+trailing_str = ""
+
+[pages.doc.settings]
+format_code = 1
+format_orientation = 1
+border_ref = 1
+show_pin_refs = 2
+line_thickness = 4
+color_mode = 0
+sim_speed = 1
+auto_number = 0
+displace_lines = 0
+custom_height_mm = 210
+custom_width_mm = 279
+view_flags = [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+]
+grid_cols = 8
+grid_rows = 6
+
+[pages.doc.title_block]
+drawn_date = "31/10/2026"
+drawn_by = "RustSimu"
+checked_date = "31/10/2026"
+checked_by = "Engenharia"
+entity = "RustSimu"
+title = "Central de óleo com acumulador"
+subtitle = "Avanço rápido com uma bomba pequena"
+sheet = "1 / 1"
+file_ref = ""
+signature = ""

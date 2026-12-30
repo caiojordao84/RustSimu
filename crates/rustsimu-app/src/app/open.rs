@@ -80,6 +80,7 @@ impl Desk {
 
 /// Tira o projeto à vista dos campos do estado.
 fn park(s: &mut State) -> Box<Parked> {
+    s.settle();
     let mut empty = Editor::new(Vec::new(), 0, Default::default());
     empty.follow(&s.editor);
     Box::new(Parked {
@@ -126,6 +127,7 @@ fn leave(ui: &AppWindow, s: &mut State) {
     panel::close(ui, s);
     ui.app().set_drive_open(false);
     s.drive = None;
+    crate::windows::meters::close(ui, s);
     s.release_held();
     s.editor.cancel();
     s.store_recovery();
@@ -239,7 +241,7 @@ pub fn show(ui: &AppWindow, s: &mut State, index: usize) {
 }
 
 /// Volta ao projeto `id`, se ainda está aberto.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn show_id(ui: &AppWindow, s: &mut State, id: u64) -> bool {
     let Some(index) = s.desk.position(id) else {
         return false;
@@ -261,7 +263,8 @@ pub fn step(ui: &AppWindow, s: &mut State, by: i32) {
 
 /// O separador onde `path` já está aberto.
 pub fn find(s: &State, path: &Path) -> Option<usize> {
-    let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let real =
+        |p: &Path| rustsimu_core::base::disk::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
     let wanted = real(path);
     files(s).position(|file| file.is_some_and(|f| real(f) == wanted))
 }
@@ -383,13 +386,13 @@ pub fn quit(ui: &AppWindow, s: &mut State) {
 
 /// Salva os projetos parados que têm ficheiro e alterações, na gravação automática.
 pub fn auto_save(ui: &AppWindow, s: &mut State) {
-    let device = s.folders.device;
+    let inside = s.folders.inside();
     let mut any = false;
     for p in s.desk.slots.iter_mut().filter_map(|x| x.parked.as_mut()) {
         if !p.editor.modified || p.running {
             continue;
         }
-        let Some(path) = crate::app::state::own_file(p.file.as_deref(), device) else {
+        let Some(path) = crate::app::state::own_file(p.file.as_deref(), inside) else {
             continue;
         };
         match crate::app::state::write(&p.editor, &path) {

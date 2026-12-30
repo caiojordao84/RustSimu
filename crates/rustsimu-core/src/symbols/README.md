@@ -8,6 +8,7 @@ Não calcula tensões nem pressões: isso é de `sim`. Os desenhos não estão a
 
 | Ficheiro | O que tem |
 |---|---|
+| `bands.rs` | O código de cores de uma resistência: quatro, cinco ou seis faixas |
 | `canonical.rs` e [`canonical/`](canonical/README.md) | As duas bibliotecas com que o programa vem: `IEC`, a nossa, e `QET`, a do QElectroTech |
 | `config.rs` | O que as propriedades de uma peça querem dizer: a válvula de um atuador, a saída de um detetor, a posição de uma seletora… |
 | `contacts.rs` | A numeração dos contactos (13-14, 21-22…) e os que uma TAG já tem ocupados |
@@ -17,9 +18,11 @@ Não calcula tensões nem pressões: isso é de `sim`. Os desenhos não estão a
 | `grid_fit.rs` | Ajuste dos símbolos SVG à grade: todo borne cai num múltiplo de 6 u ou, quando o espaçamento do desenho não o permite, de 3 u |
 | `grid_norm.rs` | Pôr na grelha o que vem de fora: as peças de um `.cad` e as imagens |
 | `identity.rs` | Que peça é e quanto ocupa: o nome, o código, se é uma peça que se compra, e a caixa dela |
+| `params.rs` e [`params/`](params/README.md) | Os ajustes e as falhas de cada peça: o nome, a unidade, a faixa e o valor inicial, declarados uma só vez |
 | `pins.rs` | Os bornes das peças do catálogo, nas medidas do ficheiro |
 | `primitives.rs` | As linhas, elipses, arcos e textos com que se desenha uma peça sem SVG |
 | `role.rs` | O papel de uma peça no esquema: aparelho com TAG própria ou contacto de outro |
+| `shafts.rs` | Os encaixes do veio de uma máquina, que não são bornes |
 | `state.rs` | O que o estado da simulação muda no desenho: lâminas, núcleos, losangos e triângulos cheios |
 | `svg_symbol.rs` e [`svg_symbol/`](svg_symbol/README.md) | O desenho de uma peça a partir do SVG dela: lê-se uma vez, na nossa escala, e guarda-se |
 | `svg_text.rs` | O SVG de uma peça como texto, para as miniaturas: cores do tema e peças sem ficheiro |

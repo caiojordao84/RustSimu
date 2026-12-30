@@ -1,10 +1,12 @@
 //! Os projetos que o menu mostra: uma pasta com ficheiros que o núcleo sabe abrir.
 //!
 //! No Android é uma pasta privada da aplicação, onde fica uma cópia de cada projeto
-//! aberto; o ficheiro original nunca é alterado. No computador é a pasta dada.
+//! aberto; o ficheiro original nunca é alterado. Numa página é igual, com a pasta guardada pelo
+//! navegador. No computador é a pasta dada.
 
+use rustsimu_core::base::disk::{self, OnDisk as _};
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use web_time::SystemTime;
 
 const EXTENSIONS: [&str; 5] = ["json", "toml", "qet", "cad", "ct"];
 
@@ -16,15 +18,15 @@ fn is_project(path: &Path) -> bool {
 
 /// Projetos da pasta, do mais recente para o mais antigo.
 pub fn list(dir: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = disk::read_dir(dir) else {
         return Vec::new();
     };
     let mut found: Vec<(SystemTime, PathBuf)> = entries
         .flatten()
         .map(|e| e.path())
-        .filter(|p| p.is_file() && is_project(p))
+        .filter(|p| p.is_document() && is_project(p))
         .map(|p| {
-            let when = p.metadata().and_then(|m| m.modified());
+            let when = disk::metadata(&p).and_then(|m| m.modified());
             (when.unwrap_or(SystemTime::UNIX_EPOCH), p)
         })
         .collect();
@@ -62,24 +64,41 @@ pub fn new_file(dir: &Path, name: &str) -> PathBuf {
         .collect();
     let name = if clean.is_empty() { "projeto" } else { &clean };
     let first = dir.join(format!("{name}.toml"));
-    if !first.exists() {
+    if !first.on_disk() {
         return first;
     }
     (2..)
         .map(|n| dir.join(format!("{name} ({n}).toml")))
-        .find(|p| !p.exists())
+        .find(|p| !p.on_disk())
         .unwrap_or(first)
 }
 
-/// Põe na pasta dos projetos um ficheiro acabado de receber. Um projeto com o mesmo
-/// nome é substituído: é a versão mais nova.
-pub fn keep(received: &Path, dir: &Path) -> std::io::Result<PathBuf> {
+/// O projeto da pasta com o nome e o conteúdo do ficheiro recebido, se lá está. Nunca é o próprio ficheiro.
+pub fn same(received: &Path, dir: &Path) -> Option<PathBuf> {
+    let there = dir.join(received.file_name()?);
+    if there == received {
+        return None;
+    }
+    (disk::read(&there).ok()? == disk::read(received).ok()?).then_some(there)
+}
+
+/// Põe na pasta dos projetos um ficheiro acabado de receber. Um projeto com o mesmo nome é
+/// substituído (`replace`: é a versão mais nova) ou, se diz outra coisa, ficam os dois.
+pub fn keep(received: &Path, dir: &Path, replace: bool) -> std::io::Result<PathBuf> {
     let name = received
         .file_name()
         .ok_or_else(|| std::io::Error::other("ficheiro sem nome"))?;
-    std::fs::create_dir_all(dir)?;
-    let kept = dir.join(name);
-    std::fs::rename(received, &kept)?;
+    disk::create_dir_all(dir)?;
+    let mut kept = dir.join(name);
+    if !replace && kept.on_disk() && same(received, dir).is_none() {
+        let stem = received.file_stem().unwrap_or_default().to_string_lossy();
+        let ext = received.extension().unwrap_or_default().to_string_lossy();
+        kept = (2..)
+            .map(|n| dir.join(format!("{stem} ({n}).{ext}")))
+            .find(|p| !p.on_disk())
+            .unwrap_or(kept);
+    }
+    disk::rename(received, &kept)?;
     Ok(kept)
 }
 

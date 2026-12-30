@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HFILT" viewBox="-16 -32 128 64" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="128" height="64" color="#000000">
+  <title>Filtro de óleo · Entupido</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="4" y1="0" x2="24" y2="0"/>
+      <line x1="72" y1="0" x2="92" y2="0"/>
+    </g>
+    <g id="Body">
+      <polygon points="24,0 48,-24 72,0 48,24"/>
+    </g>
+    <g id="Filter">
+      <line x1="48" y1="-24" x2="48" y2="24" stroke-dasharray="3 2"/>
+    </g>
+    <g id="Dirt">
+      <circle cx="42" cy="-13" r="1.6" fill="#000000" stroke="none"/>
+      <circle cx="38" cy="-7" r="1.6" fill="#000000" stroke="none"/>
+      <circle cx="43" cy="-4" r="1.6" fill="#000000" stroke="none"/>
+      <circle cx="35" cy="0" r="1.6" fill="#000000" stroke="none"/>
+      <circle cx="42" cy="3" r="1.6" fill="#000000" stroke="none"/>
+      <circle cx="37" cy="7" r="1.6" fill="#000000" stroke="none"/>
+      <circle cx="43" cy="12" r="1.6" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="-2" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="94" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="w" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="e" data-kind="fluid" data-name="2"/>
+  </g>
+</svg>

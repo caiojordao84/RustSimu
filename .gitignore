@@ -9,6 +9,8 @@ target/
 dist/
 # Retrato do programa, para comparar antes e depois de uma limpeza (ver AGENTS.md)
 /.retrato/
+# Folhas de prova das peças, que os testes escrevem (ver crates/rustsimu-core/tests/README.md)
+/.provas/
 **/*.rs.bk
 *.pdb
 
@@ -48,3 +50,6 @@ core.*
 
 # Referências de símbolos (normas pagas e PDFs de terceiros): só locais, não se republicam
 /Docs/refs-skill/
+
+# Texto e imagens da biblioteca de referência das peças: de terceiros, só locais
+/Docs/Component-Library-RustSimu/Original.md

@@ -9,12 +9,14 @@ pub(super) fn rest_without_wires(items: &[SchematicItem], sim: &mut SimState) {
         let s = sim.get_mut(item.id);
         s.potential = Potential::None;
         match item.tipo {
+            3023 => s.active = super::sources::connected(item),
+            3030 => s.active = s.manual_latched,
             5000..=5004 => s.active = !s.manual_latched,
             2003..=2005 | 2007 | 5005..=5009 | 6000..=6014 | 8000..=8034 | 9044 | 9045 => {
                 s.active = s.manual_latched;
             }
-            // Motores e travão.
-            1000..=1012 => {
+            // Motores, travão e bancada.
+            1000..=1018 => {
                 s.active = false;
                 s.fault = false;
                 s.motor_dir = 0;

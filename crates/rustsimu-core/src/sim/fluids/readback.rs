@@ -3,17 +3,33 @@
 use std::collections::HashMap;
 
 use fluidos::contrato::{EstadoCarretel, Valvula};
-use fluidos::motor::{Dispositivo, MotorFluidos};
-use fluidos::oleo::PecaOleo;
+use fluidos::motor::{Carretel, Dispositivo, MotorFluidos};
 
-use super::cylinders::is_cylinder_class;
+use super::actuators;
+use super::blocks;
+use super::flow;
+use super::meters;
 use super::motor::ports_of;
+use super::native;
 use super::oil::mirror_oil_part;
+use super::oil_actuators;
+use super::oil_flow;
+use super::oil_meters;
+use super::oil_regulators;
+use super::oil_supply;
+use super::treatment;
+use super::vacuum;
+use super::valves::previous;
 use crate::model::network::NetworkGraph;
 use crate::model::{ItemSimState, SchematicItem, SimState};
 use crate::symbols::pneu::classe::fluidsim_class_of;
+use crate::symbols::pneu::symbols::estado_do_manometro;
+use crate::symbols::pneu::tratamento::VALVULA_DE_PARTIDA;
 use crate::symbols::pneu::valvula::{self, ConfigValvula};
-use crate::symbols::pneu::{hidraulica, qet_hidraulico, valvulas_ar};
+use crate::symbols::pneu::valvulas_fixas::{
+    canais_do_permil, permil_dos_canais, AMPLIFICADOR, DIRECIONAIS_DE_AR, PERMIL_DE_UM_PASSO,
+};
+use crate::symbols::pneu::{hidraulica, qet_hidraulico};
 
 /// Passa para o estado de cada item o curso, a posição da válvula, o contacto ou a pressão.
 pub(super) fn show_parts(
@@ -24,7 +40,9 @@ pub(super) fn show_parts(
     dt_ms: u64,
 ) {
     for (idx, item) in items.iter().enumerate() {
-        if let Some(class) = fluidsim_class_of(item) {
+        if native::is_native(item) {
+            native::show(item, motor, sim.get_mut(item.id));
+        } else if let Some(class) = fluidsim_class_of(item) {
             let part = Part {
                 item,
                 motor,
@@ -49,68 +67,53 @@ impl Part<'_> {
 
     fn show(&self, class: &str, s: &mut ItemSimState, dt_ms: u64) {
         let (id, motor) = (self.id(), self.motor);
+        if treatment::show(self.item, class, motor, s)
+            // Antes das simples: também têm uma retenção, uma válvula «E»…
+            || vacuum::show(self.item, motor, s)
+            || blocks::show(self.item, class, motor, s, dt_ms)
+            || flow::show(self.item, class, motor, s, dt_ms)
+            // Antes das de ar: um cilindro de óleo mostra-se como os outros.
+            || oil_actuators::show(self.item, class, motor, s)
+            || actuators::show(self.item, class, motor, s)
+            || meters::show(self.item, class, self.ports, motor, s)
+            || oil_meters::show(self.item, class, self.ports, motor, s)
+            || oil_regulators::show(self.item, class, self.ports, motor, s)
+            || oil_supply::show(self.item, class, motor, s)
+            || oil_flow::show(self.item, class, motor, s)
+        {
+            return;
+        }
         match class {
             c if valvula::e_configuravel(c) => {
                 if let Some(cfg) = ConfigValvula::de_codigo(c) {
-                    let oil = || match motor.peca_oleo(id) {
-                        Some(PecaOleo::Direcional { valvula, .. }) => Some(valvula),
-                        _ => None,
-                    };
-                    if let Some(valve) = self.air_valve().or_else(oil) {
+                    if let Some((valve, _)) = previous(motor, id).next() {
                         let position = cfg.posicao_do_estado(valve.estado);
                         mirror_configurable(s, &cfg, position, dt_ms);
                     }
                 }
             }
-            c if is_cylinder_class(c) => {
-                let piston = motor.pistao(id);
-                s.active = piston.is_some_and(|p| p.pos() >= 0.5);
-                // Reusa timer_elapsed_ms como pos_pm (0..=1000) para o canvas interpolar a haste.
-                s.timer_elapsed_ms = piston.map_or(0, |p| u64::from(p.pos_pm));
-            }
-            valvulas_ar::VENTOSA => {
-                // Agarra a peça quando a via 1 está em vácuo.
-                s.vacuum_active = self.in_vacuum("1");
-                s.active = s.vacuum_active;
-                s.timer_elapsed_ms = if s.vacuum_active { 1000 } else { 0 };
-            }
-            c if valvulas_ar::tem_esfera(c) => {
-                // A esfera vai para o lado da via com menos pressão: com mais pressão na 2 do que
-                // na 1, fica do lado da 1 (posição 1000).
-                let ports = (self.ports)();
-                let kpa = |via: &str| ports.get(via).map_or(0, |&no| motor.pressao_kpa(no));
-                s.timer_elapsed_ms = if kpa("2") > kpa("1") { 1000 } else { 0 };
-            }
-            "152841" | hidraulica::MANOMETRO => {
+            hidraulica::MANOMETRO => {
                 let ports = (self.ports)();
                 let node = ports.get("1").or_else(|| ports.values().next());
-                let kpa = motor.pressao_kpa(node.copied().unwrap_or(0));
-                s.active = kpa > 0;
-                // Reusa timer_elapsed_ms como pressão em kPa (ex.: 600 = 0.60 MPa, 0 = 0.00 MPa).
-                s.timer_elapsed_ms = u64::from(kpa);
+                let node = node.copied().unwrap_or(0);
+                show_pressure(s, motor, node);
             }
-            "PSW1" | "PEW" => s.active = self.pressure_switch_closed(),
-            // Gerador de vácuo: a via 2 em vácuo, para os vacuostatos que o vigiam.
-            "PAV1" => s.vacuum_active = self.in_vacuum("2"),
             c if hidraulica::peca_da_classe(c).is_some() || qet_hidraulico::classe_propria(c) => {
                 mirror_oil_part(s, motor.peca_oleo(id), dt_ms);
             }
-            "PSG1" => s.active = motor.fim_de_curso_ativo(id).unwrap_or(false),
-            c if c.starts_with("PVW") => {
+            AMPLIFICADOR => {
+                let acts = |(valve, spool): (&Valvula, Option<&Carretel>)| {
+                    spool.is_some_and(|c| valve.estado.posicao(c.posicoes) != c.inicial)
+                };
+                let mut on = previous(motor, id).map(acts);
+                let mut next = || on.next().unwrap_or(false);
+                mirror_channels(s, [next(), next()], dt_ms);
+            }
+            c if DIRECIONAIS_DE_AR.contains(&c) || matches!(c, "PSG1" | VALVULA_DE_PARTIDA) => {
                 if let Some(valve) = self.air_valve() {
                     mirror_spool(s, valve, dt_ms);
                 }
             }
-            "PVG2" | "PVG3" => {
-                s.active = motor.dispositivos.iter().any(|d| {
-                    matches!(
-                        d,
-                        Dispositivo::Temporizador { id: i, valvula, .. }
-                            if *i == id && valvula.estado == EstadoCarretel::Acionado
-                    )
-                });
-            }
-            "PAR2" => s.active = motor.motor_girando(id).unwrap_or(false),
             _ => {}
         }
     }
@@ -122,24 +125,17 @@ impl Part<'_> {
             _ => None,
         })
     }
+}
 
-    fn in_vacuum(&self, via: &str) -> bool {
-        let vacuum = &self.motor.nos_vacuo;
-        (self.ports)().get(via).is_some_and(|n| vacuum.contains(n))
-    }
-
-    /// Com uma pressão de ajuste no valor ("3 bar"), só fecha a partir dela; sem ajuste, fecha
-    /// com qualquer pressão. O vácuo nunca o fecha.
-    fn pressure_switch_closed(&self) -> bool {
-        let closed = self.motor.contato_fechado(self.id()).unwrap_or(false);
-        match hidraulica::pressao_kpa(&self.item.value).filter(|&k| k > 0) {
-            Some(set) => {
-                let node = (self.ports)().get("1").copied();
-                closed && node.map_or(0, |n| self.motor.pressao_kpa(n)) >= set
-            }
-            None => closed,
-        }
-    }
+/// A pressão de um nó no mostrador de um manómetro ou de um reservatório, também a de vácuo.
+/// Reusa `timer_elapsed_ms` como pressão em kPa (600 = 0,60 MPa).
+pub(super) fn show_pressure(s: &mut ItemSimState, motor: &MotorFluidos, node: u32) {
+    let kpa = match motor.pressao_kpa(node) {
+        0 => motor.manometrica_kpa(node).min(0.0).round(),
+        kpa => f64::from(kpa),
+    };
+    s.active = kpa != 0.0;
+    s.timer_elapsed_ms = estado_do_manometro(kpa);
 }
 
 /// Posição desenhada de uma válvula configurável: desliza até à casa `pos`.
@@ -161,8 +157,38 @@ fn mirror_configurable(s: &mut ItemSimState, cfg: &ConfigValvula, pos: usize, dt
     s.active = pos != cfg.inicial;
 }
 
+/// Os dois canais de um amplificador: cada um desliza até onde o dele está.
+pub(super) fn mirror_channels(s: &mut ItemSimState, on: [bool; 2], dt_ms: u64) {
+    let step = (dt_ms * 1000 / SPOOL_TRAVEL_MS).max(PERMIL_DE_UM_PASSO) as i64;
+    let mut at = canais_do_permil(s.timer_elapsed_ms);
+    for (now, on) in at.iter_mut().zip(on) {
+        let target = i64::from(on) * 1000;
+        *now = if dt_ms == 0 {
+            *now
+        } else {
+            ease(*now as i64, target, step) as u64
+        };
+    }
+    s.timer_elapsed_ms = permil_dos_canais(at);
+    s.active = on.contains(&true);
+}
+
+fn ease(now: i64, target: i64, step: i64) -> i64 {
+    if now < target {
+        (now + step).min(target)
+    } else {
+        (now - step).max(target)
+    }
+}
+
 /// Tempo que o carretel desenhado leva de um extremo ao outro.
 const SPOOL_TRAVEL_MS: u64 = 160;
+
+/// Onde vai a gaveta que estava em `now` e desliza para o repouso ou para o fim.
+pub(super) fn ease_spool(now: u64, on: bool, dt_ms: u64) -> u64 {
+    let step = (dt_ms * 1000 / SPOOL_TRAVEL_MS) as i64;
+    ease(now.min(1000) as i64, i64::from(on) * 1000, step) as u64
+}
 
 /// Espelha a posição de uma válvula e faz deslizar o desenho até lá.
 pub(super) fn mirror_spool(s: &mut ItemSimState, valvula: &Valvula, dt_ms: u64) {
@@ -174,13 +200,6 @@ pub(super) fn mirror_spool(s: &mut ItemSimState, valvula: &Valvula, dt_ms: u64) 
     };
     s.active = s.valve_spool != 0;
     let step = (dt_ms * 1000 / SPOOL_TRAVEL_MS) as i64;
-    let ease = |now: i64, target: i64, step: i64| {
-        if now < target {
-            (now + step).min(target)
-        } else {
-            (now - step).max(target)
-        }
-    };
     let now = s.timer_elapsed_ms.min(1000) as i64;
     s.timer_elapsed_ms = if three_positions {
         // `0..=500` é o lado `a` e `501..=1000` o `b` (ver `svg_hidraulico`): passa-se sempre

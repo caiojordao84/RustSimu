@@ -9,6 +9,7 @@ mod subdivisions;
 #[cfg(test)]
 mod tests;
 
+use crate::base::disk::OnDisk as _;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, OnceLock};
@@ -195,7 +196,7 @@ fn read(symbols: &Path, library: &str) -> Result<Vec<CanonicalElement>, String> 
     }
     let path = symbols.join(library).join(FILE);
     let failed = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
-    let text = std::fs::read_to_string(&path).map_err(|e| failed(&e))?;
+    let text = crate::base::disk::read_to_string(&path).map_err(|e| failed(&e))?;
     let stored: Stored = toml::from_str(&text).map_err(|e| failed(&e))?;
     let element = |e: Entry| {
         let drawn = [e.drawing, e.active].into_iter().chain(e.positions);
@@ -296,7 +297,7 @@ impl CanonicalDictionary {
     /// Retorna o caminho absoluto do arquivo SVG correspondente a um elemento e estado.
     pub fn resolve_svg_path(&self, id_or_slug: &str, state: Option<char>) -> Option<PathBuf> {
         let file = self.get(id_or_slug)?.file(state.unwrap_or('0'))?;
-        Some(self.base_dir.parent()?.join(file)).filter(|p| p.exists())
+        Some(self.base_dir.parent()?.join(file)).filter(|p| p.on_disk())
     }
 
     /// Retorna o kind canônico de um elemento.

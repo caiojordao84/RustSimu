@@ -10,8 +10,8 @@ use rustsimu_core::symbols::find_symbol;
 use rustsimu_core::symbols::svg_symbol::{get_parsed_svg, SvgShape};
 
 /// Os motores com veio, sem o freio (1009).
-const MOTORES: [i32; 12] = [
-    1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1010, 1011, 1012,
+const MOTORES: [i32; 16] = [
+    1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1010, 1011, 1012, 1013, 1014, 1015, 1016,
 ];
 
 /// Ângulos da cauda e da ponta da seta de giro, como se veem na folha (graus, sentido horário).
@@ -19,7 +19,16 @@ const MOTORES: [i32; 12] = [
 fn arrow(item: &SchematicItem, st: &ItemSimState) -> Option<(f32, f32)> {
     let sym = find_symbol(item.tipo).unwrap();
     let svg = get_parsed_svg(&sym.svg_for_item(item, true, st, st.active).unwrap()).unwrap();
-    let (cx, cy) = (svg.shapes.iter())
+    // A ponta diz qual é a seta: roda à volta do círculo mais pequeno em que cabe.
+    let heads: Vec<_> = (svg.shapes.iter())
+        .filter_map(|s| match s {
+            SvgShape::Polygon { points, .. } => Some(points[0]),
+            _ => None,
+        })
+        .collect();
+    assert!(heads.len() < 2, "{}: uma só seta", item.tipo);
+    let head = *heads.first()?;
+    let (_, (cx, cy)) = (svg.shapes.iter())
         .filter_map(|s| match s {
             SvgShape::Circle {
                 cx,
@@ -30,28 +39,26 @@ fn arrow(item: &SchematicItem, st: &ItemSimState) -> Option<(f32, f32)> {
             } => Some((*r, (*cx, *cy))),
             _ => None,
         })
+        .filter(|&(r, (cx, cy))| (head.0 - cx).hypot(head.1 - cy) < r)
         .min_by(|a, b| a.0.total_cmp(&b.0))
-        .unwrap()
-        .1;
+        .unwrap();
     let seen = |(x, y): (f32, f32)| {
         let (dx, dy) = transform_offset_f32(x - cx, y - cy, item.orientation);
         dy.atan2(dx).to_degrees()
     };
+    let radius = (head.0 - cx).hypot(head.1 - cy);
+    // As espiras e o termóstato também são linhas, mas não estão à volta do centro.
+    let round = |points: &[(f32, f32)]| {
+        (points.iter()).all(|(x, y)| ((x - cx).hypot(y - cy) - radius).abs() < 1.0)
+    };
     let arcs: Vec<_> = (svg.shapes.iter())
         .filter_map(|s| match s {
-            SvgShape::Polyline { points } => Some(seen(points[0])),
+            SvgShape::Polyline { points } if round(points) => Some(seen(points[0])),
             _ => None,
         })
         .collect();
-    let heads: Vec<_> = (svg.shapes.iter())
-        .filter_map(|s| match s {
-            SvgShape::Polygon { points, .. } => Some(seen(points[0])),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(arcs.len(), heads.len(), "{}", item.tipo);
-    assert!(arcs.len() < 2, "{}: uma só seta", item.tipo);
-    Some((*arcs.first()?, heads[0]))
+    assert_eq!(arcs.len(), 1, "{}", item.tipo);
+    Some((arcs[0], seen(head)))
 }
 
 /// Diferença entre dois ângulos, de -180 a 180.

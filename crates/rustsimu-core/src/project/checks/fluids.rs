@@ -1,5 +1,5 @@
-//! O ar e o óleo do projeto: ramais a que não chega nada, pressão que vai direta ao escape, tubos
-//! com os dois meios e solenoides que nenhuma bobina comanda.
+//! O ar e o óleo do projeto: ramais a que não chega nada, pressão que vai direta ao escape e
+//! tubos com os dois meios.
 //!
 //! As peças e as suas vias são as da simulação ([`rebuild_motor`]). Segue-se o ar com todas as
 //! válvulas em todas as posições: só conta o que nunca pode chegar.
@@ -8,15 +8,16 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use fluidos::contrato::Valvula;
 use fluidos::motor::{Dispositivo, MotorFluidos, Porta};
-use fluidos::oleo::PecaOleo;
+use fluidos::oleo::{PassagemOleo, PecaOleo};
+use fluidos::rede::Regra;
 
 use super::sheet::{Joined, Part, Sheet};
 use super::{Kind, Report};
 use crate::model::SchematicItem;
-use crate::sim::fluids::{expected_coil, rebuild_motor, solenoid_count, solenoid_on};
+use crate::sim::fluids::rebuild_motor;
+use crate::symbols::params::{self, supply::PRECHARGE};
 use crate::symbols::pneu::classe::fluidsim_class_of;
-use crate::symbols::pneu::{atuadores, hidraulica, valvulas_ar};
-use crate::symbols::ApparatusRole;
+use crate::symbols::pneu::{atuadores, blocos, hidraulica, medida_oleo, medidores};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Medium {
@@ -25,6 +26,15 @@ enum Medium {
     /// A aspiração de uma bomba, que vem do reservatório e não de uma bomba.
     Suction,
     Vacuum,
+}
+
+/// Se o óleo pode voltar para trás. A mola de uma limitadora só cede à pressão da entrada dela.
+fn both_ways(way: &PassagemOleo) -> bool {
+    let only_its_entry = way.comando.as_ref().is_some_and(|by| {
+        let mut opens = by.pesos.iter().filter(|&&(_, weight)| weight > 0.0);
+        opens.all(|&(node, _)| node == way.de) && by.limiar_kpa >= 0.0
+    });
+    way.regra == Regra::Livre && !only_its_entry
 }
 
 impl Medium {
@@ -89,7 +99,6 @@ struct Circuit<'a> {
 }
 
 pub(super) fn inspect(sheets: &[Sheet], nets: Joined, loose: &[(usize, usize)], out: &mut Report) {
-    solenoids(sheets, out);
     let mut circuit = Circuit::of(sheets, nets);
     if circuit.media.is_empty() {
         return;
@@ -125,18 +134,11 @@ impl<'a> Circuit<'a> {
                 crate::project::wires::union(&mut out.nets.parent, a, b);
             }
             let mut known: HashSet<usize> = HashSet::new();
-            // O escape rápido solta o ar pela mesma via por onde o entrega.
-            let quick: HashSet<(u32, u32)> = (motor.dispositivos.iter())
-                .filter_map(|d| match d {
-                    Dispositivo::Retencao { id, saida, .. } => Some((*id, *saida)),
-                    _ => None,
-                })
-                .collect();
             for device in &motor.dispositivos {
-                let id = air_id(device);
+                let id = device.id();
                 let Some(&p) = by_id.get(&id) else { continue };
                 known.insert(p);
-                out.air(s, p, device, &quick);
+                out.air(s, p, device);
             }
             for device in &motor.oleo {
                 let Some(&p) = by_id.get(&device.id()) else {
@@ -230,7 +232,9 @@ impl<'a> Circuit<'a> {
     /// Uma válvula: liga as vias que alguma posição liga, e precisa da alimentação e dos pilotos.
     fn valve(&mut self, s: usize, p: usize, valve: &Valvula, ports: &[Porta], medium: Medium) {
         let node = |name: &str| ports.iter().find(|p| p.nome == name).map(|p| p.no);
-        let supply = |name: &str| matches!(name, "1" | "P");
+        // Numa peça com mais do que uma válvula, a via 1 de cada uma é `1.1`, `1.2`…
+        let number = |name: &str| name.split('.').next().unwrap_or(name).to_string();
+        let supply = |name: &str| matches!(number(name).as_str(), "1" | "P");
         for pair in valve.todos_os_pares() {
             let (Some(a), Some(b)) = (node(&pair.a), node(&pair.b)) else {
                 continue;
@@ -252,34 +256,49 @@ impl<'a> Circuit<'a> {
         let part = &self.sheets[s].parts[p];
         for (&node, name) in part.nodes.iter().zip(&part.names) {
             let way = ports.iter().any(|p| p.no as usize == node);
+            let way = way || number(name.trim()).len() == 1;
             if !way && !is_roller(&class, name.trim()) {
                 self.need(s, p, node as u32, medium, Use::Input);
             }
         }
     }
 
-    fn air(&mut self, s: usize, p: usize, device: &Dispositivo, quick: &HashSet<(u32, u32)>) {
+    fn air(&mut self, s: usize, p: usize, device: &Dispositivo) {
         use Dispositivo as D;
         use Medium::Air;
         match device {
-            D::Fonte { no, .. } => {
-                self.source(s, p, *no, false);
-                // Uma unidade de conservação recebe de um lado o que entrega do outro; numa
-                // reguladora desenhada como fonte, a outra via é a saída.
-                let regulates = fluidsim_class_of(self.item((s, p, 0))).as_deref() == Some("PRV");
-                for node in self.sheets[s].parts[p].nodes.clone() {
-                    match node as u32 {
-                        node if node == *no => {}
-                        node if regulates => self.need(s, p, node, Air, Use::Input),
-                        node => self.pass(s, *no, node, false),
-                    }
+            // Regulada abaixo de zero, a fonte aspira.
+            D::Fonte { no, .. } if self.item((s, p, 0)).pneu_pressure_mpa() < 0.0 => {
+                let at = self.zone(s, *no);
+                self.vacuum.push(at);
+            }
+            D::Fonte { no, .. } | D::Compressor { saida: no, .. } => self.source(s, p, *no, false),
+            D::Tratamento { entrada, saida, .. } => {
+                self.pass(s, *entrada, *saida, true);
+                self.need(s, p, *entrada, Air, Use::Input);
+            }
+            // O dreno só leva o que o copo tem.
+            D::Dreno { .. } => {}
+            D::Distribuidor {
+                entrada, saidas, ..
+            } => {
+                for saida in saidas {
+                    self.pass(s, *entrada, *saida, true);
+                }
+                self.need(s, p, *entrada, Air, Use::Input);
+            }
+            D::Deposito { vias, interior, .. } => self.reservoir(s, p, vias, *interior),
+            D::Regulador { entrada, saida, .. } => {
+                self.pass(s, *entrada, *saida, false);
+                self.need(s, p, *entrada, Air, Use::Input);
+            }
+            D::Compensador { a, b, pilotos, .. } => {
+                self.pass(s, *a, *b, true);
+                for input in [*a, pilotos[0], pilotos[1]] {
+                    self.need(s, p, input, Air, Use::Input);
                 }
             }
-            D::Escape { id, no } => {
-                if !quick.contains(&(*id, *no)) {
-                    self.drain(s, p, *no);
-                }
-            }
+            D::Escape { no, .. } => self.drain(s, p, *no),
             D::BombaVacuo { no, .. } => {
                 let at = self.zone(s, *no);
                 self.vacuum.push(at);
@@ -287,23 +306,69 @@ impl<'a> Circuit<'a> {
             D::Direcional {
                 valvula, portas, ..
             }
-            | D::FimDeCurso {
-                valvula, portas, ..
-            }
             | D::Temporizador {
                 valvula, portas, ..
+            }
+            | D::Contador {
+                valvula, portas, ..
+            }
+            | D::Redundante {
+                valvula, portas, ..
             } => self.valve(s, p, valvula, portas, Air),
+            D::Comutada {
+                valvula, portas, ..
+            } => self.switched(s, p, valvula, portas),
+            // Dá ar a uma saída de cada vez; as confirmações e os comandos podem não se usar.
+            D::Sequenciador { sequencia, .. } => {
+                self.need(s, p, sequencia.alimentacao, Air, Use::Supply);
+                for [output, _] in &sequencia.passos {
+                    self.pass(s, sequencia.alimentacao, *output, false);
+                }
+            }
+            D::Ventosa { no, .. } => self.need(s, p, *no, Medium::Vacuum, Use::Input),
+            D::Economizadora {
+                gerador, ventosa, ..
+            } => {
+                self.pass(s, *gerador, *ventosa, true);
+                self.need(s, p, *gerador, Medium::Vacuum, Use::Input);
+            }
             D::Alternancia { a, b, saida, .. } | D::DuasPressoes { a, b, saida, .. } => {
                 for input in [*a, *b] {
                     self.pass(s, input, *saida, false);
                     self.need(s, p, input, Air, Use::Input);
                 }
             }
-            D::CilindroDuplo {
-                avanco, retorno, ..
-            } => self.sides(s, p, *avanco, *retorno, Air),
-            D::CilindroSimples { camara, .. } => self.need(s, p, *camara, Air, Use::Input),
-            D::Retencao { entrada, saida, .. } => self.pass(s, *entrada, *saida, false),
+            // As vias de avanço e de recuo aos pares; a que sobra só recebe ar.
+            D::Atuador { vias, .. } => {
+                let (single, pairs) = vias.split_at(vias.len() % 2);
+                for way in single.iter().flatten() {
+                    self.need(s, p, *way, Air, Use::Input);
+                }
+                for pair in pairs.chunks(2) {
+                    match *pair {
+                        [Some(a), Some(b)] => self.sides(s, p, a, b, Air),
+                        [a, b] => {
+                            let only = a.or(b).into_iter();
+                            only.for_each(|way| self.need(s, p, way, Air, Use::Input));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            D::EscapeRapido { entrada, saida, .. } => self.pass(s, *entrada, *saida, false),
+            D::Retencao {
+                entrada,
+                saida,
+                assento,
+                ..
+            } => {
+                // O piloto que abre deixa o ar voltar.
+                let back = assento.piloto.is_some_and(|pilot| pilot.abre);
+                self.pass(s, *entrada, *saida, back);
+                if let Some(pilot) = assento.piloto {
+                    self.need(s, p, pilot.no, Air, Use::Input);
+                }
+            }
             D::Estrangulamento { a, b, .. } => self.pass(s, *a, *b, true),
             D::Ejetor {
                 alimentacao,
@@ -316,8 +381,56 @@ impl<'a> Circuit<'a> {
                 self.vacuum.push(at);
                 self.drain(s, p, *escape);
             }
-            D::MotorPneumatico { a, b, .. } => self.sides(s, p, *a, *b, Air),
-            D::Pressostato { no_ar, .. } => self.need(s, p, *no_ar, Air, Use::Sensor),
+            D::Motor { a, b, escape, .. } => {
+                self.sides(s, p, *a, *b, Air);
+                if let Some(vent) = escape {
+                    self.drain(s, p, *vent);
+                }
+            }
+            D::SensorDeAnel {
+                alimentacao, sinal, ..
+            } => {
+                self.pass(s, *alimentacao, *sinal, false);
+                self.need(s, p, *alimentacao, Air, Use::Input);
+            }
+            D::Pressostato { no_ar, contra, .. } => self.pressure_switch(s, p, *no_ar, *contra),
+        }
+    }
+
+    /// Uma válvula que a pressão da via 12 comuta, ou o vácuo.
+    fn switched(&mut self, s: usize, p: usize, valve: &Valvula, ports: &[Porta]) {
+        let by_vacuum = fluidsim_class_of(self.item((s, p, 0)))
+            .is_some_and(|c| c == blocos::COMUTADA_POR_VACUO);
+        let before = self.needs.len();
+        self.valve(s, p, valve, ports, Medium::Air);
+        for need in &mut self.needs[before..] {
+            if by_vacuum && need.role == Use::Input {
+                need.medium = Medium::Vacuum;
+            }
+        }
+    }
+
+    /// Um vacuostato lê o vácuo; de um conversor basta uma das vias.
+    fn pressure_switch(&mut self, s: usize, p: usize, node: u32, against: Option<u32>) {
+        use crate::symbols::params::flow;
+        let vacuum = params::choice(self.item((s, p, 0)), flow::SWITCH_KIND) == Some(flow::VACUUM);
+        let medium = if vacuum { Medium::Vacuum } else { Medium::Air };
+        for node in std::iter::once(node).chain(against) {
+            self.need(s, p, node, medium, Use::Sensor);
+        }
+    }
+
+    /// Um reservatório que já começa com pressão também alimenta o circuito.
+    fn reservoir(&mut self, s: usize, p: usize, ways: &[u32], inside: u32) {
+        for &way in ways {
+            self.pass(s, way, inside, true);
+        }
+        let precharge = params::number(self.item((s, p, 0)), PRECHARGE);
+        match *ways {
+            [only] if precharge.is_some_and(|mpa| mpa > 0.0) => self.source(s, p, only, false),
+            [only] => self.need(s, p, only, Medium::Air, Use::Input),
+            [a, b, ..] => self.sides(s, p, a, b, Medium::Air),
+            [] => {}
         }
     }
 
@@ -336,26 +449,58 @@ impl<'a> Circuit<'a> {
                 self.source(s, p, *pressao, true);
                 self.need(s, p, *succao, Suction, Use::Input);
             }
-            // Também serve de válvula de sequência, com um circuito ligado à saída.
-            O::Limitadora { p: from, t, .. } => self.pass(s, *from, *t, false),
             O::Direcional {
                 valvula, portas, ..
             } => self.valve(s, p, valvula, portas, Oil),
-            O::Retencao { entrada, saida, .. } => self.pass(s, *entrada, *saida, false),
             O::Reguladora { a, b, .. } => self.pass(s, *a, *b, true),
-            O::CilindroDuplo { a, b, .. } => self.sides(s, p, *a, *b, Oil),
-            O::CilindroSimples { a, .. } => self.need(s, p, *a, Oil, Use::Input),
-            // Dois motores em série: o óleo passa de um para o outro.
-            O::Motor { a, b, .. } => {
-                self.pass(s, *a, *b, true);
-                self.sides(s, p, *a, *b, Oil);
+            O::Passagens { passagens, .. } => {
+                for way in passagens {
+                    self.pass(s, way.de, way.para, both_ways(way));
+                }
+            }
+            // Num simulador de carga, cada cilindro tem os dele.
+            O::Atuador { vias, .. } => {
+                for pair in vias.chunks(2) {
+                    match *pair {
+                        [Some(a), Some(b)] => self.sides(s, p, a, b, Oil),
+                        [Some(a), None] | [None, Some(a)] => self.need(s, p, a, Oil, Use::Input),
+                        _ => {}
+                    }
+                }
             }
             O::Pressostato { no, .. } => self.need(s, p, *no, Oil, Use::Sensor),
-            O::Acumulador { .. } => {}
+            O::Acumulador { .. } | O::Fuga { .. } => {}
+            O::BombaDeAr {
+                succao, pressao, ..
+            } => {
+                self.source(s, p, *pressao, true);
+                self.need(s, p, *succao, Suction, Use::Input);
+            }
+            O::Permutador { entrada, saida, .. } => self.pass(s, *entrada, *saida, true),
+            O::Rotativa {
+                lados: [a, b],
+                acoplada,
+                ..
+            } => {
+                // Dois motores em série: o óleo passa de um para o outro.
+                self.pass(s, *a, *b, true);
+                if self.is_motor((s, p, 0)) {
+                    self.sides(s, p, *a, *b, Oil);
+                }
+                if let Some(([from, to], _)) = acoplada {
+                    self.pass(s, *from, *to, false);
+                }
+            }
         }
     }
 
     /// Uma peça que a simulação dos fluidos não tem na lista.
+    /// Um motor de óleo na folha, e não uma peça que roda com o óleo que a atravessa.
+    fn is_motor(&self, place: (usize, usize, usize)) -> bool {
+        let class = fluidsim_class_of(self.item(place));
+        class.is_some_and(|c| c == hidraulica::MOTOR)
+    }
+
     fn other_part(&mut self, s: usize, p: usize, part: &Part) {
         let item = self.item((s, p, 0));
         let class = fluidsim_class_of(item);
@@ -368,11 +513,15 @@ impl<'a> Circuit<'a> {
             return;
         }
         match class.as_deref() {
-            Some(valvulas_ar::VENTOSA) => {
-                self.need(s, p, part.nodes[0] as u32, Medium::Vacuum, Use::Input);
-            }
             // Só leem a pressão.
-            Some("152841" | hidraulica::MANOMETRO) => {}
+            Some(
+                hidraulica::MANOMETRO
+                | medidores::MANOMETRO
+                | medidores::DIFERENCIAL
+                | medidores::INDICADOR
+                | medida_oleo::DIFERENCIAL
+                | medida_oleo::INDICADOR,
+            ) => {}
             // Um filtro ou um permutador: as duas vias já ficaram unidas.
             Some(crate::symbols::pneu::qet_hidraulico::PASSAGEM) => {}
             _ => {
@@ -593,92 +742,4 @@ fn reach(
             return seen;
         }
     }
-}
-
-fn air_id(device: &Dispositivo) -> u32 {
-    use Dispositivo as D;
-    match device {
-        D::Fonte { id, .. }
-        | D::Escape { id, .. }
-        | D::BombaVacuo { id, .. }
-        | D::Direcional { id, .. }
-        | D::FimDeCurso { id, .. }
-        | D::Temporizador { id, .. }
-        | D::Alternancia { id, .. }
-        | D::DuasPressoes { id, .. }
-        | D::CilindroDuplo { id, .. }
-        | D::CilindroSimples { id, .. }
-        | D::Retencao { id, .. }
-        | D::Estrangulamento { id, .. }
-        | D::Ejetor { id, .. }
-        | D::MotorPneumatico { id, .. }
-        | D::Pressostato { id, .. } => *id,
-    }
-}
-
-/// Válvulas com um solenoide que nenhum circuito elétrico comanda, em nenhuma folha.
-fn solenoids(sheets: &[Sheet], out: &mut Report) {
-    let coils: HashSet<String> = (sheets.iter())
-        .flat_map(|sheet| {
-            sheet
-                .parts
-                .iter()
-                .map(|part| (part, &sheet.items[part.index]))
-        })
-        .filter(|(part, item)| {
-            let role = part.role;
-            let drives = role != ApparatusRole::Terminal && !role.is_subordinate_contact();
-            drives
-                && !crate::project::wires::is_supply(item.tipo)
-                && fluidsim_class_of(item).is_none()
-        })
-        .map(|(_, item)| item.tag.trim().to_uppercase())
-        .filter(|tag| !tag.is_empty())
-        .collect();
-    for (s, sheet) in sheets.iter().enumerate() {
-        for part in sheet.parts.iter().filter(|p| p.linked.contains(&true)) {
-            let item = &sheet.items[part.index];
-            let detail = if atuadores::bornes_eletricos(item.tipo).is_some() {
-                let open = built_in(item, part, &coils);
-                (!open.is_empty()).then_some(("Por ligar: {}", open))
-            } else {
-                let Some(class) = fluidsim_class_of(item) else {
-                    continue;
-                };
-                let idle: Vec<String> = (0..solenoid_count(&class))
-                    .filter(|&side| !solenoid_on(item, &class, side, &coils))
-                    // Com uma só bobina, a válvula de impulsos muda de lado a cada vez que ela liga.
-                    .filter(|&side| {
-                        class != "PVWE3" || side == 0 || !item.fluid_links()[side].is_empty()
-                    })
-                    .map(|side| expected_coil(item, &class, side))
-                    .collect();
-                (!idle.is_empty()).then_some(("Nenhuma bobina com a TAG {}", idle))
-            };
-            let Some((text, names)) = detail else {
-                continue;
-            };
-            let detail = match names.iter().any(String::is_empty) {
-                true => out.lang.tr("Sem bobina escolhida").to_string(),
-                false => out.lang.format(text, &[&names.join(", ")]),
-            };
-            out.add(Kind::IdleSolenoid, s, item, detail);
-        }
-    }
-}
-
-/// Os bornes dos solenoides de um atuador com eletroválvula que não têm fios nem bobina.
-fn built_in(item: &SchematicItem, part: &Part, coils: &HashSet<String>) -> Vec<String> {
-    use crate::symbols::config::NativeValveType as V;
-    let count = atuadores::bornes_eletricos(item.tipo).unwrap_or(0) / 2;
-    let config = crate::symbols::config::parse_native_actuator_config(item);
-    let springs = matches!(config.valve_type, V::Direct | V::Valve32 | V::Valve52Mono);
-    let used = if springs { count.min(1) } else { count };
-    let tags = [&config.coil_advance_tag, &config.coil_retract_tag];
-    (0..used)
-        .filter(|&side| !part.linked[2 * side] && !part.linked[2 * side + 1])
-        .filter(|&side| !coils.contains(&tags[side].to_uppercase()))
-        .flat_map(|side| part.names[2 * side..2 * side + 2].iter())
-        .map(|name| name.trim().to_string())
-        .collect()
 }

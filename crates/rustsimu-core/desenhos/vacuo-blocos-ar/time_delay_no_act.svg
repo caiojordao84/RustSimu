@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="PVG3" viewBox="-232 -16 344 104" data-generator="rustsimu-simbolos" data-standard="48px" width="344" height="104" color="#000000">
+  <title>Temporizador com reservatório, NA · Atuado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="0" y1="60" x2="0" y2="68"/>
+      <line x1="-212" y1="24" x2="-208" y2="24"/>
+    </g>
+    <g id="Spool">
+      <rect x="-12" y="12" width="48" height="48"/>
+      <rect x="36" y="12" width="48" height="48"/>
+      <line x1="4.329" y1="20.658" x2="14.305" y2="40.609"/>
+      <polygon points="19.671,51.342 10.727,42.398 17.882,38.82" fill="#000000" stroke="none"/>
+      <line x1="0" y1="60" x2="0" y2="52"/>
+      <line x1="-4" y1="52" x2="4" y2="52"/>
+      <line x1="48" y1="49.65" x2="48" y2="34.35"/>
+      <polygon points="48,22.35 52,34.35 44,34.35" fill="#000000" stroke="none"/>
+      <line x1="72" y1="60" x2="72" y2="52"/>
+      <line x1="68" y1="52" x2="76" y2="52"/>
+    </g>
+    <g id="Spring">
+      <line x1="84" y1="30" x2="87.36" y2="42"/>
+      <line x1="87.36" y1="42" x2="89.12" y2="30"/>
+      <line x1="89.12" y1="30" x2="92.64" y2="42"/>
+      <line x1="92.64" y1="42" x2="94.4" y2="30"/>
+      <line x1="94.4" y1="30" x2="97.92" y2="42"/>
+      <line x1="97.92" y1="42" x2="100" y2="30"/>
+    </g>
+    <g id="Pilot">
+      <rect x="-24" y="18" width="12" height="12"/>
+      <polygon points="-14,24 -22,20 -22,28"/>
+    </g>
+    <g id="Exhaust">
+      <line x1="24" y1="60" x2="24" y2="64"/>
+      <polygon points="20,64 28,64 24,72"/>
+    </g>
+    <g id="Throttle_Body">
+      <rect x="-208" y="10" width="56" height="40" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Throttle">
+      <line x1="-208" y1="24" x2="-140" y2="24"/>
+      <circle cx="-200" cy="24" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="-160" cy="24" r="1.5" fill="#000000" stroke="none"/>
+      <path d="M-185 17.5 A8.4 8.4 0 0 1 -185 30.5"/>
+      <path d="M-175 17.5 A8.4 8.4 0 0 0 -175 30.5"/>
+      <line x1="-193" y1="33" x2="-171.933" y2="18.415"/>
+      <polygon points="-167,15 -170.567,20.389 -173.299,16.442" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Check">
+      <line x1="-200" y1="24" x2="-200" y2="40"/>
+      <line x1="-200" y1="40" x2="-182.66" y2="40"/>
+      <circle cx="-178.66" cy="40" r="4"/>
+      <line x1="-179" y1="34" x2="-173" y2="40"/>
+      <line x1="-173" y1="40" x2="-179" y2="46"/>
+      <line x1="-173" y1="40" x2="-160" y2="40"/>
+      <line x1="-160" y1="40" x2="-160" y2="24"/>
+    </g>
+    <g id="Reservoir">
+      <path d="M-132 32 A8 8 0 0 1 -132 16"/>
+      <path d="M-108 16 A8 8 0 0 1 -108 32"/>
+      <line x1="-132" y1="16" x2="-108" y2="16"/>
+      <line x1="-132" y1="32" x2="-108" y2="32"/>
+    </g>
+    <g id="Pilot_Line">
+      <line x1="-100" y1="24" x2="-24" y2="24" stroke-dasharray="3 2"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="-9" y="5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+    <text x="-9" y="76" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="-220" y="18" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">12</text>
+    <text x="14" y="76" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">3</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="2"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="-216" cy="24" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="w" data-kind="fluid" data-name="12"/>
+    <circle class="qet-terminal" cx="24" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="s" data-kind="fluid" data-name="3"/>
+  </g>
+</svg>

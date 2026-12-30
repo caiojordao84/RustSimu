@@ -1,6 +1,6 @@
 //! O desenho da válvula, com o carretel em qualquer ponto do curso.
 
-use super::{ConfigValvula, LadoId, Meio, ATRASO, BASE, COLUNA, ELEMENTO, FUNDO, TOPO};
+use super::{ConfigValvula, LadoId, Ligacao, Meio, BASE, COLUNA, ELEMENTO, FUNDO, TOPO};
 use crate::symbols::pneu::hidraulica::Desenho;
 use crate::symbols::pneu::valvula::Eletro;
 use crate::symbols::pneu::{pecas_valvula as pecas, TerminalSimbolo};
@@ -13,48 +13,70 @@ impl ConfigValvula {
 
     /// Como [`Self::svg_na_posicao`], para uma válvula com os bornes em sítios próprios.
     pub(crate) fn desenha(&self, p: f64, m: &Montagem) -> (String, Vec<TerminalSimbolo>) {
+        let mut d = Desenho::fino();
+        self.desenha_em(&mut d, p, m);
+        if let Some(ordem) = m.bornes {
+            d.ordena_bornes(ordem);
+        }
+        d.fecha()
+    }
+
+    /// Junta a válvula a um desenho que pode ter outras.
+    pub(in crate::symbols::pneu) fn desenha_em(&self, d: &mut Desenho, p: f64, m: &Montagem) {
         let n = self.casas.len();
         let p = p.clamp(0.0, (n - 1) as f64);
         let (cols, disp) = self.disposicao();
         let largura = COLUNA * cols as f64;
-        let mut d = Desenho::fino();
         let caixa_x = |i: usize, p: f64| m.dx - COLUNA / 2.0 + largura * (i as f64 - p);
         let lugar = |num: u8| disp.iter().find(|v| v.0 == num).map(|v| (v.1, v.2));
         let meio = (TOPO + BASE) / 2.0;
 
         // Casas.
         for (i, casa) in self.casas.iter().enumerate() {
-            d.abre(&format!("Position_{}", i + 1));
+            d.abre(&format!("Position_{}{}", i + 1, m.sufixo));
             let x0 = caixa_x(i, p);
             d.caixa(x0, TOPO, largura, BASE - TOPO);
             let coluna = |c: usize| x0 + COLUNA / 2.0 + COLUNA * c as f64;
             let ponto =
                 |num: u8| lugar(num).map(|(topo, c)| (coluna(c), if topo { TOPO } else { BASE }));
-            for &(a, b) in casa {
+            let juntas = self.juntas(casa);
+            for grupo in &juntas {
+                let pontos: Vec<_> = grupo.iter().filter_map(|&v| ponto(v)).collect();
+                pecas::juncao(d, &pontos, meio);
+            }
+            for &(a, b) in casa
+                .iter()
+                .filter(|l| !juntas.iter().any(|g| g.contains(&l.0)))
+            {
                 let (Some(pa), Some(pb)) = (ponto(a), ponto(b)) else {
                     continue;
                 };
                 if pa.1 != pb.1 {
-                    pecas::seta(&mut d, pa, pb);
+                    pecas::seta(d, pa, pb);
                 } else {
-                    pecas::ligacao_u(&mut d, pa, pb, meio);
+                    pecas::ligacao_u(d, pa, pb, meio);
                 }
             }
             for &(num, topo, c) in &disp {
                 if !casa.iter().any(|&(a, b)| a == num || b == num) {
                     let (y, sentido) = if topo { (TOPO, 1.0) } else { (BASE, -1.0) };
-                    pecas::tampao(&mut d, coluna(c), y, sentido);
+                    pecas::tampao(d, coluna(c), y, sentido);
                 }
             }
             d.encerra();
         }
 
         // Vias principais, fixas, por cima da casa inicial.
-        d.abre("Ports");
-        let recuo = if self.meio == Meio::Oleo { 9.0 } else { 8.0 };
+        d.abre(&format!("Ports{}", m.sufixo));
+        // Um nome mais comprido fica mais afastado da linha.
+        let recuo = match self.meio {
+            Meio::Oleo => 9.0,
+            Meio::Ar if m.sufixo.is_empty() => 8.0,
+            Meio::Ar => 16.0,
+        };
         for &(num, topo, c) in &disp {
             let x = m.dx + COLUNA * c as f64;
-            let nome = self.nome_via(num);
+            let nome = format!("{}{}", self.nome_via(num), m.sufixo);
             let borne = match m.bornes {
                 None => Some(x),
                 Some(_) => m.borne(&nome).map(|b| b.0),
@@ -69,7 +91,7 @@ impl ConfigValvula {
             if borne.is_none() || self.escape(num) {
                 // Com ou sem borne, a ponta do escape acaba onde se liga um tubo.
                 d.linha(&[(x, BASE), (x, FUNDO - 8.0)]);
-                pecas::escape(&mut d, x, FUNDO - 8.0);
+                pecas::escape(d, x, FUNDO - 8.0);
             } else if bx == x {
                 d.linha(&[(x, BASE), (x, FUNDO)]);
             } else {
@@ -95,12 +117,25 @@ impl ConfigValvula {
                     caixa_x(n - 1, 0.0) + largura,
                 ),
             };
-            self.desenha_lado(&mut d, m, l, s, x_agora, x_extremo);
+            self.desenha_lado(d, m, l, s, x_agora, x_extremo);
         }
-        if let Some(ordem) = m.bornes {
-            d.ordena_bornes(ordem);
+    }
+
+    /// No óleo, as vias de uma casa que se juntam três ou mais desenham-se como uma derivação.
+    fn juntas(&self, casa: &[Ligacao]) -> Vec<Vec<u8>> {
+        let mut grupos: Vec<Vec<u8>> = Vec::new();
+        for &(a, b) in casa.iter().filter(|_| self.meio == Meio::Oleo) {
+            let (mut novo, outros): (Vec<_>, Vec<_>) =
+                (grupos.into_iter()).partition(|g| g.contains(&a) || g.contains(&b));
+            novo.push(vec![a, b]);
+            let mut junto = novo.concat();
+            junto.sort_unstable();
+            junto.dedup();
+            grupos = outros;
+            grupos.push(junto);
         }
-        d.fecha()
+        grupos.retain(|g| g.len() > 2);
+        grupos
     }
 
     /// Acionamentos de um lado. `s` é `-1` à esquerda e `1` à direita; `x` é a aresta da casa.
@@ -162,7 +197,8 @@ impl ConfigValvula {
                 let cx = x + s * 6.0;
                 let px = grelha_fora(x_extremo + s * 6.0, s);
                 d.tracejada(&[(cx, y - 8.0), (cx, 0.0), (px, 0.0)]);
-                nome_borne(d, self.via_alimentacao(l), px, 0.0);
+                let nome = m.alimentacao.unwrap_or(self.via_alimentacao(l));
+                nome_borne(d, nome, px, 0.0);
             }
             k += pecas::servopiloto(d, em(k, y), meio);
             reserva += ELEMENTO / 2.0;
@@ -180,7 +216,7 @@ impl ConfigValvula {
             reserva += ELEMENTO + 6.0;
         }
         if let Some(manual) = lado.manual {
-            k += pecas::manual(d, em(k, y), manual);
+            k += pecas::manual(d, em(k, y), manual, self.casas.len());
             reserva += ELEMENTO;
         }
         if let Some(mecanico) = lado.mecanico {
@@ -198,18 +234,8 @@ impl ConfigValvula {
         if lado.piloto() {
             k += pecas::piloto(d, em(k, y), meio);
             reserva += ELEMENTO;
-            let atraso = if m.atraso { ATRASO } else { 0.0 };
-            let px = grelha_fora(x_extremo + s * (reserva + 12.0 + atraso), s);
-            let mut ate = px;
-            if m.atraso {
-                // Do borne para dentro: reguladora com retenção e depósito, fixos.
-                pecas::reguladora_com_retencao(d, px, y, -s, false);
-                let x_dep = px - s * 92.0;
-                d.linha(&[(px - s * 72.0, y), (x_dep, y)]);
-                pecas::deposito(d, x_dep, y, -s);
-                ate = x_dep - s * 40.0;
-            }
-            d.tracejada(&[(x + s * k, y), (ate, y)]);
+            let px = grelha_fora(x_extremo + s * (reserva + 12.0), s);
+            d.tracejada(&[(x + s * k, y), (px, y)]);
             nome_borne(d, &via_comando, px, y);
         }
     }
@@ -222,13 +248,15 @@ pub(crate) struct Montagem {
     pub dx: f64,
     /// Escreve "a" e "b" por cima dos solenoides.
     pub letras: bool,
-    /// O piloto enche um depósito por uma reguladora com retenção (temporizador).
-    pub atraso: bool,
     /// O acionamento mecânico tem um borne (o ponto de contacto das válvulas do FluidSIM).
     pub contacto: bool,
     /// Nomes dos bornes de comando (pilotagem ou contacto) da esquerda e da direita, quando não
     /// são os da ISO 5599.
     pub comandos: [Option<&'static str>; 2],
+    /// O nome do borne da alimentação externa da pilotagem, quando não é o da configuração.
+    pub alimentacao: Option<&'static str>,
+    /// O que se junta ao número das vias, numa peça com mais do que uma válvula (`.1`).
+    pub sufixo: &'static str,
     /// Bornes das vias, em unidades de folha; uma via que falte aqui é um escape sem borne.
     pub bornes: Option<&'static [(&'static str, i32, i32)]>,
 }

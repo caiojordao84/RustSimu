@@ -25,7 +25,7 @@ KIND = {2: "contactor_contact", 3: "source", 5: "fuse", 6: "circuit_breaker", 7:
 ESPECIAL = {
     **dict.fromkeys((2003, 2005, 2007), "disconnector"), 2009: "block",
     3012: "passive", 3016: "passive", 3017: "passive", 3020: "connector", 6007: "thermal_contact",
-    **dict.fromkeys(range(1050, 1053), "passive"), **dict.fromkeys(range(1053, 1068), "load"),
+    **dict.fromkeys((*range(1050, 1053), *range(1080, 1083)), "passive"), **dict.fromkeys(range(1053, 1068), "load"),
     **dict.fromkeys((1056, 1061, 1062, 1063), "block"), **dict.fromkeys(range(1070, 1077), "relay_coil"),
     **dict.fromkeys(range(9040, 9044), "relay_coil"), 9044: "circuit_breaker", 9045: "circuit_breaker",
     **dict.fromkeys(range(7500, 7601), "limit_switch"), 7551: "block",
@@ -40,7 +40,7 @@ GRUPO = {
     "ElectronicRelays": "Relés Eletrônicos", "AuxiliaryContacts": "Contatos NA/NC/Temp",
     "PushbuttonsActuators": "Botões/Acionamentos", "Detectors": "Detectores / Sensores",
     "CoilsTimersLamps": "Bobinas/Sinalização", "PneumaticActuators": "Atuadores Pneumáticos / Linear",
-    "WiresConnections": "Cabos/Conexões",
+    "WiresConnections": "Cabos/Conexões", "Semiconductors": "Semicondutores",
 }
 GEOM = {
     "line": ("x1", "y1", "x2", "y2"), "rect": ("x", "y", "width", "height"),

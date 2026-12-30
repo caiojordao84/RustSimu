@@ -1,210 +1,268 @@
 # Roadmap do RustSimu
 
-Documento interno e vivo, criado em 24/12/2026. Diz o que vem a seguir, por versão. O que já foi feito, e como, está no [Plano de reconstrução](historico/Plano-Reconstrucao.md).
+Documento interno e vivo. Diz o que vem a seguir, por versão. O que já saiu está no [CHANGELOG](../CHANGELOG.md), e o plano da 0.0.3, ponto por ponto, no [histórico](historico/Roadmap-0.0.3.md).
 
 **Como usar:** uma ideia nova vai para a [Caixa de ideias](#caixa-de-ideias), no fim, mesmo que seja só uma frase ou um link. Quando for analisada, passa para uma versão ou fica com a razão por que não avança.
 
-Marcas: `[ ]` por fazer, `[~]` em parte, `[x]` feito. Esforço: **P** pequeno, **M** médio, **G** grande.
+Marcas: `[ ]` por fazer, `[~]` em parte, `[x]` feito. Esforço: **P** pequeno, **M** médio, **G** grande, **GG** muito grande.
 
 ## Resumo
 
 | Versão | Tema | Estado |
 |---|---|---|
-| 0.0.3 | Desenho mais rápido, relatórios do projeto, fios numerados, cabos, catálogo de artigos, bibliotecas e editor de símbolos, legendas, vários projetos abertos, blocos prontos, abertura de `.ct` corrigida e a [higienização do projeto](Plano-Higienizacao.md) | Em fecho desde 26/12/2026, com as [notas](../CHANGELOG.md); por publicar |
-| A seguinte | O RustSimu no navegador | Protótipo feito; por integrar |
-| Sem versão | Nada por fazer nesta lista; ficam os pontos marcados "Fica para depois" | Por decidir |
+| 0.0.3 | Desenho mais rápido, relatórios, cabos, artigos, bibliotecas, legendas, blocos prontos e a higienização | Publicada em 26/12/2026 |
+| **0.0.4A** | **Ar, óleo, rede elétrica, sinais analógicos, e o RustSimu no navegador** | Em curso desde 27/12/2026: 349 das 415 peças provadas; falta o lote E e sete ferramentas da folha |
+| 0.0.x | O resto das máquinas, comando e proteção, automóvel, digital, GRAFCET, ANSI/NEMA e ligações ao exterior | A seguir; 292 peças |
 
-## Regras para tudo o que está aqui
+## 0.0.4A: ar, óleo, rede elétrica e sinais analógicos, e no navegador
 
-- Os relatórios calculam-se sempre a partir do esquema. Não se guarda uma cópia que possa ficar desatualizada.
-- A lógica fica no `rustsimu-core`; o `rustsimu-app` só a mostra.
-- O aspeto das páginas é nosso. Os vídeos servem para perceber a função, não para copiar o desenho, e a interface não menciona outros programas.
-- Os textos novos entram nas quatro línguas.
-- Mudar o formato do projeto obriga a abrir os ficheiros antigos sem perdas e a verificar `.toml`, `.json`, `.qet` e a exportação `.cad`.
+Em 30/12/2026 o âmbito mudou: até aí, a 0.0.4 só saía com todas as peças. O que entra e o que fica para depois está na [decisão 52](decisoes/52-o-que-entra-na-0-0-4a.md).
 
-## 0.0.3: Desenho mais rápido, relatórios, fios, cabos e artigos
+**A versão só sai quando estas três coisas forem verdade:**
 
-### 1. Desenho mais rápido
+1. As **415 peças** marcadas `0.0.4A` na [lista de peças](Component-Library-RustSimu/README.md) (383 fichas e 32 peças nossas sem ficha) estão provadas: desenho, simulação, ajustes, falhas, integração e teste. Nem 99% serve.
+2. O programa **abre no navegador**, com as mesmas peças e a mesma simulação.
+3. Os **183 exemplos `.ct`** que não têm peças digitais nem GRAFCET chegam completos à folha. Hoje são 151; os outros 92, dos 275, ficam para a 0.0.x.
 
-- [x] **Intercalar a peça no fio (M)** (feito em 24/12/2026, `rustsimu_core::editing::splice`): largar uma peça sobre os fios corta-os e deixa-a em série, também com vários polos. Vale ao largar da biblioteca, ao arrastar uma peça solta e ao rodá-la; largada a um passo da grelha do fio (3 u), chega-se a ele. Não corta onde há uma derivação ou outro borne a meio, nem um barramento que toca só nos bornes de um lado. Com a numeração automática, o fio depois da peça recebe outro número, exceto num borne de passagem.
-- [x] **Fechar o fio ao apagar a peça (M)** (feito em 24/12/2026, `splice::remove_items`): é automático, também ao recortar, e um Ctrl+Z traz a peça de volta. Vale para contactos, botões, proteções e bornes com um fio em linha de cada lado; os dois troços voltam a ser um só. No lugar de uma bobina, lâmpada ou motor o fio fica aberto, porque fechado era um curto-circuito. Também não fecha quando outra peça está em paralelo (o contacto de selo) nem quando os polos se juntam de um lado (o contactor da estrela). Os tubos de ar e óleo ficam abertos.
-- [x] **Ligar bornes alinhados (M)** (feito em 24/12/2026, `align::links`, só na aplicação Slint): ao colocar ou arrastar uma peça, os bornes elétricos livres e virados um para o outro ligam-se sozinhos, até 60 u (dez módulos) de distância; a terra e o neutro com nome dos dois lados não têm limite. A prévia mostra os fios e, ao colocar, onde a peça vai cair. Uma peça colocada a um passo da grelha do sítio certo chega-se a ele. Não liga com um fio, um nó ou outra peça pelo meio, nem quando as peças ficam um polo ao lado (fases trocadas), nem duas alimentações entre si, nem tubos de ar e óleo. Mover várias peças juntas também não liga nada.
+### Regras
 
-**Pronto quando:** se desenhar uma partida direta largando as peças sobre as três fases, sem traçar os fios um a um; cada gesto se desfizer com um só Ctrl+Z; e a opção "Autoconectar fios ao posicionar sobre terminais" desligar tudo isto.
+- **O que é uma peça pronta** está em [Quando uma peça está pronta](Component-Library-RustSimu/README.md#quando-uma-peça-está-pronta). Vale para todas, também para as que já temos.
+- **Primeiro o cálculo, depois as peças.** Cada lote começa pela sua base, provada com circuitos simples, antes da primeira peça.
+- **Um cálculo novo não estraga o que funciona.** Os projetos de exemplo dão o mesmo resultado, ou a diferença é explicada e aprovada.
+- **Desenhos aprovados por família**, no comparador, antes de entrarem no programa.
+- **Cada lote fecha sozinho:** suíte verde, projetos antigos a abrir, um projeto de exemplo por família e a página do navegador a funcionar.
+- **A casa fica arrumada em cada lote, não no fim.** Valem as [regras da casa](decisoes/23-regras-da-casa.md): o guardião passa, cada pasta nova traz o seu README, cada decisão que dure tem a sua página, e o lote não fecha com código repetido ou por usar.
+- A lógica fica no `rustsimu-core`; os textos novos entram nas quatro línguas; a interface não menciona outros programas nem marcas.
 
-### 2. Relatórios do projeto
+### Ordem
 
-Uma janela onde se escolhe que relatórios entram, com prévia (`Ficheiro › Relatórios do projeto...`). Saem no PDF e na impressão, junto com as folhas, e em Excel ou CSV. O código está em `rustsimu_core::export::project_reports`; a janela, em `rustsimu-app/src/reports.rs`.
+| Parte | O que é | Fichas | Esforço | Depende de |
+|---|---|---:|---|---|
+| 1 (feita) | Trazer a versão do navegador | | M | |
+| 2 (feita) | A prova: matriz vigiada e bancada de ensaio | | M | |
+| 3 (feita) | Corrigir o que já sabemos que falha | (26) | M | 2 |
+| 4 (feita) | Lote A: ar | 116 | GG | 3 |
+| 5 (feita) | Lote B: óleo | 120 | GG | 3 |
+| 6 (feita) | Lote C: rede elétrica com valores | 71 | GG | 2 |
+| 7 (fechada) | Lote D: as máquinas de contínua e universais, a bancada e o veio | 10 | GG | 6 |
+| 8 | Lote E: sinais analógicos, controlo e proporcionais | 59 | G | 4, 5 e 6 |
+| 9 | Do lote I: imagem, régua do cilindro e ferramentas da folha | 7 | M | 8 |
+| 10 | Fecho e publicação | | G | todas |
 
-- [x] **Base comum (M):** cada relatório é uma tabela, e a mesma tabela sai em páginas A4 (`page.rs`), em Excel (`xlsx.rs`) e em CSV.
-- [x] **Capa (P):** título, entidade, autor, revisão, data e número de folhas.
-- [x] **Índice das folhas (P):** número, nome e página de cada folha e relatório.
-- [x] **Lista de peças resumida (P):** passada para a base comum. O texto comprido passa de linha em vez de ser cortado.
-- [x] **Lista de peças por aparelho (P):** uma linha por TAG, com descrição, modelo, marca e onde está no esquema.
-- [x] **Réguas de bornes (M):** uma tabela por régua, com o número de cada borne e o que liga de cada lado.
-- [x] **Lista de ligações (M):** de que borne a que borne, e a cor do condutor. O número, a secção e o comprimento vieram na parte 4.
-- [x] **CSV** também para as listas novas (P). Vários relatórios saem num `.zip`.
-- [x] **Excel (P):** um ficheiro `.xlsx` com um relatório por folha, filtros nas colunas e o subtotal e o total em fórmulas. Aberto no GridCraft em 24/12/2026; falta no Excel e no LibreOffice.
+As 26 da parte 3 são fichas dos lotes seguintes: corrigem-se já, e provam-se por completo no seu lote. As que são de um lote que ficou para a 0.0.x provam-se lá.
 
-Encontrado e corrigido aqui: o PDF com mais de uma folha saía em branco (`export::svgs_to_pdf`), e os fios de potência perdiam a cor da fase com partida estrela-triângulo ou inversão de sentido (`wires::compute_roles`).
+### 1. Trazer a versão do navegador
 
-**Pronto quando:** o PDF da `Projetos/Linha de estampagem LE01.toml` sair com todos os relatórios, os dados baterem certo com o esquema e a janela funcionar no computador, no tablet e no telemóvel.
+Vem primeiro para as peças novas se irem experimentando também lá, e porque o protótipo se afasta do programa a cada mudança.
 
-### 3. Tabela de materiais dentro da folha
+- [x] Protótipo feito fora deste repositório: abre os exemplos, simula-os e exporta. 75 imagens por segundo num exemplo, cerca de 50 com 16 folhas a simular, e 9 MB para descarregar.
+- [x] Trazer as mudanças para aqui: disco em memória, relógio, WebGL, e diálogos de abrir e guardar.
+- [x] Guardar os projetos, as preferências e as bibliotecas do utilizador entre visitas. O que ficou por guardar é proposto ao voltar, e dois separadores veem os mesmos projetos.
+- [x] Rever os atalhos que o navegador apanha (`Ctrl+N`, `Ctrl+W`, `Ctrl+T`, `Ctrl+Tab`): lá usam `Alt`.
+- [x] Compilar a página no CI em cada push, sem a publicar. Escrito em `ci.yml`; a primeira corrida é no próximo push.
 
-- [x] **Tabela colocada na folha (M)** (feito em 24/12/2026, `rustsimu_core::sheet::parts_table`): Inserir › Tabela de peças. Põe-se onde se quiser, move-se como as outras peças e atualiza-se sozinha. Nas propriedades escolhe-se o projeto inteiro ou só a folha, a altura das letras e as colunas; em automático, divide-se para caber na folha sem tapar o carimbo. O ficheiro (`tipo` 11) guarda só estas escolhas. Na tabela de uma folha, cada aparelho conta onde está a sua peça principal, para não aparecer em duas. No `.cad` passa a linhas e textos.
+**Pronto quando:** se fizer um projeto na página, fechar o separador, e ele lá estar ao voltar.
 
-Por fazer, se fizer falta: uma lista que não caiba numa folha não continua na seguinte. Reduz-se a letra, ou usa-se a lista de peças dos relatórios.
+### 2. A prova
 
-**Pronto quando:** a tabela aparecer igual no ecrã, no PDF e na imagem exportada, e sobreviver a salvar e reabrir.
+- [x] **Teste de cobertura:** lê a `Matriz.csv` e a `Paleta.csv` e falha se uma peça marcada como feita não existir na biblioteca, não tiver os ajustes todos ou não tiver o teste que indica.
+- [~] **Bancada de ensaio:** montar um circuito pequeno, dar o estímulo, avançar o tempo e medir, com margem. Mede pressão, posição e a alimentação que chega a cada fio. O caudal, a tensão e a corrente entram com o cálculo de cada um, nas partes 4, 5 e 6: hoje a simulação não os tem.
+- [x] **Ensaios comuns a todas as peças:** 8 orientações, guardar e reabrir, exportar, quatro línguas, e nada a funcionar sem alimentação. Correm nas 243 da biblioteca, e todas passam.
+- [x] **Ajustes e falhas nas propriedades:** uma [forma única de os declarar](decisoes/25-ajustes-declarados.md), com unidade, faixa e valor inicial. São 2594 ajustes: não se escrevem janelas à mão.
+- [x] Na release, a versão 0.0.4 não se publica com peças do âmbito dela por provar.
+- [x] Corrigido o que os ensaios apanharam: a conversão de psi (147 por MPa em vez de 145), as válvulas configuráveis, que se passam a encontrar também pelo que são ("solenoide", "mola"), e as de ar, que em espanhol e inglês se chamavam "de óleo".
+- [x] **A primeira peça:** o botão NA (FS460), aprovado em 27/12/2026.
 
-### 4. Fios numerados e cabos
+**Pronto quando:** a primeira peça passar por tudo, do desenho à aprovação, e o teste falhar ao estragar qualquer parte dela.
 
-Estava prevista para mais tarde; passou para aqui em 24/12/2026, porque a 0.0.3 ainda não foi publicada.
+### 3. Corrigir o que já sabemos que falha
 
-**Como se guardam os dados:**
+- [x] **Reguladores de pressão** (FS004, FS005, FS067 a FS071): a `PVP1`, a `PRV` e a `PPE2` deixam passar o ar que recebem, até à pressão escolhida, e sem alimentação não dão nada. Na `PVP1` o ar entra por baixo: os números 1 e 2 trocaram de sítio.
+- [x] **O que a importação perdia** (19 fichas): a abertura das reguladoras de caudal, o tempo dos temporizadores de ar, o tempo e a contagem dos relés, os detetores, o comutador, as válvulas de 2 e 4 vias, os cilindros que faltavam, o curso e a posição inicial. Os pormenores estão no lote A de [Peças dos `.ct` que faltam](Pecas-CT-Em-Falta.md#a-já-temos-peça-falta-ligar).
+- [x] O relatório de importação diz «Apenas desenho» de uma peça que não simula. Pergunta-o à própria simulação.
 
-- O **número** é do potencial e vale para todos os fios que se tocam, também noutra folha por uma referência. Fica no campo `tag` de cada troço, que já existia.
-- A **secção** e o **comprimento** são do fio, de borne a borne ou até um nó: campos novos e opcionais, `section` (texto) e `length_cm` (centímetros inteiros). Um ficheiro antigo abre na mesma.
-- O **cabo** é um objeto próprio na folha (`tipo` 12), como a tabela de peças. Guarda os dois pontos do traço, o nome, o tipo, o comprimento e a marcação dos condutores. Os condutores saem dos fios que ele cruza, sem guardar nada nos fios.
+**Pronto:** os exemplos `.ct` completos passaram de 78 para 126 em 27/12/2026. A regra das reguladoras e dos temporizadores está na [decisão 26](decisoes/26-reguladoras-e-temporizadores.md).
 
-- [x] **Número, secção e comprimento do fio (M)** (feito em 24/12/2026, `rustsimu_core::project::numbering`): Editar › Numerar os fios dá um número a cada potencial, no projeto ou só numa folha, a todos ou só aos que faltam ou se repetem. Os fios ligados à alimentação podem ficar com o nome da linha (L1, N, PE, L+, L-), e os polos de um aparelho ficam com números seguidos. Com "Numerar os fios novos ao desenhar", os números acompanham o desenho: um fio novo recebe o do potencial a que se liga, dois potenciais que se juntam ficam com um só e um que se parte dá outro número ao lado de baixo. Dois nomes escritos à mão que se juntem não se apagam. O número escreve-se uma vez por fio, longe das derivações, e num barramento de longe em longe. Nas propriedades do fio mudam-se o número (de todo o potencial), a secção e o comprimento.
-- [x] **Cabos (G)** (feito em 24/12/2026, `rustsimu_core::project::cables`): Inserir › Cabo. Um traço que atravessa os fios define o cabo, e cada fio cruzado passa a ser um condutor dele, da esquerda para a direita ou de cima para baixo. Marcam-se com números, com as cores de potência (HD 308) ou com as de comando (DIN 47100); o terra é sempre verde e amarelo. O nome (`-W1`…) é dado sozinho e fica do lado onde o traço começa; o tipo e o comprimento escrevem-se nas propriedades. Traços com o mesmo nome, mesmo noutra folha, são o mesmo cabo: os condutores continuam, e o tipo, o comprimento e a marcação são de todos. Na lista de peças, os cabos do mesmo tipo juntam-se numa linha em metros; sem nenhum comprimento, contam-se. A ponta do traço arrasta-se para apanhar mais um fio, e isso passou a valer também para as linhas e as outras formas. No `.cad` passa a linhas e textos.
-- [x] **Relatórios de cabos (M)** (feito em 24/12/2026, `project_reports/cables.rs`): o resumo tem o tipo, os condutores, o comprimento e os aparelhos de um lado e do outro. O diagrama mostra, em cada cabo, de que borne a que borne vai cada condutor, com a cor, o número e a secção do fio; em Excel e CSV é uma tabela. O borne é o mais perto de cada lado, sem passar por outro cabo, para o terra de um motor ir à alimentação e não ao motor do lado.
-- [x] **Completar a lista de ligações** com os dados novos (P) (feito em 24/12/2026): número do potencial, secção, comprimento e total. As duas colunas novas só aparecem se algum fio tiver esses dados. O comprimento fica vazio se faltar em algum dos fios do caminho, e a linha não entra no total.
+**Fica para a parte 4:** o caudal nominal do ficheiro (`NN_FLOW`), o desenho simplificado da `PPE2` e o resto dos ajustes das fichas dos temporizadores e dos cilindros.
 
-Encontrado e corrigido aqui: os números dos fios só se viam no ecrã; agora saem também no PDF, no SVG, nas imagens e no DXF, e não se perdem no `.qet`. O `.cad` só leva o número, e o relatório de conversão avisa.
+### 4. Lote A: ar
 
-- [x] **Provar o `.qet` e o `.xlsx` nos programas deles (M)** (feito em 24/12/2026, `qet.rs` e `qet_drawing.rs`): abertos no QElectroTech 0.200.1 e no GridCraft. O `.qet` leva agora o desenho da folha, com as cores dos fios e dos textos, o tamanho certo das letras, os bornes de cada peça e as vias de ar e óleo, que antes não apareciam. O que o QElectroTech não conhece vai em dados que ele guarda, por isso um projeto gravado lá volta igual, e o que lá se mudar (etiqueta, valor, número do fio) conta. No `.xlsx`, os comprimentos já não levam a moeda e os cabeçalhos cabem nas colunas. `tests/qet_ida_e_volta_tests.rs` vigia isto com todas as peças da biblioteca.
+- [x] **Base:** pressão em número em cada tubo, caudal pelas passagens (e na bancada), e volumes que enchem e esvaziam com o tempo. Vácuo na mesma conta. Ver a [decisão 27](decisoes/27-ar-em-volumes.md); ritmo dos cilindros aprovado em 27/12/2026.
+- [x] **Alimentação e tratamento** (20): compressores, filtros, purgas, lubrificador, secador, arrefecedor, depósitos, arranque progressivo. Desenhos aprovados em 27/12/2026, peças no programa e as 20 fichas com a sua prova (`tests/pecas/tratamento.rs`). Regras na [decisão 28](decisoes/28-tratamento-do-ar.md); exemplo em `Projetos/Central de Ar Comprimido.toml`. Peças aprovadas a funcionar no mesmo dia.
+- [x] **Direcionais** (27): cada uma com entrada própria na biblioteca. Desenhos aprovados em 27/12/2026, peças no programa e as 27 fichas com a sua prova (`tests/pecas/direcionais.rs`). Regras na [decisão 29](decisoes/29-forcas-nas-valvulas.md); exemplo em `Projetos/Ciclo Pneumático.toml`. Peças aprovadas a funcionar no mesmo dia.
+- [x] **Bloqueio, caudal e pressão** (31): retenções simples, com mola e pilotadas, bocais, orifícios, contador, temporizadores, compensadores, pressostatos. Desenhos aprovados em 27/12/2026, peças no programa e as 31 fichas com a sua prova (`tests/pecas/bloqueio.rs` e `pressao.rs`). Regras na [decisão 30](decisoes/30-bloqueio-caudal-e-pressao.md); exemplo em `Projetos/Encher e Esvaziar um Depósito.toml`. Peças aprovadas a funcionar no mesmo dia.
+- [x] **Vácuo e blocos** (15): ejetores, válvulas de vácuo, sequência, módulos de passo, sequenciador, comando bimanual, bloco de segurança. Desenhos aprovados em 27/12/2026, peças no programa e as 15 fichas com a sua prova (`tests/pecas/vacuo.rs` e `blocos.rs`). Regras na [decisão 31](decisoes/31-vacuo-e-blocos.md); exemplo em `Projetos/Pegar e Largar com Vácuo.toml`. Peças aprovadas a funcionar no mesmo dia.
+- [x] **Atuadores e medida** (23): cilindros de haste dupla, de várias posições e sem haste, rotativos, músculos, manómetros e caudalímetros. Desenhos aprovados em 27/12/2026, peças no programa e as 23 fichas com a sua prova (`tests/pecas/atuadores.rs`, `rotacao.rs`, `musculos.rs` e `medida.rs`). Regras na [decisão 32](decisoes/32-atuadores-e-medida.md); exemplo em `Projetos/Medir um Cilindro e um Motor.toml`. Peças aprovadas a funcionar no mesmo dia.
+- [x] **As nossas sem ficha** (10): os atuadores com a eletroválvula embutida, 10500 a 10509, com a garra (10506). Os desenhos já estavam aprovados. Têm [fichas nossas](Component-Library-RustSimu/Fichas-Proprias.md) e a prova de cada uma (`tests/pecas/embutidos.rs`). Regras na [decisão 33](decisoes/33-atuadores-com-eletrovalvula.md); exemplo em `Projetos/Agarrar e Virar uma Peça.toml`. Peças aprovadas a funcionar em 27/12/2026. As duas válvulas 5/3 (centro em escape e centro sob pressão) já estão provadas com as direcionais.
 
-**Pronto quando:** o PDF da `Projetos/Linha de estampagem LE01.toml` mostrar os números dos fios e um diagrama por cabo, e os dados sobreviverem a salvar e reabrir em `.toml`, `.json` e `.qet`.
+**Pronto quando:** um depósito encher e esvaziar no tempo que a conta dá, e o regulador segurar a pressão com o consumo a mudar.
 
-### 4. Catálogo de artigos
+### 5. Lote B: óleo
 
-Também estava previsto para mais tarde. As regras estão em `rustsimu_core::library::articles`; a janela, em `rustsimu-app/src/articles.rs` e `ui/articles.slint`.
+- [x] **Base:** pilotagem com relação de áreas, drenos, compensação de pressão, sensor de carga e perda de carga; acumuladores que dependem do tempo. O cálculo está feito e provado (`oleo_valvulas.rs`, na crate `fluidos`), na mesma rede do ar: ver a [decisão 34](decisoes/34-oleo-na-mesma-rede.md). Diferenças nos circuitos antigos aprovadas em 27/12/2026. A temperatura entrou com os permutadores da alimentação.
+- [x] **Alimentação** (26): bombas variáveis, reversíveis e de palhetas, bomba acionada a ar, centrais com sensor de carga, direção hidrostática, filtro, permutadores, multiplicador de pressão. Desenhos aprovados em 27/12/2026, em [`revisao-alimentacao-oleo.html`](Estilo-Valvulas-SVG/revisao-alimentacao-oleo.html): 23 peças, com três que já existiam. O tubo, a via e a derivação (FS149 a FS151) são ferramentas da folha. Peças no programa e as 26 fichas com a sua prova (`tests/pecas/bombas.rs`, `centrais.rs` e `armazenamento.rs`). Regras na [decisão 35](decisoes/35-alimentacao-de-oleo.md); exemplo em `Projetos/Central de Óleo com Acumulador.toml`. Peças aprovadas a funcionar em 28/12/2026.
+- [x] **Direcionais** (25): cada uma com entrada própria na biblioteca. Desenhos aprovados em 28/12/2026, em [`revisao-direcionais-oleo.html`](Estilo-Valvulas-SVG/revisao-direcionais-oleo.html). Peças no programa e as 25 fichas com a sua prova (`tests/pecas/direcionais_oleo.rs`). Regras na [decisão 36](decisoes/36-direcionais-de-oleo.md); exemplo em `Projetos/Fixar e Prensar em Sequência.toml`. Peças aprovadas a funcionar em 28/12/2026.
+- [x] **Bloqueio e pressão** (43): retenções pilotadas e duplas, contrabalanço, sequência, redutoras, compensadores, cartuchos, joystick. Desenhos aprovados em 28/12/2026, em [`revisao-bloqueio-pressao-oleo.html`](Estilo-Valvulas-SVG/revisao-bloqueio-pressao-oleo.html): 40 peças novas, com três que já existiam. Peças no programa e as 43 fichas com a sua prova (`tests/pecas/bloqueio_oleo.rs`, `pressao_oleo.rs` e `reguladas_oleo.rs`). Regras na [decisão 37](decisoes/37-bloqueio-e-pressao-do-oleo.md); exemplo em `Projetos/Fixar com Pressão Reduzida.toml`. Peças aprovadas a funcionar em 28/12/2026.
+- [x] **Caudal, atuadores e medida** (26): reguladoras compensadas de 2 e 3 vias, divisores, sincronismo, amortecimento, simulador de carga, rotativos, caudalímetros. Desenhos aprovados em 28/12/2026, em [`revisao-caudal-atuadores-medida-oleo.html`](Estilo-Valvulas-SVG/revisao-caudal-atuadores-medida-oleo.html): 20 peças novas, com seis que já existiam. Peças no programa e as 26 fichas com a sua prova (`tests/pecas/caudal_oleo.rs`, `atuadores_oleo.rs`, `cargas_oleo.rs` e `medida_oleo.rs`). Regras na [decisão 38](decisoes/38-caudal-atuadores-e-medida-do-oleo.md); exemplo em `Projetos/Dois Cilindros a Par.toml`. Peças aprovadas a funcionar em 28/12/2026.
 
-**Como se guardam os dados:**
+**Pronto:** em `Projetos/Dois Cilindros a Par.toml`, dois cilindros com cargas diferentes avançam a par com o divisor e desacertam sem ele. Lote fechado em 28/12/2026.
 
-- O **catálogo** fica na pasta da aplicação (`catalogo/artigos.toml` e `catalogo/fotos/`) e serve a todos os projetos. Um ficheiro danificado é posto de lado e nunca substituído.
-- A **peça** na folha guarda só o artigo que é (`article`, com `marca|referência`), campo novo e opcional. O artigo é do aparelho: todas as peças com a mesma TAG, ou todos os traços de um cabo.
-- O **projeto** leva uma cópia dos dados na lista de peças, para se ver igual noutro computador e o preço poder ser só dele. As fotografias ficam apenas no catálogo.
+### 6. Lote C: rede elétrica com valores
 
-- [x] **Artigos do utilizador (G)** (feito em 24/12/2026): Ficheiro › Catálogo de artigos. Referência, marca, descrição, preço, unidade, valor escrito na folha, ficha técnica e fotografia, com procura; o que se escreve guarda-se sozinho. "Trazer do projeto" junta ao catálogo os modelos já escritos na lista de peças; "Atualizar o projeto" traz os preços de volta. Um artigo sem peça, como uma calha, entra na lista como linha manual.
-- [x] **Escolher o artigo na biblioteca (M)** (feito em 24/12/2026): os artigos aparecem no grupo "Os meus artigos" e em primeiro lugar na procura. A peça ou o cabo entram na folha com o valor, a marca, o modelo e o preço. Também se escolhe o artigo de uma peça já colocada, nas propriedades ou na lista de peças, com os da mesma peça em primeiro lugar.
-- [x] **Fotografia (M)** (feito em 24/12/2026): juntada pelo utilizador e reduzida a 480 pontos. Sai na lista de peças em PDF e na impressão. Não distribuímos fotografias de fabricantes, por causa dos direitos de autor.
-- [x] **QR code (P)** (feito em 24/12/2026, `project_reports/qr.rs`): com o endereço da ficha técnica, na lista de peças em PDF e na impressão; em Excel é uma ligação e em CSV o endereço. Lido de volta com o `zbarimg` a partir do PDF. Um endereço com mais de 321 caracteres não cabe, e mostra-se só o sítio.
-- [x] **Levar o catálogo para outro aparelho (P)** (feito em 24/12/2026, `articles/transfer.rs`): "Exportar..." e "Importar...", na janela do catálogo. Sai num `.zip` com os artigos e as fotografias. Ao importar, os artigos novos entram e os que já existem ficam com o que lhes falta; um campo vazio nunca apaga um escrito. Se algum tiver dados diferentes, pergunta-se uma vez se ficam os de cá ou os do ficheiro. Importar o mesmo ficheiro outra vez não repete nada. O artigo é o mesmo pela marca e referência, sem ligar a maiúsculas nem a espaços; sem referência, pela descrição.
-- [x] **Importar uma tabela de preços (M)** (feito em 24/12/2026, `spreadsheet.rs` e `articles/prices.rs`; a janela em `rustsimu-app/src/prices.rs`): "Importar tabela de preços...", na janela do catálogo, com um `.xlsx` ou `.csv` do fornecedor. As colunas reconhecem-se pelo cabeçalho, em português, espanhol, inglês e alemão, ou pelo que lá está, e podem trocar-se à mão. A prévia mostra o preço antigo e o novo. O preço muda; o resto só completa o que falta. Os artigos novos só entram se se marcar, até 5000 de uma vez; a procura limita o que entra. O artigo é o mesmo pela referência, mesmo sem traços nem espaços (`6ES7 214-1AG40` é `6ES72141AG40`), e pela marca, se a tabela a tiver (`Schneider` é `Schneider Electric`). Lido de volta um Excel gravado pelo GridCraft. O formato antigo `.xls` não se lê: pede-se para o guardar como `.xlsx`.
+Os [critérios de aceitação](Estilo-Valvulas-SVG/Lote-C-criterios.md) (62 provas, com a conta de cada uma, as tolerâncias e o orçamento da LE01) são do utilizador, de 29/12/2026, e mandam neste lote. A [mesma lista em página](Estilo-Valvulas-SVG/Lote-C-revisao.html) serve para marcar resultados.
 
-As colunas da fotografia, da unidade e da ficha técnica só aparecem se algum artigo as tiver.
+- [x] **C1. Rede em contínua:** propriedades, unidades e bornes ligados ao cálculo de cada ramo, com a conectividade, os valores e os estados separados. Feita em 29/12/2026, com a [decisão 39](decisoes/39-rede-com-valores.md) e as provas C01 a C06, C08 (com duas resistências), C56, C57 e C59 em [`rede.rs`](../crates/rustsimu-core/tests/simulacao/rede.rs). As seis fichas reabertas (FS259, FS260, FS261, FS265, FS271 e FS273) foram aprovadas a funcionar no mesmo dia, na `.provas/Prova rede com valores.toml`. A fonte de corrente (C07) está na [decisão 41](decisoes/41-semicondutores-por-curvas.md). O código de cores, a tolerância e o potenciómetro (C08 a C10) foram com os passivos.
+- [x] **C2. Energia, tempo e frequência:** bobinas, condensadores, condições iniciais, alternada, trifásico e potências. O cálculo está feito desde 29/12/2026, com a [decisão 40](decisoes/40-rede-no-tempo.md):
+  - [x] Na bancada, C11 a C20 em [`energia.rs`](../crates/rustsimu-core/tests/simulacao/energia.rs) e C49 a C55 em [`trifasico.rs`](../crates/rustsimu-core/tests/simulacao/trifasico.rs). Da C58, o RC e a ponte filtrada; o tirístor é da C3.
+  - [x] Na folha, geradores rápidos, díodos em alternada, duas frequências no mesmo circuito e cargas trifásicas, em [`ondas_na_folha.rs`](../crates/rustsimu-core/tests/simulacao/ondas_na_folha.rs) e na `.provas/Prova ondas e trifásico.toml`.
+  - [x] Condensador, condensador polarizado e bobina na folha (FS284 a FS286), com a carga guardada entre passos, e o transformador com a relação de espiras (FS287): em [`energia_na_folha.rs`](../crates/rustsimu-core/tests/simulacao/energia_na_folha.rs), nas provas [`passivos.rs`](../crates/rustsimu-core/tests/pecas/passivos.rs) e na `.provas/Prova condensadores, bobinas e transformador.toml`.
+  - [x] Aprovação do utilizador às quatro peças a trabalhar, em 29/12/2026.
+- [x] **C3. Semicondutores:** o modelo e os limites de cada um, na [decisão 41](decisoes/41-semicondutores-por-curvas.md). Com três peças que não têm ficha (fonte de corrente, IGBT e optoacoplador), e Schottky e TVS como tipos do díodo.
+  - [x] Na bancada, C07, C21 a C30 e C35 em [`semicondutores.rs`](../crates/rustsimu-core/tests/simulacao/semicondutores.rs), em 29/12/2026.
+  - [x] Na bancada, tirístor, TRIAC, DIAC, unijunção e operacional (C31 a C34) e o controlo de fase da C58, em [`disparo.rs`](../crates/rustsimu-core/tests/simulacao/disparo.rs), em 29/12/2026, com a [decisão 42](decisoes/42-pecas-com-memoria.md).
+  - [x] Desenhos aprovados em 29/12/2026: os 20 da família, a fonte de corrente, o IGBT, o optoacoplador e o multímetro.
+  - [x] Na folha, a fonte de corrente, os díodos (com Schottky e TVS), os LED, o Zener, os transístores, o IGBT e o optoacoplador (FS288 a FS299, RS1083, RS1085, RS1086 e RS1089), em 29/12/2026: provas em [`semicondutores.rs`](../crates/rustsimu-core/tests/pecas/semicondutores.rs) e [`transistores.rs`](../crates/rustsimu-core/tests/pecas/transistores.rs), e a `.provas/Prova semicondutores.toml`.
+  - [x] Aprovação do utilizador a essas 16 linhas da lista (12 fichas e 4 peças sem ficha) a trabalhar, em 29/12/2026.
+  - [x] Na folha, o unijunção, o tirístor, o DIAC, o TRIAC, os dois fotodíodos e os dois operacionais (FS300 a FS307), em 29/12/2026: provas em [`disparo.rs`](../crates/rustsimu-core/tests/pecas/disparo.rs) e [`luz_e_operacionais.rs`](../crates/rustsimu-core/tests/pecas/luz_e_operacionais.rs), e a `.provas/Prova tirístores, luz e operacionais.toml`.
+  - [x] Aprovação do utilizador a essas oito peças a trabalhar, em 29/12/2026.
+- [x] **Os outros passivos** (FS275 a FS283): resistência com código de cores e tolerância, NTC, PTC, varístor, LDR com e sem lâmpada, fusíveis e potenciómetros, com a [decisão 43](decisoes/43-calor-luz-e-fusiveis.md).
+  - [x] Na bancada, em [`calor.rs`](../crates/rustsimu-core/tests/simulacao/calor.rs), e na folha, com C08 a C10, em [`resistencias.rs`](../crates/rustsimu-core/tests/pecas/resistencias.rs) e [`fusiveis.rs`](../crates/rustsimu-core/tests/pecas/fusiveis.rs), em 29/12/2026. Entram os fusíveis de dois, três e quatro polos (RS5001 a RS5004).
+  - [x] Aprovação do utilizador às nove fichas e aos quatro fusíveis a trabalhar, em 29/12/2026, com a `.provas/Prova resistências, potenciómetros e fusíveis.toml`.
+- [x] **C4. Instrumentos e sinalização** no relógio da simulação. Entra também o multímetro (com capacímetro), e a energia em Wh no wattímetro. Regras na [decisão 44](decisoes/44-aparelhos-de-medida.md).
+  - [x] Na bancada, C36 a C48 em [`instrumentos.rs`](../crates/rustsimu-core/tests/simulacao/instrumentos.rs), em 29/12/2026.
+  - [x] Desenhos aprovados em 30/12/2026, em [`revisao-lote-c.html`](Estilo-Valvulas-SVG/revisao-lote-c.html).
+  - [x] Na folha, com ajustes, avarias, janelas e provas, em [`aparelhos.rs`](../crates/rustsimu-core/tests/pecas/aparelhos.rs), [`multimetro.rs`](../crates/rustsimu-core/tests/pecas/multimetro.rs), [`osciloscopio.rs`](../crates/rustsimu-core/tests/pecas/osciloscopio.rs), [`lampadas.rs`](../crates/rustsimu-core/tests/pecas/lampadas.rs) e [`janela.rs`](../crates/rustsimu-core/tests/pecas/janela.rs), em 30/12/2026.
+  - [x] Aprovação do utilizador às 15 fichas e ao multímetro (RS1084) a trabalhar, em 30/12/2026, com a `.provas/Prova aparelhos de medida e sinalização.toml`.
+- [x] **C5. Fecho:** catálogo e provas por ID, importação de `.ct`, regressões e fluidez. Lote fechado em 30/12/2026, com as 71 fichas e as 20 peças próprias aprovadas.
+  - [x] FS408 a FS411 vêm de um `.ct` (C60), em 30/12/2026: `pol1` e `pol2` são as referências de tensão, e o `Generator` é o gerador de um ou de dois bornes. Provas em [`fontes_do_ct.rs`](../crates/rustsimu-core/tests/pecas/fontes_do_ct.rs). Os pontos de um perfil desenhado à mão não se importam, e o relatório di-lo.
+  - [x] As doze peças próprias que faltavam (RS3003, RS3005, RS3007, RS3011, RS3013, RS3017, RS3018 e RS5005 a RS5009), em [`rede_propria.rs`](../crates/rustsimu-core/tests/pecas/rede_propria.rs) e [`fusiveis.rs`](../crates/rustsimu-core/tests/pecas/fusiveis.rs), com a `.provas/Prova alimentações, ponte e seccionadores.toml`.
+  - [x] O desenho do cartucho fundido (RS5005 a RS5009), aprovado e no programa em 30/12/2026: o seccionador fica fechado, e só o polo fundido aparece a vermelho, com o elo aberto. Prova em [`estado_protecao.rs`](../crates/rustsimu-core/tests/simbolos/estado_protecao.rs).
+  - [x] Regressões (C61): os sinais das 18 folhas de fontes, em três formatos e a três ritmos, em [`fontes.rs`](../crates/rustsimu-core/tests/pecas/fontes.rs). Os projetos só elétricos dão os mesmos estados da 0.0.3.
+  - [x] Fluidez (C62), em 30/12/2026, com a LE01 e um osciloscópio, 3 × 60 s: imagens com p95 de 17,6 ms e p99 de 22,5 ms, comandos com p95 de 43 ms, e 0,999 s simulados por segundo, no pior dos três. Mede-se com `examples/fluidez.py`; ver a [decisão 45](decisoes/45-um-segundo-dura-um-segundo.md).
+  - [x] Exemplo da família: Fonte de 24 V com Filtro.
+  - [x] Aprovação do utilizador às doze peças e às quatro fichas a trabalhar, em 30/12/2026.
 
-## A seguir à 0.0.3: no navegador
+**Revisão do que já estava feito** (29/12/2026). Há uma [bancada](../crates/rustsimu-core/tests/simulacao/valores.rs) que resolve redes com fontes, resistências, bobinas, condensadores e díodos simples. Conferida com as contas dos critérios:
 
-Decidido em 26/12/2026: o RustSimu abre também numa página, para o experimentar sem instalar. É a mesma aplicação, compilada para WebAssembly.
+- [x] Certas: ponte de Wheatstone, carga RC e RL, retificação completa, neutro interrompido e ponte trifásica (C04, C12, C14, C26, C52 e C55).
+- [x] O programa não usava esta conta: na folha, uma lâmpada com 1 MΩ em série acendia. Desde a C2, a folha usa a conta de `sim/solver/grid`, também nos transitórios.
+- [x] Na folha, −24 V para 0 V e 24 V para 5 V não acendiam uma lâmpada, 1 V acendia-a, e 5 V com 12 V no mesmo nó não davam aviso.
+- [x] Duas fontes ou baterias em série davam curto-circuito, porque o «−» de cada uma ficava preso a 0 V (C56).
+- [x] O rendimento da FS265 e a resistência alterada da FS271 não mudavam nada na folha.
+- [x] Um PWM mais rápido do que o passo da simulação lia-se sempre ligado. A partir de 10 Hz, conta pelo valor eficaz.
+- [x] A ressonância saía com 38,6% de erro a 100 passos por período (C17). Com o método novo fica abaixo de 0,5%.
+- [x] A LE01 não aguentava ser amostrada a 5000 vezes por segundo. Já não é preciso: só se segue no tempo a malha que o pede, e a matriz fica guardada. A prova de fluidez completa (C62) está feita na C5.
+- Ficam para o [lote D](#7-lote-d-máquinas-comando-e-proteção) dois limites: os motores, os detetores e a eletrónica de potência ainda não gastam corrente, e a corrente não passa de uma folha para outra (a tensão já passa).
 
-- [x] Um protótipo, feito fora deste repositório, abre os exemplos, simula-os e exporta: 75 imagens/s num exemplo, cerca de 50 com 16 folhas a simular, e 9 MB para descarregar.
-- [ ] Passar as mudanças dele para aqui: o disco em memória, o relógio, o WebGL e os diálogos de abrir e guardar.
-- [ ] Guardar os projetos e as preferências entre visitas.
-- [ ] Experimentar num telemóvel verdadeiro e noutros navegadores, e rever os atalhos que o navegador apanha (`Ctrl+N`, `Ctrl+W`, `Ctrl+T`, `Ctrl+Tab`).
-- [ ] Publicar no GitHub Pages com cada versão (só nas tags `v*`), e pô-lo nos quatro README.
+- [x] [**Fontes e ligações** (23)](Estilo-Valvulas-SVG/revisao-lote-c.html#fontes), 21 desenhos aprovados. O condutor e a derivação (FS414 e FS415) já se fazem na folha. O utilizador aprovou o funcionamento nas 18 folhas da [prova](../crates/rustsimu-core/tests/pecas/fontes.rs) em 28/12/2026. As quatro fichas que precisavam da integração com `.ct` fizeram-se na C5, e foram aprovadas em 30/12/2026.
+  - Para repetir a prova, correr `cargo test -p rustsimu-core --test pecas fontes:: -- --include-ignored` e abrir com `cargo run -- ".provas/Prova fontes elétricas.toml"`. Com F5, comparar a lâmpada das duas primeiras folhas e comandar X1 na terceira.
+- [x] [**Passivos** (13)](Estilo-Valvulas-SVG/revisao-lote-c.html#passivos): os 13 na biblioteca, provados e aprovados a trabalhar em 29/12/2026.
+- [x] [**Semicondutores** (20)](Estilo-Valvulas-SVG/revisao-lote-c.html#semicondutores): as 20 na biblioteca, provadas e aprovadas a trabalhar em 29/12/2026.
+- [x] [**Medida e sinalização** (15)](Estilo-Valvulas-SVG/revisao-lote-c.html#medicao), provadas e aprovadas a trabalhar em 30/12/2026: voltímetro, amperímetro, ohmímetro, wattímetros, osciloscópio, lâmpadas, cronómetro.
+- [x] As 20 [peças próprias sem ficha](Estilo-Valvulas-SVG/revisao-lote-c.html#proprias), provadas e aprovadas a trabalhar em 30/12/2026.
 
-## Sem versão marcada
+**Pronto quando:** as propriedades das peças alimentarem a rede em contínua, alternada e trifásico, as provas dos critérios passarem, as 71 fichas e as 20 peças próprias estiverem provadas, FS408 a FS411 vierem de um `.ct`, os projetos de hoje derem os mesmos estados, e a LE01 cumprir o orçamento de fluidez (C62).
 
-- [x] **Árvore de folhas (G)** (feito em 24/12/2026, `sheet_tree.rs`; no ecrã, `rustsimu-app/src/tree.rs` e `ui/sheets.slint`): o botão à esquerda dos separadores, Folha › Árvore de folhas, ou `F9`. Entra na 0.0.3.
-    - Cada folha pode ter um local e uma função (Quadro › Comando). Dão-se em "Local e função...", no menu da folha, com os nomes do projeto e os mais comuns à escolha, só a essa folha ou também às seguintes do grupo. Estão ainda nas propriedades da folha.
-    - As folhas do mesmo grupo ficam seguidas, para os números irem pela ordem da árvore. Uma folha nova entra no grupo da que lhe deu origem.
-    - Uma folha arrastada fica no grupo onde se larga; com o dedo, segura-se meio segundo primeiro. Os títulos mudam de nome, trocam de ordem e desfazem-se pelo seu menu. Tudo se desfaz com Ctrl+Z.
-    - Os relatórios do projeto que têm conteúdo aparecem ao fundo, e abrem-se com um toque.
-    - O local e a função saem na legenda e no índice das folhas, só se estiverem preenchidos.
-    - Guardam-se em `.toml`, `.json` e `.qet`, onde são a Localização e a Instalação da folha: conferido no QElectroTech, que os mostra e os mantém ao gravar. O `.cad` não os leva, e a exportação avisa.
-- [x] **Blocos prontos (M)** (feito em 25/12/2026, `circuits.rs`; a janela em `rustsimu-app/src/circuits.rs` e `ui/circuits.slint`): Inserir › Blocos prontos, e o grupo com o mesmo nome na biblioteca de peças. Entra na 0.0.3.
-    - **Sete com o programa** (`circuits/gallery.rs`): partida direta, inversão de marcha, estrela-triângulo, liga e desliga com selo, cilindro com válvula manual, ciclo automático de um cilindro e cilindro hidráulico com válvula 4/3. Simulam, e a verificação do projeto não lhes encontra nada.
-    - **Os do utilizador:** Editar › Salvar como bloco, ou o botão direito na seleção. Têm nome, grupo e descrição, e levam os artigos das peças. Mudam-se, excluem-se, exportam-se e importam-se na janela.
-    - **Ao colocar**, o desenho anda com o rato, dentro da moldura, e liga-se ao que está em linha. Tudo se desfaz num só passo, e `Enter` põe outro.
-    - **As TAGs** ficam com números que o projeto ainda não tem, por famílias: `S0` e `S1` passam a `S2` e `S3`, e `1V1`, `1Y1` e `1S1` mudam juntas para o circuito 2. Podem mudar-se antes de colocar, tal como os valores e os tempos, ou ficar como estavam no bloco. Os números dos fios não vêm do outro projeto.
-    - Uma eletroválvula continua ligada às bobinas dela, mesmo que a ligação fosse deduzida pela TAG.
-    - O ficheiro é um projeto `.toml` de uma folha com uma tabela `[block]`: abre-se também como projeto, e qualquer projeto se importa como bloco (fica a primeira folha com peças).
-    - Copiar e colar segue as mesmas regras das TAGs desde 26/12/2026 (`editing/tags.rs`).
-    - Fica para depois: um bloco com várias folhas.
-- [x] **Verificação do projeto (M)** (feito em 24/12/2026, `checks.rs`; a janela em `rustsimu-app/src/checks.rs`): Editar › Verificar o projeto, ou `F8`. Entra na 0.0.3.
-    - **A corrigir:** curto-circuito na alimentação, pressão direta ao escape ou ao reservatório, ar e óleo no mesmo tubo, peças em curto, circuitos sem alimentação (elétrica, de ar, de óleo ou de vácuo; também um motor a que falta uma fase ou a terra), fios com uma ponta solta, contactos sem bobina nem relé, referências sem par.
-    - **A confirmar:** bornes por ligar, peças sem ligações, números de borne repetidos, peças sobrepostas, peças sem TAG, bobinas sem contactos, solenoides sem comando.
-    - Segue os circuitos de folha em folha, pelas referências, com os contactos como se estivessem todos fechados. Um circuito cortado dá um só aviso, e não um por peça.
-    - As TAGs repetidas não dão aviso, por decisão nossa: são cuidado de quem desenha.
-    - Afinada com os exemplos e com a linha LE01: sem avisos falsos. Ao apagar os 1032 fios e tubos da LE01, um de cada vez, só 12 fios passam sem aviso: são pontas de barras ou deixam outro caminho por contactos em paralelo. Os 103 tubos dão todos aviso.
-    - Encontrou dois erros nos nossos exemplos, já corrigidos: na Partida Direta, o contacto do relé térmico tinha outra TAG e não parava o motor; na Prensa Eletro-hidráulica, o motor da bomba não tinha a terra ligada.
-    - **Ar e óleo** (`checks/fluids.rs`): segue os tubos com as peças e as vias da simulação, com cada válvula em todas as posições. Sabe para que lado abre uma retenção, que o retorno de um cilindro não precisa de receber nada, e que a bomba tem de aspirar do reservatório. Um solenoide conta como comandado pela mesma regra da simulação (`sim::fluids::solenoid_on`), com as bobinas de todas as folhas.
-    - Não diz se a pressão ou o caudal chegam para o trabalho: só se há caminho.
-- [x] **Bibliotecas de símbolos em `.toml` (G)** (feito em 25/12/2026, `libraries.rs`; a janela em `rustsimu-app/src/symbols.rs` e `ui/symbols.slint`): Inserir › Bibliotecas de símbolos. Entra na 0.0.3.
-    - O `.toml` é melhor do que o `.lib`: lê-se e corrige-se à mão, aceita acentos e campos novos, e deixa cada desenho num `.svg` normal. O `.lib` do CADe_SIMU é antigo, tem um número limitado de símbolos e só guarda traços. Não se importa: não temos nenhum ficheiro para experimentar.
-    - Cada biblioteca é uma pasta com um `biblioteca.toml` (nome, descrição e, por símbolo, o grupo, a TAG, a peça e os bornes) e os desenhos em `.svg`. Podem mudar-se por fora, com outro programa: a aplicação dá por isso sozinha.
-    - Um símbolo diz de que peça é o desenho, e simula, verifica-se e entra nas listas como ela. Sem peça, é só um desenho com bornes. Pode ter um segundo desenho, para quando está acionado.
-    - Um `.svg` importado é posto na grelha e na posição certa, e os bornes são procurados nas pontas das linhas.
-    - "Usar no projeto" troca de uma vez os símbolos do projeto inteiro pelos da biblioteca, com os fios presos. Nas propriedades de cada peça escolhe-se o símbolo só dela, ou volta-se ao do programa.
-    - O projeto leva dentro os símbolos que usa, em `.toml`, `.json` e `.qet`, e abre igual num computador sem a biblioteca. Conferido no QElectroTech. O `.cad` sai com os desenhos do programa.
-    - Uma biblioteca passa a outro computador ou aparelho num `.zip`; se já lá estiver com outros dados, pergunta o que fazer.
-    - A IEC do programa aparece na lista com as 180 peças elétricas, e cada uma serve de ponto de partida para um símbolo novo. Os desenhos de ar e óleo ainda não se trocam.
-- [x] **Editor de símbolos (G)** (feito em 25/12/2026, `libraries/editor.rs`; a janela em `rustsimu-app/src/symbol_editor.rs` e `ui/symbol-editor.slint`): Inserir › Editor de símbolos, "Editar o símbolo..." no menu de cada peça, ou a janela das bibliotecas. Entra na 0.0.3.
-    - Linha, polilinha, retângulo, círculo, arco, texto e borne, na grelha das folhas, com passos de 8, 4, 2 ou 1. As linhas encaixam também nas pontas das outras e nos bornes.
-    - Cada forma tem espessura, tracejado, preenchimento e vermelho de aviso. Roda-se, espelha-se, duplica-se, passa para a frente ou para trás e corrige-se puxando os pontos. Tudo se desfaz.
-    - Dois desenhos por símbolo, em repouso e acionado, com o outro à vista por trás.
-    - Um símbolo que simula uma peça já traz os bornes dela, até 9. Guarda-se na biblioteca do utilizador; de um símbolo do programa faz-se uma cópia.
-    - Se o programa fechar de repente, o desenho por guardar volta na abertura seguinte.
-    - Trabalha com o rato, o dedo e o teclado; dentro dele, `F1` mostra os seus atalhos.
-    - **Guia ilustrado em PDF**, 8 páginas nas quatro línguas: Ajuda › Guia do editor de símbolos, ou o botão no painel do editor. É o programa que o faz, com as figuras desenhadas pelo próprio editor. Os de `Docs/Guia-Editor-de-Simbolos*.pdf` são os mesmos.
-- [x] **Os nossos símbolos em bibliotecas** (25/12/2026): `simbolos/IEC` (180) e `simbolos/QET` (2693), cada uma com o seu `biblioteca.toml` e um `.svg` por desenho. Substituem `symbols_qet` e `symbols_qet_all`.
-    - O programa lê os desenhos daí: não há caminhos de ficheiros no código. O formato é o das bibliotecas do utilizador.
-    - Só havia quatro símbolos sem uso, versões antigas dos disjuntores 6003, 6004 e 6008 e da botoeira 8004.
-    - As duas aparecem em **Inserir > Bibliotecas de símbolos**, e de qualquer símbolo se faz uma cópia para mudar (até 9 bornes).
-- [x] **Fios encostados às peças** (25/12/2026): numa folha exportada ou impressa ficava uma falha de meia unidade entre cada fio e a peça, que no ecrã o ponto do borne tapava. Entra na 0.0.3.
-    - Vale para as 180 peças elétricas, para as de ar e óleo e para os SVG, PDF, PNG e DXF. A regra está na leitura do desenho (`svg_symbol::join_terminals`), por isso serve também para os símbolos do utilizador.
-    - Os triângulos das vias dos cilindros têm agora um traço até ao borne, e os escapes das válvulas e dos atuadores descem até ele.
-    - Em "Mais símbolos" e nos projetos importados, os bornes que ficavam soltos ganham o traço até ao corpo (`svg_symbol::terminal_stubs`), se ele estiver perto.
-- [x] **Legenda da folha (G)** (feito em 25/12/2026, `title_block.rs` e a pasta `title_block/`; no ecrã, `rustsimu-app/src/title_blocks.rs` e `ui/title-blocks.slint`): Folha › Legenda da folha, ou duplo clique na legenda. Entra na 0.0.3.
-    - **Zoom:** tudo se mede em unidades da folha e multiplica-se pelo zoom, sem tamanho mínimo nem máximo. Cada texto ajusta-se à sua célula nas mesmas unidades: encolhe um pouco, parte-se em linhas e só no fim leva "…". Um só cálculo serve o ecrã, o SVG, o PDF, o PNG e o DXF. Vale também para os outros textos da folha.
-    - O número é o verdadeiro ("2 / 16"), contado pelas folhas; só fica outro se alguém o escrever.
-    - **Editor em tabela**, como uma folha de cálculo: linhas, colunas (em mm, em percentagem da largura ou do que sobra), células unidas, letra, alinhamentos, campos entre chavetas e logótipos. Escreve-se direto na célula, e tudo se desfaz. Trabalha com o rato, o dedo e o teclado; dentro dele, `F1` mostra os seus atalhos.
-    - Quatro modelos do programa. Os do utilizador ficam na pasta da aplicação, em `.toml`, e servem todos os projetos; o projeto leva dentro os que usa.
-    - Importa e exporta `.titleblock`: conferido no QElectroTech com 13 modelos.
-    - Um campo inventado num modelo ("Cliente") aparece sozinho nas propriedades da folha para se preencher.
-- [x] **Vários projetos abertos (G)** (feito em 25/12/2026, `rustsimu-app/src/open.rs` e `ui/projects.slint`): a linha de baixo passou a ser a dos projetos, e as folhas ficam na árvore. Entra na 0.0.3.
-    - Cada projeto tem o seu histórico, a sua vista e a sua cópia de recuperação. Ao fechar, pergunta-se só pelos que têm alterações.
-    - `Ctrl+Tab` e `Ctrl+Shift+Tab` mudam de projeto, `Ctrl+W` fecha o que está à vista. Copia-se de um e cola-se noutro.
-    - Num telemóvel, estão no menu Projetos.
-- [x] **Folha com a medida do papel** (25/12/2026): no ecrã a folha era 324 × 240 e no papel 330 × 233,3, e a moldura saía cortada em baixo. Agora são a mesma. Entra na 0.0.3.
-- [x] **Retirar a interface em Iced** (25/12/2026): saíram `src/`, `vendor/iced_tiny_skia` e 120 dependências. Entra na 0.0.3; o código antigo está no histórico até `f282d3bf`.
-    - Antes de a apagar, comparei as duas. O que só o Iced fazia passou para a aplicação: traçar três fases (com ou sem neutro) de uma vez, puxar a ponta de um fio já traçado, ver o fio a acompanhar o rato, mudar a largura dos painéis, `Esc` ou o botão direito largarem primeiro o fio a meio, pôr na grelha ao mover uma peça que estava fora dela, vincular um contacto solto a uma bobina que exista, ler a marca e o modelo ao abrir um `.qet` de fora, e avisar das peças que já não têm suporte.
-    - Os testes passaram para `crates/rustsimu-core/tests` e `crates/rustsimu-app/tests/edicao.rs`. Os que só viam ecrãs do Iced (painéis, menus, janelas, ícones e temas) saíram com ele.
-    - O aviso de TAG repetida não passou: não queremos avisos desses.
+### 7. Lote D: máquinas de contínua e universais
 
-## Referências
+Fechado em 30/12/2026 com o que está provado; o resto está na [0.0.x](#lote-d-o-que-falta). Os [critérios de aceitação](Estilo-Valvulas-SVG/Lote-D-criterios.md) (80 provas, D01 a D80, na [mesma lista em página](Estilo-Valvulas-SVG/Lote-D-revisao.html)) são do utilizador e mandam neste lote, por esta ordem: D1 veio e corrente contínua, D2 corrente alternada, D3 comando e proteção, D4 acionamentos e automóvel, D5 fecho. O [comparador](Estilo-Valvulas-SVG/revisao-lote-d.html) foi [revisto](Estilo-Valvulas-SVG/Lote-D-revisao-dos-desenhos.md): 116 desenhos já estão no programa e 63 são novos ou mudados. Os desenhos das 24 máquinas foram aprovados em 30/12/2026; nas outras famílias faltam quatro pontos.
 
-### Vídeos de 24/12/2026
+- [x] **Base:** eixo com velocidade, binário, inércia e carga, e ligação mecânica entre eixos. O cálculo está feito na bancada em 30/12/2026, com D01 a D20 e D75 a passar ([decisão 46](decisoes/46-veio-na-mesma-conta.md)). As máquinas de alternada também, com D21 a D30 e a comparação com o Modelica ([decisão 47](decisoes/47-campo-girante-em-dois-eixos.md)). O comando e a proteção também, com D31 a D50 ([decisão 48](decisoes/48-comando-e-protecao-no-tempo.md)). Os acionamentos e o automóvel também, com D51 a D70 ([decisão 49](decisoes/49-acionamentos-e-automovel.md)). O fecho também, com D71 a D78 ([decisão 50](decisoes/50-tudo-na-mesma-conta.md)). Das 179 peças, 116 têm o cálculo de base completo, 34 em parte e 29 por fazer, como diz a [tabela](Component-Library-RustSimu/Provas-Lote-D.csv). Está na bancada; nenhuma peça da folha o usa ainda, a não ser as máquinas abaixo.
+- [x] **Máquinas de contínua e universais** (9 fichas: FS344 a FS350, FS417 e FS584): motores de ímanes, de campo separado, em derivação, em série e universais, a bancada de ensaio e a ligação de eixos. Provadas (`tests/pecas/maquinas.rs`) e aprovadas a trabalhar em 30/12/2026. Regras na [decisão 51](decisoes/51-o-veio-na-folha.md); exemplo em `Projetos/Arranque Livre e Rotor Bloqueado.toml`.
+- [x] O botão NA (FS460), na parte 2.
 
-Vistos por imagens, uma a cada 3 segundos; não têm som.
+**Pronto:** um motor arranca com a corrente e o tempo que a conta dá, e a carga no eixo muda a rotação e a corrente. As outras peças do lote D continuam com as regras que já tinham, com a tensão do lote C a decidir se trabalham.
 
-**Listas, relatórios e resumos** (0:55)
+### 8. Lote E: sinais analógicos, controlo e proporcionais
 
-| Momento | O que mostra | Onde está no roadmap |
-|---|---|---|
-| 0:00 | Capa do projeto | 0.0.3, relatórios |
-| 0:03 | Índice das folhas, agrupado por local e função | 0.0.3, relatórios; árvore de folhas |
-| 0:15 | Lista de peças por aparelho | 0.0.3, relatórios |
-| 0:21 | Lista resumida com fotografia e QR code | 0.0.3, relatórios e catálogo de artigos |
-| 0:27 | Lista de ligações com as cores | 0.0.3, relatórios e fios |
-| 0:33 | Diagrama da régua, com lado externo e interno | 0.0.3, relatórios |
-| 0:39 | Diagrama de cabo | 0.0.3, cabos |
+Os [critérios de aceitação](Estilo-Valvulas-SVG/Lote-E-criterios.md) (80 provas, E01 a E80, na [mesma lista em página](Estilo-Valvulas-SVG/Lote-E-revisao.html)) são do utilizador. O [comparador](Estilo-Valvulas-SVG/revisao-lote-e.html) está por rever antes de se pedir a aprovação dos desenhos.
 
-**Lista de materiais** (2:07)
+- [ ] **Base:** carretel em posição intermédia, com passagem parcial, no ar e no óleo; e ligação de um sensor à sua parte elétrica pela TAG.
+- [ ] **Sensores** (20), nas duas partes: pressão, caudal e posição.
+- [ ] **Blocos de controlo** (18), em circuito e em diagrama, e **controladores** (3): comparador, PID e de estado.
+- [ ] **Proporcionais** (18): válvulas, reguladores, bomba, solenoides, amplificadores e cartão de valor pedido.
 
-| Momento | O que mostra | Onde está no roadmap |
-|---|---|---|
-| 0:06 | Três derivações colocadas de uma vez nas fases | 0.0.3, desenho mais rápido |
-| 0:18 | Motor pousado em linha: os fios aparecem sozinhos | 0.0.3, desenho mais rápido |
-| 0:36 | Disjuntor, contactor e bornes intercalados nos fios | 0.0.3, desenho mais rápido |
-| 1:18 | Cabo traçado sobre os fios | 0.0.3, cabos |
-| 1:36 | Escolha do relatório, em página ou posto à mão | 0.0.3, relatórios e tabela |
-| 1:51 | Tabela de materiais colocada na folha | 0.0.3, tabela |
+**Pronto quando:** um cilindro seguir a posição pedida, com o PID a corrigir uma mudança de carga.
+
+### 9. Do lote I: imagem, régua e ferramentas da folha
+
+- [ ] **Imagem na folha** e **régua de distâncias** do cilindro, com os sensores no sítio.
+- [ ] **Ferramentas da folha** (5): texto, formas, indicador de estado e lista de peças, também a importar.
+
+**Pronto quando:** as sete fichas estiverem provadas e vierem de um `.ct`, e a régua puser cada sensor onde o cilindro o atua.
+
+### 10. Fecho e publicação
+
+- [ ] A lista sem nenhuma peça da 0.0.4A por provar, e os 183 exemplos `.ct` ao alcance completos e a simular.
+- [ ] Projetos das versões anteriores abertos e simulados sem perdas.
+- [ ] Medir a fluidez no computador, no tablet, no telemóvel e no navegador, com o projeto mais pesado.
+- [ ] Experimentar a página num telemóvel verdadeiro e em Firefox, Chrome, Edge e Safari.
+- [ ] Publicar a página no GitHub Pages, só nas tags `v*`, e sem a LE01.
+- [ ] Os quatro README com a versão do navegador, imagens novas e o CHANGELOG.
+
+## 0.0.x: o que ficou para depois da 0.0.4A
+
+São 292 peças, marcadas `0.0.x` na [lista](Component-Library-RustSimu/Lista.md). As regras são as mesmas da 0.0.4A. A ordem e o número de cada versão decidem-se quando a 0.0.4A sair.
+
+### Lote D: o que falta
+
+Valem os mesmos [critérios](Estilo-Valvulas-SVG/Lote-D-criterios.md) e o [comparador](Estilo-Valvulas-SVG/revisao-lote-d.html). O cálculo já está na bancada, e o que falta nele, peça a peça, está na [tabela](Component-Library-RustSimu/Provas-Lote-D.csv).
+
+- [ ] **Levar o cálculo à folha:** cada motor, detetor e peça de potência gasta a sua corrente na conta, e a corrente passa de uma folha para outra. É aí que D79 e D80 se fecham.
+- [ ] **Máquinas** (15): indução, monofásicas, síncronas, alternador, motor de arranque e limpa-vidros. Os desenhos estão aprovados desde 30/12/2026.
+- [ ] **Comando, relés e proteção** (65): curvas de disparo, relé de segurança, tensão de atração e de queda, limitador de arranque, contactos `reed`.
+- [ ] **Automóvel** (13): comutadores de ignição, de luzes e de limpa-vidros, interruptores térmicos, comando por impulsos, sensores do motor.
+- [ ] As 77 peças nossas sem ficha: variadores, arrancadores, motores de passo, relés de estado sólido, supervisores.
+
+**Pronto quando:** a proteção disparar na sua curva, com as 80 provas dos critérios passadas.
+
+### Lote F: digital
+
+- [ ] **Base:** fio digital próprio, cálculo por passos com memória, e entradas soltas com regra escrita. Hoje os fios digitais de um `.ct` chegam como tubos de ar.
+- [ ] **Com sinais elétricos** (34): portas, disparo de Schmitt, 18 memórias e monoestáveis, comutador hexadecimal, mostrador, somadores, contador, registos.
+- [ ] **Com fio digital** (30): entradas e saídas, portas, temporizadores, contadores, e o módulo lógico com o circuito numa folha própria.
+- [ ] As peças lógicas dos projetos antigos voltam a funcionar.
+
+**Pronto quando:** cada peça bater com a tabela de verdade ou o diagrama de tempos completo.
+
+### Lote G: GRAFCET
+
+- [ ] **Base:** etapas, transições e ações pela IEC 60848, e um leitor de condições com variáveis, tempos e flancos, que explica os erros de escrita.
+- [ ] As 9 fichas: etapa, transição, ação, sincronização, GRAFCET parcial, os três controladores (8, 16 e 32 entradas e saídas) e a ligação ao circuito.
+
+**Pronto quando:** os 29 exemplos com GRAFCET correrem a sequência toda.
+
+### Lote H: variantes ANSI/NEMA
+
+- [ ] Uma terceira biblioteca de símbolos do programa, com as 42 fichas. A peça é a mesma e simula da mesma maneira; o símbolo troca-se numa peça ou no projeto inteiro.
+
+**Pronto quando:** um projeto passar de IEC para ANSI/NEMA e voltar, com os fios presos e o mesmo resultado.
+
+### Lote I: diagramas e ligações ao exterior
+
+- [ ] **Diagrama de estados e diagrama funcional:** o que cada peça fez ao longo da simulação, no ecrã e no PDF.
+- [ ] **Ligações ao exterior** (6): entradas e saídas digitais e analógicas, conector e canais universais. **Por decidir:** a forma de comunicar. Proposta: Modbus TCP, que os autómatos correntes entendem. Uma página não pode abrir essa ligação; no navegador, estas peças dizem-no em vez de fingirem.
+
+**Pronto quando:** um sinal ir a um programa de ensaio e voltar, e a falta de ligação se ver na folha.
+
+### Exemplos `.ct`
+
+- [ ] Os 92 que têm peças digitais ou GRAFCET, até aos 275 completos.
+
+## Fica para depois
+
+Pontos que sobraram da 0.0.3 e não são precisos para a 0.0.4A:
+
+- Um bloco pronto com várias folhas.
+- A tabela de peças que não caiba numa folha continuar na seguinte.
+- Trocar os desenhos de ar e óleo por símbolos do utilizador.
+- Abrir o `.xlsx` no Excel e no LibreOffice. Só foi conferido no GridCraft.
+
+Peças elétricas para uma versão 0.0.x a seguir à 0.0.4A ([decisão 41](decisoes/41-semicondutores-por-curvas.md)):
+
+- Fontes dependentes, condensador variável, extensómetro e transformador com tomada central.
+- Darlington, fototransístor e regulador linear.
+- Frequencímetro, medidor LCR e traçador de curvas.
 
 ## Caixa de ideias
 
@@ -212,7 +270,7 @@ Uma linha por ideia: data, o que é, link ou ficheiro, e o que interessa (com o 
 
 | Data | Ideia | Link ou ficheiro | O que interessa |
 |---|---|---|---|
-| 25/12/2026 | **Modo de avarias** | [Plano de higienização](Plano-Higienizacao.md#ideias) | O professor esconde uma avaria e o aluno procura-a na simulação, com multímetro e manómetro |
-| 25/12/2026 | **Diagrama de tempos** | [Plano de higienização](Plano-Higienizacao.md#ideias) | O que cada bobina, contacto e cilindro fez ao longo da simulação, no ecrã e no PDF |
-| 25/12/2026 | **Peças dos `.ct` que faltam** | [Lista](Pecas-CT-Em-Falta.md) | 78 dos 275 exemplos vêm completos; o lote A dá logo mais 48 |
+| 25/12/2026 | **Modo de avarias** | [Plano de higienização](Plano-Higienizacao.md#ideias) | O professor esconde uma avaria e o aluno procura-a na simulação, com multímetro e manómetro. As falhas e os aparelhos de medida da 0.0.4 deixam quase tudo pronto |
 | 26/12/2026 | **Primeira abertura no Android** | Visto no telefone | Depois de instalar, o ecrã fica cerca de 4 s preto enquanto os símbolos são copiados. Nas outras vezes abre em 2 s |
+
+O diagrama de tempos e as peças em falta dos `.ct`, que estavam aqui, passaram para a 0.0.4A e a 0.0.x.

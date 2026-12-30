@@ -8,7 +8,7 @@ use crate::model::SchematicItem;
 /// contactores, interruptores, contactos auxiliares, potência e acionamentos, relés eletrónicos, detetores, bobinas,
 /// temporizadores, lâmpadas, sinais sonoros, botões, comandos, bornes e réguas.
 pub fn fine_line(tipo: i32) -> bool {
-    matches!(tipo, 1050..=1052 | 2009 | 3000..=3020 | 4011 | 4012 | 4015..=4017)
+    matches!(tipo, 1050..=1052 | 1080..=1083 | 1085 | 1112 | 1114..=1117 | 1119 | 1120 | 1091..=1097 | 1099..=1101 | 1103..=1108 | 1110 | 1111 | 2009 | 3000..=3037 | 4011 | 4012 | 4015..=4017)
         || state_in_drawing(tipo)
 }
 
@@ -17,11 +17,15 @@ pub fn fine_line(tipo: i32) -> bool {
 pub fn state_in_drawing(tipo: i32) -> bool {
     matches!(
         tipo,
-        1000..=1012
+        1000..=1018
             | 1053..=1063
             | 1065..=1067
             | 1070..=1076
+            | 1086..=1090
+            | 1098 | 1102 | 1109
+            | 1084 | 1113 | 1118 | 1121..=1123
             | 2000..=2008
+            | 3016 | 3023 | 3030
             | 5000..=5009
             | 6000..=6014
             | 7000..=7015
@@ -52,7 +56,9 @@ pub(super) fn shown_active(
         9009 => active && state.timer_phase == 0,
         8020 | 8021 => crate::symbols::config::selector_position(state) != 0,
         t if crate::symbols::config::turns(t) => state.motor_dir != 0,
-        t if crate::symbols::config::fused_poles(t) > 0 => {
+        t if crate::symbols::config::fused_poles(t) > 0
+            && !crate::symbols::config::is_fuse_switch(t) =>
+        {
             crate::symbols::config::blown_poles(t, state) != 0
         }
         t if detector_in_drawing(t) => detector_detected(item, state),
@@ -134,6 +140,69 @@ pub(super) fn conducting_mask(tipo: i32, state: &crate::model::ItemSimState) -> 
         1073 if state.fault => Some(0b11),
         1073 if state.active && state.motor_dir < 0 => Some(0b1111_1110),
         _ => None,
+    }
+}
+
+/// O desenho de um semicondutor, de uma lâmpada de dois filamentos ou de um multímetro: o ficheiro do tipo dele, com os triângulos que conduzem cheios ou
+/// com a cor e o brilho de cada LED. `None` nas outras peças e nas que têm um só desenho.
+pub(super) fn semiconductor(
+    item: &SchematicItem,
+    running: bool,
+    state: &crate::model::ItemSimState,
+) -> Option<String> {
+    use crate::symbols::params::{choice, is_on, semiconductors as keys};
+    use crate::symbols::svg_symbol::{CONDUCTING, LIGHTS};
+    let files = crate::symbols::canonical::drawings_of(item.tipo);
+    let glow = if running { state.glow } else { [0; 2] };
+    let lit = usize::from(glow[0] > 0) + 2 * usize::from(glow[1] > 0);
+    let filled = |file: usize, mask: u16| {
+        let file = files.get(file)?;
+        Some(match lit {
+            0 => file.clone(),
+            _ => format!("{file}{CONDUCTING}{mask}"),
+        })
+    };
+    match item.tipo {
+        3016 => match choice(item, keys::DIODE_KIND)? {
+            keys::SCHOTTKY => filled(2, 0b1),
+            keys::TVS => filled(3, 0b1),
+            // Num dos dois passa em sentido direto; no outro, em rutura.
+            keys::TVS_BOTH => filled(4, 0b11),
+            _ => files.get(lit).cloned(),
+        },
+        // O primeiro triângulo é a seta do emissor, sempre cheia.
+        1085 if is_on(item, "diode") => filled(1, 0b10),
+        1085 => files.first().cloned(),
+        1086 | 1090 | 1098 | 1102 | 1109 | 1123 => files.get(lit).cloned(),
+        // O seletor do multímetro vê-se também com a simulação parada.
+        1084 => files.get(dial(item)).cloned(),
+        1087..=1089 => {
+            let mut key = format!("{}{LIGHTS}", files.get(lit)?);
+            for (channel, glow) in glow.iter().enumerate() {
+                let Some(colour) = choice(item, keys::LIGHTS[channel]) else {
+                    break;
+                };
+                let [r, g, b] = keys::light_of(colour);
+                key.push_str(&format!("{r:02x}{g:02x}{b:02x}{glow}"));
+            }
+            Some(key)
+        }
+        _ => None,
+    }
+}
+
+/// O desenho de cada posição do seletor de um multímetro.
+fn dial(item: &SchematicItem) -> usize {
+    use crate::symbols::params::{choice, instruments as keys};
+    match choice(item, keys::DIAL) {
+        Some(keys::DC_VOLTS) => 1,
+        Some(keys::AC_VOLTS) => 2,
+        Some(keys::OHMS) => 3,
+        Some(keys::DIODE | keys::CONTINUITY) => 4,
+        Some(keys::FARADS) => 5,
+        Some(keys::MILLIAMPS) => 6,
+        Some(keys::AMPS) => 7,
+        _ => 0,
     }
 }
 

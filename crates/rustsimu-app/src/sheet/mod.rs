@@ -428,20 +428,25 @@ impl SheetRenderer {
         // SVG em unidades do mundo × SVG_SCALE.
         let s = view.zoom * dpr / SVG_SCALE;
         let strip = (height as usize).div_ceil(self.threads);
+        let paint = |i: usize, bytes: &mut [u8]| {
+            let rows = (bytes.len() / row) as u32;
+            let y = view.pan_y * dpr - (i * strip) as f32;
+            let transform = tiny_skia::Transform::from_row(s, 0.0, 0.0, s, view.pan_x * dpr, y);
+            if let Some(mut part) = tiny_skia::PixmapMut::from_bytes(bytes, width, rows) {
+                resvg::render(tree, transform, &mut part);
+                for text in &self.texts {
+                    resvg::render(text, transform, &mut part);
+                }
+            }
+        };
+        let strips = rgba.chunks_mut(row * strip).enumerate();
+        #[cfg(target_arch = "wasm32")]
+        strips.for_each(|(i, bytes)| paint(i, bytes));
+        #[cfg(not(target_arch = "wasm32"))]
         std::thread::scope(|scope| {
-            for (i, bytes) in rgba.chunks_mut(row * strip).enumerate() {
-                scope.spawn(move || {
-                    let rows = (bytes.len() / row) as u32;
-                    let y = view.pan_y * dpr - (i * strip) as f32;
-                    let transform =
-                        tiny_skia::Transform::from_row(s, 0.0, 0.0, s, view.pan_x * dpr, y);
-                    if let Some(mut part) = tiny_skia::PixmapMut::from_bytes(bytes, width, rows) {
-                        resvg::render(tree, transform, &mut part);
-                        for text in &self.texts {
-                            resvg::render(text, transform, &mut part);
-                        }
-                    }
-                });
+            for (i, bytes) in strips {
+                let paint = &paint;
+                scope.spawn(move || paint(i, bytes));
             }
         });
         Some(Frame {

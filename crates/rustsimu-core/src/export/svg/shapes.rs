@@ -1,13 +1,14 @@
 //! As formas de uma peça: o SVG dela ou os comandos do catálogo, com as mesmas transformações da
 //! folha (`sheet_view::parts`).
 
+use std::borrow::Cow;
 use std::fmt::Write;
 
 use super::FONT;
 use crate::base::encoding::xml_escape;
 use crate::model::{transform_offset_f32, SchematicItem};
 use crate::sheet::labels;
-use crate::symbols::svg_symbol::{get_parsed_svg, SvgFill, SvgShape};
+use crate::symbols::svg_symbol::{get_parsed_svg, SvgFill, SvgPen, SvgShape};
 use crate::symbols::{parse_vector_cmd, VectorPrimitive};
 
 /// Com que tinta se escreve o SVG de uma peça.
@@ -40,6 +41,24 @@ fn turned_radii(rx: f32, ry: f32, orientation: i32) -> (f32, f32) {
     }
 }
 
+/// A cor do traço de uma forma e, no corpo aceso de um LED, a de dentro. O vínculo mecânico é mais
+/// fino e o aviso é vermelho, como na folha.
+fn colours_of<'a>(
+    shape: &SvgShape,
+    pen: SvgPen,
+    ink: SymbolInk<'a>,
+) -> (Cow<'a, str>, Option<String>) {
+    let light = pen.light.filter(|_| !ink.monochrome);
+    let body = light.map(|light| light.on_paper(light.opacity()));
+    let color = match light {
+        _ if pen.alert && !ink.monochrome => "#d32f2f".into(),
+        // As setas têm a cor da luz.
+        Some(light) if !matches!(shape, SvgShape::Polygon { .. }) => light.on_paper(1.0).into(),
+        _ => ink.color.into(),
+    };
+    (color, body)
+}
+
 /// Escreve uma peça pelo SVG `drawing`. Devolve se havia desenho.
 pub(super) fn write_drawing(
     out: &mut String,
@@ -61,18 +80,14 @@ pub(super) fn write_drawing(
         ((item.x1 as f32 + rx) * scale, (item.y1 as f32 + ry) * scale)
     };
     for (shape, pen) in parsed.shapes_with_pens() {
-        // O vínculo mecânico é mais fino e o aviso é vermelho, como na folha.
-        let color = if pen.alert && !ink.monochrome {
-            "#d32f2f"
-        } else {
-            ink.color
-        };
+        let (color, body) = colours_of(shape, pen, ink);
+        let color = color.as_ref();
         let stroke = format!(
             r#"stroke="{color}" stroke-width="{:.2}""#,
             ink.width * pen.width
         );
         let fill_of = |fill: &SvgFill| match fill {
-            SvgFill::Solid => color,
+            SvgFill::Solid => body.as_deref().unwrap_or(color),
             SvgFill::White => ink.fill.unwrap_or("#ffffff"),
             SvgFill::Tint => ink.fill.unwrap_or("#f1f5f9"),
             SvgFill::None if parsed.is_qet_native => "none",
@@ -154,7 +169,9 @@ pub(super) fn write_drawing(
                     at(*x, *y + *h),
                 ];
                 let corners = points(corners.into_iter());
-                let fill = fill_of(fill);
+                // A caixa tracejada à volta de um conjunto não se enche, como na folha.
+                let around = *dashed && *fill == SvgFill::None;
+                let fill = if around { "none" } else { fill_of(fill) };
                 let dash = if *dashed { DASH_BOX } else { "" };
                 writeln!(
                     out,

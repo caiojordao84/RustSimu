@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HCJ2" viewBox="-48 -16 112 104" data-generator="rustsimu-simbolos" data-standard="48px" width="112" height="104" color="#000000">
+  <title>Compensador de pressão a jusante · Repouso · fechado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="0" y1="60" x2="0" y2="68"/>
+    </g>
+    <g id="Body">
+      <rect x="-24" y="12" width="48" height="48"/>
+    </g>
+    <g id="Flow">
+      <line x1="-10" y1="56" x2="-10" y2="28"/>
+      <polygon points="-10,16 -6,28 -14,28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Pilot">
+      <line x1="0" y1="64" x2="-34" y2="64" stroke-dasharray="3 2"/>
+      <line x1="-34" y1="64" x2="-34" y2="36" stroke-dasharray="3 2"/>
+      <line x1="-34" y1="36" x2="-24" y2="36" stroke-dasharray="3 2"/>
+      <circle cx="0" cy="64" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Spring">
+      <line x1="24" y1="18" x2="26.667" y2="30"/>
+      <line x1="26.667" y1="30" x2="29.333" y2="18"/>
+      <line x1="29.333" y1="18" x2="32" y2="30"/>
+      <line x1="32" y1="30" x2="34.667" y2="18"/>
+      <line x1="34.667" y1="18" x2="37.333" y2="30"/>
+      <line x1="37.333" y1="30" x2="40" y2="18"/>
+    </g>
+    <g id="Load_Signal">
+      <line x1="24" y1="48" x2="44" y2="48" stroke-dasharray="3 2"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="45" y="41" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X</text>
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="48" cy="48" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="e" data-kind="fluid" data-name="X"/>
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="P"/>
+  </g>
+</svg>

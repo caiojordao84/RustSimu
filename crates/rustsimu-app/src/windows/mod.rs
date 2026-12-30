@@ -7,6 +7,7 @@ pub(crate) mod conductors;
 pub(crate) mod drive;
 pub(crate) mod guide;
 pub(crate) mod help;
+pub(crate) mod meters;
 pub(crate) mod prices;
 pub(crate) mod report;
 pub(crate) mod reports;

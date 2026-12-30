@@ -254,6 +254,7 @@ impl Reader {
         let pen = SvgPen {
             width,
             alert: false,
+            light: None,
         };
         let dash = stroke.and_then(|s| s.dasharray());
         for run in runs(&data) {

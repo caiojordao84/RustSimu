@@ -19,10 +19,18 @@ fn vias_das_valvulas_de_ar_tem_os_nomes_da_norma() {
         n.sort();
         n
     };
-    assert_eq!(names("PVWP4"), ["1", "12", "14", "2", "4"]);
-    assert_eq!(names("PVWP3"), ["1", "14", "2", "4"], "piloto e mola");
-    assert_eq!(names("PVWE3"), ["1", "2", "4"], "solenoide não é via de ar");
-    assert_eq!(names("PVG2"), ["1", "12", "2"]);
+    assert_eq!(names("PVWP4"), ["1", "12", "14", "2", "3", "4", "5"]);
+    assert_eq!(
+        names("PVWP3"),
+        ["1", "14", "2", "3", "4", "5"],
+        "piloto e mola"
+    );
+    assert_eq!(
+        names("PVWE3"),
+        ["1", "2", "3", "4", "5"],
+        "solenoide não é via de ar"
+    );
+    assert_eq!(names("PVG2"), ["1", "12", "2", "3"]);
 }
 
 #[test]
@@ -104,10 +112,10 @@ fn valvula_de_piloto_e_mola_volta_sem_pressao() {
     b.run(5);
     assert_eq!(b.stroke("A1"), 0);
     b.switch("S1", true);
-    b.run(30);
+    b.run(80);
     assert_eq!(b.stroke("A1"), 1000);
     b.switch("S1", false);
-    b.run(30);
+    b.run(80);
     assert_eq!(b.stroke("A1"), 0);
 }
 

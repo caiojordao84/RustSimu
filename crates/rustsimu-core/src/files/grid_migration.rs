@@ -14,6 +14,12 @@
 //!   7576/7588 têm `+`, `-` e `Q` por cima e a tomada de vácuo por baixo.
 //! - Versão 7: o gerador de sinal, o voltímetro e os controladores de malha foram redesenhados, e
 //!   os controladores passaram a ter cinco bornes.
+//! - Versão 8: a unidade de conservação simplificada tem a via 2 a 12 unidades da 1; as válvulas de
+//!   sequência e os módulos de passo, que só vinham de um `.ct`, têm desenho e nomes de bornes nossos.
+//! - Versão 9: os cilindros de ar passaram a ter medidas. Os que já estavam na folha ficam com as que
+//!   o programa usava para todos, e andam como andavam. Nenhum borne mudou.
+//! - Versão 10: as direcionais de óleo passaram a ter resistência e forças no carretel. As que já
+//!   estavam na folha ficam com o que valiam. Nenhum borne mudou de sítio.
 //!
 //! Só corre uma vez por folha: `SchematicDocument::pin_grid_version` fica gravado no ficheiro.
 
@@ -23,6 +29,7 @@ use crate::model::{
     SchematicDocument, SchematicItem, CURRENT_PIN_GRID_VERSION, SUB_GRID_UNITS, TUBO,
 };
 use crate::sim::graph::{item_pin_points, point_on_segment, terminal_world_point};
+use crate::symbols::pneu::{blocos, cilindro};
 
 type Point = (i32, i32);
 
@@ -66,9 +73,17 @@ fn v6_moves(item: &SchematicItem) -> Vec<(Point, Point)> {
     let Some(classe) = crate::symbols::pneu::classe::fluidsim_class_of(item) else {
         return Vec::new();
     };
-    let old = fluid_v5_pins(&classe);
+    moves_by_name(item, &classe, fluid_v5_pins(&classe))
+}
+
+/// Os bornes que estavam em `old`, em unidades de folha, ligados pelo nome aos de agora.
+fn moves_by_name(
+    item: &SchematicItem,
+    classe: &str,
+    old: &[(&'static str, i32, i32)],
+) -> Vec<(Point, Point)> {
     let Some((_, new)) =
-        crate::symbols::pneu::svg_v1_classe(&classe, false).filter(|_| !old.is_empty())
+        crate::symbols::pneu::svg_v1_classe(classe, false).filter(|_| !old.is_empty())
     else {
         return Vec::new();
     };
@@ -97,8 +112,22 @@ fn native_actuator_v4_pins(tipo: i32) -> &'static [Point] {
 /// Distância entre os bornes do cilindro de ar de duplo efeito até à versão 2.
 const OLD_AIR_CYLINDER_SPAN: i32 = 30;
 
+/// Distância entre as vias da unidade de conservação simplificada até à versão 7.
+const OLD_SERVICE_UNIT_SPAN: i32 = 30;
+
+fn is_simple_service_unit(item: &SchematicItem) -> bool {
+    item.symbol_id_or_slug() == Some(crate::symbols::pneu::tratamento::UNIDADE_SIMPLES)
+}
+
+/// A segunda via de uma peça que estava a `span` unidades da primeira.
+fn second_pin_moved(item: &SchematicItem, span: i32) -> Vec<(Point, Point)> {
+    let old = terminal_world_point(item, span as f32, 0.0);
+    let new = item_pin_points(item);
+    new.get(1).map(|&n| (old, n)).into_iter().collect()
+}
+
 fn is_air_cylinder(item: &SchematicItem) -> bool {
-    item.symbol_id_or_slug() == Some(crate::symbols::pneu::cilindro::DUPLO)
+    item.symbol_id_or_slug() == Some(cilindro::DUPLO)
 }
 
 /// Meio de uma válvula direcional (`0` ar, `1` óleo), para o tubo que liga um borne que mudou.
@@ -139,6 +168,16 @@ fn valve_moves(item: &SchematicItem) -> Option<Vec<(Point, Point)>> {
 
 /// `(posição antiga, posição nova)` de cada borne que mudou de sítio desde a versão `from`.
 fn moved_pins(item: &SchematicItem, from: u32) -> Vec<(Point, Point)> {
+    if from < 8 && is_simple_service_unit(item) {
+        return second_pin_moved(item, OLD_SERVICE_UNIT_SPAN);
+    }
+    if from < 8 {
+        let classe = item.symbol_id_or_slug().unwrap_or_default();
+        let old = blocos::bornes_v7(classe);
+        if !old.is_empty() {
+            return moves_by_name(item, classe, old);
+        }
+    }
     if from < 7 {
         let old = (item.symbol_id_or_slug())
             .map_or(&[][..], crate::symbols::pneu::instrumentos::bornes_v6);
@@ -173,9 +212,7 @@ fn moved_pins(item: &SchematicItem, from: u32) -> Vec<(Point, Point)> {
         }
     }
     if from < 3 && is_air_cylinder(item) {
-        let old = terminal_world_point(item, OLD_AIR_CYLINDER_SPAN as f32, 0.0);
-        let new = item_pin_points(item);
-        return new.get(1).map(|&n| (old, n)).into_iter().collect();
+        return second_pin_moved(item, OLD_AIR_CYLINDER_SPAN);
     }
     if from < 2 {
         if let Some((_, pins)) = NATIVE_MOVES_V2.iter().find(|(t, _)| *t == item.tipo) {
@@ -213,7 +250,8 @@ fn moved_pins(item: &SchematicItem, from: u32) -> Vec<(Point, Point)> {
 /// Entre bornes de ar ou de óleo o cabo de ligação é um tubo; o valor é o meio.
 fn fluid_pins(doc: &SchematicDocument) -> HashMap<Point, i32> {
     let of = |i: &SchematicItem| {
-        let meio = if is_air_cylinder(i) {
+        let block = !blocos::bornes_v7(i.symbol_id_or_slug().unwrap_or_default()).is_empty();
+        let meio = if is_air_cylinder(i) || is_simple_service_unit(i) || block {
             0
         } else {
             valve_medium(i)?
@@ -243,6 +281,8 @@ pub(crate) type Moves = Vec<(i32, Vec<(Point, Point)>)>;
 struct Obstacles<'a> {
     pins: HashSet<Point>,
     wires: &'a [SchematicItem],
+    /// Os troços já traçados, e o ponto de onde saiu a ligação de cada um.
+    laid: Vec<(Point, SchematicItem)>,
 }
 
 impl<'a> Obstacles<'a> {
@@ -252,6 +292,14 @@ impl<'a> Obstacles<'a> {
         Self {
             pins: pins.collect(),
             wires,
+            laid: Vec::new(),
+        }
+    }
+
+    fn lay(&mut self, path: &[Point], from: Point) {
+        for s in path.windows(2).filter(|s| s[0] != s[1]) {
+            let wire = SchematicItem::new_wire(0, TUBO, s[0].0, s[0].1, s[1].0, s[1].1);
+            self.laid.push((from, wire));
         }
     }
 
@@ -270,6 +318,8 @@ impl<'a> Obstacles<'a> {
         let pin = path.last();
         let pins = self.pins.iter().filter(|p| pin != Some(p) && on_path(**p));
         let wires = self.wires.iter().filter(|w| !on_wire(from, w));
+        let laid = self.laid.iter().filter(|(origin, _)| *origin != from);
+        let wires = wires.chain(laid.map(|(_, wire)| wire));
         pins.count() + wires.filter(|w| touches(w)).count()
     }
 
@@ -313,17 +363,27 @@ impl<'a> Obstacles<'a> {
         }
         // Por todos os lados toca em alguma coisa: sai antes da ponta e vai por fora.
         let back = (start - far).signum() * step;
+        let on_wire = |at: &i32| (start - at).signum() == back.signum();
         let feet = [1, 2].map(|k| far + k * back);
-        let around = (feet
-            .into_iter()
-            .filter(|at| (start - at).signum() == back.signum()))
-        .flat_map(|at| [1, -1, 2, -2, 3, -3].map(|k| (at, k * step)))
-        .map(|(at, out)| match vertical {
-            true => vec![(end.0, at), (end.0 + out, at), (end.0 + out, new.1), new],
-            false => vec![(at, end.1), (at, end.1 + out), (new.0, end.1 + out), new],
-        });
+        // Vários bornes juntos que andaram para o mesmo lado: cada cabo faz o canto mais atrás. Não
+        // passa do meio, que a outra ponta também pode ter andado.
+        let near_half = |at: &i32| (at - far).abs() * 2 < (start - far).abs();
+        let earlier = (1..=12)
+            .map(|k| far + k * back)
+            .filter(near_half)
+            .map(|at| match vertical {
+                true => vec![(end.0, at), (new.0, at), new],
+                false => vec![(at, end.1), (at, new.1), new],
+            });
+        let around = (feet.into_iter().filter(on_wire))
+            .flat_map(|at| [1, -1, 2, -2, 3, -3].map(|k| (at, k * step)))
+            .map(|(at, out)| match vertical {
+                true => vec![(end.0, at), (end.0 + out, at), (end.0 + out, new.1), new],
+                false => vec![(at, end.1), (at, end.1 + out), (new.0, end.1 + out), new],
+            });
         std::iter::once(best)
             .chain(around)
+            .chain(earlier)
             .min_by_key(hits)
             .expect("há sempre um caminho")
     }
@@ -354,6 +414,27 @@ fn same_wire(items: &[SchematicItem], p: Point, q: Point) -> bool {
         .any(|w| w.is_wire() && on_wire(p, w) && on_wire(q, w))
 }
 
+/// Até à versão 8 todos os cilindros de ar tinham o êmbolo de 32 mm e a haste de 12, sem massa nem
+/// amortecimento.
+fn keep_cylinder_size(item: &mut SchematicItem) {
+    use crate::symbols::params::{actuators as p, set};
+    let class = item.symbol_id_or_slug().unwrap_or_default().to_string();
+    if !matches!(class.as_str(), cilindro::SIMPLES | cilindro::DUPLO) {
+        return;
+    }
+    // O amortecimento todo aberto não trava; o de simples ação não o tem.
+    for (key, value) in [
+        (p::BORE, "32"),
+        (p::ROD_DIAMETER, "12"),
+        (p::MASS, "0.01"),
+        (p::CUSHION_OPENING, "100"),
+    ] {
+        if !item.params.contains_key(key) {
+            set(item, key, value);
+        }
+    }
+}
+
 /// Atualiza a folha para a posição atual dos bornes. Devolve quantas peças tinham cabos a religar.
 pub fn reconnect_moved_pins(doc: &mut SchematicDocument) -> usize {
     if doc.pin_grid_version >= CURRENT_PIN_GRID_VERSION {
@@ -365,6 +446,34 @@ pub fn reconnect_moved_pins(doc: &mut SchematicDocument) -> usize {
     let moves = (doc.items.iter())
         .map(|i| (i.id, moved_pins(i, from)))
         .collect();
+    for item in doc.items.iter_mut().filter(|_| from < 8) {
+        let classe = item.symbol_id_or_slug().unwrap_or_default();
+        if blocos::bornes_v7(classe).is_empty() {
+            continue;
+        }
+        // Tinham os números das portas do ficheiro.
+        if let Some((_, bornes)) = crate::symbols::pneu::svg_v1_classe(classe, false) {
+            for (kept, now) in item.pins.iter_mut().zip(bornes) {
+                *kept = now.nome;
+            }
+        }
+    }
+    if from < 9 {
+        doc.items.iter_mut().for_each(keep_cylinder_size);
+        (doc.items.iter_mut()).for_each(crate::symbols::params::oil_values::keep_old_start);
+    }
+    if from < 10 {
+        (doc.items.iter_mut()).for_each(crate::symbols::params::oil_valves::keep_old_valve);
+    }
+    if from < 11 {
+        for item in &mut doc.items {
+            crate::symbols::params::oil_values::keep_old_pressure(item);
+            crate::symbols::params::oil_flow::keep_old_check(item);
+        }
+    }
+    if from < 12 {
+        (doc.items.iter_mut()).for_each(crate::symbols::params::oil_values::keep_old_actuator);
+    }
     let fluid_pins = fluid_pins(doc);
     let wire_at = |pin: Point| fluid_pins.get(&pin).map_or((4000, 0), |&meio| (TUBO, meio));
     reconnect(doc, moves, wire_at, Bend::AtNewPin)
@@ -411,7 +520,7 @@ pub(crate) fn reconnect(
     contacts.extend(&fixed);
 
     let wires: Vec<SchematicItem> = doc.items.iter().filter(|i| i.is_wire()).cloned().collect();
-    let obstacles = Obstacles::new(&doc.items, &wires);
+    let mut obstacles = Obstacles::new(&doc.items, &wires);
     let mut next_id = doc.next_id();
     let mut added: Vec<SchematicItem> = Vec::new();
     let mut reached: HashSet<(Point, Point)> = HashSet::new();
@@ -460,6 +569,7 @@ pub(crate) fn reconnect(
                 reached.insert((end, new));
                 let other = ends[1 - k];
                 let path = obstacles.approach(end, other, new, bend);
+                obstacles.lay(&[&[other], path.as_slice()].concat(), end);
                 let foot = path[0];
                 let branch = first_branch(&contacts, end, foot, other);
                 let end_now = branch.unwrap_or(foot);
@@ -496,6 +606,7 @@ pub(crate) fn reconnect(
                 .into_iter()
                 .min_by_key(|&(c, on)| (obstacles.hits(&[anchor, c, pin], old), !on))
                 .expect("dois cantos");
+            obstacles.lay(&[anchor, corner, pin], old);
             if !from_wire && corner != anchor {
                 link(Err(pin), anchor, corner);
             }

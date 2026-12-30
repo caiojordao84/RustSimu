@@ -222,7 +222,7 @@ pub fn get_themed_symbol_svg_string(sym: &SymbolDef, is_dark: bool) -> String {
             return adapt_svg_colors(&content, is_dark);
         }
         let full_path = crate::symbols::svg_symbol::resolve_svg_path(svg_idle_path);
-        if let Ok(content) = std::fs::read_to_string(&full_path) {
+        if let Ok(content) = crate::base::disk::read_to_string(&full_path) {
             return adapt_svg_colors(&content, is_dark);
         }
     }

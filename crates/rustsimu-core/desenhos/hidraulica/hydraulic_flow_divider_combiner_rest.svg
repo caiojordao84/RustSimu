@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HDIVJ" viewBox="-32 -16 112 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="112" height="104" color="#000000">
+  <title>Divisor e somador de vazão · Único</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <rect x="-20" y="12" width="88" height="48"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="48" y1="4" x2="48" y2="12"/>
+      <line x1="24" y1="60" x2="24" y2="68"/>
+    </g>
+    <g id="Flow">
+      <line x1="0" y1="31.5" x2="0" y2="21"/>
+      <polygon points="0,13 3,21 -3,21" fill="#000000" stroke="none"/>
+      <line x1="0" y1="31.5" x2="0" y2="43.5"/>
+      <polygon points="0,51.5 -3,43.5 3,43.5" fill="#000000" stroke="none"/>
+      <line x1="48" y1="31.5" x2="48" y2="21"/>
+      <polygon points="48,13 51,21 45,21" fill="#000000" stroke="none"/>
+      <line x1="48" y1="31.5" x2="48" y2="43.5"/>
+      <polygon points="48,51.5 45,43.5 51,43.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Junction">
+      <line x1="0" y1="52" x2="48" y2="52"/>
+      <line x1="24" y1="52" x2="24" y2="60"/>
+      <circle cx="24" cy="52" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Throttle">
+      <path d="M-4.5 26.15 A7.686 7.686 0 0 1 -4.5 37.85"/>
+      <path d="M4.5 26.15 A7.686 7.686 0 0 0 4.5 37.85"/>
+    </g>
+    <g id="Throttle">
+      <path d="M43.5 26.15 A7.686 7.686 0 0 1 43.5 37.85"/>
+      <path d="M52.5 26.15 A7.686 7.686 0 0 0 52.5 37.85"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="56" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="32" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="48" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="24" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="P"/>
+  </g>
+</svg>

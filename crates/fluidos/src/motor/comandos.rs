@@ -1,133 +1,88 @@
-//! O que faz comutar uma válvula: a bobina, o piloto, o fim de curso e o tempo.
+//! Os contactos dos pressostatos, o tempo dos temporizadores e os impulsos dos contadores.
 
-use std::collections::BTreeMap;
+use super::{Comutacao, Dispositivo, MotorFluidos};
+use crate::contrato::EstadoCarretel;
 
-use super::{ComandoEletrico, Dispositivo, MotorFluidos};
-use crate::contrato::{CursoCilindro, EstadoCarretel, EstadoPistao, NoFluido};
+/// A pressão que vence a mola da válvula de um temporizador (kPa).
+const PILOTO_KPA: f64 = 150.0;
+/// A pressão a que o piloto de um contador tem de descer para o impulso acabar (kPa).
+const SEM_PILOTO_KPA: f64 = 100.0;
+/// O que uma pressão que se aproxima de outra ainda pode ter a menos para se dizer igual (kPa).
+pub(super) const IGUAL_KPA: f64 = 0.5;
+
+impl Comutacao {
+    /// Se o contacto fica fechado com esta pressão, conforme o estava antes.
+    fn fechado(&self, kpa: f64, antes: bool) -> bool {
+        let sinal = if self.abaixo { -1.0 } else { 1.0 };
+        let passa = sinal * (kpa - self.kpa) + IGUAL_KPA;
+        passa >= if antes { -self.histerese_kpa } else { 0.0 }
+    }
+}
 
 impl MotorFluidos {
-    pub(super) fn aplica_comando_eletrico(&mut self) {
-        for d in &mut self.dispositivos {
-            if let Dispositivo::Direcional {
-                valvula, comando, ..
-            } = d
-            {
-                match comando {
-                    ComandoEletrico::Nenhum => {}
-                    ComandoEletrico::Monoestavel { energizado } => {
-                        valvula.estado = if *energizado {
-                            EstadoCarretel::Acionado
-                        } else {
-                            EstadoCarretel::Repouso
-                        };
-                    }
-                    ComandoEletrico::Impulso {
-                        energizado,
-                        anterior,
-                    } => {
-                        if *energizado && !*anterior {
-                            valvula.estado = match valvula.estado {
-                                EstadoCarretel::Repouso
-                                | EstadoCarretel::Centro
-                                | EstadoCarretel::Quarta => EstadoCarretel::Acionado,
-                                EstadoCarretel::Acionado => EstadoCarretel::Repouso,
-                            };
-                        }
-                        *anterior = *energizado;
-                    }
-                }
-            }
-        }
-    }
-
     pub(super) fn atualiza_pressostatos(&mut self) {
-        let nos = self.nos.clone();
-        for d in &mut self.dispositivos {
+        let mut dispositivos = std::mem::take(&mut self.dispositivos);
+        for d in &mut dispositivos {
             if let Dispositivo::Pressostato {
                 no_ar,
+                contra,
+                comuta,
                 contato_fechado,
                 ..
             } = d
             {
-                let ar = nos.get(no_ar).copied().unwrap_or(NoFluido::SemPressao);
-                *contato_fechado = ar == NoFluido::Suprimento;
+                let outra = contra.map_or(0.0, |no| self.manometrica_kpa(no));
+                let kpa = self.manometrica_kpa(*no_ar) - outra;
+                *contato_fechado = comuta.fechado(kpa, *contato_fechado);
             }
         }
+        self.dispositivos = dispositivos;
     }
 
-    pub(super) fn sincroniza_fins_de_curso(&mut self) {
-        let pistoes: BTreeMap<u32, EstadoPistao> = self
-            .dispositivos
-            .iter()
-            .filter_map(|d| match d {
-                Dispositivo::CilindroDuplo { id, pistao, .. }
-                | Dispositivo::CilindroSimples { id, pistao, .. } => Some((*id, *pistao)),
-                _ => None,
-            })
-            .collect();
-
-        for d in &mut self.dispositivos {
-            if let Dispositivo::FimDeCurso {
-                cilindro,
-                ativo_em,
-                ativo,
+    pub(super) fn atualiza_contadores(&mut self) {
+        let mut dispositivos = std::mem::take(&mut self.dispositivos);
+        for d in &mut dispositivos {
+            if let Dispositivo::Contador {
                 valvula,
+                sinal,
+                rearme,
+                a_mao,
+                contagem,
+                faltam,
+                com_sinal,
                 ..
             } = d
             {
-                let no_fim = pistoes.get(cilindro).is_some_and(|p| match *ativo_em {
-                    CursoCilindro::Avancado => p.no_avancado(),
-                    CursoCilindro::Recolhido => p.no_recolhido(),
-                });
-                *ativo = no_fim;
-                valvula.estado = if no_fim {
-                    EstadoCarretel::Acionado
-                } else {
-                    EstadoCarretel::Repouso
+                let piloto = self.manometrica_kpa(*sinal);
+                let antes = *com_sinal;
+                *com_sinal = piloto >= if antes { SEM_PILOTO_KPA } else { PILOTO_KPA };
+                if *a_mao || self.da_sinal(*rearme) {
+                    *faltam = *contagem;
+                } else if *com_sinal && !antes {
+                    *faltam = faltam.saturating_sub(1);
+                }
+                valvula.estado = match faltam {
+                    0 => EstadoCarretel::Acionado,
+                    _ => EstadoCarretel::Repouso,
                 };
             }
         }
+        self.dispositivos = dispositivos;
     }
 
-    /// Propaga o ar e comuta as válvulas pilotadas até deixarem de mudar (cadeias curtas).
-    pub(super) fn propaga_com_pilotos(&mut self) {
-        self.propaga_ar();
-        for _ in 0..8 {
-            if !self.aplica_pilotos() {
-                break;
-            }
-            self.propaga_ar();
-        }
+    /// Se a pressão do nó chega para o temporizador começar a contar.
+    fn da_sinal(&self, no: u32) -> bool {
+        self.manometrica_kpa(no) >= PILOTO_KPA
     }
 
-    fn aplica_pilotos(&mut self) -> bool {
-        let mut mudou = false;
-        for p in &self.pilotos {
-            let sob_pressao = |no: u32| self.nos.get(&no) == Some(&NoFluido::Suprimento);
-            let novo = match (sob_pressao(p.aciona), p.retorna.map(sob_pressao)) {
-                (true, None | Some(false)) => EstadoCarretel::Acionado,
-                (false, None | Some(true)) => EstadoCarretel::Repouso,
-                // Biestável sem sinal, ou com os dois: fica onde está.
-                _ => continue,
-            };
-            for d in &mut self.dispositivos {
-                if let Dispositivo::Direcional { id, valvula, .. } = d {
-                    if *id == p.valvula && valvula.estado != novo {
-                        valvula.estado = novo;
-                        mudou = true;
-                    }
-                }
-            }
-        }
-        mudou
-    }
-
-    pub(super) fn atualiza_temporizadores(&mut self, dt: f32) {
-        if dt <= 0.0 {
-            return;
-        }
-        let dt_ms = (dt * 1000.0).round().max(0.0) as u32;
-        let nos = self.nos.clone();
+    pub(super) fn atualiza_temporizadores(&mut self, dt: f64) {
+        let com_sinal: Vec<u32> = (self.dispositivos.iter())
+            .filter_map(|d| match d {
+                Dispositivo::Temporizador { sinal, .. } => Some(*sinal),
+                _ => None,
+            })
+            .filter(|&n| self.da_sinal(n))
+            .collect();
         for d in &mut self.dispositivos {
             if let Dispositivo::Temporizador {
                 valvula,
@@ -138,14 +93,13 @@ impl MotorFluidos {
                 ..
             } = d
             {
-                let sinal_ok =
-                    nos.get(sinal).copied().unwrap_or(NoFluido::SemPressao) == NoFluido::Suprimento;
-                if sinal_ok {
-                    *acumulado_ms = (*acumulado_ms).saturating_add(dt_ms).min(*atraso_ms + 1000);
+                if com_sinal.contains(sinal) {
+                    *acumulado_ms =
+                        (*acumulado_ms + dt * 1000.0).min(f64::from(*atraso_ms) + 1000.0);
                 } else {
-                    *acumulado_ms = 0;
+                    *acumulado_ms = 0.0;
                 }
-                let disparou = *acumulado_ms >= *atraso_ms;
+                let disparou = *acumulado_ms >= f64::from(*atraso_ms) - 1e-6;
                 // 3/2 NC: Repouso=2↔3, Acionado=1↔2. NF abre após atraso; NA fecha após.
                 let acionado = if *normalmente_aberto {
                     !disparou

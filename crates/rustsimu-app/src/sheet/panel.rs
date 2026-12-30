@@ -11,7 +11,7 @@ use crate::sheet::pages::show_page;
 use crate::sheet::properties::{self as content, Act, ArticleAct, Input, Row};
 use crate::sheet::View;
 use crate::windows::articles;
-use crate::{AppWindow, PropChoice, PropRow};
+use crate::{AppWindow, PropBand, PropChoice, PropRow};
 use rustsimu_core::editing::properties;
 use rustsimu_core::library::libraries;
 use rustsimu_core::project::numbering::{self, WireChange};
@@ -45,6 +45,28 @@ fn choice_model(choices: &[content::Choice]) -> ModelRc<PropChoice> {
     ModelRc::new(VecModel::from(choices))
 }
 
+fn band_model(bands: &[content::Band]) -> ModelRc<PropBand> {
+    let mut first = 0;
+    let mut all = Vec::new();
+    for band in bands {
+        let swatches = band.choices.iter().map(|c| color(c.color.unwrap_or(0)));
+        let names = band.choices.iter().map(|c| c.text.as_str().into());
+        let chosen = band.choices.iter().position(|c| c.on);
+        let now = chosen.map(|i| &band.choices[i]);
+        all.push(PropBand {
+            name: band.name.as_str().into(),
+            colour_name: now.map_or("", |c| c.text.as_str()).into(),
+            color: color(now.and_then(|c| c.color).unwrap_or(0)),
+            swatches: ModelRc::new(VecModel::from_iter(swatches)),
+            names: ModelRc::new(VecModel::from_iter(names)),
+            chosen: chosen.map_or(-1, |i| i as i32),
+            first,
+        });
+        first += band.choices.len() as i32;
+    }
+    ModelRc::new(VecModel::from(all))
+}
+
 fn to_slint(row: &Row) -> PropRow {
     let mut r = PropRow::default();
     match row {
@@ -62,7 +84,8 @@ fn to_slint(row: &Row) -> PropRow {
             r.label = field.label.as_str().into();
             r.value = field.value.as_str().into();
             r.hint = field.hint.as_str().into();
-            r.beside = field.beside;
+            r.beside = field.beside || field.long_label;
+            r.long_label = field.long_label;
             r.multiline = field.input == Input::Text;
         }
         Row::Pair(first, second) => {
@@ -83,6 +106,10 @@ fn to_slint(row: &Row) -> PropRow {
             r.kind = 6;
             r.label = label.into();
             r.choices = choice_model(choices);
+        }
+        Row::Bands(bands) => {
+            r.kind = 9;
+            r.bands = band_model(bands);
         }
         Row::Stepper { value, choices } => {
             r.kind = 8;
@@ -342,6 +369,10 @@ pub fn chosen(ui: &AppWindow, s: &mut State, index: usize, choice: usize) {
                 None => return,
             }
         }
+        Some(Row::Bands(bands)) => match bands.iter().flat_map(|b| &b.choices).nth(choice) {
+            Some(choice) => Act::Change(choice.change.clone()),
+            None => return,
+        },
         Some(Row::Actions { actions, .. }) => match actions.get(choice) {
             Some((_, act)) => act.clone(),
             None => return,

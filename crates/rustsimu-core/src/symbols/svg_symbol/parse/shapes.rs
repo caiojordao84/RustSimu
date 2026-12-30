@@ -3,7 +3,7 @@
 use roxmltree::Node;
 
 use super::paths::{parse_points, parse_svg_path_d, qet_arc_to_polyline};
-use crate::symbols::svg_symbol::{SvgFill, SvgPen, SvgShape};
+use crate::symbols::svg_symbol::{SvgFill, SvgLight, SvgPen, SvgShape};
 
 /// O traço de um elemento. `base`: a espessura de base, se o desenho a declara.
 pub(super) fn pen_of(node: Node, base: Option<f32>) -> SvgPen {
@@ -17,7 +17,24 @@ pub(super) fn pen_of(node: Node, base: Option<f32>) -> SvgPen {
             _ => 1.0,
         },
         alert: node.attribute("data-aviso").is_some(),
+        light: light_of(node),
     }
+}
+
+/// A luz de uma forma de um LED: a cor é a do ficheiro.
+fn light_of(node: Node) -> Option<SvgLight> {
+    let channel = node.attribute("data-luz")?.parse().ok()?;
+    let colour = [node.attribute("stroke"), node.attribute("fill")];
+    let hex = colour.into_iter().flatten().find_map(|c| {
+        let c = c.strip_prefix('#').filter(|c| c.len() == 6)?;
+        u32::from_str_radix(c, 16).ok()
+    });
+    let [_, r, g, b] = hex.unwrap_or(0).to_be_bytes();
+    Some(SvgLight {
+        channel,
+        rgb: [r, g, b],
+        glow: 4,
+    })
 }
 
 /// `None` num elemento que não se desenha, ou sem pontos que cheguem.

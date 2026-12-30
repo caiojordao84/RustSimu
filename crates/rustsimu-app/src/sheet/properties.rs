@@ -7,10 +7,12 @@ mod details;
 mod drawing;
 mod electric;
 mod fluids;
+mod params;
 
 use details::{library_rows, name_rows, parts_rows, pin_rows};
 use drawing::{cable_rows, color_rows, shape_rows, table_rows, text_rows, wire_rows};
 use electric::{loose_contact_rows, special_rows};
+use params::param_rows;
 
 use crate::sheet::editor::Editor;
 use rustsimu_core::editing::properties::{ActuatorTag, Change};
@@ -38,6 +40,8 @@ pub enum Input {
     Pressure,
     Flow,
     Text,
+    /// Um ajuste declarado da peça, pela chave.
+    Param(&'static str),
     ValveName,
     ValveFlow,
     ArcStart,
@@ -91,6 +95,15 @@ pub struct TextField {
     pub input: Input,
     /// O nome fica ao lado do campo, e não por cima.
     pub beside: bool,
+    /// Nome comprido, em várias linhas, com um campo pequeno ao lado.
+    pub long_label: bool,
+}
+
+/// Uma faixa: o que diz, e as cores que pode ter. Sem nenhuma ligada, nenhuma diz o valor dela.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Band {
+    pub name: String,
+    pub choices: Vec<Choice>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -110,6 +123,8 @@ pub enum Row {
         label: String,
         choices: Vec<Choice>,
     },
+    /// As faixas de cor de uma resistência.
+    Bands(Vec<Band>),
     /// Os botões − e + de um valor, com ele no meio.
     Stepper {
         value: String,
@@ -141,6 +156,7 @@ fn text_field(label: String, value: &str, hint: &str, input: Input) -> TextField
         hint: hint.to_string(),
         input,
         beside: false,
+        long_label: false,
     }
 }
 
@@ -235,6 +251,7 @@ pub fn rows(
         name_rows(lang, item, &mut rows);
         loose_contact_rows(lang, e, item, &mut rows);
         special_rows(lang, item, &mut rows);
+        param_rows(lang, item, &mut rows);
         library_rows(lang, libraries, item, &mut rows);
         pin_rows(lang, e, item, &mut rows);
         parts_rows(lang, e, item, &mut rows);
@@ -278,6 +295,7 @@ pub fn change_for(input: Input, item: &SchematicItem, text: String) -> Option<Ch
         Input::Actuator(tag) => Some(Change::ActuatorTag(tag, text)),
         Input::Pressure => Some(Change::Pressure(text)),
         Input::Flow => Some(Change::Flow(text)),
+        Input::Param(key) => Some(Change::Param(key, text)),
         Input::Text => Some(Change::Text(text)),
         Input::ValveName => {
             valve(&|c| c.descricao = (!text.trim().is_empty()).then(|| text.clone()))

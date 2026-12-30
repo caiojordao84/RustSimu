@@ -62,7 +62,7 @@ pub fn simulates(item: &SchematicItem) -> bool {
         return symbol.is_ok();
     }
     if crate::symbols::pneu::classe::fluidsim_class_of(item).is_some() {
-        return true;
+        return crate::sim::fluids::takes_part(item);
     }
     if crate::symbols::dictionary::global_concept_dictionary()
         .resolve_item(item)
@@ -142,7 +142,7 @@ pub fn import_dropped(
     match ext.as_str() {
         "cad" => Some(Vec::new()),
         "ct" => Some(
-            std::fs::read(path)
+            crate::base::disk::read(path)
                 .map(|b| crate::files::ct::dropped_objects(lang, &b))
                 .unwrap_or_default(),
         ),
@@ -245,6 +245,13 @@ pub fn for_cad_export_in(
     {
         report.notes.push(
             lang.tr("O .cad não salva a seção nem o comprimento dos fios.")
+                .into(),
+        );
+    }
+    // As que ficam de fora já estão na lista.
+    if (doc.items.iter()).any(|i| !i.params.is_empty() && cad_representable(i)) {
+        report.notes.push(
+            lang.tr("O .cad não salva os ajustes nem as falhas das peças.")
                 .into(),
         );
     }

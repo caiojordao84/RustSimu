@@ -19,7 +19,36 @@ permissions:
   contents: write
 
 jobs:
+  # A partir da 0.0.4, nenhuma versão sai com peças do âmbito dela por provar (Docs/decisoes/52-o-que-entra-na-0-0-4a.md).
+  # Um ensaio à mão, sem publicar, continua a fazer os pacotes.
+  proven-parts:
+    name: Check that every part is proven
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check the parts of this version
+        env:
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true }}
+        run: |
+          if [[ "$PUBLISH" != "true" ]]; then
+            python3 Docs/Component-Library-RustSimu/lista.py --verificar
+            exit
+          fi
+          # A tag e a versão que o programa mostra: basta uma ser a 0.0.4 para a regra valer.
+          TAG="$INPUT_RELEASE_TAG"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          PROGRAM="$(awk -F'"' '/^version = "/ && !f {print $2; f=1}' Cargo.toml)"
+          for VERSION in "$TAG" "$PROGRAM"; do
+            python3 Docs/Component-Library-RustSimu/lista.py --publicar "$VERSION"
+          done
+
   build-windows:
+    needs: proven-parts
     name: Build Windows (Portable ZIP + User Setup)
     runs-on: windows-latest
     steps:
@@ -95,6 +124,7 @@ jobs:
           if-no-files-found: error
 
   build-linux:
+    needs: proven-parts
     name: Build Linux (tar.gz, AppImage, deb, rpm)
     runs-on: ubuntu-22.04
     steps:
@@ -163,6 +193,7 @@ jobs:
           if-no-files-found: error
 
   build-macos:
+    needs: proven-parts
     name: Build macOS (universal .dmg)
     runs-on: macos-latest
     steps:
@@ -212,6 +243,7 @@ jobs:
           if-no-files-found: error
 
   build-android:
+    needs: proven-parts
     name: Build Android
     uses: ./.github/workflows/android.yml
     with:

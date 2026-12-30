@@ -1,30 +1,16 @@
 //! O `.qet` leva o desenho da folha e tudo o que é preciso para o reabrir igual, mesmo depois
 //! de gravado no QElectroTech, que só guarda os atributos que conhece.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 
-use crate::comum::Pasta;
+use crate::comum::{every_part, Pasta};
 use rustsimu_core::editing::place_part_wired;
 use rustsimu_core::files::qet;
-use rustsimu_core::library::{fluid_entries, LibraryPart};
 use rustsimu_core::model::{ProjectPage, SchematicDocument, SchematicItem};
 use rustsimu_core::sheet::parts_table;
 use rustsimu_core::sim;
-use rustsimu_core::symbols::symbol_catalog;
 use rustsimu_core::text::i18n::AppLanguage;
 use serde_json::Value;
-
-fn every_part() -> Vec<LibraryPart> {
-    let native = symbol_catalog();
-    let native = native.iter().map(|s| LibraryPart::Native(s.tipo));
-    let fluids = (0..=4).flat_map(fluid_entries);
-    let fluids = fluids.map(|e| LibraryPart::Fluid(e.classe.to_string()));
-    let mut seen = HashSet::new();
-    native
-        .chain(fluids)
-        .filter(|p| seen.insert(format!("{p:?}")))
-        .collect()
-}
 
 /// Uma folha com todas as peças da biblioteca, em várias posições.
 fn library_sheet() -> SchematicDocument {

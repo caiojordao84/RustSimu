@@ -2,13 +2,13 @@
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 use slint::{ComponentHandle, SharedPixelBuffer};
 
-use crate::app::gpu;
 use crate::app::state::State;
 use crate::app::worker::{Area, Drawn, Worker};
+use crate::app::{gpu, pace};
 use crate::sheet::{self, Frame, View};
 use crate::AppWindow;
 
@@ -156,10 +156,7 @@ impl GpuDrawing {
     /// não existe.
     fn setup(&mut self, api: &slint::GraphicsAPI) {
         self.texture = None;
-        if let slint::GraphicsAPI::NativeOpenGL { get_proc_address } = api {
-            // SAFETY: a função vem do contexto OpenGL do Slint, atual neste aviso.
-            self.sheet = unsafe { gpu::GpuSheet::new(get_proc_address) };
-        }
+        self.sheet = gpu::GpuSheet::on(api);
     }
 
     /// Com o zoom a mudar várias vezes seguidas (dois dedos, roda do rato), as letras mudariam de
@@ -289,6 +286,16 @@ pub(crate) fn draw_on_gpu(ui: &AppWindow, state: &Rc<RefCell<State>>) {
                     }
                 }
             }
+            RenderingState::AfterRendering if pace::on() => {
+                // Depois de esta ir para o ecrã: regista-a e pede a seguinte.
+                let weak = weak.clone();
+                slint::Timer::single_shot(Duration::ZERO, move || {
+                    pace::note("imagem", Duration::ZERO);
+                    if let Some(ui) = weak.upgrade() {
+                        ui.window().request_redraw();
+                    }
+                });
+            }
             RenderingState::RenderingTeardown => {
                 drawing.sheet = None;
                 drawing.texture = None;
@@ -303,6 +310,9 @@ pub(crate) fn draw_on_gpu(ui: &AppWindow, state: &Rc<RefCell<State>>) {
 /// Com `RUSTSIMU_TEMPOS=1`, o tempo de cada imagem vê-se na barra de baixo e na saída de erros. É para
 /// quem afina o desenho; quem usa o programa não o vê.
 fn measuring() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    return crate::app::desktop::mede();
+    #[cfg(not(target_arch = "wasm32"))]
     std::env::var_os("RUSTSIMU_TEMPOS").is_some()
 }
 

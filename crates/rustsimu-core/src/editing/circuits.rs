@@ -47,7 +47,7 @@ pub struct Card {
     pub description: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Circuit {
     pub card: Card,
     pub doc: SchematicDocument,
@@ -411,7 +411,7 @@ impl Kept for Circuit {
     /// Lê um bloco; qualquer projeto serve, e dele fica a primeira folha com peças.
     fn read(path: &Path) -> Result<Self, Failure> {
         let project = crate::files::io::load_project(path)?;
-        let text = std::fs::read(path)?;
+        let text = crate::base::disk::read(path)?;
         let card = (std::str::from_utf8(&text).ok())
             .and_then(|text| toml::from_str::<Labelled>(text).ok())
             .unwrap_or_default()

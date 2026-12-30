@@ -20,18 +20,12 @@ pub(super) fn fluid_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec
     let Some(class) = rustsimu_core::symbols::pneu::classe::fluidsim_class_of(item) else {
         return false;
     };
-    let value = pneu::descricao_valor_in(lang, &class, &item.value);
     let links = pneu::vinculos_da_classe(&class);
     let valve = item.symbol_id_or_slug().and_then(ConfigValvula::de_codigo);
-    if value.is_none() && links.is_none() && valve.is_none() {
+    if links.is_none() && valve.is_none() {
         return false;
     }
     rows.push(Row::Divider);
-    if let Some((label, reading)) = value {
-        let hint = pneu::valor_inicial(&class);
-        rows.push(field(tr(lang, label), &item.value, hint, Input::Value));
-        rows.push(Row::Note(lang.format("Simula com: {}", &[&reading])));
-    }
     if let Some((first, second)) = links {
         for (slot, label) in [(7, Some(first)), (8, second)] {
             if let Some(label) = label {
@@ -125,9 +119,12 @@ fn valve_rows(lang: AppLanguage, cfg: &ConfigValvula, rows: &mut Vec<Row>) {
             })
             .into(),
     });
-    let flow = cfg.caudal_lpm.to_string();
-    let label = lang.tr("Vazão nominal (L/min)").to_string();
-    rows.push(field(label, &flow, "360", Input::ValveFlow));
+    // A de uma válvula de ar está nos ajustes dela.
+    if cfg.meio == Meio::Oleo {
+        let flow = cfg.caudal_lpm.to_string();
+        let label = lang.tr("Vazão nominal (L/min)").to_string();
+        rows.push(field(label, &flow, "20", Input::ValveFlow));
+    }
 }
 
 /// Faz a alteração de um lado da válvula.

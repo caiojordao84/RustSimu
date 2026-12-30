@@ -9,14 +9,14 @@ use crate::base::scene::Place;
 use crate::model::symbol::SymbolDef;
 use crate::model::{transform_offset_f32, ItemSimState, MotorMode, SchematicItem};
 use crate::sheet::labels;
-use crate::symbols::pneu::{cilindro, pressao, svg_editaveis, symbols as pneu};
+use crate::symbols::pneu::{cilindro, pressao, svg_editaveis, symbols as pneu, valvulas_fixas};
 use crate::symbols::svg_symbol::{get_parsed_svg, has_svg, SvgShape};
 use crate::symbols::symbol_of;
 
 /// Peça acionada na simulação, pelas mesmas regras da folha do computador.
 fn is_active(item: &SchematicItem, st: &ItemSimState) -> bool {
     let running =
-        matches!(item.tipo, 1000..=1012) && (st.motor_dir != 0 || st.motor_mode != MotorMode::Off);
+        matches!(item.tipo, 1000..=1018) && (st.motor_dir != 0 || st.motor_mode != MotorMode::Off);
     st.active
         || st.manual_latched
         || running
@@ -73,7 +73,7 @@ impl SvgSheet<'_> {
         let st = self.doc.sim.get(item.id);
         let drawing = self.library_drawing(item, slug, &st, has_fluids);
         // Num cilindro de ar vê-se o movimento e o ar nas câmaras: só uma avaria muda a cor.
-        let air_cylinder = cilindro::e_cilindro(slug);
+        let air_cylinder = cilindro::tem_curso(slug);
         let color = self
             .live_ink(item, &st)
             .filter(|_| !air_cylinder || st.fault)
@@ -91,14 +91,13 @@ impl SvgSheet<'_> {
         write_drawing(&mut self.out, item, &drawing, ink, self.scale);
 
         if has_fluids && pneu::classe_manometro(slug) {
-            let (x, y) = svg_editaveis::CENTRO_MANOMETRO;
-            let (dx, dy) = transform_offset_f32(x, y, item.orientation);
+            let (dx, dy) = svg_editaveis::centro_da_leitura(slug, item.orientation);
             let at = (
                 (item.x1 as f32 + dx) * self.scale,
                 (item.y1 as f32 + dy + 0.9) * self.scale,
             );
             let reading = pneu::leitura_manometro(slug, st.timer_elapsed_ms);
-            let size = labels::READING_TEXT * self.letters;
+            let size = labels::reading_text(slug, &reading) * self.letters;
             self.text(at, r#" text-anchor="middle""#, size, &color, &reading);
         }
         if item.show_tag == 1 && !item.tag.is_empty() {
@@ -128,19 +127,23 @@ impl SvgSheet<'_> {
         has_fluids: bool,
     ) -> String {
         let animated = has_fluids
-            .then(|| pneu::chave_animada(slug, st.timer_elapsed_ms))
+            .then(|| {
+                pneu::chave_animada(
+                    &valvulas_fixas::desenho_da_peca(item, slug),
+                    st.timer_elapsed_ms,
+                )
+            })
             .flatten();
         if let Some(key) = animated {
             return key;
         }
-        let simulated = self.opts.simulation || has_fluids;
-        let dir = if simulated { st.motor_dir } else { 0 };
-        let active_key = pneu::chave_ativa(slug, dir);
-        let use_active = if simulated {
-            st.active || (self.opts.simulation && st.manual_latched) || pneu::classe_manometro(slug)
-        } else {
-            item.symbol_state == Some('1')
-        };
+        if !self.opts.simulation && !has_fluids {
+            return pneu::chave_parada(item, slug);
+        }
+        let active_key = pneu::chave_ativa(slug, st.motor_dir);
+        let use_active = st.active
+            || (self.opts.simulation && st.manual_latched)
+            || pneu::classe_manometro(slug);
         if use_active && get_parsed_svg(&active_key).is_some() {
             active_key
         } else {
@@ -273,7 +276,8 @@ impl SvgSheet<'_> {
                 xml_escape(&item.tag)
             );
         }
-        if settings.show_values_flag() && item.show_value == 1 && !item.value.is_empty() {
+        if settings.show_values_flag() && item.show_value == 1 && crate::sheet::tag::has_value(item)
+        {
             let (place, text) = labels::value(item);
             let color = self.pick("#374151", "#5c6675");
             self.write_label(place, labels::VALUE_TEXT, color, &text);

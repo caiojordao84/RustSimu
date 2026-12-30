@@ -1,0 +1,428 @@
+// Durante a simulação: a janela de um aparelho de medida. As leituras em cima, o gráfico dos últimos
+// segundos ou o ecrã de um osciloscópio, e os botões que se rodam.
+import { Theme, I18n, ToolButton } from "../controls/controls.slint";
+import { Card, ScrollArea } from "../controls/card.slint";
+import { Options } from "../controls/form.slint";
+
+// `channel`: 0 sem canal, 1 ou 2 com a cor dele.
+export struct MeterTile {
+    name: string,
+    value: string,
+    channel: int,
+}
+
+export struct MeterKnob {
+    key: string,
+    name: string,
+    value: string,
+    less: bool,
+    more: bool,
+}
+
+export global Meters {
+    in-out property <bool> open;
+    in property <string> title;
+    in property <bool> scope;
+    // Tem gráfico: um cronômetro só tem o tempo.
+    in property <bool> plotted;
+    in property <bool> counts-energy;
+    in property <string> warning;
+    in property <[MeterTile]> tiles;
+    in property <[MeterTile]> stats;
+    in property <[string]> positions;
+    in property <int> position;
+    in property <[string]> spans;
+    in property <int> span;
+    in property <[MeterKnob]> knobs;
+    in property <bool> held;
+    // À espera do disparo, e parado numa captura única.
+    in property <bool> waiting;
+    in property <bool> captured;
+    // O desenho, em pontos do sítio que ele ocupa.
+    in-out property <float> plot-width: 600;
+    in-out property <float> plot-height: 240;
+    in property <bool> has-trace;
+    in property <[string]> curves;
+    in property <[float]> zeros;
+    in property <float> level;
+    in property <int> level-channel;
+    // Abaixo de zero, não houve disparo.
+    in property <float> fired: -1;
+    in property <string> top-label;
+    in property <string> bottom-label;
+    in-out property <bool> cursors;
+    in property <float> cursor-a;
+    in property <float> cursor-b;
+    callback refresh();
+    callback close();
+    callback turn(string, bool);
+    callback position-chosen(int);
+    callback span-chosen(int);
+    callback hold();
+    callback restart();
+    callback reset-energy();
+    callback arm();
+    callback cursor-moved(int, float);
+    callback save();
+    // As cores do ecrã, que é escuro nos dois temas, como o de um aparelho.
+    out property <color> glass: #101D31;
+    out property <color> glass-line: #2A3B55;
+    out property <color> glass-text: #BDCDE0;
+    // A largura de cada caixa, com tantas quantas couberem numa linha.
+    public pure function column(room: length, least: length, count: int) -> length {
+        return max(least, (room + 8px) / max(1, min(count, floor((room + 8px) / (least + 8px)))) - 8px);
+    }
+    public pure function ink(channel: int) -> color {
+        return channel == 2 ? #FFC66C : #5CE5CF;
+    }
+}
+
+component TileBox inherits Rectangle {
+    in property <MeterTile> tile;
+    in property <bool> large;
+    border-radius: 8px;
+    background: Theme.surface-2;
+    border-width: 1px;
+    border-color: Theme.border;
+    accessible-role: text;
+    accessible-label: root.tile.name + " " + root.tile.value;
+    VerticalLayout {
+        padding: 8px;
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 2px;
+        HorizontalLayout {
+            spacing: 6px;
+            if root.tile.channel > 0: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 14px;
+                    height: 8px;
+                    border-radius: 2px;
+                    background: Meters.glass;
+                    Rectangle {
+                        height: 2px;
+                        width: 10px;
+                        background: Meters.ink(root.tile.channel);
+                    }
+                }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.tile.name;
+                color: Theme.text-2;
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+        Text {
+            text: root.tile.value;
+            color: Theme.text;
+            font-size: root.large ? 20px : 15px;
+            font-weight: 700;
+            overflow: elide;
+        }
+    }
+}
+
+component Tiles inherits FlexboxLayout {
+    in property <length> least: 118px;
+    in property <[MeterTile]> all;
+    in property <bool> large;
+    spacing: 8px;
+    for t in root.all: TileBox {
+        tile: t;
+        large: root.large;
+        width: Meters.column(root.width, root.least, root.all.length);
+    }
+}
+
+component Cursor inherits Rectangle {
+    in property <float> part;
+    in property <string> name;
+    in property <length> parent-width;
+    callback moved(float);
+    x: root.part * root.parent-width - self.width / 2;
+    width: 28px;
+    height: 100%;
+    Rectangle {
+        width: 1px;
+        background: #FFFFFF;
+    }
+    Rectangle {
+        y: 4px;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: #FFFFFF;
+        Text {
+            text: root.name;
+            color: Meters.glass;
+            font-size: 11px;
+            font-weight: 700;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: ew-resize;
+        moved => {
+            if self.pressed {
+                root.moved((root.x + self.mouse-x) / root.parent-width);
+            }
+        }
+    }
+}
+
+component Plot inherits Rectangle {
+    background: Meters.glass;
+    border-radius: 8px;
+    clip: true;
+    function measure() {
+        Meters.plot-width = self.width / 1px;
+        Meters.plot-height = self.height / 1px;
+        Meters.refresh();
+    }
+    init => { root.measure(); }
+    changed width => { root.measure(); }
+    changed height => { root.measure(); }
+    for i in 9: Rectangle {
+        x: (i + 1) * root.width / 10;
+        width: 1px;
+        background: Meters.glass-line;
+    }
+    for i in (Meters.scope ? 7 : 3): Rectangle {
+        y: (i + 1) * root.height / (Meters.scope ? 8 : 4);
+        height: 1px;
+        background: Meters.glass-line;
+    }
+    // O zero de cada canal, ou o do gráfico.
+    for y[i] in Meters.zeros: Rectangle {
+        visible: !Meters.scope || Meters.curves[i] != "";
+        y: y * 1px;
+        height: 1px;
+        background: Meters.scope ? Meters.ink(i + 1).with-alpha(0.45) : Meters.glass-text.with-alpha(0.6);
+    }
+    if Meters.fired >= 0: Rectangle {
+        x: Meters.fired * 1px;
+        width: 1px;
+        background: Meters.glass-text.with-alpha(0.5);
+    }
+    if Meters.scope && Meters.has-trace: Rectangle {
+        x: 0;
+        y: Meters.level * 1px - 4px;
+        width: 10px;
+        height: 8px;
+        border-radius: 2px;
+        background: Meters.ink(Meters.level-channel + 1);
+    }
+    for curve[i] in Meters.curves: Path {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.width / 1px;
+        viewbox-height: root.height / 1px;
+        commands: curve;
+        stroke: Meters.ink(i + 1);
+        stroke-width: 1.8px;
+    }
+    Text {
+        x: 14px;
+        y: 6px;
+        text: Meters.top-label;
+        color: Meters.glass-text;
+        font-size: 11px;
+    }
+    Text {
+        x: 14px;
+        y: root.height - self.height - 6px;
+        text: Meters.bottom-label;
+        color: Meters.glass-text;
+        font-size: 11px;
+    }
+    if !Meters.has-trace || (Meters.scope && Meters.waiting): Text {
+        x: root.width - self.width - 12px;
+        y: root.height - self.height - 6px;
+        text: Meters.scope && Meters.waiting ? I18n.t("À espera do disparo") : I18n.t("Ainda não há medições.");
+        color: Meters.glass-text;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    if Meters.scope && Meters.cursors: Cursor {
+        parent-width: root.width;
+        part: Meters.cursor-a;
+        name: "1";
+        moved(p) => { Meters.cursor-moved(0, p); }
+    }
+    if Meters.scope && Meters.cursors: Cursor {
+        parent-width: root.width;
+        part: Meters.cursor-b;
+        name: "2";
+        moved(p) => { Meters.cursor-moved(1, p); }
+    }
+}
+
+component StepButton inherits Rectangle {
+    in property <bool> up;
+    in property <string> label;
+    in property <bool> enabled;
+    callback clicked();
+    width: Theme.desktop ? 28px : 38px;
+    height: Theme.desktop ? 28px : 38px;
+    border-radius: 6px;
+    background: touch.pressed ? Theme.surface-3 : touch.has-hover && root.enabled ? Theme.hover : transparent;
+    opacity: root.enabled ? 1 : 0.35;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    Image {
+        width: 14px;
+        height: 14px;
+        source: root.up ? @image-url("../icons/add.svg") : @image-url("../icons/minus.svg");
+        colorize: Theme.text;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+component KnobBox inherits Rectangle {
+    in property <MeterKnob> knob;
+    border-radius: 8px;
+    background: Theme.surface-2;
+    border-width: 1px;
+    border-color: Theme.border;
+    VerticalLayout {
+        padding: 6px;
+        spacing: 2px;
+        Text {
+            text: root.knob.name;
+            color: Theme.text-2;
+            font-size: 11.5px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            StepButton {
+                label: I18n.t("Diminuir") + ": " + root.knob.name;
+                enabled: root.knob.less;
+                clicked => { Meters.turn(root.knob.key, false); }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.knob.value;
+                color: Theme.text;
+                font-size: 13px;
+                font-weight: 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            StepButton {
+                up: true;
+                label: I18n.t("Aumentar") + ": " + root.knob.name;
+                enabled: root.knob.more;
+                clicked => { Meters.turn(root.knob.key, true); }
+            }
+        }
+    }
+}
+
+export component MeterDialog inherits Card {
+    title: Meters.title;
+    closable: true;
+    card-width: Meters.scope ? 860px : Meters.counts-energy ? 760px : Meters.plotted ? 680px : 360px;
+    ScrollArea {
+        limit: root.free-height;
+        VerticalLayout {
+            spacing: 12px;
+            if Meters.warning != "": Text {
+                text: Meters.warning;
+                color: Theme.danger;
+                font-size: 13px;
+                font-weight: 600;
+                wrap: word-wrap;
+            }
+            if !Meters.scope && Meters.tiles.length > 0: Tiles {
+                width: root.inner-width;
+                all: Meters.tiles;
+                large: true;
+                least: 134px;
+            }
+            if Meters.positions.length > 0: Options {
+                choices: Meters.positions;
+                current: Meters.position;
+                inner: root.inner-width;
+                picked(i) => { Meters.position-chosen(i); }
+            }
+            if Meters.plotted: Plot {
+                height: Meters.scope ? max(200px, min(360px, root.free-height * 0.5)) : 200px;
+            }
+            if Meters.scope && Meters.tiles.length > 0: Tiles {
+                // Cinco por linha: uma linha para cada canal.
+                least: 148px;
+                width: root.inner-width;
+                all: Meters.tiles;
+            }
+            if Meters.stats.length > 0 && Meters.plotted: Tiles {
+                least: 90px;
+                width: root.inner-width;
+                all: Meters.stats;
+            }
+            if Meters.plotted: FlexboxLayout {
+                width: root.inner-width;
+                spacing: 8px;
+                ToolButton {
+                    icon: Meters.held ? @image-url("../icons/play.svg") : @image-url("../icons/pause.svg");
+                    text: Meters.held ? I18n.t("Seguir a medição") : I18n.t("Parar o gráfico");
+                    active: Meters.held;
+                    clicked => { Meters.hold(); }
+                }
+                if !Meters.scope: ToolButton {
+                    icon: @image-url("../icons/restart.svg");
+                    text: I18n.t("Recomeçar o gráfico");
+                    clicked => { Meters.restart(); }
+                }
+                if Meters.counts-energy: ToolButton {
+                    text: I18n.t("Zerar a energia");
+                    clicked => { Meters.reset-energy(); }
+                }
+                if Meters.scope: ToolButton {
+                    text: I18n.t("Armar de novo");
+                    enabled: Meters.captured;
+                    clicked => { Meters.arm(); }
+                }
+                if Meters.scope: ToolButton {
+                    text: I18n.t("Cursores");
+                    active: Meters.cursors;
+                    clicked => {
+                        Meters.cursors = !Meters.cursors;
+                        Meters.refresh();
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("../icons/save.svg");
+                    text: I18n.t("Salvar em CSV");
+                    enabled: Meters.has-trace;
+                    clicked => { Meters.save(); }
+                }
+            }
+            if Meters.plotted && !Meters.scope: Options {
+                name: I18n.t("Janela do gráfico");
+                choices: Meters.spans;
+                current: Meters.span;
+                inner: root.inner-width;
+                picked(i) => { Meters.span-chosen(i); }
+            }
+            if Meters.knobs.length > 0: FlexboxLayout {
+                width: root.inner-width;
+                spacing: 8px;
+                for k in Meters.knobs: KnobBox {
+                    knob: k;
+                    width: Meters.column(root.inner-width, 188px, Meters.knobs.length);
+                }
+            }
+        }
+    }
+}

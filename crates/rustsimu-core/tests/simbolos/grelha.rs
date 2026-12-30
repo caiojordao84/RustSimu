@@ -13,7 +13,11 @@ use rustsimu_core::symbols::{find_symbol, symbol_catalog};
 /// Peças nativas com algum borne no meio módulo (3 u). A geometria vem do CADe_SIMU original e
 /// não pode mudar, senão os `.cad` deixam de abrir ligados. Uma peça nova não entra aqui sem motivo.
 const NATIVE_HALF_MODULE: &[i32] = &[
-    6008, 6009, 6010, 6011, 6012, 6013, 6014, 7002, 7003, 7006, 7007, 7010, 7011, 7014, 7015,
+    // Transístores e tirístores: a base ou a porta fica a 9 u, para a etiqueta e o nome do borne
+    // caberem. As entradas de um operacional ficam a 6 u uma da outra.
+    1085, 1089, 1091, 1092, 1093, 1094, 1095, 1096, 1097, 1098, 1100, 1103, 1104,
+    // Lâmpada de dois filamentos: o borne comum fica ao meio dos outros dois.
+    1123, 6008, 6009, 6010, 6011, 6012, 6013, 6014, 7002, 7003, 7006, 7007, 7010, 7011, 7014, 7015,
     // Vacuostatos: `+`, `-` e `Q` a 3 u uns dos outros, por cima da tomada de vácuo.
     7576, 7588, 8002, 8003, 8006, 8007, 8010, 8011, 8014, 8015, 8018, 8019, 8032,
     // Atuadores com eletroválvula: as vias de ar ficam a 3 u umas das outras, como nas válvulas.

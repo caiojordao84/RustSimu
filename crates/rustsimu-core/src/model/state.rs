@@ -93,6 +93,8 @@ pub struct ItemSimState {
     pub sensor_triggered: bool,
     /// Polos fundidos de um fusível (bit 0 = primeira fase). Ver `sim::rules::blown_poles`.
     pub blown_poles: u8,
+    /// Quanto brilha cada LED da peça, ou se cada díodo do desenho conduz: de 0 a 4.
+    pub glow: [u8; 2],
 }
 
 impl ItemSimState {
@@ -103,7 +105,7 @@ impl ItemSimState {
 
 /// Estado dinâmico completo de simulação de um circuito/folha esquemática.
 /// Totalmente transitório e desacoplado dos dados persistidos de desenho do circuito.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct SimState {
     pub items: HashMap<i32, ItemSimState>,
     /// Cache da rede topológica estática do circuito (evita recalculação O(N^2) a cada tick).
@@ -120,6 +122,13 @@ pub struct SimState {
     pub fluid_kpa_by_wire: HashMap<i32, u32>,
     /// Tubos em vácuo.
     pub vacuum_wires: std::collections::HashSet<i32>,
+    /// A tensão das bobinas ligadas, pela TAG (V).
+    pub coil_volts: HashMap<String, f64>,
+    /// As tensões e as correntes da folha.
+    pub electric: crate::model::network::ElectricReading,
+    pub energy: crate::model::network::Energy,
+    /// O que os aparelhos de medida mostram, pelo id da peça.
+    pub meters: HashMap<i32, crate::model::instruments::Meter>,
     /// Relógio interno da simulação para Interruptor Horário Semanal (`9014`, minutos desde Segunda 00:00).
     pub sim_clock_minutes: u32,
     /// Contador de ticks da simulação.
@@ -182,6 +191,10 @@ impl SimState {
         self.mixed_fluid_wires.clear();
         self.fluid_kpa_by_wire.clear();
         self.vacuum_wires.clear();
+        self.coil_volts.clear();
+        self.electric = Default::default();
+        self.energy = Default::default();
+        self.meters.clear();
         self.sim_clock_minutes = 0;
         self.sim_tick_count = 0;
     }

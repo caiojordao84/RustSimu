@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6" width="148" height="128" viewBox="-88 -16 148 128">
+  <title>Transistor IGBT (Com diodo)</title>
+  <g fill="none" stroke="#111827" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="-68,72 -30,72 -30,28"/>
+    <line x1="-22" y1="26" x2="-22" y2="38" stroke-width="2.6"/>
+    <line x1="-22" y1="42" x2="-22" y2="54" stroke-width="2.6"/>
+    <line x1="-22" y1="58" x2="-22" y2="70" stroke-width="2.6"/>
+    <polyline points="0,4 0,21 -22,32"/>
+    <polyline points="-22,64 0,75 0,92"/>
+    <polygon points="-1.1,74.45 -11.74,73.38 -8.34,66.58" fill="#000"/>
+    <polyline points="0,13 34,13 34,37"/>
+    <polyline points="34,61 34,83 0,83"/>
+    <circle cx="0" cy="13" r="2.2" fill="#000"/>
+    <circle cx="0" cy="83" r="2.2" fill="#000"/>
+    <polygon points="20,61 48,61 34,38" fill="none"/>
+    <line x1="20" y1="37" x2="48" y2="37" stroke-width="2.2"/>
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-label="C"/>
+    <circle class="qet-terminal" cx="-72" cy="72" r="4" fill="#dc2626" stroke="none" data-label="G"/>
+    <circle class="qet-terminal" cx="0" cy="96" r="4" fill="#dc2626" stroke="none" data-label="E"/>
+  </g>
+</svg>

@@ -2,6 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Quantos psi tem um MPa.
+const PSI_PER_MPA: f32 = 145.037_74;
+
 /// Unidade de pressão operacional para fonte de ar comprimido (padrão FluidSIM: `MPa`, `bar`, `PSI`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum PneuPressureUnit {
@@ -49,15 +52,20 @@ impl PneuPressureUnit {
         match self {
             Self::MPa => 2.0,
             Self::Bar => 20.0,
-            Self::Psi => 294.0,
+            Self::Psi => 290.1,
         }
+    }
+
+    /// O vácuo mais fundo que se pode pedir a uma fonte.
+    pub fn min_value(self) -> f32 {
+        self.from_mpa(-0.1)
     }
 
     pub fn default_value(self) -> f32 {
         match self {
             Self::MPa => 0.6,
             Self::Bar => 6.0,
-            Self::Psi => 88.2,
+            Self::Psi => 87.0,
         }
     }
 
@@ -73,17 +81,17 @@ impl PneuPressureUnit {
         let mpa = match self {
             Self::MPa => val,
             Self::Bar => val / 10.0,
-            Self::Psi => val / 147.0,
+            Self::Psi => val / PSI_PER_MPA,
         };
-        mpa.clamp(0.0, 2.0)
+        mpa.clamp(-0.1, 2.0)
     }
 
     pub fn from_mpa(self, mpa: f32) -> f32 {
-        let mpa = mpa.clamp(0.0, 2.0);
+        let mpa = mpa.clamp(-0.1, 2.0);
         match self {
             Self::MPa => mpa,
             Self::Bar => mpa * 10.0,
-            Self::Psi => mpa * 147.0,
+            Self::Psi => mpa * PSI_PER_MPA,
         }
     }
 }

@@ -1,6 +1,6 @@
 //! As classes que o programa simula desde o início, de ar e de comando.
 
-use super::bornes::{B1, B2, B3, B5, BA, BPEW, BPS, BSW};
+use super::bornes::{B1, B2, B3, B5, BA, BPEW, BPS, BPVP, BSW};
 use super::Dominio::{ElectricCommand, Electropneumatic, Pneumatic};
 use super::{seed, Conceito};
 
@@ -30,7 +30,7 @@ pub(super) static PRINCIPAIS: &[Conceito] = &[
         "DRV_pneu",
         "pneu.valve.pressure_relief",
         Pneumatic,
-        B2,
+        BPVP,
         "-V",
         true,
         "Válvula reguladora de pressão",
@@ -180,7 +180,7 @@ pub(super) static PRINCIPAIS: &[Conceito] = &[
         "SchnellEV",
         "pneu.valve.quick_exhaust",
         Pneumatic,
-        B2,
+        B3,
         "-V",
         true,
         "Escape rápido",

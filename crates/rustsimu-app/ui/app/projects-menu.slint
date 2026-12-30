@@ -156,11 +156,26 @@ export component ProjectsMenu inherits Rectangle {
                         }
                     }
                     if App.projects.length > 0: Heading { text: (App.desktop ? I18n.t("Recentes") : I18n.t("Projetos salvos")).to-uppercase(); }
-                    for name[i] in App.projects: MenuRow {
-                        text: name;
-                        clicked => {
-                            App.menu-open = false;
-                            App.open-project(i);
+                    for name[i] in App.projects: HorizontalLayout {
+                        spacing: 6px;
+                        MenuRow {
+                            horizontal-stretch: 1;
+                            text: name;
+                            clicked => {
+                                App.menu-open = false;
+                                App.open-project(i);
+                            }
+                        }
+                        if !App.desktop: VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                icon: @image-url("../icons/delete.svg");
+                                label: I18n.t("Apagar") + " " + name;
+                                clicked => {
+                                    App.menu-open = false;
+                                    App.delete-project(i);
+                                }
+                            }
                         }
                     }
                     Heading { text: I18n.t("Exemplo").to-uppercase(); }

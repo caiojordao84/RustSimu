@@ -125,6 +125,7 @@ impl SymbolEditor {
         SvgPen {
             width: self.style.width,
             alert: self.style.alert,
+            light: None,
         }
     }
 
@@ -213,6 +214,7 @@ impl SymbolEditor {
             shape,
             pen: SvgPen {
                 alert: self.style.alert,
+                light: None,
                 ..Default::default()
             },
         });

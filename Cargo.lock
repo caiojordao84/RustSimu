@@ -4126,6 +4126,7 @@ dependencies = [
  "femtovg",
  "glow",
  "jni 0.21.1",
+ "js-sys",
  "resvg 0.42.0",
  "rfd",
  "rustsimu-core",
@@ -4135,6 +4136,10 @@ dependencies = [
  "slint-build",
  "tiny-skia 0.11.4",
  "ttf-parser 0.21.1",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
 ]
 
 [[package]]
@@ -4157,6 +4162,7 @@ dependencies = [
  "tiny-skia 0.11.4",
  "toml 0.8.23",
  "ttf-parser 0.21.1",
+ "web-time",
 ]
 
 [[package]]

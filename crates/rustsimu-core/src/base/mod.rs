@@ -3,6 +3,7 @@
 
 pub mod archive;
 pub mod cp1252;
+pub mod disk;
 pub mod encoding;
 pub mod letters;
 pub mod order;

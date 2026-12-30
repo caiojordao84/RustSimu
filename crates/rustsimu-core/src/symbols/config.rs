@@ -25,7 +25,7 @@ pub enum NativeValveType {
 
 impl NativeValveType {
     /// Identificador textual curto gravado em `pins[8]`.
-    pub fn as_code(self) -> &'static str {
+    pub const fn as_code(self) -> &'static str {
         match self {
             Self::Direct => "DIRETA",
             Self::Valve32 => "3/2",
@@ -91,7 +91,7 @@ impl NativeValveType {
     }
 
     /// Rótulo legível na UI.
-    pub fn label(self) -> &'static str {
+    pub const fn label(self) -> &'static str {
         match self {
             Self::Direct => "Direta / Elétrica",
             Self::Valve32 => "3/2 Monoestável",
@@ -127,6 +127,52 @@ pub struct NativeActuatorConfig {
     pub fc_extended_tag: String,
     pub fc_mid_tag: String,
     pub mid_pos_pct: u8,
+}
+
+impl NativeActuatorConfig {
+    /// A eletroválvula com que o atuador `tipo` trabalha. Os projetos antigos podem ter uma que ele
+    /// não pode levar, como uma 3/2 num de dupla ação: vale a que faz o mesmo com as vias dele.
+    pub fn fitted_valve(&self, tipo: i32) -> NativeValveType {
+        use NativeValveType as V;
+        let two_coils =
+            matches!(tipo, 10502..=10505 | 10508 | 10509) || !self.coil_retract_tag.is_empty();
+        match tipo {
+            10500 | 10501 | 10507 => match self.valve_type {
+                V::Valve42 if two_coils => V::Valve52Bi,
+                V::Valve42 | V::Direct | V::Valve52Mono => V::Valve32,
+                // O ejetor só recebe ar com Y1, também com uma de três posições.
+                V::Valve53Closed | V::Valve53Exhaust if tipo == 10507 => V::Valve32,
+                fits => fits,
+            },
+            10502..=10506 | 10508 | 10509 => match self.valve_type {
+                V::Direct | V::Valve32 => V::Valve52Mono,
+                fits => fits,
+            },
+            _ => self.valve_type,
+        }
+    }
+
+    /// Se a válvula usa um segundo solenoide, em vez de voltar por uma mola.
+    pub fn has_two_coils(&self, tipo: i32) -> bool {
+        use NativeValveType as V;
+        self.holds_position(tipo)
+            || matches!(
+                self.fitted_valve(tipo),
+                V::Valve53Closed | V::Valve53Exhaust
+            )
+    }
+
+    /// Se a válvula fica onde o último solenoide a pôs.
+    pub fn holds_position(&self, tipo: i32) -> bool {
+        use NativeValveType as V;
+        let two_coils =
+            matches!(tipo, 10502..=10505 | 10508 | 10509) || !self.coil_retract_tag.is_empty();
+        match self.fitted_valve(tipo) {
+            V::Valve52Bi => true,
+            V::Valve42 => two_coils,
+            _ => false,
+        }
+    }
 }
 
 /// Extrai a configuração paramétrica de atuadores nativos (`10500..=10509` e `10550`)
@@ -285,22 +331,28 @@ pub fn selector_position(state: &crate::model::ItemSimState) -> u8 {
     }
 }
 
-/// Polos com cartucho nos fusíveis simples `5000..=5004`: as fases, que vêm primeiro. O neutro do
-/// 5001 e do 5004 é contínuo e nunca abre.
+/// Um seccionador com um cartucho em cada lâmina: abre e fecha à mão, e fundir não o abre.
+pub fn is_fuse_switch(tipo: i32) -> bool {
+    matches!(tipo, 5005..=5009)
+}
+
+/// Polos com cartucho nos fusíveis: as fases, que vêm primeiro. O neutro não tem elo.
 pub fn fused_poles(tipo: i32) -> usize {
     match tipo {
-        5000 | 5001 => 1,
-        5002 => 2,
-        5003 | 5004 => 3,
+        5000 | 5001 | 5005 | 5006 => 1,
+        5002 | 5007 => 2,
+        5003 | 5004 | 5008 | 5009 => 3,
         _ => 0,
     }
 }
 
-/// Polos abertos de um fusível simples, um bit por fase. O clique funde a primeira fase; um
+/// Polos fundidos de um fusível, um bit por fase. O clique funde a primeira fase; um
 /// curto-circuito funde as fases por onde passa.
 pub fn blown_poles(tipo: i32, state: &ItemSimState) -> u8 {
     if fused_poles(tipo) == 0 || !state.manual_latched {
         0
+    } else if is_fuse_switch(tipo) {
+        state.blown_poles
     } else {
         state.blown_poles.max(1)
     }
@@ -308,5 +360,5 @@ pub fn blown_poles(tipo: i32, state: &ItemSimState) -> u8 {
 
 /// Motores elétricos com veio: o freio (1009) não gira.
 pub(crate) fn turns(tipo: i32) -> bool {
-    matches!(tipo, 1000..=1008 | 1010..=1012)
+    matches!(tipo, 1000..=1008 | 1010..=1016)
 }

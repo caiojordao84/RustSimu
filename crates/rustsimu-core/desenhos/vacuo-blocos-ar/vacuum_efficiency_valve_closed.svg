@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="PVEF" viewBox="-76 -16 136 152" data-generator="rustsimu-simbolos" data-standard="48px" width="136" height="152" color="#000000">
+  <title>Válvula economizadora de vácuo · Restrita · ventosa livre</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <rect x="-60" y="10" width="104" height="100" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="24"/>
+      <line x1="0" y1="56" x2="0" y2="68"/>
+      <line x1="0" y1="100" x2="0" y2="116"/>
+    </g>
+    <g id="Bypass">
+      <line x1="0" y1="16" x2="-36" y2="16"/>
+      <line x1="-36" y1="16" x2="-36" y2="64"/>
+      <line x1="-36" y1="64" x2="0" y2="64"/>
+      <circle cx="0" cy="16" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="0" cy="64" r="1.5" fill="#000000" stroke="none"/>
+      <line x1="-46" y1="33" x2="-39" y2="40"/>
+      <line x1="-39" y1="40" x2="-46" y2="47"/>
+      <line x1="-26" y1="33" x2="-33" y2="40"/>
+      <line x1="-33" y1="40" x2="-26" y2="47"/>
+    </g>
+    <g id="Valve">
+      <rect x="-16" y="24" width="32" height="32"/>
+      <line x1="10" y1="53" x2="10" y2="37"/>
+      <polygon points="10,27 13.4,37 6.6,37" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Pilot">
+      <line x1="-36" y1="52" x2="-16" y2="52" stroke-dasharray="3 2"/>
+      <circle cx="-36" cy="52" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Spring">
+      <line x1="16" y1="34" x2="19.36" y2="46"/>
+      <line x1="19.36" y1="46" x2="21.12" y2="34"/>
+      <line x1="21.12" y1="34" x2="24.64" y2="46"/>
+      <line x1="24.64" y1="46" x2="26.4" y2="34"/>
+      <line x1="26.4" y1="34" x2="29.92" y2="46"/>
+      <line x1="29.92" y1="46" x2="32" y2="34"/>
+    </g>
+    <g id="Filter">
+      <polygon points="0,68 16,84 0,100 -16,84"/>
+      <line x1="-16" y1="84" x2="16" y2="84" stroke-dasharray="3 2"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="-9" y="5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="7" y="123" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="0" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="2"/>
+  </g>
+</svg>

@@ -8,7 +8,7 @@ use rustsimu_core::model::{PneuFlowUnit, PneuPressureUnit, SchematicItem};
 use rustsimu_core::sim::timers::{self, format_timer_seconds, TimerScaleMultiplier};
 use rustsimu_core::symbols;
 use rustsimu_core::symbols::config::{
-    parse_native_actuator_config, CoilPattern, DetectorWiringMode, NativeValveType,
+    parse_native_actuator_config, CoilPattern, DetectorWiringMode, NativeActuatorConfig,
 };
 use rustsimu_core::text::i18n::AppLanguage;
 
@@ -46,7 +46,7 @@ pub(super) fn special_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut V
         detector_rows(lang, item, rows);
     } else if is_actuator(item) {
         actuator_rows(lang, item, rows);
-    } else if item.is_pneumatic_air_source() {
+    } else if item.sets_air_pressure() {
         source_rows(lang, item, rows);
     } else if fluid_rows(lang, item, rows) {
     } else if item.is_lamp_or_signaling() {
@@ -185,37 +185,8 @@ fn actuator_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
     if item.tipo == 10550 {
         let title = lang.tr("Atuador linear elétrico");
         rows.push(Row::Heading(title.to_string()));
-    } else {
-        let valves = [
-            NativeValveType::Valve32,
-            NativeValveType::Valve42,
-            NativeValveType::Valve52Mono,
-            NativeValveType::Valve52Bi,
-            NativeValveType::Valve53Closed,
-            NativeValveType::Valve53Exhaust,
-            NativeValveType::Direct,
-        ];
-        rows.push(Row::Choices {
-            label: lang.format("Válvula: {}", &[&lang.tr(cfg.valve_type.label())]),
-            choices: valves
-                .map(|v| choice(v.as_code(), v == cfg.valve_type, Change::ActuatorValve(v)))
-                .into(),
-        });
+        speed_rows(lang, &cfg, rows);
     }
-    let steps = |change: fn(i32) -> Change| {
-        vec![
-            choice("−10", false, change(-10)),
-            choice("+10", false, change(10)),
-        ]
-    };
-    rows.push(Row::Choices {
-        label: lang.format("Vel. Avanço: {}%", &[&cfg.advance_speed_pct]),
-        choices: steps(|d| Change::ActuatorSpeed(d, 0)),
-    });
-    rows.push(Row::Choices {
-        label: lang.format("Recuo: {}%", &[&cfg.retract_speed_pct]),
-        choices: steps(|d| Change::ActuatorSpeed(0, d)),
-    });
     for (label, value, hint, tag) in [
         (
             "Sol. Y1:",
@@ -246,19 +217,51 @@ fn actuator_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
     }
 }
 
+/// A velocidade do atuador elétrico. Os de ar têm-na nos ajustes, com a eletroválvula.
+fn speed_rows(lang: AppLanguage, cfg: &NativeActuatorConfig, rows: &mut Vec<Row>) {
+    let steps = |change: fn(i32) -> Change| {
+        vec![
+            choice("−10", false, change(-10)),
+            choice("+10", false, change(10)),
+        ]
+    };
+    rows.push(Row::Choices {
+        label: lang.format("Vel. Avanço: {}%", &[&cfg.advance_speed_pct]),
+        choices: steps(|d| Change::ActuatorSpeed(d, 0)),
+    });
+    rows.push(Row::Choices {
+        label: lang.format("Recuo: {}%", &[&cfg.retract_speed_pct]),
+        choices: steps(|d| Change::ActuatorSpeed(0, d)),
+    });
+}
+
 fn source_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
     let or = |text: &str, default: String| match text.trim() {
         "" => default,
         _ => text.to_string(),
     };
     rows.push(Row::Divider);
-    let title = tr(lang, "Fonte de Ar Comprimido (ISO 1219):");
-    rows.push(Row::Heading(title));
+    // Uma reguladora só limita a pressão do ar que recebe: a vazão é a da fonte.
+    let regulator = !item.is_air_supply();
+    let title = match regulator {
+        true => "Regulador de pressão (ISO 1219):",
+        false => "Fonte de Ar Comprimido (ISO 1219):",
+    };
+    rows.push(Row::Heading(tr(lang, title)));
 
     let unit = item.pneu_pressure_unit();
     let value = or(&item.pins[2], unit.format_value(unit.default_value()));
     let max = format!("{:.0}", unit.max_value());
-    let label = lang.format("Pressão de trabalho (0–{} {})", &[&max, &unit.as_code()]);
+    // «-0.1» e «0», sem zeros a mais.
+    let min = unit.format_value(properties::least(item, unit));
+    let min = match min.contains('.') {
+        true => min.trim_end_matches('0').trim_end_matches('.'),
+        false => min.as_str(),
+    };
+    let label = lang.format(
+        "Pressão de trabalho ({} a {} {})",
+        &[&min, &max, &unit.as_code()],
+    );
     rows.push(field(label, &value, "", Input::Pressure));
     rows.push(adjust(
         String::new(),
@@ -274,6 +277,9 @@ fn source_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
     });
     let mpa = item.pneu_pressure_mpa();
     rows.push(Row::Note(properties::pressure_readout(lang, mpa)));
+    if regulator {
+        return;
+    }
 
     let unit = item.pneu_flow_unit();
     let value = or(&item.pins[4], unit.format_value(unit.default_value()));

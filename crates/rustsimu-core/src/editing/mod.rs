@@ -12,6 +12,7 @@ pub mod transform;
 
 use crate::model::{transform_offset, transform_offset_f32, SchematicDocument, SchematicItem};
 use crate::symbols::identity::item_bounds;
+use crate::symbols::params::{self, supply::PRESSURE};
 use crate::symbols::{
     classify_apparatus_role, detect_contact_kind, find_occupied_sequences_for_tag, find_symbol,
     next_sequential_tag_for_prefix, next_sequential_tag_for_role, symbol_of,
@@ -104,7 +105,8 @@ pub fn item_hits_point(item: &SchematicItem, wx: i32, wy: i32) -> bool {
     }
     if let Some(qet_type) = item.symbol_id_or_slug() {
         crate::symbols::pneu::palette::ensure_svg_registrados();
-        if let Some(parsed) = crate::symbols::svg_symbol::get_parsed_svg(qet_type) {
+        let drawing = crate::symbols::pneu::valvulas_fixas::desenho_da_peca(item, qet_type);
+        if let Some(parsed) = crate::symbols::svg_symbol::get_parsed_svg(&drawing) {
             let (vx, vy, vw, vh) = parsed.view_box;
             let s = parsed.scale_factor();
             let (scale_vx, scale_vy, scale_vw, scale_vh) = (vx * s, vy * s, vw * s, vh * s);
@@ -419,10 +421,18 @@ fn fluid_part(
     let native = concept.cade_tipo;
     let mut item = blank_part(native.unwrap_or(20000), &concept.default_tag_prefix);
     item.value = crate::symbols::pneu::valor_inicial(class).to_string();
-    name_pins(&mut item, concept.canonical_pins.iter());
+    // As casas 7 e 8 dos pinos guardam os vínculos elétricos de quem os tem.
+    let links = crate::symbols::pneu::vinculos_da_classe(class).is_some();
+    let named = if links { 7 } else { item.pins.len() };
+    name_pins(&mut item, concept.canonical_pins.iter().take(named));
     item.qet_type = native.is_none().then(|| class.to_string());
     item.symbol_id = item.qet_type.clone();
     item.concept_id = Some(concept.concept_id.clone());
+    // Sem pressão escrita, uma peça vale 0,6 MPa: as que começam noutra têm de a levar.
+    let pressure = params::of_part(class).and_then(|p| p.param(PRESSURE));
+    if pressure.is_some_and(|p| params::text(&item, p) != p.start()) {
+        params::set(&mut item, PRESSURE, "");
+    }
     (item, Placed::Fluid(concept))
 }
 
@@ -442,11 +452,6 @@ fn library_part(symbol_id: &str) -> Option<(SchematicItem, Placed)> {
     name_pins(&mut item, el.terminals.iter().map(|t| &t.name));
     item.qet_type = Some(el.slug.clone());
     item.symbol_id = Some(el.id.clone());
-    if let Some(part) = pneu::classe::fluidsim_class_of(&item)
-        .and_then(|class| pneu::hidraulica::peca_da_classe(&class))
-    {
-        item.value = part.valor_inicial.into();
-    }
     let dict = crate::symbols::dictionary::global_concept_dictionary();
     item.concept_id = dict
         .resolve_item(&item)

@@ -1,0 +1,276 @@
+﻿Arquivo;Abriu;Tipos omitidos exceto grupo;Objetos omitidos exceto grupo;Agrupamentos omitidos;Omissões com multiplicidade;Classes retidas a conferir;Direcionais configuráveis importadas
+A_6_11.CT;Sim;0;0;14;group ×14;PVS4 ×2, R_SCHALT ×2;9
+Grafcet/Grafcet01.ct;Sim;1;1;0;GRAPHRECT;—;0
+Grafcet/Grafcet02.ct;Sim;1;2;0;GRAPHRECT ×2;—;0
+Grafcet/Grafcet03.ct;Sim;1;5;0;GRAPHRECT ×5;—;0
+Grafcet/Grafcet04.ct;Sim;1;7;0;GRAPHRECT ×7;—;0
+Grafcet/Grafcet05.ct;Sim;2;3;0;GRAPHIO, GRAPHRECT ×2;—;0
+Grafcet/Grafcet06.ct;Sim;1;9;0;GRAPHRECT ×9;—;0
+Grafcet/Grafcet07.ct;Sim;1;14;0;GRAPHRECT ×14;—;0
+Grafcet/Grafcet08.ct;Sim;1;16;0;GRAPHRECT ×16;—;0
+Grafcet/Grafcet09.ct;Sim;1;10;0;GRAPHRECT ×10;—;0
+Grafcet/Grafcet10.ct;Sim;1;8;0;GRAPHRECT ×8;—;0
+Grafcet/Grafcet11.ct;Sim;1;11;0;GRAPHRECT ×11;—;0
+Grafcet/Grafcet12.ct;Sim;1;15;0;GRAPHRECT ×15;—;0
+Grafcet/Grafcet13.ct;Sim;1;7;0;GRAPHRECT ×7;—;0
+Grafcet/Grafcet14.ct;Sim;1;4;0;GRAPHRECT ×4;—;0
+Grafcet/Grafcet15.ct;Sim;1;11;0;GRAPHRECT ×11;—;0
+Grafcet/Grafcet16.ct;Sim;1;25;0;GRAPHRECT ×25;—;0
+Grafcet/Grafcet17.ct;Sim;1;41;4;GRAPHRECT ×41, group ×4;—;0
+Grafcet/Grafcet18.ct;Sim;3;14;0;DV_P1, GRAPHIO, GRAPHRECT ×12;R_SCHALT ×2;2
+Grafcet/TP201_09.ct;Sim;0;0;0;—;PVS4 ×2, R_SCHALT;1
+Grafcet/TP201_09gc.ct;Sim;2;13;0;GRAPHIO, GRAPHRECT ×12;PVS4 ×2, R_SCHALT;1
+Grafcet/TP201_09gc2.ct;Sim;1;13;0;GRAPHRECT ×13;PVS4 ×2, R_SCHALT;1
+Grafcet/TP201_09gc3.ct;Sim;2;13;0;GRAPHIO, GRAPHRECT ×12;PVS4 ×2, R_SCHALT;1
+Grafcet/TP201_09gc_EP.ct;Sim;4;15;0;DDEInput, DDEOutput, GRAPHIO, GRAPHRECT ×12;PVS4 ×2, R_SCHALT;1
+Grafcet/TP201_09l.ct;Sim;7;32;2;AndD1, GRAPHRECT ×12, LogoBox, NotD1, OutputQD1 ×8, SelfMaintainingRelayD1, SwitchD ×8, group ×2;PVS4 ×2, R_SCHALT;1
+Grafcet/grafcet-norm-p31.ct;Sim;2;42;0;GRAPHIO, GRAPHRECT ×41;—;0
+Grafcet/grafcet-norm-p32.ct;Sim;1;8;0;GRAPHRECT ×8;—;0
+Grafcet/grafcet-norm-p33a.ct;Sim;2;8;0;GRAPHIO, GRAPHRECT ×7;—;0
+Grafcet/grafcet-norm-p33b.ct;Sim;2;15;0;GRAPHIO, GRAPHRECT ×14;—;0
+Grafcet18.ct;Sim;3;14;0;DV_P1, GRAPHIO, GRAPHRECT ×12;R_SCHALT ×2;2
+SHOWS/dida_002.ct;Sim;0;0;5;group ×5;PPE2, R_SCHALT;4
+SHOWS/dida_006.ct;Sim;0;0;5;group ×5;PPE2, PVS4, R_SCHALT;4
+SHOWS/dida_056.ct;Sim;0;0;5;group ×5;PPE2, PVS4 ×2;3
+SHOWS/dida_061.ct;Sim;0;0;2;group ×2;—;1
+SHOWS/dida_062.ct;Sim;0;0;3;group ×3;—;2
+SHOWS/dida_065.ct;Sim;0;0;2;group ×2;PPE2;1
+SHOWS/dida_068.ct;Sim;0;0;3;group ×3;PPE2;2
+SHOWS/dida_072.ct;Sim;0;0;4;group ×4;PPE2;3
+SHOWS/dida_077.ct;Sim;0;0;4;group ×4;PPE2;3
+SHOWS/dida_079.ct;Sim;0;0;4;group ×4;PPE2;3
+SHOWS/dida_081.ct;Sim;0;0;4;group ×4;PPE2;3
+SHOWS/dida_085.ct;Sim;0;0;4;group ×4;PPE2, R_SCHALT;4
+SHOWS/dida_088.ct;Sim;0;0;6;group ×6;—;2
+SHOWS/dida_091.ct;Sim;0;0;6;group ×6;PVS4;3
+SHOWS/dida_096.ct;Sim;0;0;5;group ×5;PVS4 ×4;2
+SHOWS/dida_100.ct;Sim;0;0;7;group ×7;152841, PPE2, PVG1, PVS4;2
+SHOWS/dida_103.ct;Sim;0;0;5;group ×5;152841, PPE2, PVG1, R_SCHALT;3
+SHOWS/dida_106.ct;Sim;0;0;7;group ×7;PPE2, PVG2, PVS4 ×2, R_SCHALT;4
+SHOWS/dida_109.ct;Sim;0;0;6;group ×6;PVG2 ×2, PVS4 ×2, R_SCHALT;4
+SHOWS/dida_112.ct;Sim;0;0;3;group ×3;PPE2, PVS4 ×2, R_SCHALT;3
+SHOWS/dida_114.ct;Sim;0;0;6;group ×6;PPE2, PVS4 ×2, R_SCHALT ×2;7
+SHOWS/dida_115.ct;Sim;0;0;6;group ×6;PPE2, PVS4 ×2, R_SCHALT ×2;7
+SHOWS/dida_119.ct;Sim;0;0;6;group ×6;PPE2, PVS4 ×2, R_SCHALT ×2;7
+SHOWS/dida_120.ct;Sim;0;0;6;group ×6;R_SCHALT ×2;8
+TP101/TP101_01.ct;Sim;1;1;0;PART_LIST;—;1
+TP101/TP101_02.ct;Sim;1;1;0;PART_LIST;—;1
+TP101/TP101_03.ct;Sim;1;1;0;PART_LIST;—;1
+TP101/TP101_04.ct;Sim;1;1;0;PART_LIST;—;1
+TP101/TP101_05.ct;Sim;1;1;0;PART_LIST;—;2
+TP101/TP101_06.ct;Sim;1;1;0;PART_LIST;152841 ×2, PVS4 ×2;1
+TP101/TP101_07.ct;Sim;1;1;0;PART_LIST;152841 ×2, PVS4 ×2;1
+TP101/TP101_08.ct;Sim;1;1;0;PART_LIST;152841, PVS4;3
+TP101/TP101_09.ct;Sim;1;1;0;PART_LIST;PVS4 ×2;4
+TP101/TP101_10.ct;Sim;1;1;0;PART_LIST;152841 ×2, PVS4 ×2, R_SCHALT;4
+TP101/TP101_11.ct;Sim;1;1;0;PART_LIST;PVS4 ×2, R_SCHALT;5
+TP101/TP101_12.ct;Sim;1;1;0;PART_LIST;PVS4 ×2, R_SCHALT;5
+TP101/TP101_13.ct;Sim;1;1;0;PART_LIST;PVG1, PVP1, PVS4 ×2, R_SCHALT;5
+TP101/TP101_14.ct;Sim;1;1;0;PART_LIST;PVG1, PVP1 ×2, PVS4 ×2, R_SCHALT;4
+TP101/TP101_15.ct;Sim;1;1;0;PART_LIST;PVG1, PVP1, PVS4 ×2, R_SCHALT;5
+TP101/TP101_16.ct;Sim;1;1;0;PART_LIST;152841, PVG2, PVP1, PVS4, R_SCHALT;4
+TP101/TP101_17.ct;Sim;2;2;0;DIAGRAM, PART_LIST;PVG2, PVS4 ×2, R_SCHALT ×2;6
+TP101/TP101_18.ct;Sim;1;1;0;PART_LIST;PVS4 ×2, R_SCHALT ×2;6
+TP101_17.ct;Sim;2;2;0;PART_LIST, TimerClosedP;152841, PVP1, PVS4, R_SCHALT;4
+TP101_2009/TP101_01.ct;Sim;1;1;0;PART_LIST;—;1
+TP101_2009/TP101_02.ct;Sim;1;1;0;PART_LIST;—;1
+TP101_2009/TP101_03.ct;Sim;1;1;0;PART_LIST;—;1
+TP101_2009/TP101_04.ct;Sim;1;1;0;PART_LIST;—;1
+TP101_2009/TP101_05.ct;Sim;1;1;0;PART_LIST;—;2
+TP101_2009/TP101_06.ct;Sim;1;1;0;PART_LIST;152841 ×2, PVS4 ×2;1
+TP101_2009/TP101_07.ct;Sim;1;1;0;PART_LIST;PVS4;1
+TP101_2009/TP101_08.ct;Sim;1;1;0;PART_LIST;152841, PVS4;3
+TP101_2009/TP101_09.ct;Sim;0;0;0;—;—;2
+TP101_2009/TP101_10.ct;Sim;1;1;0;PART_LIST;152841 ×2, PVS4 ×2, R_SCHALT;4
+TP101_2009/TP101_11.ct;Sim;1;1;0;PART_LIST;PVS4 ×2;4
+TP101_2009/TP101_12.ct;Sim;1;1;0;PART_LIST;PVS4 ×2, R_SCHALT;5
+TP101_2009/TP101_13.ct;Sim;1;1;0;PART_LIST;PVS4 ×2, R_SCHALT;5
+TP101_2009/TP101_14.ct;Sim;1;1;0;PART_LIST;PVG1, PVP1, PVS4 ×2, R_SCHALT;5
+TP101_2009/TP101_15.ct;Sim;1;1;0;PART_LIST;PVG1, PVP1 ×2, PVS4 ×2, R_SCHALT;4
+TP101_2009/TP101_16.ct;Sim;1;1;0;PART_LIST;PVG1, PVP1, PVS4 ×2, R_SCHALT;5
+TP101_2009/TP101_17.ct;Sim;2;2;0;PART_LIST, TimerClosedP;152841, PVP1, PVS4, R_SCHALT;4
+TP101_2009/TP101_18.ct;Sim;3;3;0;DIAGRAM, PART_LIST, TimerClosedP;PVS4 ×2, R_SCHALT ×2;6
+TP101_2009/TP101_19.ct;Sim;1;1;0;PART_LIST;PVS4 ×2, R_SCHALT ×2;6
+TP101_TB/A_1_06.CT;Sim;0;0;7;group ×7;PRV, R_SCHALT;5
+TP101_TB/A_4_03.CT;Sim;0;0;7;group ×7;PRV, R_SCHALT;5
+TP101_TB/A_4_05.CT;Sim;0;0;8;group ×8;PRV, PVS4, R_SCHALT;5
+TP101_TB/A_5_02.CT;Sim;0;0;4;group ×4;PPE2;2
+TP101_TB/A_5_06.CT;Sim;0;0;5;group ×5;PPE2;3
+TP101_TB/A_5_09.CT;Sim;0;0;6;group ×6;PPE2, R_SCHALT;4
+TP101_TB/A_5_10.CT;Sim;0;0;2;group ×2;R_SCHALT;3
+TP101_TB/A_5_13.CT;Sim;0;0;7;group ×7;PPE2;4
+TP101_TB/A_5_14.CT;Sim;0;0;5;group ×5;R_SCHALT;4
+TP101_TB/A_5_15.CT;Sim;0;0;4;group ×4;R_SCHALT;5
+TP101_TB/A_5_18.CT;Sim;0;0;8;group ×8;PPE2, PVS4 ×2;4
+TP101_TB/A_5_19.CT;Sim;0;0;6;group ×6;PVS4 ×2;3
+TP101_TB/A_5_25.CT;Sim;0;0;7;group ×7;152841, PPE2, PVG1;3
+TP101_TB/A_5_29.CT;Sim;0;0;6;group ×6;PVG2, PVS4 ×2, R_SCHALT;4
+TP101_TB/A_6_03.CT;Sim;0;0;6;group ×6;R_SCHALT ×2;7
+TP101_TB/A_6_06.CT;Sim;0;0;6;group ×6;R_SCHALT ×2;7
+TP101_TB/A_6_07.CT;Sim;0;0;5;group ×5;R_SCHALT ×2;7
+TP101_TB/A_6_08.CT;Sim;0;0;6;group ×6;R_SCHALT ×2;8
+TP101_TB/A_6_11.CT;Sim;0;0;14;group ×14;PVS4 ×2, R_SCHALT ×2;9
+TP101_TB/B_4_02.CT;Sim;0;0;4;group ×4;PPE2;2
+TP101_TB/B_4_07.CT;Sim;0;0;2;group ×2;—;1
+TP101_TB/B_4_11.CT;Sim;0;0;3;group ×3;—;2
+TP101_TB/B_4_13.CT;Sim;0;0;3;group ×3;—;2
+TP101_TB/B_4_20.ct;Sim;0;0;2;group ×2;—;1
+TP101_TB/B_4_24.ct;Sim;0;0;2;group ×2;—;1
+TP101_TB/B_4_26.ct;Sim;0;0;5;group ×5;PVS4 ×2;3
+TP101_TB/B_5_03.CT;Sim;0;0;4;group ×4;—;3
+TP101_TB/B_5_04.CT;Sim;0;0;2;group ×2;—;3
+TP101_TB/B_5_06.CT;Sim;0;0;4;group ×4;—;3
+TP101_TB/B_5_07.CT;Sim;0;0;7;group ×7;—;4
+TP101_TB/B_5_10a.ct;Sim;0;0;3;group ×3;—;1
+TP101_TB/B_5_10b.ct;Sim;0;0;2;group ×2;—;1
+TP101_TB/B_5_14.CT;Sim;0;0;3;group ×3;PVS4 ×2;1
+TP101_TB/B_5_15.CT;Sim;0;0;3;group ×3;PVS4 ×2;1
+TP101_TB/B_5_19.CT;Sim;0;0;4;group ×4;152841, PVG1;2
+TP101_TB/B_5_22.CT;Sim;0;0;5;group ×5;PVG2, PVG3, R_SCHALT;3
+TP101_TB/B_6_13.CT;Sim;0;0;6;group ×6;R_SCHALT ×2;7
+TP101_TB/C_01.CT;Sim;0;0;3;group ×3;PPE2;2
+TP101_TB/C_02.CT;Sim;0;0;3;group ×3;PPE2;2
+TP101_TB/C_03.CT;Sim;0;0;4;group ×4;PPE2;3
+TP101_TB/C_04.CT;Sim;0;0;5;group ×5;PPE2;3
+TP101_TB/C_05.CT;Sim;0;0;7;group ×7;PPE2, R_SCHALT ×2;5
+TP101_TB/C_06.CT;Sim;0;0;7;group ×7;PPE2, R_SCHALT;5
+TP101_TB/C_07.CT;Sim;0;0;7;group ×7;PPE2, PVS4 ×2, R_SCHALT;4
+TP101_TB/C_08.CT;Sim;0;0;8;group ×8;PPE2, PVS4, R_SCHALT;4
+TP101_TB/C_09.CT;Sim;0;0;7;group ×7;152841, PPE2, PVG1, R_SCHALT;4
+TP101_TB/C_10.CT;Sim;0;0;8;group ×8;PVG2 ×2, PVS4 ×2, R_SCHALT;4
+TP102/TP102_01.ct;Sim;2;2;0;DIAGRAM, PART_LIST;PVS4 ×2;5
+TP102/TP102_02.ct;Sim;3;3;0;DIAGRAM, DXF, PART_LIST;PAZ1, PVS4 ×4, R_SCHALT ×2;7
+TP102/TP102_03.ct;Sim;2;2;0;DXF, PART_LIST;PVS4 ×4, R_SCHALT ×3;7
+TP102/TP102_04.ct;Sim;2;2;5;DXF, PART_LIST, group ×5;PG1 ×3, PG2, PVS4 ×4, R_SCHALT ×2;7
+TP102/TP102_05.ct;Sim;2;2;2;DXF, PART_LIST, group ×2;PG1 ×3, PG2, PVG2, PVG3, PVS4 ×4, R_SCHALT ×2;12
+TP102/TP102_06.ct;Sim;2;2;2;DXF, PART_LIST, group ×2;PG1 ×3, PG2, PVS4 ×3, R_SCHALT ×3;20
+TP102/TP102_07.ct;Sim;3;3;1;DIAGRAM, DXF, PART_LIST, group;PAZ1, PG1 ×2, PG2, PVS4 ×4, R_SCHALT ×2;14
+TP102/TP102_08.ct;Sim;3;3;2;DIAGRAM, DXF, PART_LIST, group ×2;PG1 ×3, PG2, PVS4 ×2, R_SCHALT ×2;16
+TP102/TP102_09.ct;Sim;4;5;8;CheckValvePilotOperatedP ×2, DIAGRAM, DXF, PART_LIST, group ×8;PG1 ×3, PG2, PVG2, PVG3, PVS4 ×2, R_SCHALT ×2;7
+TP102/TP102_10.ct;Sim;2;2;10;DXF, PART_LIST, group ×10;PG1 ×3, PG2, PVS4 ×3, R_SCHALT ×3;12
+TP102_07.ct;Sim;3;3;1;DIAGRAM, DXF, PART_LIST, group;PAZ1, PG1 ×2, PG2, PVS4 ×4, R_SCHALT ×2;14
+TP111/TP111_01.ct;Sim;2;2;0;ESenseProp, PressSenseProp;152841, PPE2, VMeter;0
+TP111/TP111_02.ct;Sim;3;3;0;Comparator, ESenseProp, PressSenseProp;152841, PPE2;0
+TP111/TP111_03.ct;Sim;5;6;0;AccPneu2 ×2, DIAGRAM, DV_P1, ESenseProp, PressSenseProp;152841, PPE2, VMeter ×2;1
+TP111/TP111_04.ct;Sim;5;5;0;AccPneu2, Comparator, DIAGRAM, ESenseProp, PressSenseProp;152841, PPE2, PVS4 ×2, VMeter;2
+TP111/TP111_05.ct;Sim;5;6;0;AccPneu2, Comparator ×2, DIAGRAM, ESenseProp, PressSenseProp;152841, PPE2, PVS4 ×2;3
+TP111/TP111_06.ct;Sim;6;6;0;DIAGRAM, DV_P1, ESenseProp, PressSenseProp, PropValve, VSolProp;152841, Generator, PPE2, VMeter;0
+TP111/TP111_07.ct;Sim;3;3;0;DIAGRAM, ESenseProp, PressSenseProp;152841, Generator, LoopControllerPID, PPE2, VMeter;0
+TP111/TP111_08.ct;Sim;1;1;0;DIAGRAM;Generator, LoopControllerPID, VMeter ×2;0
+TP111/TP111_09.ct;Sim;6;6;0;AccPneu2, DIAGRAM, ESenseProp, PressSenseProp, PropValve, VSolProp;152841, Generator, LoopControllerPID;0
+TP111/TP111_10.ct;Sim;6;6;0;AccPneu2, DIAGRAM, ESenseProp, PressSenseProp, PropValve, VSolProp;152841, Generator, LoopControllerPID;0
+TP111/TP111_11.ct;Sim;1;1;0;DIAGRAM;Generator, LoopControllerPID, VMeter ×2;0
+TP111/TP111_12.ct;Sim;6;6;0;AccPneu2, DIAGRAM, ESenseProp, PressSenseProp, PropValve, VSolProp;152841, Generator, LoopControllerPID;0
+TP111/TP111_13.ct;Sim;1;1;0;DIAGRAM;Generator, LoopControllerPID, VMeter ×2;0
+TP111/TP111_14.ct;Sim;6;7;0;AccPneu2 ×2, DIAGRAM, ESenseProp, PressSenseProp, PropValve, VSolProp;152841, Generator, LoopControllerPID, PVS4;0
+TP111/TP111_15.ct;Sim;6;7;0;AccPneu2 ×2, DIAGRAM, ESenseProp, PressSenseProp, PropValve, VSolProp;152841, Generator, LoopControllerPID, PVS4 ×2;1
+TP111/TP111_16.ct;Sim;6;7;0;AccPneu2 ×2, DIAGRAM, ESenseProp, PressSenseProp, PropValve, VSolProp;152841, Generator, LoopControllerPID, PPE2, PVS4 ×2;1
+TP111/TP111_17.ct;Sim;4;4;0;DIAGRAM, DispEncProp, PropValve, VSolProp;Generator, VMeter;0
+TP111/TP111_18.ct;Sim;1;1;0;DIAGRAM;Generator, LoopController, VMeter;0
+TP111/TP111_19.ct;Sim;4;4;0;DIAGRAM, DispEncProp, PropValve, VSolProp;Generator, LoopController, VMeter;0
+TP111/TP111_20.ct;Sim;4;4;0;DIAGRAM, DispEncProp, PropValve, VSolProp;Generator, LoopController, VMeter;0
+TP111/TP111_21.ct;Sim;4;4;0;DIAGRAM, DispEncProp, PropValve, VSolProp;Generator, LoopController, VMeter;0
+TP111_05.ct;Sim;5;6;0;AccPneu2, Comparator ×2, DIAGRAM, ESenseProp, PressSenseProp;152841, PPE2, PVS4 ×2;3
+TP201/TP201_01.ct;Sim;1;1;0;PART_LIST;PRV, PVS4;1
+TP201/TP201_02.ct;Sim;1;1;0;PART_LIST;PVS4 ×2;1
+TP201/TP201_03.ct;Sim;1;1;0;PART_LIST;PVS4 ×2;1
+TP201/TP201_03b.ct;Sim;1;1;0;PART_LIST;PVS4;1
+TP201/TP201_04.ct;Sim;1;1;0;PART_LIST;PVS4;1
+TP201/TP201_05.ct;Sim;1;1;0;PART_LIST;PVS4 ×2;1
+TP201/TP201_06.ct;Sim;1;1;0;PART_LIST;PVS4 ×2, R_SCHALT;1
+TP201/TP201_07.ct;Sim;1;1;0;PART_LIST;PVS4 ×2, R_SCHALT;1
+TP201/TP201_08.ct;Sim;1;1;0;PART_LIST;PVS4 ×2;1
+TP201/TP201_09.ct;Sim;1;1;0;PART_LIST;PVS4 ×2, R_SCHALT;1
+TP201/TP201_10.ct;Sim;2;2;0;PART_LIST, PressureSwitchE;152841, PVS4 ×2, R_SCHALT;1
+TP201/TP201_11.ct;Sim;3;3;0;DIAGRAM, DXF, PART_LIST;PVS4 ×3, R_SCHALT ×2;2
+TP201L/TP201_01l.ct;Sim;4;18;2;LogoBox, OutputQD1 ×8, PART_LIST, SwitchD ×8, group ×2;PRV, PVS4;1
+TP201L/TP201_02l.ct;Sim;4;18;2;LogoBox, OutputQD1 ×8, PART_LIST, SwitchD ×8, group ×2;PVS4 ×2;1
+TP201L/TP201_03l.ct;Sim;4;18;2;LogoBox, OutputQD1 ×8, PART_LIST, SwitchD ×8, group ×2;PVS4 ×2;1
+TP201L/TP201_03lb.ct;Sim;4;18;2;LogoBox, OutputQD1 ×8, PART_LIST, SwitchD ×8, group ×2;PVS4;1
+TP201L/TP201_04l.ct;Sim;5;19;2;LogoBox, OrD1, OutputQD1 ×8, PART_LIST, SwitchD ×8, group ×2;PVS4;1
+TP201L/TP201_05l.ct;Sim;4;18;2;LogoBox, OutputQD1 ×8, PART_LIST, SwitchD ×8, group ×2;PVS4 ×2;1
+TP201L/TP201_06l.ct;Sim;4;18;2;LogoBox, OutputQD1 ×8, PART_LIST, SwitchD ×8, group ×2;PVS4 ×2, R_SCHALT;1
+TP201L/TP201_07l.ct;Sim;5;19;2;AndD1, LogoBox, OutputQD1 ×8, PART_LIST, SwitchD ×8, group ×2;PVS4 ×2, R_SCHALT;1
+TP201L/TP201_08l.ct;Sim;5;19;2;LogoBox, OutputQD1 ×8, PART_LIST, SelfMaintainingRelayD1, SwitchD ×8, group ×2;PVS4 ×2;1
+TP201L/TP201_09l.ct;Sim;7;32;2;AndD1, GRAPHRECT ×12, LogoBox, NotD1, OutputQD1 ×8, SelfMaintainingRelayD1, SwitchD ×8, group ×2;PVS4 ×2, R_SCHALT;1
+TP201L/TP201_10l.ct;Sim;5;20;2;AndD1 ×2, LogoBox, OutputQD1 ×8, PART_LIST, SwitchD ×8, group ×2;152841, PVS4 ×2, R_SCHALT;1
+TP201L/TP201_11l.ct;Sim;3;17;2;LogoBox, OutputQD1 ×8, SwitchD ×8, group ×2;PVS4 ×3, R_SCHALT ×2;2
+TP201_09.ct;Sim;1;1;0;PART_LIST;PVS4 ×2, R_SCHALT;1
+TP201_09l.ct;Sim;6;20;2;AndD1, LogoBox, OutputQD1 ×8, PART_LIST, SelfMaintainingRelayD1, SwitchD ×8, group ×2;PVS4 ×2, R_SCHALT;1
+TP202/TP202_01.ct;Sim;1;1;0;PART_LIST;PVS4 ×2;1
+TP202/TP202_02.ct;Sim;1;1;0;DIAGRAM;PVS4 ×4, R_SCHALT ×2;2
+TP202/TP202_03.ct;Sim;3;3;0;DIAGRAM, DXF, PART_LIST;PVS4 ×4, R_SCHALT ×4;2
+TP202/TP202_04.ct;Sim;2;2;0;DIAGRAM, DXF;PVS4 ×4, R_SCHALT ×4;2
+TP202/TP202_05.ct;Sim;2;2;0;DIAGRAM, DXF;PVS4 ×4, R_SCHALT ×4;2
+TP202/TP202_06.ct;Sim;1;1;0;DIAGRAM;PVS4 ×4, R_SCHALT ×4;2
+TP202/TP202_07.ct;Sim;2;2;0;DIAGRAM, PressureSwitchE;PVS4 ×2, R_SCHALT;1
+TP202/TP202_08.ct;Sim;2;2;0;DIAGRAM, PressureSwitchE;PVS4 ×2, R_SCHALT;1
+TP202/TP202_09.ct;Sim;1;1;0;DIAGRAM;PVS4 ×4, R_SCHALT ×4;2
+TP202/TP202_10a.ct;Sim;1;1;0;DIAGRAM;PVS4 ×2, R_SCHALT;2
+TP202/TP202_10b.ct;Sim;1;1;0;DIAGRAM;PVS4 ×4, R_SCHALT ×4;2
+TP202/TP202_11a.ct;Sim;1;1;0;DIAGRAM;PVS4 ×2, R_SCHALT;1
+TP202/TP202_11b.ct;Sim;2;3;0;CheckValvePilotOperatedP ×2, DIAGRAM;PVS4 ×2, R_SCHALT;2
+TP202/TP202_a12.ct;Sim;1;1;0;DIAGRAM;PVS4 ×4, R_SCHALT ×4;2
+TP202L/TP202_01l.ct;Sim;3;17;2;LogoBox, OutputQD1 ×8, SwitchD ×8, group ×2;PVS4 ×2;1
+TP202L/TP202_02l.ct;Sim;4;19;2;AndD1 ×2, LogoBox, OutputQD1 ×8, SwitchD ×8, group ×2;PVS4 ×4, R_SCHALT ×2;2
+TP202L/TP202_03l.ct;Sim;6;22;2;AndD1 ×3, LogoBox, NotD1, OutputQD1 ×8, SelfMaintainingRelayD1, SwitchD ×8, group ×2;PVS4 ×4, R_SCHALT ×4;2
+TP202L/TP202_04l.ct;Sim;6;25;2;AndD1 ×4, LogoBox, NotD1, OutputQD1 ×8, SelfMaintainingRelayD1 ×3, SwitchD ×8, group ×2;PVS4 ×4, R_SCHALT ×4;2
+TP202L/TP202_05l.ct;Sim;6;23;2;AndD1 ×4, LogoBox, NotD1, OutputQD1 ×8, SelfMaintainingRelayD1, SwitchD ×8, group ×2;PVS4 ×4, R_SCHALT ×4;2
+TP202L/TP202_06l.ct;Sim;5;23;2;AndD1 ×5, LogoBox, NotD1, OutputQD1 ×8, SwitchD ×8, group ×2;PVS4 ×4, R_SCHALT ×4;2
+TP202L/TP202_07l.ct;Sim;6;21;2;AndD1 ×2, LogoBox, OutputQD1 ×8, PressureSwitchE, SwitchD ×8, SwitchSaveOnDelayD1, group ×2;PVS4 ×2, R_SCHALT;1
+TP202L/TP202_08l.ct;Sim;10;30;2;AndD1 ×3, ForAndBackCounterD1, LogoBox, NotD1 ×2, OrD1 ×3, OutputQD1 ×8, PressureSwitchE, SelfMaintainingRelayD1 ×2, SourceFalseD, SwitchD ×8, group ×2;PVS4 ×2, R_SCHALT;1
+TP202L/TP202_09l.ct;Sim;6;28;2;AndD1 ×6, LogoBox, NotD1 ×2, OutputQD1 ×8, SelfMaintainingRelayD1 ×3, SwitchD ×8, group ×2;PVS4 ×4, R_SCHALT ×4;2
+TP202L/TP202_10l.ct;Sim;7;26;2;AndD1 ×5, LogoBox, NotD1 ×2, OrD1, OutputQD1 ×8, SelfMaintainingRelayD1, SwitchD ×8, group ×2;PVS4 ×4, R_SCHALT ×4;2
+TP202L/TP202_11l.ct;Sim;7;38;2;AndD1 ×8, LogoBox, NotD1 ×5, OrD1 ×5, OutputQD1 ×8, SelfMaintainingRelayD1 ×3, SwitchD ×8, group ×2;PVS4 ×2, R_SCHALT;1
+TP202L/TP202_12l.ct;Sim;7;26;2;AndD1 ×4, LogoBox, NotD1, OutputQD1 ×8, SelfMaintainingRelayD1 ×3, SourceTrueD, SwitchD ×8, group ×2;PVS4 ×4, R_SCHALT ×4;2
+TP202_04.ct;Sim;2;2;0;DIAGRAM, DXF;PVS4 ×4, R_SCHALT ×4;2
+TP202_04l.ct;Sim;6;25;2;AndD1 ×4, LogoBox, NotD1, OutputQD1 ×8, SelfMaintainingRelayD1 ×3, SwitchD ×8, group ×2;PVS4 ×4, R_SCHALT ×4;2
+d_23.ct;Sim;10;17;0;AndD1, ImpulseRelayD1, NotD1, OrD1 ×3, OutputQD1 ×3, SelfMaintainingRelayD1 ×2, SwitchD ×2, SwitchOffDelayD1, SwitchOnDelayD1 ×2, SwitchSaveOnDelayD1;—;0
+demo_01.ct;Sim;0;0;3;group ×3;152841;1
+demo_02.ct;Sim;1;1;0;QuickStepper;PVS4, R_SCHALT ×3;12
+demo_03.ct;Sim;5;5;0;AccPneu2, Comparator, DIAGRAM, ESenseProp, PressSenseProp;152841, PPE2, PVS4 ×2, VMeter;2
+demo_04.ct;Sim;5;6;0;AccPneu2, Comparator ×2, DIAGRAM, ESenseProp, PressSenseProp;152841, PPE2, PVS4 ×2;3
+demo_05.ct;Sim;6;6;0;AccPneu2, DIAGRAM, ESenseProp, PressSenseProp, PropValve, VSolProp;152841, Generator, LoopControllerPID;0
+demo_06.ct;Sim;6;7;0;AccPneu2 ×2, DIAGRAM, ESenseProp, PressSenseProp, PropValve, VSolProp;152841, Generator, LoopControllerPID, PVS4;0
+demo_07.ct;Sim;6;7;0;AccPneu2 ×2, DIAGRAM, ESenseProp, PressSenseProp, PropValve, VSolProp;152841, Generator, LoopControllerPID, PVS4 ×2;1
+demo_08.ct;Sim;4;4;0;DIAGRAM, DispEncProp, PropValve, VSolProp;Generator, LoopController, VMeter;0
+demo_09.ct;Sim;4;4;3;DIAGRAM, DXF, PART_LIST, TERM_DIAG, group ×3;152841;1
+dida_109.ct;Sim;0;0;6;group ×6;PVG2 ×2, PVS4 ×2, R_SCHALT;4
+digital/d_01.ct;Sim;8;18;0;AndD1 ×4, ImpulseRelayD1, NotD1 ×3, OutputQD1 ×3, SelfMaintainingRelayD1, SwitchD ×4, SwitchOnDelayD1, TimeSwitchD;—;0
+digital/d_02.ct;Sim;11;39;0;AndD1 ×5, ForAndBackCounterD1, ImpulseGeneratorD1, NotD1 ×8, OrD1 ×3, OutputQD1 ×4, SelfMaintainingRelayD1 ×3, SourceFalseD, SwitchD ×6, SwitchOnDelayD1 ×5, SwitchSaveOnDelayD1 ×2;—;0
+digital/d_03.ct;Sim;9;23;0;AndD1 ×5, NandD1, NotD1 ×4, OrD1, OutputQD1 ×3, SelfMaintainingRelayD1, SwitchD ×3, SwitchOffDelayD1, SwitchOnDelayD1 ×4;—;0
+digital/d_04.ct;Sim;7;22;0;AndD1 ×6, NotD1, OrD1 ×4, OutputQD1 ×4, SwitchD ×4, SwitchOffDelayD1 ×2, TimeSwitchD;—;0
+digital/d_05.ct;Sim;5;7;0;OrD1, OutputQD1, SwitchOnDelayD1, TimeSwitchD ×3, XorD1;—;0
+digital/d_06.ct;Sim;7;11;0;ForAndBackCounterD1, ImpulseRelayD1, OrD1, OutputQD1, SelfMaintainingRelayD1, SwitchD ×3, SwitchOnDelayD1 ×3;—;0
+digital/d_07.ct;Sim;6;14;0;AndD1 ×3, OrD1 ×2, OutputQD1 ×2, SwitchD ×4, SwitchOffDelayD1, TimeSwitchD ×2;—;0
+digital/d_08.ct;Sim;7;22;0;AndD1 ×7, NotD1 ×2, OrD1 ×2, OutputQD1 ×2, SwitchD ×6, TimeSwitchD ×2, XorD1;—;0
+digital/d_09.ct;Sim;6;27;0;AndD1 ×4, OrD1 ×5, OutputQD1 ×4, SwitchD ×6, SwitchOffDelayD1 ×5, TimeSwitchD ×3;—;0
+digital/d_10.ct;Sim;9;25;0;AndD1 ×2, ImpulseGeneratorD1, ImpulseRelayD1 ×2, NotD1 ×4, OrD1 ×5, OutputQD1 ×3, SelfMaintainingRelayD1, SwitchD ×5, SwitchSaveOnDelayD1 ×2;—;0
+digital/d_11.ct;Sim;9;27;0;AndD1 ×4, ImpulseRelayD1 ×3, NotD1 ×3, OrD1 ×3, OutputQD1 ×4, SwitchD ×4, SwitchOnDelayD1, TimeSwitchD ×4, XorD1;—;0
+digital/d_12.ct;Sim;9;35;0;AndD1 ×3, NorD1 ×2, NotD1 ×5, OrD1 ×10, OutputQD1 ×4, SelfMaintainingRelayD1 ×4, SwitchD ×4, SwitchOnDelayD1, SwitchSaveOnDelayD1 ×2;—;0
+digital/d_13.ct;Sim;7;19;0;AndD1 ×4, NotD1 ×2, OutputQD1 ×3, SelfMaintainingRelayD1 ×2, SwitchD, SwitchOffDelayD1 ×5, SwitchOnDelayD1 ×2;—;0
+digital/d_14.ct;Sim;8;23;0;AndD1 ×4, ForAndBackCounterD1 ×4, NorD1 ×3, NotD1, OrD1, OutputQD1 ×4, SwitchD ×2, SwitchOnDelayD1 ×4;—;0
+digital/d_15.ct;Sim;5;27;0;NotD1, OutputQD1 ×8, SelfMaintainingRelayD1 ×7, SwitchD, SwitchOnDelayD1 ×10;—;0
+digital/d_17.ct;Sim;9;37;0;AndD1 ×9, ForAndBackCounterD1, NotD1 ×4, OrD1 ×5, OutputQD1 ×4, SelfMaintainingRelayD1 ×5, SourceFalseD, SwitchD ×6, SwitchOnDelayD1 ×2;—;0
+digital/d_18.ct;Sim;10;28;0;AndD1 ×6, ForAndBackCounterD1 ×6, ImpulseGeneratorD1 ×2, NotD1 ×3, OrD1, OutputQD1 ×4, SourceFalseD, SourceTrueD, SwitchD ×3, TimeSwitchD;—;0
+digital/d_19.ct;Sim;7;12;0;AndD1, ImpulseRelayD1 ×2, NotD1, OrD1, OutputQD1 ×3, SwitchD ×2, SwitchOnDelayD1 ×2;—;0
+digital/d_20.ct;Sim;11;32;0;AndD1 ×2, ImpulseGeneratorD1, NotD1 ×3, OrD1 ×7, OutputQD1 ×3, SelfMaintainingRelayD1 ×2, SwitchD ×7, SwitchOffDelayD1 ×2, SwitchOnDelayD1 ×2, WipingRelayD1, XorD1 ×2;—;0
+digital/d_21.ct;Sim;5;26;0;OutputQD1 ×8, SelfMaintainingRelayD1 ×8, SwitchD, SwitchOnDelayD1 ×8, TimeSwitchD;—;0
+digital/d_22.ct;Sim;7;26;0;AndD1 ×5, NotD1 ×5, OrD1 ×2, OutputQD1 ×4, SwitchD ×6, SwitchOffDelayD1 ×3, SwitchOnDelayD1;—;0
+digital/d_23.ct;Sim;10;17;0;AndD1, ImpulseRelayD1, NotD1, OrD1 ×3, OutputQD1 ×3, SelfMaintainingRelayD1 ×2, SwitchD ×2, SwitchOffDelayD1, SwitchOnDelayD1 ×2, SwitchSaveOnDelayD1;—;0
+digital/d_24.ct;Sim;7;24;0;AndD1 ×4, ImpulseGeneratorD1, OutputQD1 ×4, SwitchD ×6, SwitchOnDelayD1 ×3, TimeSwitchD ×3, XorD1 ×3;—;0
+digital/d_25.ct;Sim;10;42;0;AndD1 ×12, NorD1 ×3, NotD1 ×4, OrD1 ×2, OutputQD1 ×6, SelfMaintainingRelayD1 ×3, SwitchD ×6, SwitchOffDelayD1 ×2, SwitchOnDelayD1 ×3, TimeSwitchD;—;0
+digital/d_26.ct;Sim;9;29;0;AndD1 ×5, ImpulseRelayD1 ×2, NotD1 ×7, OrD1 ×4, OutputQD1 ×3, SelfMaintainingRelayD1 ×3, SwitchD ×3, SwitchOnDelayD1, XorD1;—;0
+digital/d_27.ct;Sim;8;44;5;BufferD ×4, OrD1 ×4, OutputQD1 ×4, SelfMaintainingRelayD1, SwitchD ×2, SwitchOffDelayD1, SwitchOnDelayD1 ×15, XorD1 ×13, group ×5;—;0
+digital/d_28.ct;Sim;6;40;0;AndD1 ×7, NotD1 ×4, OrD1 ×4, OutputQD1 ×8, SelfMaintainingRelayD1 ×8, SwitchD ×9;—;0
+digital/d_29.ct;Sim;6;19;0;OrD1 ×3, OutputQD1 ×4, SwitchD ×6, SwitchOffDelayD1 ×2, SwitchOnDelayD1 ×3, TimeSwitchD;—;0
+digital/d_30.ct;Sim;8;41;4;AndD1 ×6, BufferD ×4, ForAndBackCounterD1 ×7, ImpulseGeneratorD1, OrD1 ×5, OutputQD1 ×4, SwitchD ×2, XorD1 ×12, group ×4;—;0
+digital/d_32.ct;Sim;11;37;4;AndD1 ×9, AsynchronousImpulseGeneratorD1 ×2, BufferD ×4, ForAndBackCounterD1 ×4, ImpulseRelayD1, NotD1 ×2, OrD1 ×5, OutputQD1 ×4, SwitchD ×3, SwitchOnDelayD1 ×2, XorD1, group ×4;—;0
+digital/d_33.ct;Sim;6;12;0;AndD1, NotD1 ×2, OutputQD1 ×2, SelfMaintainingRelayD1 ×2, SwitchD ×4, SwitchOffDelayD1;—;0
+digital/d_34.ct;Sim;8;22;0;AndD1 ×2, ImpulseRelayD1 ×4, NotD1 ×2, OrD1 ×2, OutputQD1 ×4, SwitchD ×5, SwitchOnDelayD1 ×2, TimeSwitchD;—;0
+digital/d_35.ct;Sim;7;19;0;AndD1 ×3, NotD1 ×3, OrD1 ×2, OutputQD1 ×3, SelfMaintainingRelayD1 ×2, SwitchD ×4, SwitchOffDelayD1 ×2;—;0
+digital/d_36.ct;Sim;6;13;0;AndD1 ×2, NotD1 ×3, OrD1, OutputQD1 ×2, SwitchD ×4, SwitchOffDelayD1;—;0
+digital/d_37.ct;Sim;7;19;0;AndD1 ×3, NotD1 ×3, OrD1 ×2, OutputQD1 ×3, SelfMaintainingRelayD1 ×2, SwitchD ×4, SwitchOnDelayD1 ×2;—;0
+digital/easyport.ct;Sim;10;53;0;AndD1 ×7, AndRampD1 ×7, DDEInput, DDEOutput, ImpulseGeneratorD1, ImpulseRelayD1 ×8, OrD1 ×4, OutputQD1 ×8, SwitchD ×8, XorD1 ×8;—;0
+digital/logic-module.ct;Sim;11;54;0;AndD1 ×7, AndRampD1 ×7, DDEInput, DDEOutput, ImpulseGeneratorD1, ImpulseRelayD1 ×8, LogoBox, OrD1 ×4, OutputQD1 ×8, SwitchD ×8, XorD1 ×8;—;0
+tp111_21.ct;Sim;4;4;0;DIAGRAM, DispEncProp, PropValve, VSolProp;Generator, LoopController, VMeter;0

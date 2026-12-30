@@ -1,7 +1,7 @@
 // O que o Rust dá à janela principal e o que recebe dela, e o que as partes dela partilham.
 
 import { Theme, I18n } from "../controls/controls.slint";
-import { Command, Reading } from "../sheet/simulation.slint";
+import { Command, DriveMode, Reading } from "../sheet/simulation.slint";
 import { LibraryRow, Chip } from "../sheet/library.slint";
 import { PartLine } from "../sheet/parts.slint";
 import { PropRow } from "../sheet/properties.slint";
@@ -105,6 +105,8 @@ export global App {
     // No computador: janelas do sistema para abrir e salvar, e os recentes no menu.
     in-out property <bool> desktop <=> Theme.desktop;
     in-out property <bool> fingers <=> Theme.fingers;
+    // Numa página: os projetos ficam guardados no navegador, que fica com alguns atalhos para ele.
+    in property <bool> browser;
     in-out property <bool> menu-open;
     // O mesmo programa serve ao telemóvel e ao tablet: decide o espaço da janela, não o
     // aparelho. Estreita, os comandos ficam por baixo da folha; estreita ou baixa (o
@@ -123,6 +125,8 @@ export global App {
     callback toggle-sim();
     callback pause-sim();
     callback step-sim();
+    // A thread da simulação acabou um passo.
+    callback sim-arrived();
     // Folha e peça: os comandos podem ser de uma folha que não está à vista.
     callback command-pressed(int, int);
     callback command-released(int, int);
@@ -138,6 +142,8 @@ export global App {
     in property <float> drive-max;
     in-out property <float> drive-setpoint;
     in property <int> drive-mode;
+    in property <float> drive-step: 0.5;
+    in property <[DriveMode]> drive-modes;
     callback drive-setpoint-changed(float);
     callback drive-mode-chosen(int);
     // Simular todas as folhas ou só a que está à vista.
@@ -410,6 +416,8 @@ export global App {
     in property <[string]> recents;
     callback forget-recent(int);
     callback clear-recents();
+    // Dentro da aplicação (navegador, tablet e telemóvel), apagar um dos projetos guardados.
+    callback delete-project(int);
     callback help-dialog();
     callback about-dialog();
     in-out property <int> search-request;

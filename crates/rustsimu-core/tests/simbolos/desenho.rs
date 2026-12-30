@@ -126,6 +126,20 @@ fn bornes_na_grelha() {
     }
 }
 
+/// A folha põe os textos de um desenho a partir do `x`: um que conte com o meio da palavra
+/// (`text-anchor`) fica bem no navegador e descentrado no programa.
+#[test]
+fn os_textos_dos_desenhos_comecam_no_x() {
+    for s in symbol_catalog().iter() {
+        let Some((idle, active)) = s.svg_paths() else {
+            continue;
+        };
+        for file in [idle, active] {
+            assert!(!desenho(file).contains("text-anchor"), "{} {file}", s.tipo);
+        }
+    }
+}
+
 /// Regra de comando e potência: o nome de cada borne vem das propriedades da peça (o utilizador
 /// pode mudá-lo) e a folha escreve-o em `label_pos`. Um desenho que o escreve à mão fica com o
 /// nome antigo quando se edita a peça, e o nome aparece duas vezes.
@@ -299,12 +313,12 @@ fn desenhos_gerados_seguem_o_padrao_de_48_px() {
 }
 
 #[test]
-fn as_180_pecas_tem_desenho_com_o_traco_da_proposta() {
+fn as_247_pecas_tem_desenho_com_o_traco_da_proposta() {
     let pecas: Vec<_> = symbol_catalog()
         .iter()
         .filter(|s| fine_line(s.tipo))
         .collect();
-    assert_eq!(pecas.len(), 180);
+    assert_eq!(pecas.len(), 247);
     for s in pecas {
         let (idle, act) = s
             .svg_paths()
@@ -320,9 +334,10 @@ fn as_180_pecas_tem_desenho_com_o_traco_da_proposta() {
                 .collect();
             assert_eq!(svg.terminals(), pins, "{f}");
         }
-        // Só as alimentações, as resistências, o autotransformador, o encravamento e os bornes têm o
-        // mesmo desenho nos dois estados.
-        if !matches!(s.tipo, 1050..=1052 | 2009 | 3000..=3020 | 4011..=4017) {
+        // Só as alimentações, os transístores (mudam de cor), as resistências, os aparelhos só com visor, o autotransformador, o encravamento e os
+        // bornes têm o mesmo desenho nos dois estados.
+        if !matches!(s.tipo, 1050..=1052 | 1080..=1085 | 1091..=1097 | 1099..=1101 | 1103..=1108 | 1110..=1112 | 1114..=1117 | 1018 | 1119 | 1120 | 2009 | 3000..=3015 | 3017..=3022 | 3024..=3029 | 3031..=3037 | 4011..=4017)
+        {
             assert_ne!(idle, act, "{}", s.tipo);
         }
     }
@@ -379,4 +394,33 @@ fn todas_as_pecas_da_biblioteca_se_desenham() {
         }
     }
     assert!(missing.is_empty(), "sem desenho: {missing:?}");
+}
+
+#[test]
+fn os_encaixes_do_veio_estao_onde_o_desenho_os_mostra() {
+    use rustsimu_core::symbols::shaft_ports;
+    let mut machines = 0;
+    for s in symbol_catalog() {
+        let ports = shaft_ports(&s.instantiate(1, 0, 0, 0));
+        let Some((idle, act)) = s.svg_paths() else {
+            assert!(ports.is_empty(), "{}", s.tipo);
+            continue;
+        };
+        machines += usize::from(!ports.is_empty());
+        for file in [idle, act] {
+            let text = desenho(file);
+            let drawn: Vec<(i32, i32)> = (text.split("<circle").skip(1))
+                .filter(|c| c.contains("class=\"eixo\""))
+                .map(|c| {
+                    let at = |name: &str| {
+                        let value = c.split(name).nth(1).unwrap().split('"').next().unwrap();
+                        value.parse::<i32>().unwrap() / 8
+                    };
+                    (at("cx=\""), at("cy=\""))
+                })
+                .collect();
+            assert_eq!(drawn, ports, "{file}");
+        }
+    }
+    assert_eq!(machines, 8);
 }

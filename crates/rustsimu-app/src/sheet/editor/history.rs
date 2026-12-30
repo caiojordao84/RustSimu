@@ -86,6 +86,26 @@ impl Editor {
         }
     }
 
+    /// Muda um ajuste da folha `page` com a simulação a correr. No histórico fica a folha parada:
+    /// desfazer não traz de volta um instante da simulação.
+    pub fn edit_running(
+        &mut self,
+        page: usize,
+        key: &str,
+        change: impl FnOnce(&mut SchematicDocument),
+    ) {
+        if self.typing.as_deref() != Some(key) {
+            let mut doc = Box::new(self.pages[page].doc.clone());
+            doc.reset_simulation_state();
+            self.push_undo(Snapshot::Page { page, doc });
+            self.typing = Some(key.to_string());
+        }
+        let doc = &mut self.pages[page].doc;
+        change(doc);
+        doc.sim.invalidate_cache();
+        self.modified = true;
+    }
+
     pub fn can_undo(&self) -> bool {
         !self.undo.is_empty() || self.wire_from.is_some()
     }

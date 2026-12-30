@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HUNIS" viewBox="-28 -16 56 60" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="56" height="60" color="#000000">
+  <title>Unidade hidráulica, representação simples · Um só estado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+    </g>
+    <g id="Source">
+      <circle cx="0" cy="24" r="12"/>
+      <polygon points="0,14 -7.5,28 7.5,28" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="P"/>
+  </g>
+</svg>

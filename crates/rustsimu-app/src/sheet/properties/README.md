@@ -10,3 +10,4 @@ O que cada propriedade muda na peça está em `rustsimu_core::editing::propertie
 | `drawing.rs` | Fios, cabos, textos, imagens, tabelas e formas |
 | `electric.rs` | Peças elétricas: contactos, bobinas, detetores, atuadores, fontes e lâmpadas |
 | `fluids.rs` | Peças de ar e de óleo, e as válvulas configuráveis |
+| `params.rs` | Os ajustes e as falhas que a peça declara: saem da declaração, sem janelas escritas à mão |

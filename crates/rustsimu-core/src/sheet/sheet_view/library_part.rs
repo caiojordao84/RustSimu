@@ -5,7 +5,9 @@ use super::SheetView;
 use crate::base::scene::{Color, Frame, Horizontal, Point, Size, Text, Vertical};
 use crate::model::{transform_offset_f32, ItemSimState, SchematicItem};
 use crate::sheet::labels;
-use crate::symbols::pneu::{cilindro, hidraulica, palette, svg_editaveis, symbols as pneu};
+use crate::symbols::pneu::{
+    cilindro, giratorios, hidraulica, palette, svg_editaveis, symbols as pneu, valvulas_fixas,
+};
 use crate::symbols::svg_symbol::{get_parsed_svg, SvgShape};
 
 impl<'a> SheetView<'a> {
@@ -18,8 +20,8 @@ impl<'a> SheetView<'a> {
     ) {
         let tok = self.tokens();
         let st = self.doc.sim.get(item.id);
-        // Num cilindro de ar vê-se o movimento e o ar nas câmaras: não muda de cor.
-        let air_cylinder = cilindro::e_cilindro(slug);
+        // Num atuador de ar vê-se o movimento, e num cilindro o ar nas câmaras: não muda de cor.
+        let air_cylinder = cilindro::tem_curso(slug);
         let active = self.sim_running && !air_cylinder && (st.active || st.manual_latched);
         let color = if selected {
             tok.focus
@@ -33,7 +35,8 @@ impl<'a> SheetView<'a> {
             tok.ink
         };
         // Nos motores só os triângulos do óleo e a ponta da seta têm preenchimento.
-        let fill = (active && !matches!(slug, "PAR2" | hidraulica::MOTOR)).then_some(Color {
+        let motor = slug == hidraulica::MOTOR || giratorios::e_motor(slug);
+        let fill = (active && !motor).then_some(Color {
             a: 0.35,
             ..tok.success
         });
@@ -69,7 +72,7 @@ impl<'a> SheetView<'a> {
     }
 
     fn draw_library_selection(&self, frame: &mut Frame, item: &SchematicItem, slug: &str) {
-        let Some(parsed) = get_parsed_svg(slug) else {
+        let Some(parsed) = get_parsed_svg(&valvulas_fixas::desenho_da_peca(item, slug)) else {
             return;
         };
         let s = parsed.scale_factor();
@@ -94,19 +97,15 @@ impl<'a> SheetView<'a> {
         active: bool,
     ) -> String {
         palette::ensure_svg_registrados();
-        let animated = self
-            .sim_running
-            .then(|| pneu::chave_animada(slug, st.timer_elapsed_ms))
-            .flatten();
-        if let Some(key) = animated {
+        if !self.sim_running {
+            return pneu::chave_parada(item, slug);
+        }
+        let drawn = valvulas_fixas::desenho_da_peca(item, slug);
+        if let Some(key) = pneu::chave_animada(&drawn, st.timer_elapsed_ms) {
             return key;
         }
-        let (dir, use_active) = if self.sim_running {
-            (st.motor_dir, active || pneu::classe_manometro(slug))
-        } else {
-            (0, item.symbol_state == Some('1'))
-        };
-        let active_key = pneu::chave_ativa(slug, dir);
+        let use_active = active || pneu::classe_manometro(slug);
+        let active_key = pneu::chave_ativa(slug, st.motor_dir);
         if use_active && get_parsed_svg(&active_key).is_some() {
             active_key
         } else {
@@ -122,13 +121,13 @@ impl<'a> SheetView<'a> {
         slug: &str,
         st: &ItemSimState,
     ) {
-        let (x, y) = svg_editaveis::CENTRO_MANOMETRO;
-        let (dx, dy) = transform_offset_f32(x, y, item.orientation);
+        let (dx, dy) = svg_editaveis::centro_da_leitura(slug, item.orientation);
+        let reading = pneu::leitura_manometro(slug, st.timer_elapsed_ms);
         frame.fill_text(Text {
-            content: pneu::leitura_manometro(slug, st.timer_elapsed_ms),
             position: self.world_to_screen(item.x1 as f32 + dx, item.y1 as f32 + dy),
             color: self.tokens().ink,
-            size: self.letter(labels::READING_TEXT),
+            size: self.letter(labels::reading_text(slug, &reading)),
+            content: reading,
             horizontal_alignment: Horizontal::Center,
             vertical_alignment: Vertical::Center,
             ..Text::default()

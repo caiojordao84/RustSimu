@@ -71,10 +71,10 @@ fn valvula_configuravel_manual_com_mola_e_um_botao() {
     b.run(5);
     assert_eq!(b.stroke("1A1"), 0);
     b.switch("1S1", true);
-    b.run(30);
+    b.run(80);
     assert_eq!(b.stroke("1A1"), 1000);
     b.switch("1S1", false);
-    b.run(30);
+    b.run(80);
     assert_eq!(b.stroke("1A1"), 0);
 }
 
@@ -95,7 +95,7 @@ fn valvula_so_de_mao_vai_e_volta_com_a_mao() {
     b.tube(("1S1", "2"), ("1A1", &cylinder_ports("PAL1")[0]), false);
     for (ligada, curso) in [(false, 0), (true, 1000), (false, 0)] {
         b.switch("1S1", ligada);
-        b.run(30);
+        b.run(80);
         assert_eq!(b.stroke("1A1"), curso, "ligada: {ligada}");
     }
 }
@@ -119,10 +119,10 @@ fn valvula_configuravel_pilotada_por_pressao() {
     b.run(5);
     assert_eq!(b.stroke("1A1"), 0);
     b.switch("S1", true);
-    b.run(30);
+    b.run(80);
     assert_eq!(b.stroke("1A1"), 1000, "o piloto 12 comuta a válvula");
     b.switch("S1", false);
-    b.run(30);
+    b.run(80);
     assert_eq!(b.stroke("1A1"), 0);
 }
 

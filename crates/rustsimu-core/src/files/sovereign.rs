@@ -41,6 +41,13 @@ fn pin_map(old: &SchematicItem, old_count: usize, new_labels: &[String]) -> Opti
     if old_count == 2 && new_labels.len() == 2 {
         return Some(vec![0, 1]);
     }
+    // Um detetor de um `.ct` importado até à 0.0.3: os três fios vêm pela mesma ordem, mas só dois
+    // traziam nome, e errado.
+    let detector = ["E_B001", "E_B002", "E_B003", "E_B008"];
+    let from_ct = (old.symbol_id_or_slug()).is_some_and(|class| detector.contains(&class));
+    if from_ct && old_count == 3 && new_labels.len() == 3 {
+        return Some(vec![0, 1, 2]);
+    }
     None
 }
 

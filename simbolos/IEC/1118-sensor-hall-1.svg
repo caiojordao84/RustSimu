@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6" width="172" height="128" viewBox="-108 -16 172 128">
+  <title>Sensor Hall (Ativo)</title>
+  <g fill="none" stroke="#111827" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="24"/>
+    <line x1="0" y1="72" x2="0" y2="92"/>
+    <line x1="24" y1="48" x2="44" y2="48"/>
+    <rect x="-24" y="24" width="48" height="48"/>
+    <text x="-6.69" y="54.5" font-size="18" data-texto="exato" fill="#111827" stroke="none">H</text>
+    <polyline points="-41.54,43.28 -33.36,43.46 -33.36,52.54 -41.54,52.72 -44.19,59.13 -38.54,65.05 -44.95,71.46 -50.87,65.81 -57.28,68.46 -57.46,76.64 -66.54,76.64 -66.72,68.46 -73.13,65.81 -79.05,71.46 -85.46,65.05 -79.81,59.13 -82.46,52.72 -90.64,52.54 -90.64,43.46 -82.46,43.28 -79.81,36.87 -85.46,30.95 -79.05,24.54 -73.13,30.19 -66.72,27.54 -66.54,19.36 -57.46,19.36 -57.28,27.54 -50.87,30.19 -44.95,24.54 -38.54,30.95 -44.19,36.87 -41.54,43.28"/>
+    <circle cx="-62" cy="48" r="5"/>
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-label="1"/>
+    <circle class="qet-terminal" cx="0" cy="96" r="4" fill="#dc2626" stroke="none" data-label="2"/>
+    <circle class="qet-terminal" cx="48" cy="48" r="4" fill="#dc2626" stroke="none" data-label="3"/>
+  </g>
+</svg>

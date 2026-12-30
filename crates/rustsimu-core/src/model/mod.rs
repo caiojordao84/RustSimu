@@ -1,6 +1,7 @@
 //! O que um projeto é: as folhas, as peças, os fios, a legenda, as opções e o estado da simulação.
 
 mod document;
+pub mod instruments;
 mod item;
 pub mod network;
 pub mod page;

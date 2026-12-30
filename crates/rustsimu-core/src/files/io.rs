@@ -1,6 +1,6 @@
 //! Abrir e gravar um projeto, em qualquer dos formatos.
 
-use std::fs;
+use crate::base::disk as fs;
 use std::path::Path;
 
 use crate::base::paths::atomic_write;

@@ -35,10 +35,13 @@ jobs:
 
       - name: Validate packaging scripts and metadata
         run: |
-          bash -n packaging/linux/build-deb.sh packaging/linux/build-rpm.sh packaging/linux/build-appimage.sh packaging/macos/build-dmg.sh packaging/android/build-apk.sh
+          bash -n packaging/linux/build-deb.sh packaging/linux/build-rpm.sh packaging/linux/build-appimage.sh packaging/macos/build-dmg.sh packaging/android/build-apk.sh packaging/web/build-web.sh
           desktop-file-validate packaging/linux/rustsimu.desktop
           appstreamcli validate --no-net packaging/linux/io.github.caiojordao84.RustSimu.metainfo.xml
           python3 -c "import xml.etree.ElementTree as ET; [ET.parse(p) for p in ('packaging/windows/rustsimu.manifest', 'packaging/icons/rustsimu.svg', 'packaging/linux/io.github.caiojordao84.RustSimu.metainfo.xml')]; import plistlib; plistlib.load(open('packaging/macos/Info.plist', 'rb'))"
+
+      - name: Check the parts list of the next version
+        run: python3 Docs/Component-Library-RustSimu/lista.py --verificar
 
       - name: Check code formatting (cargo fmt)
         run: cargo fmt --all -- --check
@@ -89,6 +92,41 @@ jobs:
         run: |
           cargo check --workspace --all-targets
           cargo test --workspace --all-targets
+
+  # A página fica nos artefactos do trabalho, para experimentar. Não se publica daqui.
+  ci-web:
+    name: Build (Web)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+
+      # Guarda também o wasm-bindgen instalado abaixo: só se compila quando muda no Cargo.lock.
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install wasm-bindgen
+        run: |
+          version=$(sed -n '/^name = "wasm-bindgen"$/{n;s/version = "\(.*\)"/\1/p}' Cargo.lock)
+          [ "$(wasm-bindgen --version 2>/dev/null)" = "wasm-bindgen $version" ] || cargo install wasm-bindgen-cli --version "$version" --locked --force
+
+      - name: Static analysis (cargo clippy)
+        run: cargo clippy -p rustsimu-app --lib --target wasm32-unknown-unknown -- -D warnings
+
+      - name: Build the page
+        run: packaging/web/build-web.sh
+
+      - name: Upload page
+        uses: actions/upload-artifact@v7
+        with:
+          name: rustsimu-web
+          path: dist/web
 
   ci-android:
     name: Build (Android)

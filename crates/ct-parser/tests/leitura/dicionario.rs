@@ -106,6 +106,6 @@ fn bornes_iso_e_solenoide() {
 fn fora_do_v1_nao_simula() {
     let pal3 = por_classe("PAL3").unwrap();
     assert!(!pal3.simular);
-    let paz1 = por_classe("PAZ1").unwrap();
-    assert!(!paz1.simular);
+    let sensor = por_classe("PSG2").unwrap();
+    assert!(!sensor.simular);
 }

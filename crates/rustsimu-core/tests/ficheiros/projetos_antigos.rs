@@ -1,5 +1,7 @@
 //! Projetos gravados antes de uma peça mudar de tamanho: os fios religam-se ao abrir.
 
+mod ajustes;
+
 use std::collections::BTreeSet;
 
 use crate::comum::{catalog_symbols, library_item, load_document, Pasta};
@@ -336,6 +338,50 @@ fn cilindro_de_ar_redesenhado_mantem_os_tubos_de_projetos_antigos() {
 }
 
 #[test]
+fn a_unidade_de_conservacao_simplificada_mantem_os_tubos_de_projetos_antigos() {
+    use rustsimu_core::model::TUBO;
+    // Também uma peça encostada à via 2, sem tubo.
+    for (orientation, touching) in (0..8).flat_map(|o| [(o, false), (o, true)]) {
+        let part = |id, class: &str, at: (i32, i32), orientation| {
+            let mut part = SchematicItem::new_symbol(id, 20000, at.0, at.1, "0Z1");
+            part.symbol_id = Some(class.into());
+            part.qet_type = Some(class.into());
+            part.orientation = orientation;
+            part
+        };
+        let world = |x, y| {
+            let (dx, dy) = rustsimu_core::model::transform_offset(x, y, orientation);
+            (300 + dx, 300 + dy)
+        };
+        let (old, near, far) = (world(30, 0), world(-60, 0), world(90, 0));
+        let unit = part(1, "PPE2", (300, 300), orientation);
+        let new = item_pin_points(&unit);
+        assert_eq!(new, [world(0, 0), world(12, 0)]);
+        let mut items = vec![unit];
+        let first = SchematicItem::new_wire(2, TUBO, 300, 300, near.0, near.1);
+        items.push(first);
+        items.push(match touching {
+            true => part(3, "PPE1", old, 0),
+            false => SchematicItem::new_wire(3, TUBO, old.0, old.1, far.0, far.1),
+        });
+        let mut doc = SchematicDocument {
+            items,
+            ..Default::default()
+        };
+        doc.pin_grid_version = 7;
+        reconnect_moved_pins(&mut doc);
+        let case = format!("rodada {orientation}, encostada {touching}");
+        let end = if touching { old } else { far };
+        assert!(connected(&doc, new[1], end), "{case}");
+        assert!(connected(&doc, new[0], near), "{case}");
+        assert!(!connected(&doc, new[0], new[1]), "{case}: vias juntas");
+        for tube in doc.items.iter().filter(|i| i.is_wire()) {
+            assert_eq!(tube.tipo, TUBO, "{case}");
+        }
+    }
+}
+
+#[test]
 fn valvulas_a_metade_do_tamanho_mantem_os_tubos_de_projetos_antigos() {
     use rustsimu_core::model::TUBO;
     use rustsimu_core::symbols::pneu::valvula::{ConfigValvula, Eletro, Lado};
@@ -374,7 +420,8 @@ fn valvulas_a_metade_do_tamanho_mantem_os_tubos_de_projetos_antigos() {
                 (300 + dx, 300 + dy)
             };
             let novos = item_pin_points(&part);
-            assert_eq!(novos.len(), antigos.len(), "{classe}");
+            // Os escapes que algumas passaram a ter ficam no fim.
+            assert!(novos.len() >= antigos.len(), "{classe}");
             // Cada borne antigo com o seu tubo até um ponto afastado e único.
             let far = |k: usize| world(200 + 7 * k as i32, 500 + 11 * k as i32);
             let mut items = vec![part];
@@ -568,6 +615,68 @@ fn instrumentos_redesenhados_mantem_os_cabos() {
                         "{classe} rodado {orientation}: cabo {k}, borne {outro}"
                     );
                 }
+            }
+            assert_eq!(reconnect_moved_pins(&mut doc), 0);
+        }
+    }
+}
+
+/// Versão 8: as válvulas comutadas e os módulos de passo, que só vinham de um `.ct`, tinham os
+/// bornes onde o desenho dele os punha, com os números das portas por nome.
+#[test]
+fn blocos_de_um_ct_antigo_mantem_os_tubos_e_ganham_os_nomes() {
+    use rustsimu_core::model::TUBO;
+    use rustsimu_core::symbols::pneu::{blocos, classe::fluid_port_name};
+    for classe in ["PVG1", "PVG1V", "PG1", "PG2"] {
+        for orientation in [0, 1, 4] {
+            let world = |(x, y): (i32, i32)| {
+                let (dx, dy) = rustsimu_core::model::transform_offset(x, y, orientation);
+                (600 + dx, 600 + dy)
+            };
+            let mut peca = SchematicItem::new_symbol(1, 20000, 600, 600, "1V1");
+            peca.symbol_id = Some(classe.into());
+            peca.orientation = orientation;
+            let antigos = blocos::bornes_v7(classe);
+            for (n, pin) in peca.pins.iter_mut().enumerate() {
+                *pin = (n + 1).to_string();
+            }
+            // Os que saem para o lado da peça levam o tubo para fora; cada um acaba num sítio só dele.
+            let longe = |k: usize| {
+                let (_, x, y) = antigos[k];
+                match x {
+                    0 if y == 0 => world((0, -90)),
+                    0 => world((0, 240)),
+                    x if x < 0 => world((-150 - 6 * k as i32, y)),
+                    _ => world((150 + 6 * k as i32, y)),
+                }
+            };
+            let mut items = vec![peca];
+            for (k, &(_, x, y)) in antigos.iter().enumerate() {
+                let (a, b) = (world((x, y)), longe(k));
+                let id = 10 + k as i32;
+                items.push(SchematicItem::new_wire(id, TUBO, a.0, a.1, b.0, b.1));
+            }
+            let mut doc = SchematicDocument {
+                items,
+                ..Default::default()
+            };
+            doc.pin_grid_version = 7;
+            let what = format!("{classe} rodado {orientation}");
+            assert_eq!(reconnect_moved_pins(&mut doc), 1, "{what}");
+            let peca = doc.items[0].clone();
+            let novos = item_pin_points(&peca);
+            let nomes: Vec<_> = (0..novos.len())
+                .filter_map(|n| fluid_port_name(&peca, n))
+                .collect();
+            assert_eq!(peca.pins[0], nomes[0], "{what}");
+            assert_eq!(peca.pins[2], nomes[2], "{what}");
+            for (k, (nome, ..)) in antigos.iter().enumerate() {
+                for (n, &novo) in novos.iter().enumerate() {
+                    let certo = nomes[n] == *nome;
+                    let ligado = connected(&doc, novo, longe(k));
+                    assert_eq!(ligado, certo, "{what}: tubo {nome}, borne {}", nomes[n]);
+                }
+                assert!(nomes.iter().any(|n| n == nome), "{what}: {nome}");
             }
             assert_eq!(reconnect_moved_pins(&mut doc), 0);
         }

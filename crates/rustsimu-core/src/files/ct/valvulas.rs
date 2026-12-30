@@ -10,9 +10,18 @@ use crate::symbols::pneu::valvula::{
     ConfigValvula, Eletro, Lado, LadoId, Ligacao, Manual, Mecanico, Meio, VIAS,
 };
 
+/// Quantas vias tem uma válvula que traz a configuração nas propriedades: as `WV_n` e a `PVWM_DXF`,
+/// que é uma `WV_3` com outro desenho. `None` nas outras peças.
+pub fn vias_do_tipo(tipo: &str) -> Option<u8> {
+    match tipo {
+        "PVWM_DXF" => Some(3),
+        _ => tipo.strip_prefix("WV_")?.parse().ok(),
+    }
+}
+
 /// A nossa válvula com a configuração de um `WV_n`; `None` se o ficheiro não a disser toda.
 pub(super) fn configuracao(obj: &Objeto) -> Option<ConfigValvula> {
-    let vias: u8 = obj.tipo.strip_prefix("WV_")?.parse().ok()?;
+    let vias = vias_do_tipo(&obj.tipo)?;
     let codigos = casas_do_ficheiro(obj.prop("VALUECLASS")?);
     let casas: Vec<Vec<Ligacao>> = codigos
         .iter()
@@ -28,9 +37,7 @@ pub(super) fn configuracao(obj: &Objeto) -> Option<ConfigValvula> {
         esquerdo: lado(obj, LadoId::Esquerdo),
         direito: lado(obj, LadoId::Direito),
         dominante: None,
-        caudal_lpm: (obj.prop("NN_FLOW"))
-            .and_then(|q| q.trim().parse::<f64>().ok())
-            .map_or(360, |q| q.round() as u32),
+        caudal_lpm: 360,
         descricao: None,
     };
     (VIAS.contains(&vias) && config.valida()).then_some(config)
@@ -43,11 +50,11 @@ pub(super) fn via_da_porta(
     config: Option<&ConfigValvula>,
     porta: u32,
 ) -> Option<String> {
-    let principais: &[&str] = match tipo {
-        "WV_2" => &["2", "1"],
-        "WV_3" => &["2", "1", "3"],
-        "WV_4" => &["4", "2", "1", "3"],
-        "WV_5" => &["4", "2", "5", "1", "3"],
+    let principais: &[&str] = match vias_do_tipo(tipo)? {
+        2 => &["2", "1"],
+        3 => &["2", "1", "3"],
+        4 => &["4", "2", "1", "3"],
+        5 => &["4", "2", "5", "1", "3"],
         _ => return None,
     };
     let k = (porta as usize).checked_sub(1)?;
@@ -114,10 +121,10 @@ fn lado(obj: &Objeto, l: LadoId) -> Lado {
             "MA4" => Manual::Pedal,
             _ => Manual::Geral,
         }),
-        // O contacto magnético (`ME4`, `ME5`) também é o cilindro que o aciona, sem lhe tocar.
         mecanico: acionamento("ME").map(|a| match a {
             "ME1" => Mecanico::Apalpador,
             "ME3" | "ME3B" => Mecanico::RoleteEscamoteavel,
+            "ME4" | "ME5" => Mecanico::Iman,
             _ => Mecanico::Rolete,
         }),
         eletro: acionamento("EL_PN").and_then(|a| match a {

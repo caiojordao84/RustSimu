@@ -54,7 +54,7 @@ pub fn photo_picked(ui: &AppWindow, s: &mut State, path: &Path) {
     let Some(id) = s.shelf.current else {
         return;
     };
-    let read = std::fs::read(path).map_err(Into::into);
+    let read = rustsimu_core::base::disk::read(path).map_err(Into::into);
     match read.and_then(|bytes| s.shelf.catalog.set_photo(id, &bytes)) {
         Ok(()) => say(ui, ""),
         Err(e) => say(ui, e.text_in(s.lang)),
@@ -90,7 +90,7 @@ pub fn export(ui: &AppWindow, s: &mut State) {
     let made = s.shelf.catalog.export();
     screens::hand_over(ui, s, &name, |path| {
         let bytes = made.map_err(|e| e.text_in(s.lang))?;
-        std::fs::write(path, bytes).map_err(|e| e.to_string())
+        rustsimu_core::base::disk::write(path, bytes).map_err(|e| e.to_string())
     });
 }
 
@@ -109,7 +109,7 @@ pub fn pick_import(ui: &AppWindow, s: &mut State, prices: bool) {
 
 /// O ficheiro escolhido: um catálogo exportado ou uma tabela de preços, conforme o que lá está.
 pub fn import_picked(ui: &AppWindow, s: &mut State, path: &Path) {
-    let bytes = match std::fs::read(path) {
+    let bytes = match rustsimu_core::base::disk::read(path) {
         Ok(bytes) => bytes,
         Err(e) => {
             say(ui, Failure::from(e).text_in(s.lang));

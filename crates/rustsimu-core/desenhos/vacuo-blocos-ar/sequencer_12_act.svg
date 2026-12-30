@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="PSEQ" viewBox="-16 -64 680 200" data-generator="rustsimu-simbolos" data-standard="48px" width="680" height="200" color="#000000">
+  <title>Sequenciador de 12 passos · Passo 2</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <rect x="12" y="-36" width="648" height="144"/>
+    </g>
+    <g id="Ports">
+      <line x1="4" y1="0" x2="12" y2="0"/>
+      <line x1="4" y1="24" x2="12" y2="24"/>
+      <line x1="4" y1="48" x2="12" y2="48"/>
+      <line x1="4" y1="72" x2="12" y2="72"/>
+      <line x1="96" y1="-44" x2="96" y2="-36"/>
+      <line x1="96" y1="108" x2="96" y2="116"/>
+      <line x1="144" y1="-44" x2="144" y2="-36"/>
+      <line x1="144" y1="108" x2="144" y2="116"/>
+      <line x1="192" y1="-44" x2="192" y2="-36"/>
+      <line x1="192" y1="108" x2="192" y2="116"/>
+      <line x1="240" y1="-44" x2="240" y2="-36"/>
+      <line x1="240" y1="108" x2="240" y2="116"/>
+      <line x1="288" y1="-44" x2="288" y2="-36"/>
+      <line x1="288" y1="108" x2="288" y2="116"/>
+      <line x1="336" y1="-44" x2="336" y2="-36"/>
+      <line x1="336" y1="108" x2="336" y2="116"/>
+      <line x1="384" y1="-44" x2="384" y2="-36"/>
+      <line x1="384" y1="108" x2="384" y2="116"/>
+      <line x1="432" y1="-44" x2="432" y2="-36"/>
+      <line x1="432" y1="108" x2="432" y2="116"/>
+      <line x1="480" y1="-44" x2="480" y2="-36"/>
+      <line x1="480" y1="108" x2="480" y2="116"/>
+      <line x1="528" y1="-44" x2="528" y2="-36"/>
+      <line x1="528" y1="108" x2="528" y2="116"/>
+      <line x1="576" y1="-44" x2="576" y2="-36"/>
+      <line x1="576" y1="108" x2="576" y2="116"/>
+      <line x1="624" y1="-44" x2="624" y2="-36"/>
+      <line x1="624" y1="108" x2="624" y2="116"/>
+    </g>
+    <g id="Steps">
+      <rect x="80" y="20" width="32" height="32"/>
+      <line x1="112" y1="36" x2="122" y2="36"/>
+      <polygon points="128,36 122,38.4 122,33.6" fill="#000000" stroke="none"/>
+      <rect x="128" y="20" width="32" height="32"/>
+      <line x1="160" y1="36" x2="170" y2="36"/>
+      <polygon points="176,36 170,38.4 170,33.6" fill="#000000" stroke="none"/>
+      <rect x="176" y="20" width="32" height="32"/>
+      <line x1="208" y1="36" x2="218" y2="36"/>
+      <polygon points="224,36 218,38.4 218,33.6" fill="#000000" stroke="none"/>
+      <rect x="224" y="20" width="32" height="32"/>
+      <line x1="256" y1="36" x2="266" y2="36"/>
+      <polygon points="272,36 266,38.4 266,33.6" fill="#000000" stroke="none"/>
+      <rect x="272" y="20" width="32" height="32"/>
+      <line x1="304" y1="36" x2="314" y2="36"/>
+      <polygon points="320,36 314,38.4 314,33.6" fill="#000000" stroke="none"/>
+      <rect x="320" y="20" width="32" height="32"/>
+      <line x1="352" y1="36" x2="362" y2="36"/>
+      <polygon points="368,36 362,38.4 362,33.6" fill="#000000" stroke="none"/>
+      <rect x="368" y="20" width="32" height="32"/>
+      <line x1="400" y1="36" x2="410" y2="36"/>
+      <polygon points="416,36 410,38.4 410,33.6" fill="#000000" stroke="none"/>
+      <rect x="416" y="20" width="32" height="32"/>
+      <line x1="448" y1="36" x2="458" y2="36"/>
+      <polygon points="464,36 458,38.4 458,33.6" fill="#000000" stroke="none"/>
+      <rect x="464" y="20" width="32" height="32"/>
+      <line x1="496" y1="36" x2="506" y2="36"/>
+      <polygon points="512,36 506,38.4 506,33.6" fill="#000000" stroke="none"/>
+      <rect x="512" y="20" width="32" height="32"/>
+      <line x1="544" y1="36" x2="554" y2="36"/>
+      <polygon points="560,36 554,38.4 554,33.6" fill="#000000" stroke="none"/>
+      <rect x="560" y="20" width="32" height="32"/>
+      <line x1="592" y1="36" x2="602" y2="36"/>
+      <polygon points="608,36 602,38.4 602,33.6" fill="#000000" stroke="none"/>
+      <rect x="608" y="20" width="32" height="32"/>
+    </g>
+    <g id="Active">
+      <rect x="131" y="23" width="26" height="26"/>
+      <polygon points="138,12 150,12 144,2" fill="#000000" stroke="none"/>
+      <line x1="144" y1="20" x2="144" y2="12"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="94.15" y="38.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="142.15" y="38.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+    <text x="190.15" y="38.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">3</text>
+    <text x="238.15" y="38.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">4</text>
+    <text x="286.15" y="38.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">5</text>
+    <text x="334.15" y="38.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">6</text>
+    <text x="382.15" y="38.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">7</text>
+    <text x="430.15" y="38.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">8</text>
+    <text x="478.15" y="38.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">9</text>
+    <text x="524.3" y="38.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">10</text>
+    <text x="572.3" y="38.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">11</text>
+    <text x="620.3" y="38.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">12</text>
+    <text x="17" y="2.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+    <text x="17" y="26.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">MAN</text>
+    <text x="17" y="50.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">AUTO</text>
+    <text x="17" y="74.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">L</text>
+    <text x="91.8" y="-26" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A1</text>
+    <text x="139.8" y="-26" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A2</text>
+    <text x="187.8" y="-26" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A3</text>
+    <text x="235.8" y="-26" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A4</text>
+    <text x="283.8" y="-26" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A5</text>
+    <text x="331.8" y="-26" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A6</text>
+    <text x="379.8" y="-26" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A7</text>
+    <text x="427.8" y="-26" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A8</text>
+    <text x="475.8" y="-26" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A9</text>
+    <text x="521.7" y="-26" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A10</text>
+    <text x="569.7" y="-26" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A11</text>
+    <text x="617.7" y="-26" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A12</text>
+    <text x="91.8" y="102" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X1</text>
+    <text x="139.8" y="102" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X2</text>
+    <text x="187.8" y="102" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X3</text>
+    <text x="235.8" y="102" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X4</text>
+    <text x="283.8" y="102" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X5</text>
+    <text x="331.8" y="102" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X6</text>
+    <text x="379.8" y="102" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X7</text>
+    <text x="427.8" y="102" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X8</text>
+    <text x="475.8" y="102" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X9</text>
+    <text x="521.7" y="102" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X10</text>
+    <text x="569.7" y="102" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X11</text>
+    <text x="617.7" y="102" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X12</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="w" data-kind="fluid" data-name="P"/>
+    <circle class="qet-terminal" cx="0" cy="24" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="w" data-kind="fluid" data-name="MAN"/>
+    <circle class="qet-terminal" cx="0" cy="48" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="w" data-kind="fluid" data-name="AUTO"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="w" data-kind="fluid" data-name="L"/>
+    <circle class="qet-terminal" cx="96" cy="-48" r="4" fill="#dc2626" stroke="none" data-pin="4" data-orientation="n" data-kind="fluid" data-name="A1"/>
+    <circle class="qet-terminal" cx="144" cy="-48" r="4" fill="#dc2626" stroke="none" data-pin="5" data-orientation="n" data-kind="fluid" data-name="A2"/>
+    <circle class="qet-terminal" cx="192" cy="-48" r="4" fill="#dc2626" stroke="none" data-pin="6" data-orientation="n" data-kind="fluid" data-name="A3"/>
+    <circle class="qet-terminal" cx="240" cy="-48" r="4" fill="#dc2626" stroke="none" data-pin="7" data-orientation="n" data-kind="fluid" data-name="A4"/>
+    <circle class="qet-terminal" cx="288" cy="-48" r="4" fill="#dc2626" stroke="none" data-pin="8" data-orientation="n" data-kind="fluid" data-name="A5"/>
+    <circle class="qet-terminal" cx="336" cy="-48" r="4" fill="#dc2626" stroke="none" data-pin="9" data-orientation="n" data-kind="fluid" data-name="A6"/>
+    <circle class="qet-terminal" cx="384" cy="-48" r="4" fill="#dc2626" stroke="none" data-pin="10" data-orientation="n" data-kind="fluid" data-name="A7"/>
+    <circle class="qet-terminal" cx="432" cy="-48" r="4" fill="#dc2626" stroke="none" data-pin="11" data-orientation="n" data-kind="fluid" data-name="A8"/>
+    <circle class="qet-terminal" cx="480" cy="-48" r="4" fill="#dc2626" stroke="none" data-pin="12" data-orientation="n" data-kind="fluid" data-name="A9"/>
+    <circle class="qet-terminal" cx="528" cy="-48" r="4" fill="#dc2626" stroke="none" data-pin="13" data-orientation="n" data-kind="fluid" data-name="A10"/>
+    <circle class="qet-terminal" cx="576" cy="-48" r="4" fill="#dc2626" stroke="none" data-pin="14" data-orientation="n" data-kind="fluid" data-name="A11"/>
+    <circle class="qet-terminal" cx="624" cy="-48" r="4" fill="#dc2626" stroke="none" data-pin="15" data-orientation="n" data-kind="fluid" data-name="A12"/>
+    <circle class="qet-terminal" cx="96" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="16" data-orientation="s" data-kind="fluid" data-name="X1"/>
+    <circle class="qet-terminal" cx="144" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="17" data-orientation="s" data-kind="fluid" data-name="X2"/>
+    <circle class="qet-terminal" cx="192" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="18" data-orientation="s" data-kind="fluid" data-name="X3"/>
+    <circle class="qet-terminal" cx="240" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="19" data-orientation="s" data-kind="fluid" data-name="X4"/>
+    <circle class="qet-terminal" cx="288" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="20" data-orientation="s" data-kind="fluid" data-name="X5"/>
+    <circle class="qet-terminal" cx="336" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="21" data-orientation="s" data-kind="fluid" data-name="X6"/>
+    <circle class="qet-terminal" cx="384" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="22" data-orientation="s" data-kind="fluid" data-name="X7"/>
+    <circle class="qet-terminal" cx="432" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="23" data-orientation="s" data-kind="fluid" data-name="X8"/>
+    <circle class="qet-terminal" cx="480" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="24" data-orientation="s" data-kind="fluid" data-name="X9"/>
+    <circle class="qet-terminal" cx="528" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="25" data-orientation="s" data-kind="fluid" data-name="X10"/>
+    <circle class="qet-terminal" cx="576" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="26" data-orientation="s" data-kind="fluid" data-name="X11"/>
+    <circle class="qet-terminal" cx="624" cy="120" r="4" fill="#dc2626" stroke="none" data-pin="27" data-orientation="s" data-kind="fluid" data-name="X12"/>
+  </g>
+</svg>

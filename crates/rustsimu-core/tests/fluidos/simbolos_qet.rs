@@ -8,6 +8,7 @@ fn qet_supply(b: &mut Bench) {
     b.qet("pipings_under_level", "T1", (0, 300), "");
     b.qet("pipings_under_level", "T2", (200, 303), "");
     b.qet("hydraulic_pump_1", "P1", (0, 250), "");
+    b.set_value("P1", "10 l/min");
     b.part_on(0, h::LIMITADORA, "V9", (90, 250), ["", ""]);
     b.tube_on(0, ("P1", "S"), ("T1", "T"));
     b.tube_on(0, ("V9", "T"), ("T2", "T"));

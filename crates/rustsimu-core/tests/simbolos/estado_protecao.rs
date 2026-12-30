@@ -142,6 +142,9 @@ fn exportacao_da_simulacao_mostra_o_aviso_so_no_polo_fundido() {
 #[test]
 fn valor_com_unidade_nao_ganha_segundos_e_fica_ao_lado_do_corpo() {
     let mut fonte = find_symbol(3014).unwrap().instantiate(1, 0, 0, 0);
+    assert_eq!(value_label(&fonte).2, "12 VCC");
+    // Um projeto anterior à FS265 conserva a tensão e a grafia de origem.
+    fonte.value = "24VCC".into();
     let (x, _, texto) = value_label(&fonte);
     assert_eq!(texto, "24VCC");
     assert!(x > 13.5, "a caixa acaba em 13,5 u: {x}");
@@ -165,4 +168,80 @@ fn sinal_dos_polos_cc_fica_no_centro_do_circulo() {
         "outro nome fica por cima"
     );
     assert_eq!(find_symbol(3000).unwrap().sign_center(0, "+"), None);
+}
+
+/// Em cada seccionador e com cada combinação de polos: só o cartucho e a lâmina dos polos fundidos
+/// ficam a vermelho, com o elo aberto; os bornes, os outros polos e o vínculo não mudam.
+#[test]
+fn seccionador_fundido_fica_fechado_com_o_elo_aberto_so_no_polo_certo() {
+    for (tipo, fuses) in [(5005, 1), (5006, 1), (5007, 2), (5008, 3), (5009, 3)] {
+        let sym = find_symbol(tipo).unwrap();
+        let (idle, closed) = sym.svg_paths().unwrap();
+        let intact = get_parsed_svg(closed).unwrap();
+        for mask in 1..1u8 << fuses {
+            let what = format!("{tipo} com {mask:03b}");
+            let state = rustsimu_core::model::ItemSimState {
+                active: true,
+                manual_latched: true,
+                blown_poles: mask,
+                ..Default::default()
+            };
+            let svg = get_parsed_svg(&sym.svg_in_state(true, &state, true).unwrap()).unwrap();
+            let (mut boxes, mut blades, mut others) = (Vec::new(), Vec::new(), 0);
+            for (shape, pen) in svg.shapes_with_pens() {
+                match shape {
+                    _ if !pen.alert => others += 1,
+                    SvgShape::Rect { x, w, .. } => boxes.push(x + w / 2.0),
+                    SvgShape::Line { x1, y1, x2, y2, .. } => blades.push([*x1, *y1, *x2, *y2]),
+                    other => panic!("{what}: {other:?} a vermelho"),
+                }
+            }
+            let poles: Vec<f32> = (0..fuses)
+                .filter(|p| mask & (1 << p) != 0)
+                .map(|p| p as f32 * 48.0)
+                .collect();
+            let halves: Vec<[f32; 4]> = poles
+                .iter()
+                .flat_map(|&x| [[x, 24.0, x, 40.0], [x, 52.0, x, 72.0]])
+                .collect();
+            assert_eq!(boxes, poles, "{what}: cartuchos");
+            assert_eq!(blades, halves, "{what}: a lâmina fechada, com o elo aberto");
+            // De cada polo fundido saem a lâmina e o cartucho.
+            assert_eq!(others, intact.shapes.len() - 2 * poles.len(), "{what}");
+            assert_eq!(
+                format!("{:?}", svg.terminals()),
+                format!("{:?}", intact.terminals()),
+                "{what}: bornes"
+            );
+            // Aberto, para trocar o cartucho, volta o desenho em repouso.
+            assert_eq!(sym.svg_in_state(true, &state, false).unwrap(), idle);
+        }
+    }
+}
+
+#[test]
+fn curto_entre_fases_mostra_os_dois_cartuchos_do_seccionador() {
+    let mut doc = new_doc();
+    put(&mut doc, 1, 3004, 30, 20, "-X1");
+    put(&mut doc, 2, 5008, 30, 40, "-F1");
+    for p in 0..3 {
+        wire(&mut doc, 100 + p as i32, (1, p), (2, p));
+    }
+    wire(&mut doc, 110, (2, 4), (2, 5)); // curto entre a segunda e a terceira fase
+    step_simulation(&mut doc, 50);
+    press_component_on_sim(&mut doc, 2);
+    for _ in 0..20 {
+        step_simulation(&mut doc, 50);
+    }
+    assert!(doc.sim_active(2), "continua fechado");
+    assert_eq!(blown_poles(5008, &doc.sim.get(2)), 0b110);
+    let opts = ExportOptions {
+        simulation: true,
+        ..ExportOptions::default()
+    };
+    let red = export_to_svg(&doc, Some(&[2]), opts)
+        .lines()
+        .filter(|l| l.contains("<polygon") && l.contains("#d32f2f"))
+        .count();
+    assert_eq!(red, 2, "os dois cartuchos também na exportação");
 }

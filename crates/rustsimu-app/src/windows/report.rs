@@ -142,8 +142,8 @@ pub fn send(ui: &AppWindow, s: &mut State) {
     let mut files: Vec<(String, Vec<u8>)> = Vec::new();
     let mut skipped = Vec::new();
     let mut take = |name: String, path: &Path| {
-        let small = std::fs::metadata(path).is_ok_and(|m| m.len() <= MAX_FILE);
-        match std::fs::read(path) {
+        let small = rustsimu_core::base::disk::metadata(path).is_ok_and(|m| m.len() <= MAX_FILE);
+        match rustsimu_core::base::disk::read(path) {
             Ok(bytes) if small => {
                 let mut name = name;
                 if files.iter().any(|(n, _)| *n == name) {
@@ -186,9 +186,9 @@ pub fn send(ui: &AppWindow, s: &mut State) {
     files.insert(0, (lang.tr("relatório.md").to_string(), body.into_bytes()));
     let name = lang.format("RustSimu - relatório - {}.zip", &[&stem(&s.name)]);
     let path = export_dir(s).join(&name);
-    let made = std::fs::create_dir_all(export_dir(s))
+    let made = rustsimu_core::base::disk::create_dir_all(export_dir(s))
         .and_then(|()| rustsimu_core::base::archive::zip(&files))
-        .and_then(|zip| std::fs::write(&path, zip));
+        .and_then(|zip| rustsimu_core::base::disk::write(&path, zip));
     if let Err(e) = made {
         ui.app()
             .set_status(lang.format("Não salvou: {}", &[&e]).into());

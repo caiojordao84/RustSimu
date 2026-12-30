@@ -67,10 +67,15 @@ fn os_atuadores_mostram_o_curso() {
             let r = readings(AppLanguage::default(), doc, 30).remove(0);
             (r.tag, r.value, r.active)
         };
-        assert_eq!(read(&doc), ("-A1".into(), "0 %".into(), false), "{tipo}");
+        // O rotativo lê-se em graus, dos 180 que gira.
+        let [rest, half] = match tipo {
+            10508 => ["Ângulo: 0°", "Ângulo: 76°"],
+            _ => ["0 %", "42 %"],
+        };
+        assert_eq!(read(&doc), ("-A1".into(), rest.into(), false), "{tipo}");
         // Parado a meio do curso, sem comando, continua fora do repouso.
         doc.sim.get_mut(1).actuator_pos_permille = 420;
-        assert_eq!(read(&doc), ("-A1".into(), "42 %".into(), true), "{tipo}");
+        assert_eq!(read(&doc), ("-A1".into(), half.into(), true), "{tipo}");
     }
 }
 
@@ -104,4 +109,34 @@ fn leitura_do_cilindro_segue_a_haste() {
             .any(|r| r.tag == "-A1" && r.value == "64 %" && !r.timer),
         "{shown:?}"
     );
+}
+
+/// As válvulas de ar que se regulam em marcha usam a mesma janela dos variadores.
+#[test]
+fn uma_valvula_de_ar_regula_se_com_a_unidade_dela() {
+    use crate::library::LibraryPart;
+    let mut doc = SchematicDocument::default();
+    for class in ["PVS4", "PVP1", "PVS4D", "PVR2F"] {
+        let part = LibraryPart::Fluid(class.into());
+        crate::editing::place_part_wired(&mut doc, &part, (100, 100), 0, false);
+    }
+    let of = |doc: &SchematicDocument, i: usize| {
+        DriveView::of(&doc.items[i], &doc.sim.get(doc.items[i].id))
+    };
+    let flow = of(&doc, 0);
+    assert_eq!(
+        (flow.unit, flow.min, flow.max, flow.setpoint),
+        ("%", 0.0, 100.0, 100.0)
+    );
+    let pressure = of(&doc, 1);
+    assert_eq!(
+        (pressure.unit, pressure.min, pressure.max, pressure.setpoint),
+        ("MPa", 0.0, 2.0, 0.4)
+    );
+    // Aos passos de 0,05 bar.
+    let id = doc.items[1].id;
+    crate::sim::set_drive_setpoint(&mut doc, id, pressure.tenths(0.255));
+    assert!((of(&doc, 1).setpoint - 0.255).abs() < 1e-4);
+    assert_eq!(of(&doc, 2).modes.len(), 2, "a dupla tem duas");
+    assert!(is_drive_part(&doc.items[0]) && !is_drive_part(&doc.items[3]));
 }

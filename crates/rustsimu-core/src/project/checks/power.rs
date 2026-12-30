@@ -142,8 +142,13 @@ impl<'s, 'a> Supply<'s, 'a> {
                 // O contacto de um pressostato que o tem no próprio desenho.
                 closed.extend(&part.layout.pairs);
             } else if is_load && !fluid {
-                let pins = (0..part.nodes.len()).filter(|&i| part.names[i].trim() != "PE");
-                load(pins.collect());
+                let is_wired = |i: &usize| {
+                    let name = part.names[*i].trim();
+                    name != "PE" && !name.starts_with("1TB")
+                };
+                load((0..part.nodes.len()).filter(is_wired).collect());
+                // O termóstato de um motor é um contacto fechado.
+                closed.extend((item.tipo == 1014).then_some((5, 6)));
             } else if detector {
                 // Entre o + e a saída, como um contacto.
                 closed.push((0, 2));

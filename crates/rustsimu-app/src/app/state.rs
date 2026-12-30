@@ -1,8 +1,10 @@
 //! O que está aberto: o projeto, a simulação, a vista da folha e onde tudo se guarda.
 
+use rustsimu_core::base::disk::OnDisk as _;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
+use crate::app::engine::Engine;
 use crate::app::worker::Worker;
 use crate::sheet::catalog::{self, Catalog};
 use crate::sheet::editor::{Editor, Held, Tool};
@@ -39,10 +41,21 @@ pub struct Folders {
     /// Os ficheiros passam pelo seletor do aparelho (Android), que entrega cópias. No
     /// computador abrem-se e salvam-se no próprio sítio, com as janelas do sistema.
     pub device: bool,
+    /// Numa página não há pastas do computador: os projetos ficam guardados no navegador, e os
+    /// ficheiros entram e saem pelas janelas dele.
+    pub browser: bool,
     /// O menu também mostra os projetos da pasta: ela foi escolhida por quem abriu o programa.
     pub listed: bool,
     /// Os exemplos que vêm com o programa.
     pub examples: Vec<PathBuf>,
+}
+
+impl Folders {
+    /// Os projetos ficam dentro da aplicação: guardar pede só um nome, abrir faz uma cópia, e o menu
+    /// mostra todos em vez dos recentes.
+    pub fn inside(&self) -> bool {
+        self.device || self.browser
+    }
 }
 
 /// Quantos ficheiros recentes o menu mostra no computador.
@@ -60,10 +73,10 @@ pub enum Pending {
 
 /// O ficheiro onde o projeto se guarda sem perder nada. Um `.cad` só leva uma folha e
 /// um `.qet` traz coisas que aqui não se guardam: passam para um `.toml` novo, o formato base.
-pub fn own_file(file: Option<&Path>, device: bool) -> Option<PathBuf> {
-    // No computador o `.qet` também é um formato do projeto; no
-    // aparelho passa a um `.toml` novo, para não perder nada.
-    let own: &[&str] = if device {
+pub fn own_file(file: Option<&Path>, inside: bool) -> Option<PathBuf> {
+    // No computador o `.qet` também é um formato do projeto; dentro da
+    // aplicação passa a um `.toml` novo, para não perder nada.
+    let own: &[&str] = if inside {
         &["json", "toml"]
     } else {
         &["json", "toml", "qet"]
@@ -79,7 +92,7 @@ pub fn own_file(file: Option<&Path>, device: bool) -> Option<PathBuf> {
 
 pub fn write(e: &Editor, path: &Path) -> Result<(), Failure> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-        std::fs::create_dir_all(dir)?;
+        rustsimu_core::base::disk::create_dir_all(dir)?;
     }
     rustsimu_core::files::io::save_project_with_parts(path, &e.pages, e.active, &e.parts)
 }
@@ -117,6 +130,8 @@ pub struct State {
     pub sim_all_pages: bool,
     /// O variador com a janela aberta: folha e peça.
     pub drive: Option<(usize, i32)>,
+    /// O aparelho de medida com a janela aberta.
+    pub meter: crate::windows::meters::Shown,
     /// Já se simulou alguma vez (muda a frase da barra de estado).
     pub started_once: bool,
     pub paused: bool,
@@ -156,6 +171,7 @@ pub struct State {
     /// Pede o desenho nítido quando o gesto abranda.
     pub settle: slint::Timer,
     pub clock: slint::Timer,
+    pub engine: Engine,
     pub recovery_clock: slint::Timer,
     pub panel: PanelModels,
 
@@ -226,6 +242,7 @@ impl State {
             running: false,
             sim_all_pages: true,
             drive: None,
+            meter: Default::default(),
             started_once: false,
             paused: false,
             view: View::default(),
@@ -252,6 +269,7 @@ impl State {
             gpu_dirty: true,
             settle: slint::Timer::default(),
             clock: slint::Timer::default(),
+            engine: Engine::default(),
             recovery_clock: slint::Timer::default(),
             panel,
             wire_kind: 4000,
@@ -293,11 +311,13 @@ impl State {
         self.running = true;
         self.paused = false;
         self.started_once = true;
+        self.engine.forget();
         self.set_clock();
         self.step(0);
     }
 
     pub fn stop(&mut self) {
+        self.engine.forget();
         self.running = false;
         self.paused = false;
         self.look.simulation = false;
@@ -309,6 +329,7 @@ impl State {
 
     /// Avança todas as folhas: uma bobina numa delas aciona os contactos nas outras.
     pub fn step(&mut self, dt_ms: u64) {
+        self.settle();
         let (active, all) = (self.editor.active, self.sim_all_pages);
         sim::step_project(&mut self.editor.pages, active, all, dt_ms);
     }
@@ -317,6 +338,7 @@ impl State {
         if !self.running {
             return;
         }
+        self.settle();
         if let Some(page) = self.editor.pages.get_mut(page) {
             sim::press_component_on_sim(&mut page.doc, id);
             self.step(0);
@@ -328,6 +350,7 @@ impl State {
         if !self.running {
             return;
         }
+        self.settle();
         let active = self.editor.active;
         if let Some(page) = self.editor.pages.get_mut(active) {
             sim::timers::reset_timer(page.doc.sim.get_mut(id));
@@ -340,6 +363,7 @@ impl State {
         if !self.running {
             return;
         }
+        self.settle();
         let Some(page) = self.editor.pages.get_mut(page) else {
             return;
         };
@@ -416,7 +440,7 @@ impl State {
     }
 
     pub fn own_file(&self) -> Option<PathBuf> {
-        own_file(self.file.as_deref(), self.folders.device)
+        own_file(self.file.as_deref(), self.folders.inside())
     }
 
     pub fn write(&self, path: &Path) -> Result<(), Failure> {
@@ -493,7 +517,7 @@ impl State {
     /// O utilizador desligou as cores dos condutores?
     pub fn saved_plain_wires(&self) -> bool {
         self.wire_ink_file()
-            .and_then(|path| std::fs::read_to_string(path).ok())
+            .and_then(|path| rustsimu_core::base::disk::read_to_string(path).ok())
             .is_some_and(|text| text.trim() == "desligadas")
     }
 
@@ -504,7 +528,7 @@ impl State {
     /// As cores dos condutores escolhidas (as de partida, se nunca se mudaram).
     pub fn saved_wire_colors(&self) -> WireColors {
         self.conductor_colors_file()
-            .and_then(|path| std::fs::read_to_string(path).ok())
+            .and_then(|path| rustsimu_core::base::disk::read_to_string(path).ok())
             .map_or_else(WireColors::default, |text| WireColors::from_text(&text))
     }
 
@@ -512,7 +536,7 @@ impl State {
         self.look.colors = colors;
         self.svg.clear();
         if let Some(path) = self.conductor_colors_file() {
-            let _ = std::fs::write(path, colors.to_text());
+            let _ = rustsimu_core::base::disk::write(path, colors.to_text());
         }
     }
 
@@ -520,7 +544,10 @@ impl State {
         self.look.plain_wires = plain;
         self.svg.clear();
         if let Some(path) = self.wire_ink_file() {
-            let _ = std::fs::write(path, if plain { "desligadas" } else { "ligadas" });
+            let _ = rustsimu_core::base::disk::write(
+                path,
+                if plain { "desligadas" } else { "ligadas" },
+            );
         }
     }
 
@@ -533,7 +560,7 @@ impl State {
     pub fn load_editing(&mut self) {
         let Some(text) = self
             .editing_file()
-            .and_then(|p| std::fs::read_to_string(p).ok())
+            .and_then(|p| rustsimu_core::base::disk::read_to_string(p).ok())
         else {
             return;
         };
@@ -595,7 +622,7 @@ impl State {
             self.panels.1.round(),
         );
         if let Some(path) = self.editing_file() {
-            let _ = std::fs::write(path, text);
+            let _ = rustsimu_core::base::disk::write(path, text);
         }
     }
 
@@ -606,33 +633,42 @@ impl State {
     /// Os ficheiros abertos ou salvos há menos tempo, que ainda existem (no computador).
     pub fn recents(&self) -> Vec<PathBuf> {
         let mut list = self.saved_recents();
-        list.retain(|p| p.is_file());
+        list.retain(|p| p.is_document());
         list.truncate(RECENTS);
         list
     }
 
     fn saved_recents(&self) -> Vec<PathBuf> {
         self.recents_file()
-            .and_then(|p| std::fs::read_to_string(p).ok())
+            .and_then(|p| rustsimu_core::base::disk::read_to_string(p).ok())
             .map(|text| recents::parse(&text))
             .unwrap_or_default()
     }
 
     fn save_recents(&self, list: &[PathBuf]) {
         if let Some(file) = self.recents_file() {
-            let _ = std::fs::write(file, recents::to_text(list));
+            let _ = rustsimu_core::base::disk::write(file, recents::to_text(list));
         }
     }
 
     /// Põe um ficheiro no topo dos recentes.
     pub fn remember(&self, path: &Path) {
-        if self.folders.device {
+        if self.folders.inside() {
             return;
         }
-        let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let path =
+            rustsimu_core::base::disk::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         let mut list = self.recents();
         recents::remember(&mut list, &path);
         self.save_recents(&list);
+    }
+
+    /// Como se diz a quem usa onde ficou um ficheiro. O navegador não mostra pastas: só o nome.
+    pub fn shown(&self, path: &Path) -> String {
+        match self.folders.browser {
+            true => crate::app::files::file_name(path),
+            false => path.display().to_string(),
+        }
     }
 
     /// Tira um ficheiro dos recentes (o ficheiro fica); diz se estava lá.
@@ -654,7 +690,7 @@ impl State {
 
     /// Língua que o utilizador escolheu; `None` segue a do sistema.
     pub fn saved_language(&self) -> Option<AppLanguage> {
-        let text = std::fs::read_to_string(self.language_file()?).ok()?;
+        let text = rustsimu_core::base::disk::read_to_string(self.language_file()?).ok()?;
         let mut all = AppLanguage::ALL.into_iter();
         all.find(|l| l.code() == text.trim())
     }
@@ -663,15 +699,15 @@ impl State {
         self.lang = picked.unwrap_or_else(AppLanguage::from_system);
         if let Some(path) = self.language_file() {
             let _ = match picked {
-                Some(lang) => std::fs::write(path, lang.code()),
-                None => std::fs::remove_file(path),
+                Some(lang) => rustsimu_core::base::disk::write(path, lang.code()),
+                None => rustsimu_core::base::disk::remove_file(path),
             };
         }
     }
 
     /// Tema que o utilizador escolheu, se escolheu.
     pub fn saved_theme(&self) -> Option<bool> {
-        let text = std::fs::read_to_string(self.theme_file()?).ok()?;
+        let text = rustsimu_core::base::disk::read_to_string(self.theme_file()?).ok()?;
         Some(text.trim() == "escuro")
     }
 
@@ -684,8 +720,10 @@ impl State {
     pub fn save_theme(&self, dark: Option<bool>) {
         if let Some(path) = self.theme_file() {
             let _ = match dark {
-                Some(dark) => std::fs::write(path, if dark { "escuro" } else { "claro" }),
-                None => std::fs::remove_file(path),
+                Some(dark) => {
+                    rustsimu_core::base::disk::write(path, if dark { "escuro" } else { "claro" })
+                }
+                None => rustsimu_core::base::disk::remove_file(path),
             };
         }
     }

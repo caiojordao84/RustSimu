@@ -4,7 +4,7 @@
 //! são ignorados.
 
 use std::sync::{Arc, Condvar, Mutex};
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 use crate::sheet::{Frame, SheetRenderer, View};
 
@@ -47,6 +47,10 @@ impl Worker {
     pub fn new(deliver: impl Fn(Drawn) + Send + 'static) -> Self {
         let shared: Shared = Arc::default();
         let inner = shared.clone();
+        // O navegador não tem threads, e lá a folha é sempre da placa gráfica.
+        #[cfg(target_arch = "wasm32")]
+        let _ = move || run(&inner, deliver);
+        #[cfg(not(target_arch = "wasm32"))]
         std::thread::Builder::new()
             .name("folha".into())
             .spawn(move || run(&inner, deliver))

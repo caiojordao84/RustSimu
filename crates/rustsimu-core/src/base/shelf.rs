@@ -1,6 +1,7 @@
 //! O que o utilizador guarda para usar noutros projetos (modelos de legenda, blocos prontos): um
 //! ficheiro por cada um, numa pasta do programa.
 
+use crate::base::disk::OnDisk as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -62,7 +63,11 @@ impl<T: Kept> Shelf<T> {
     }
 
     pub fn reload(&mut self) {
-        let Some(files) = self.dir.as_ref().and_then(|d| std::fs::read_dir(d).ok()) else {
+        let Some(files) = self
+            .dir
+            .as_ref()
+            .and_then(|d| crate::base::disk::read_dir(d).ok())
+        else {
             // Sem pasta (nos testes) fica o que se guardou na memória.
             if self.dir.is_some() {
                 self.entries.clear();
@@ -111,13 +116,13 @@ impl<T: Kept> Shelf<T> {
         let path = match (&self.dir, at) {
             (_, Some(i)) => self.entries[i].0.clone(),
             (Some(dir), None) => {
-                std::fs::create_dir_all(dir)?;
+                crate::base::disk::create_dir_all(dir)?;
                 let stem = file_stem(thing.name(), T::STEM);
                 let named = |n: usize| match n {
                     1 => dir.join(format!("{stem}.toml")),
                     n => dir.join(format!("{stem} {n}.toml")),
                 };
-                (1..).map(named).find(|p| !p.exists()).unwrap_or_default()
+                (1..).map(named).find(|p| !p.on_disk()).unwrap_or_default()
             }
             (None, None) => PathBuf::new(),
         };
@@ -138,7 +143,7 @@ impl<T: Kept> Shelf<T> {
             return Ok(());
         };
         if self.dir.is_some() {
-            std::fs::remove_file(&self.entries[i].0)?;
+            crate::base::disk::remove_file(&self.entries[i].0)?;
         }
         self.entries.remove(i);
         Ok(())

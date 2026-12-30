@@ -8,6 +8,7 @@ mod fluids;
 mod layout;
 mod power;
 mod sheet;
+mod solenoids;
 mod tags;
 mod wires;
 
@@ -108,6 +109,7 @@ pub fn inspect(lang: AppLanguage, pages: &[ProjectPage]) -> Vec<Finding> {
         stacked(page, sheet.items, &mut out);
     }
     loose.extend(references(&sheets, &mut out));
+    solenoids::inspect(&sheets, &mut out);
     fluids::inspect(&sheets, nets.clone(), &loose, &mut out);
     unfed(&sheets, nets, &loose, &mut out);
     tags(&sheets, &mut out);

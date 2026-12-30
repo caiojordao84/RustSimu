@@ -1,16 +1,20 @@
 //! Cada peça do `.ct` passa a ser uma das nossas, encaixada nas portas do ficheiro.
 
 use ct_parser::adaptador::TextoEsquema;
+use ct_parser::dicionario::por_classe;
 use ct_parser::esquema::{ItemEsquema, Porta};
 use ct_parser::{Objeto, Pagina};
 
 use super::cursos::Cursos;
 use super::valvulas;
+use super::{ajustes, cilindros};
 use crate::model::{SchematicItem, SUB_GRID_UNITS};
 use crate::sim::graph::item_pin_points;
 use crate::symbols::dictionary::{global_concept_dictionary, CanonicalConcept};
+use crate::symbols::params;
 use crate::symbols::pneu::px_adaptador_para_world;
 use crate::symbols::pneu::valvula::ConfigValvula;
+use crate::symbols::pneu::{blocos, bloqueio, cilindro, tratamento};
 
 type Point = (i32, i32);
 
@@ -46,19 +50,38 @@ pub(super) fn coloca(
     let obj = &pagina.objetos[&peca.id];
     let config = valvulas::configuracao(obj);
     let codigo = config.as_ref().map(ConfigValvula::codigo);
-    let conceito = codigo
-        .is_none()
-        .then(|| global_concept_dictionary().get_by_fluidsim_class(peca.classe))
-        .flatten();
-    let tipo = match peca.classe {
-        "pol1" => 3009, // DcNeg nativo
-        "pol2" => 3008, // DcPos nativo
-        _ => conceito.and_then(|c| c.cade_tipo).unwrap_or(20000),
+    let classe = match tratamento::da_classe_do_ct(peca.classe) {
+        [uma_via, duas_vias] => {
+            let passa = peca.portas.iter().any(|p| p.numero == 2 && p.ligada);
+            if passa {
+                duas_vias
+            } else {
+                uma_via
+            }
+        }
+        _ => cilindros::classe(obj, peca.classe)
+            .or_else(|| nossa(peca.classe))
+            .unwrap_or(peca.classe),
     };
+    let dicionario = global_concept_dictionary();
+    let nosso_tipo = match (tipos_da_classe(classe), peca.portas.len()) {
+        // O gerador com a referência desenhada tem as duas portas.
+        (&[_, com_referencia], 2) => Some(com_referencia),
+        (tipos, _) => tipos.first().copied(),
+    };
+    let conceito = (codigo.is_none())
+        .then(|| match nosso_tipo {
+            Some(tipo) => dicionario.get_by_cade_tipo(tipo),
+            None => dicionario.get_by_fluidsim_class(classe),
+        })
+        .flatten();
+    let tipo = nosso_tipo
+        .or_else(|| conceito.and_then(|c| c.cade_tipo))
+        .unwrap_or(20000);
 
     let mut item = SchematicItem::new_wire(peca.id as i32, tipo, 0, 0, 0, 0);
     if tipo == 20000 {
-        let classe = codigo.unwrap_or_else(|| peca.classe.to_string());
+        let classe = codigo.unwrap_or_else(|| classe.to_string());
         item.qet_type = Some(classe.clone());
         item.symbol_id = Some(classe);
     }
@@ -72,19 +95,49 @@ pub(super) fn coloca(
 
     let bornes = encaixa(&mut item, peca, obj, config.as_ref());
     identifica(&mut item, peca, obj, textos);
+    ajustes::do_ar(&mut item, obj);
     match (&config, peca.classe) {
-        (Some(config), _) => vincula_valvula(&mut item, peca, pagina, config, textos),
-        (None, "PAL1" | "PAL2") => {
+        (Some(config), _) => {
+            vincula_valvula(&mut item, peca, pagina, config, textos);
+        }
+        (None, c) if cilindro::e_cilindro(c) => {
+            cilindros::ajustes(&mut item, obj, c);
             if let Some([recuado, avancado]) = cursos.do_cilindro(peca.id) {
                 item.set_fluid_links(recuado, avancado);
             }
         }
-        (None, "PPE1" | "PRV" | "PVP1" | "PPE2") => regula_a_fonte(&mut item, obj),
+        (None, "Generator") => ajustes::gerador(&mut item, obj),
+        (None, "PPE1") => ajustes::fonte(&mut item, obj),
+        (None, "PRV" | "PVP1" | "PPE2") => ajustes::reguladora(&mut item, obj),
+        (None, bloqueio::PRESSOSTATO | blocos::DE_SEQUENCIA | blocos::COMUTADA_POR_VACUO) => {
+            ajustes::pressostato(&mut item, obj)
+        }
+        (None, "E_K007" | "E_K008") => ajustes::rele_temporizado(&mut item, obj),
+        (None, "E_P010") => ajustes::contador(&mut item, obj),
         // Uma válvula que o ficheiro não descreve toda fica pelo solenoide que lhe chega.
-        _ if tipo == 20000 => item.value = rotulos(peca, pagina, "UEConnection").concat(),
+        _ if tipo == 20000 && !params::is_in_value(&item) => {
+            item.value = rotulos(peca, pagina, "UEConnection").concat();
+        }
         _ => {}
     }
     Colocada { item, bornes }
+}
+
+/// A nossa peça elétrica em que entra uma classe que tem, no dicionário, um conceito só dela.
+/// O gerador são duas: com uma só porta, a saída, a referência é o 0 V.
+pub fn tipos_da_classe(classe: &str) -> &'static [i32] {
+    match classe {
+        "pol1" => &[3033],
+        "pol2" => &[3034],
+        "Generator" => &[3036, 3035],
+        "VMeter" => &[1119],
+        _ => &[],
+    }
+}
+
+/// A nossa peça em que entra uma classe com outro nome ou com as portas por outra ordem.
+fn nossa(classe: &str) -> Option<&'static str> {
+    bloqueio::da_classe_do_ct(classe).or_else(|| blocos::da_classe_do_ct(classe))
 }
 
 fn nomes_dos_bornes(
@@ -107,11 +160,25 @@ fn encaixa(
 ) -> Vec<BorneLigado> {
     // De uma válvula o encaixe é pelas vias; a pilotagem do FluidSIM está noutra distância.
     let vias: Vec<String> = (item.symbol_id_or_slug())
-        .filter(|_| obj.tipo.starts_with("WV_"))
+        .filter(|_| valvulas::vias_do_tipo(&obj.tipo).is_some())
         .and_then(|classe| crate::symbols::pneu::svg_v1_classe(classe, false))
         .map_or(Vec::new(), |(_, t)| t.into_iter().map(|t| t.nome).collect());
+    // Uma peça que entra por outra nossa traz as portas por outra ordem.
+    let trocadas = nossa(peca.classe).and_then(|classe| {
+        let (_, bornes) = crate::symbols::pneu::svg_v1_classe(classe, false)?;
+        Some((por_classe(peca.classe)?.bornes, bornes))
+    });
     let borne_da = |p: &Porta| match vias.is_empty() {
-        true => (p.numero as usize).checked_sub(1),
+        true => {
+            let n = (p.numero as usize).checked_sub(1)?;
+            match &trocadas {
+                Some((nomes, bornes)) => {
+                    let nome = nomes.get(n)?;
+                    bornes.iter().position(|b| b.nome == *nome)
+                }
+                None => Some(n),
+            }
+        }
         false => {
             let via = valvulas::via_da_porta(&obj.tipo, config, p.numero)?;
             vias.iter().position(|v| *v == via)
@@ -129,8 +196,14 @@ fn encaixa(
     };
 
     let porta = |p: &Porta| (px_adaptador_para_world(p.x), px_adaptador_para_world(p.y));
-    let mut melhor = (i64::MIN, peca.orientacao);
-    let mut orientacao = peca.orientacao;
+    let de_origem = match item.tipo {
+        // Com uma só porta não há por onde escolher: a saída fica do lado do fio, e a referência,
+        // que o ficheiro não tem, do outro.
+        3036 => [4, 6, 5, 7, 0, 2, 1, 3][peca.orientacao as usize & 7],
+        _ => peca.orientacao,
+    };
+    let mut melhor = (i64::MIN, de_origem);
+    let mut orientacao = de_origem;
     for _ in 0..4 {
         item.orientation = orientacao;
         let pares: Vec<(Point, Point)> = (bornes_com(item).iter())
@@ -198,8 +271,8 @@ fn identifica(item: &mut SchematicItem, peca: &ItemEsquema, obj: &Objeto, textos
     item.tag = peca.tag.clone();
     item.show_tag = i32::from(com_etiqueta && !item.tag.is_empty());
     if let Some(polo) = match item.tipo {
-        3008 => Some("+24V"),
-        3009 => Some("0V"),
+        3034 => Some("+24V"),
+        3033 => Some("0V"),
         _ => None,
     } {
         if !com_etiqueta {
@@ -260,24 +333,4 @@ fn vincula_valvula(
         item.tag = rotulo.to_string();
         item.show_tag = i32::from(!textos.iter().any(|t| t.conteudo.trim() == rotulo));
     }
-}
-
-/// Fonte de ar comprimido: pressão (`P_LIM`, em bar) e caudal máximo (`FLOW`, em l/min).
-fn regula_a_fonte(item: &mut SchematicItem, obj: &Objeto) {
-    let numero = |nome: &str, omissao: f32| {
-        let valor = obj.prop(nome).and_then(|v| v.trim().parse::<f32>().ok());
-        valor.unwrap_or(omissao)
-    };
-    let escrito = |v: f32| {
-        let texto = format!("{v:.2}");
-        texto
-            .trim_end_matches('0')
-            .trim_end_matches('.')
-            .to_string()
-    };
-    let bar = numero("P_LIM", 6.0).clamp(0.0, 20.0);
-    item.pins[1] = "MPa".to_string();
-    item.pins[2] = escrito(bar / 10.0);
-    item.pins[3] = "l/min".to_string();
-    item.pins[4] = escrito(numero("FLOW", 1000.0).clamp(0.0, 5000.0));
 }

@@ -32,6 +32,18 @@ pub fn valvula_3_2_nc(estado: EstadoCarretel, acionamentos: Vec<Acionamento>) ->
     )
 }
 
+/// A mesma, normalmente aberta: 1→2 em repouso e 2→3 atuada.
+pub fn valvula_3_2_na(estado: EstadoCarretel, acionamentos: Vec<Acionamento>) -> Valvula {
+    Valvula::nova(
+        estado,
+        vec![
+            (EstadoCarretel::Repouso, vec![ParVias::novo("1", "2")]),
+            (EstadoCarretel::Acionado, vec![ParVias::novo("2", "3")]),
+        ],
+        acionamentos,
+    )
+}
+
 /// Ligações da posição central de uma 5/3.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Centro53 {

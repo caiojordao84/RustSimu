@@ -14,6 +14,13 @@ rust-version = "1.96"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/caiojordao84/RustSimu"
 
+# A página: o ficheiro pequeno conta mais do que a última gota de velocidade.
+[profile.web]
+inherits = "release"
+opt-level = "s"
+lto = "thin"
+strip = "debuginfo"
+
 # Para depurar basta saber a linha: com tudo, o executável de testes passava de 1 GB e a
 # pasta `target` crescia centenas de gigabytes.
 [profile.dev]
@@ -21,3 +28,8 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# O cálculo do ar corre-se milhares de vezes por teste: sem isto, as provas das peças demoravam
+# minutos.
+[profile.dev.package.fluidos]
+opt-level = 2

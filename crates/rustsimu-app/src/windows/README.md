@@ -13,6 +13,7 @@ As regras de cada assunto estão no núcleo.
 | `drive.rs` | Durante a simulação: a janela de um variador e os testes das proteções |
 | `guide.rs` e [`guide/`](guide/README.md) | O guia ilustrado do editor de símbolos: um PDF que o programa faz na língua de quem lê |
 | `help.rs` | Ajuda: a lista dos atalhos, o guia do editor de símbolos e "Sobre o RustSimu" |
+| `meters.rs` | Durante a simulação: a janela de um aparelho de medida. Leva os botões aos ajustes da peça, e guarda o gráfico ou o traço em CSV |
 | `prices.rs` | A tabela de preços de um fornecedor, na janela do catálogo: escolher as colunas, ver o que muda e aceitar |
 | `report.rs` | O relatório de conversão: o que não passou ao abrir ou exportar, e enviá-lo ao programador |
 | `reports.rs` | Os relatórios do projeto: escolher, ver as páginas e levá-las em PDF, para a impressora, em Excel ou em CSV |

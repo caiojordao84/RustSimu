@@ -4,8 +4,9 @@
 mod concepts;
 mod names;
 
+use crate::base::disk as fs;
+use crate::base::disk::OnDisk as _;
 use std::collections::HashMap;
-use std::fs;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -161,6 +162,19 @@ impl ConceptDictionary {
         }
         for concept in crate::symbols::pneu::hidraulica::conceitos()
             .chain(crate::symbols::pneu::ar::conceitos())
+            .chain(crate::symbols::pneu::tratamento::conceitos())
+            .chain(crate::symbols::pneu::bloqueio::conceitos())
+            .chain(crate::symbols::pneu::vacuo::conceitos())
+            .chain(crate::symbols::pneu::blocos::conceitos())
+            .chain(crate::symbols::pneu::cilindro::conceitos())
+            .chain(crate::symbols::pneu::giratorios::conceitos())
+            .chain(crate::symbols::pneu::musculos::conceitos())
+            .chain(crate::symbols::pneu::medidores::conceitos())
+            .chain(crate::symbols::pneu::alimentacao_oleo::conceitos())
+            .chain(crate::symbols::pneu::bloqueio_oleo::conceitos())
+            .chain(crate::symbols::pneu::caudal_oleo::conceitos())
+            .chain(crate::symbols::pneu::atuadores_oleo::conceitos())
+            .chain(crate::symbols::pneu::medida_oleo::conceitos())
         {
             dict.register(concept);
         }
@@ -347,7 +361,7 @@ pub fn global_concept_dictionary() -> &'static ConceptDictionary {
     GLOBAL_CONCEPTS.get_or_init(|| {
         let custom_path = crate::symbols::canonical::global_dictionary()
             .map(|d| d.base_dir.join("concepts.json"))
-            .filter(|p| p.exists());
+            .filter(|p| p.on_disk());
         ConceptDictionary::load_with_optional_file(custom_path.as_deref())
     })
 }

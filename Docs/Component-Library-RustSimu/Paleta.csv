@@ -1,0 +1,496 @@
+﻿Origem;Tipo ou configuração;Nome;Bornes ou vias;Grupo ou conceito;ID IEC;SVG disponível;Relações FS;Lote;Versão;Desenho;Simulação;Ajustes e falhas;Integração;Aprovação;Teste
+Tipos nativos;3000;Alimentação Fase (L);[L];PowerSupply;00009;Sim;FS266;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3001;Alimentação Neutro (N);[N];PowerSupply;0000A;Sim;FS269;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3002;Proteção Terra (PE);[PE];PowerSupply;0000B;Sim;FS270;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3003;Alimentação L + N;[L,N];PowerSupply;0000C;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;rede_propria::alimentacoes_de_varios_condutores
+Tipos nativos;3004;Alimentação Trifásica (L1+L2+L3);[L1,L2,L3];PowerSupply;0000D;Sim;FS263, FS266, FS267, FS268;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3005;Alimentação Trifásica + PE (L1+L2+L3+PE);[L1,L2,L3,PE];PowerSupply;0000E;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;rede_propria::alimentacoes_de_varios_condutores
+Tipos nativos;3008;Alimentação CC Positivo (+);[+];PowerSupply;0000F;Sim;FS260, FS261, FS409;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3009;Alimentação CC Negativo (-);[-];PowerSupply;00010;Sim;FS260, FS408;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;5000;Fusível 1P;[1,2];Fuses;00011;Sim;FS281;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;5003;Fusível Tripolar 3P;[1,3,5,2,4,6];Fuses;00012;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;fusiveis::fusiveis_de_varios_polos
+Tipos nativos;5008;Fusível Seccionador 3P;[1,3,5,2,4,6];Fuses;00013;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;fusiveis::seccionadores_de_varios_polos
+Tipos nativos;6000;Disjuntor-Motor Guardamotor I (1P);[1,2];BreakersRelays;00014;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;6002;Disjuntor-Motor Guardamotor 2P;[1,3,2,4];BreakersRelays;02459;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;6008;Disjuntor Termomagnético 2P;[1,3,2,4];BreakersRelays;0243B;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;6003;Disjuntor-Motor Guardamotor 3P;[1,3,5,2,4,6];BreakersRelays;02452;Sim;FS322;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;6004;Disjuntor-Motor Guardamotor 4P;[N,1,3,5,N,2,4,6];BreakersRelays;02453;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;6007;Relé Térmico de Sobrecarga 3P;[1,3,5,2,4,6];BreakersRelays;00016;Sim;FS323;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;6009;Disjuntor Termomagnético 3P;[1,3,5,2,4,6];BreakersRelays;00018;Sim;FS321;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;2006;Contator de Potência 1P;[1,2];ContactorsSwitches;00007;Sim;FS484;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;2000;Contator de Potência 2P;[1,3,2,4];ContactorsSwitches;00004;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;2001;Contator Trifásico 3P;[1,3,5,2,4,6];ContactorsSwitches;00005;Sim;FS443;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;2004;Chave Seccionadora Tripolar 3P;[1,3,5,2,4,6];ContactorsSwitches;00006;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1000;Motor Assíncrono Trifásico;[U1,V1,W1,PE];Motors;00001;Sim;FS338, FS339, FS341;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1001;Motor Trifásico 6 Terminais (Estrela-Triângulo);[U1,V1,W1,PE,W2,U2,V2];Motors;00002;Sim;FS340;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1002;Motor Monofásico;[U1,V1,PE];Motors;00003;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7000;Contato Auxiliar NA (NO);[13,14];AuxiliaryContacts;00019;Sim;FS441, FS471, FS474, FS485;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7001;Contato Auxiliar NF (NC);[11,12];AuxiliaryContacts;0001A;Sim;FS440, FS470, FS486;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7002;Contato Duplo NA + NF;[11,13,12,14];AuxiliaryContacts;0001B;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7003;Contato Auxiliar Comutador (CON);[11,12,14];AuxiliaryContacts;0247C;Sim;FS442, FS472, FS487;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7004;Contato Temporizado NA (On-Delay);[67,68];AuxiliaryContacts;0001C;Sim;FS445;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7005;Contato Temporizado NF (On-Delay);[55,56];AuxiliaryContacts;0001D;Sim;FS444;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7006;Contato Temporizado Comutador NA+NF (On-Delay);[15,17,16,18];AuxiliaryContacts;0001E;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7007;Contato Temporizado Comutador (On-Delay CON);[15,16,18];AuxiliaryContacts;0247D;Sim;FS446;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7008;Contato Temporizado NA (Off-Delay);[27,28];AuxiliaryContacts;0001F;Sim;FS448;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7009;Contato Temporizado NF (Off-Delay);[15,16];AuxiliaryContacts;00020;Sim;FS447;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8000;Botão Pulsador NA (NO);[13,14];PushbuttonsActuators;00021;Sim;FS460;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8001;Botão Pulsador NF (NC);[11,12];PushbuttonsActuators;00022;Sim;FS459;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8002;Botão Pulsador Duplo NA+NF (NO-NC);[11,13,12,14];PushbuttonsActuators;00023;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8003;Botão Pulsador Comutador (CON);[11,12,14];PushbuttonsActuators;00024;Sim;FS399, FS461;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8004;Botão Cogumelo NA (Pulsador Seta NA);[13,14];PushbuttonsActuators;0243C;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8005;Botão Cogumelo NF (Pulsador Seta NF);[11,12];PushbuttonsActuators;0243D;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8006;Botão Cogumelo Duplo NA+NF (Pulsador Seta NA-NC);[11,13,12,14];PushbuttonsActuators;0243E;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8007;Botão Cogumelo Comutador (Pulsador Seta CON);[11,12,14];PushbuttonsActuators;0243F;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8008;Chave Seletora / Interruptor NA (NO Switch);[13,14];PushbuttonsActuators;02440;Sim;FS463, FS468;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8009;Chave Seletora / Interruptor NF (NC Switch);[11,12];PushbuttonsActuators;02441;Sim;FS462;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8010;Chave Seletora / Interruptor Duplo NA+NF (NO-NC Switch);[11,13,12,14];PushbuttonsActuators;02442;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8011;Chave Seletora / Interruptor Comutador (CON/COM Switch);[11,12,14];PushbuttonsActuators;02443;Sim;FS326, FS464;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8012;Sensor Fim de Curso NA (Limit Switch NO);[13,14];PushbuttonsActuators;02444;Sim;FS453, FS454;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8013;Sensor Fim de Curso NF (Limit Switch NC);[11,12];PushbuttonsActuators;02445;Sim;FS450, FS451;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8014;Sensor Fim de Curso Duplo NA+NF (Limit Switch NO-NC);[11,13,12,14];PushbuttonsActuators;02446;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8015;Sensor Fim de Curso Comutador (Limit Switch CON/COM);[11,12,14];PushbuttonsActuators;02447;Sim;FS456, FS457, FS458;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8016;Contato Auxiliar Relé Térmico NA (97-98);[97,98];PushbuttonsActuators;00026;Sim;FS323;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8017;Contato Auxiliar Relé Térmico NF (95-96);[95,96];PushbuttonsActuators;00027;Sim;FS323;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8018;Contato Auxiliar Relé Térmico Duplo NA+NF (95-96 / 97-98);[95,97,96,98];AuxiliaryContacts;02448;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8019;Contato Auxiliar Relé Térmico Comutador (95-96-98);[95,96,98];AuxiliaryContacts;02449;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8020;Chave Seletora 3 Posições (I-0-II);[1,3,2,4];PushbuttonsActuators;0244A;Sim;FS319, FS326;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8021;Chave Seletora 3 Posições (I-II-III);[1,3,5,2,4,6];PushbuttonsActuators;0244B;Sim;FS319, FS326;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8022;Chave Inversora / Cruzamento (Crossover Switch);[1,3,2,4];PushbuttonsActuators;0244C;Sim;FS467;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9000;Bobina de Contator / Relé;[A1,A2];CoilsTimersLamps;00029;Sim;FS479, FS480, FS484, FS485, FS486, FS487, FS488;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9004;Temporizador ao Trabalho (On-Delay);[A1,A2];CoilsTimersLamps;0002A;Sim;FS444, FS445, FS446, FS481, FS489, FS562, FS565;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9005;Temporizador à Desconexão (Off-Delay);[A1,A2];CoilsTimersLamps;0002B;Sim;FS447, FS448, FS449, FS482, FS490, FS493, FS563;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9008;Sinaleiro Luminoso (Piloto);[X1,X2];CoilsTimersLamps;0002C;Sim;FS423, FS424;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9013;Sirene / Alarme Sonoro (Buzzer);[X1,X2];CoilsTimersLamps;0002D;Sim;FS427;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9003;Bobina de Solenoide / Eletroválvula;[A1,A2];CoilsTimersLamps;02454;Sim;FS418, FS585, FS589;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;2008;Contator Disjuntor Trifásico 3P;[1,3,5,2,4,6];ContactorsSwitches;00008;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8023;Botão Pulsador 2D (Painel);;PushbuttonsActuators;00028;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8030;Botão de Emergência com Trava NF (Emergency Stop Latch NC);[11,12];PushbuttonsActuators;0244D;Sim;FS466;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8031;Botão de Emergência com Trava NA (Emergency Stop Latch NO);[13,14];PushbuttonsActuators;0244E;Sim;FS465;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8032;Botão de Emergência com Trava Duplo NA+NF (Emergency Stop NO-NC);[11,13,12,14];PushbuttonsActuators;0244F;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8033;Botão de Emergência Girar para Destravar NF (Emergency Turn-to-Release);[11,12];PushbuttonsActuators;02450;Sim;FS466;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;8034;Botão de Emergência com Chave NF (Emergency Key-Release);[11,12];PushbuttonsActuators;02451;Sim;FS466;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3006;Alimentação Trifásica + N (L1+L2+L3+N);[L1,L2,L3,N];PowerSupply;02468;Sim;FS266, FS267, FS268;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3007;Alimentação Trifásica + N + PE;[L1,L2,L3,N,PE];PowerSupply;02469;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;rede_propria::alimentacoes_de_varios_condutores
+Tipos nativos;3010;Alimentação CC Bipolar (+ / -);[+,-];PowerSupply;0246A;Sim;FS259;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3011;Alimentação Fase + Neutro + PE;[L,N,PE];PowerSupply;0246B;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;rede_propria::terra_interrompida_nao_dispara_o_diferencial
+Tipos nativos;3012;Transformador Monofásico;[1,2,3,4];PowerSupply;0246C;Sim;FS287;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3013;Ponte Retificadora;[~,~,+,-];PowerSupply;0246D;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;rede_propria::ponte_retificadora
+Tipos nativos;3014;Fonte de Alimentação CA/CC Monofásica;[L,N,PE,+,-];PowerSupply;0246E;Sim;FS265;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3015;Alimentação Proteção (PE Barra);[PE];PowerSupply;0246F;Sim;FS270;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3016;Diodo Semicondutor;[A,K];Semiconductors;02470;Sim;FS288;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3017;Transformador Trifásico III;[1U,1V,1W,2U,2V,2W];PowerSupply;02471;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;rede_propria::transformador_trifasico
+Tipos nativos;3018;Fonte de Alimentação Trifásica CA/CC III;[L1,L2,L3,PE,+,-];PowerSupply;02472;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;rede_propria::fonte_trifasica
+Tipos nativos;3019;Bateria CC;[+,-];PowerSupply;02473;Sim;FS259;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3020;Tomada de Corrente (Schuko 2P+T);[L,PE,N,L,PE,N];PowerSupply;02474;Sim;FS271, FS416;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;5001;Fusível Bipolar I+N;[1,N,2,N];Fuses;02475;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;fusiveis::fusiveis_de_varios_polos
+Tipos nativos;5002;Fusível Bipolar II;[1,3,2,4];Fuses;02476;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;fusiveis::fusiveis_de_varios_polos
+Tipos nativos;5004;Fusível Tetrapolar IIIN (3P+N);[1,3,5,N,2,4,6,N];Fuses;02477;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;fusiveis::fusiveis_de_varios_polos
+Tipos nativos;5005;Fusível Seccionador 1P;[1,2];Fuses;02478;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;fusiveis::seccionadores_de_varios_polos
+Tipos nativos;5006;Fusível Seccionador IN (1P+N);[1,N,2,N];Fuses;02479;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;fusiveis::seccionadores_de_varios_polos
+Tipos nativos;5007;Fusível Seccionador II (2P);[1,3,2,4];Fuses;0247A;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;fusiveis::seccionadores_de_varios_polos
+Tipos nativos;5009;Fusível Seccionador IIIN (3P+N);[1,3,5,N,2,4,6,N];Fuses;0247B;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;fusiveis::seccionadores_de_varios_polos
+Tipos nativos;6001;Disjuntor-Motor Guardamotor IN (1P+N);[1,N,2,N];BreakersRelays;02458;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;6005;Disjuntor Diferencial Residual DR I+N (2P);[1,N,2,N];BreakersRelays;0245A;Sim;FS325;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;6006;Disjuntor Diferencial Residual DR III+N (4P);[1,3,5,N,2,4,6,N];BreakersRelays;0245B;Sim;FS325;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;6010;Disjuntor Termomagnético 1P;[1,2];BreakersRelays;02455;Sim;FS320;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;6011;Disjuntor Termomagnético I+N;[1,N,2,N];BreakersRelays;02456;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;6012;Disjuntor Termomagnético IIIN (3P+N);[1,3,5,N,2,4,6,N];BreakersRelays;02457;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;6013;Limitador de Sobretensão (DPS I+N);[L,N,PE];BreakersRelays;0245C;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;6014;Limitador de Sobretensão (DPS III+N);[L1,L2,L3,N,PE];BreakersRelays;0245D;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;2002;Contator Tetrapolar IIII (4P);[1,3,5,7,2,4,6,8];ContactorsSwitches;024C0;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;2003;Interruptor de Potência Bipolar (2P);[1,3,2,4];ContactorsSwitches;024C1;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;2005;Interruptor de Potência Tetrapolar (4P);[1,3,5,7,2,4,6,8];ContactorsSwitches;024C2;Sim;FS318;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;2007;Interruptor de Potência Unipolar (1P);[1,2];ContactorsSwitches;024C3;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;2009;Intertravamento Mecânico;;ContactorsSwitches;024C4;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7010;Contato Temporizado Duplo NA+NF (Off-Delay);[15,17,16,18];AuxiliaryContacts;0247E;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7011;Contato Temporizado Comutador CON (Off-Delay);[15,16,18];AuxiliaryContacts;0247F;Sim;FS449;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7012;Contato Temporizado NA (TON+TOF);[67,68];AuxiliaryContacts;02480;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7013;Contato Temporizado NF (TON+TOF);[55,56];AuxiliaryContacts;02481;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7014;Contato Temporizado Duplo NA+NF (TON+TOF);[15,17,16,18];AuxiliaryContacts;02482;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7015;Contato Temporizado Comutador CON (TON+TOF);[15,16,18];AuxiliaryContacts;02483;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9001;Bobina Biestável (Set / Reset);[A1,A2,A3,A4];CoilsTimersLamps;024B0;Sim;FS566;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9002;Bobina de Telerruptor (Pulso Alternado);[A1,A2];CoilsTimersLamps;024B1;Sim;FS494, FS567;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9006;Temporizador Conexão-Desconexão (TON+TOF);[A1,A2];CoilsTimersLamps;024B2;Sim;FS564;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9007;Relé Intermitente (Pisca-Pisca);[A1,A2];CoilsTimersLamps;024B3;Sim;FS491, FS492, FS572, FS573;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9009;Piloto de Sinalização Intermitente;[X1,X2];CoilsTimersLamps;024B4;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9010;Timbre / Campainha;[X1,X2];CoilsTimersLamps;024B5;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9011;Zumbador (Buzzer);[X1,X2];CoilsTimersLamps;024B6;Sim;FS427;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9012;Sirene Industrial;[X1,X2];CoilsTimersLamps;024B7;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9014;Interruptor Horário Semanal;[A1,A2];CoilsTimersLamps;024B8;Sim;FS570;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9015;Gerador de Pulsos;[A1,A2];CoilsTimersLamps;024B9;Sim;FS274, FS568, FS569;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9016;Contador de Pulsos Eletromecânico;[A1,A2,R1,R2];CoilsTimersLamps;024BA;Sim;FS483, FS571;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;4011;Borne Quadrado (1P);[1,1];WiresConnections;024BB;Sim;FS261;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;4012;Borne Redondo (1P);[1,1];WiresConnections;024BC;Sim;FS261;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;4015;Régua de Bornes (2P);[1,2,1,2];WiresConnections;024BD;Sim;FS264;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;4016;Régua de Bornes (3P);[1,2,3,1,2,3];WiresConnections;024BE;Sim;FS264;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;4017;Régua de Bornes (4P);[1,2,3,4,1,2,3,4];WiresConnections;024BF;Sim;FS264, FS502;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1003;Motor Trifásico Dahlander (2 Velocidades);[1U,1V,1W,PE,2U,2V,2W];Motors;0245E;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1004;Motor Trifásico de Rotor Bobinado (Anéis);[U,V,W,PE,K,L,M];Motors;0245F;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1005;Motor 2 Velocidades (Enrolamentos Separados);[1U,1V,1W,PE,2U,2V,2W];Motors;02460;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1006;Motor CC de Ímã Permanente;[+,-,PE];Motors;02461;Sim;FS346, FS354, FS355, FS417;D;—;Feito;Feito;Feito;Feito;Feito;maquinas::cada_motor_cumpre_a_placa_com_carga_e_em_vazio
+Tipos nativos;1007;Motor CC de Excitação Independente;[A1,A2,F1,F2,PE];Motors;02462;Sim;FS347;D;—;Feito;Feito;Feito;Feito;Feito;maquinas::o_campo_separado
+Tipos nativos;1008;Motor Monofásico 4 Fios (U1-U2 / Z1-Z2);[U1,U2,Z1,Z2,PE];Motors;02463;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1009;Freio Eletromagnético de Motor;[B1,B2];Motors;02464;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1010;Motor Trifásico Ligação Monofásica (Steinmetz);[U1,V1,W1,PE];Motors;02465;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1011;Motor de Passo Unipolar (5 Fios);[A,B,C,D,COM];Motors;02466;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1012;Motor de Passo Bipolar (4 Fios);[A+,A-,B+,B-];Motors;02467;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1013;Motor Universal;[1,2];Motors;02502;Sim;FS344;D;—;Feito;Feito;Feito;Feito;Feito;maquinas::os_universais_cumprem_a_placa_em_alternada_e_em_continua
+Tipos nativos;1014;Motor Universal com Campo Separado;[A1,A2,D1,D2,PE,1TB1,1TB2];Motors;02503;Sim;FS345;D;—;Feito;Feito;Feito;Feito;Feito;maquinas::o_termostato_abre_com_o_calor
+Tipos nativos;1015;Motor CC Série;[+,-];Motors;02504;Sim;FS348;D;—;Feito;Feito;Feito;Feito;Feito;maquinas::cada_motor_cumpre_a_placa_com_carga_e_em_vazio
+Tipos nativos;1016;Motor CC em Derivação;[+,-];Motors;02505;Sim;FS349;D;—;Feito;Feito;Feito;Feito;Feito;maquinas::cada_motor_cumpre_a_placa_com_carga_e_em_vazio
+Tipos nativos;1017;Bancada de Ensaio de Motores;[];Motors;02506;Sim;FS350;D;—;Feito;Feito;Feito;Feito;Feito;maquinas::a_bancada_mede_trava_empurra_e_segura
+Tipos nativos;1018;Ligação Mecânica de Eixos;[];Motors;02507;Sim;FS584;D;—;Feito;Feito;Não se aplica;Feito;Feito;maquinas::a_ligacao_une_dois_eixos
+Tipos nativos;1050;Resistência de Potência (1P);[R1,R2];PowerElectronics;02484;Sim;FS275, FS484;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1051;Banco de Resistências Trifásico (3P);[U1,V1,W1,U2,V2,W2];PowerElectronics;02485;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1052;Autotransformador Trifásico de Partida;[U1,V1,W1,U2,V2,W2,K,L,M];PowerElectronics;02486;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1053;Soft-Starter CA (Estágio de Potência);[L1,L2,L3,U,V,W];PowerElectronics;02487;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1054;Inversor de Frequência VFD (Monofásico -> 3~);[L,N,PE,U,V,W];PowerElectronics;02488;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1055;Inversor de Frequência VFD (Trifásico 3~);[L1,L2,L3,U,V,W];PowerElectronics;02489;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1056;Unidade de Controle VFD CA;[FWD,REV,V1,V2,COM,ALM,OK];PowerElectronics;0248A;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1057;Variador CC Monofásico 2Q;[L,N,A+,A-,F+,F-];PowerElectronics;0248B;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1058;Variador CC Monofásico 4Q Reversível;[L,N,A+,A-,F+,F-];PowerElectronics;0248C;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1059;Variador CC Trifásico 2Q;[L1,L2,L3,A+,A-,F+,F-];PowerElectronics;0248D;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1060;Variador CC Trifásico 4Q Reversível;[L1,L2,L3,A+,A-,F+,F-];PowerElectronics;0248E;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1061;Unidade de Controle Variador CC;[FWD,REV,V1,V2,COM,OK];PowerElectronics;0248F;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1062;Unidade de Controle Soft-Starter;[A1,A2,RUN,STOP,BYP,ALM];PowerElectronics;02490;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1063;Unidade de Controle VFD CA Estendida;[A1,A2,I1,I2,I3,I4,COM,R1,R2];PowerElectronics;02491;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1065;Driver Motor de Passo Unipolar (CLK/DIR);[+V,0V,CLK,DIR,A,B,C,D];PowerElectronics;02492;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1066;Driver Motor de Passo Bipolar (2 CLK);[+V,0V,CW,CCW,A+,A-,B+,B-];PowerElectronics;02493;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1067;Driver Motor de Passo Bipolar (CLK/DIR);[+V,0V,CLK,DIR,A+,A-,B+,B-];PowerElectronics;02494;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1070;Relé de Estado Sólido SSR (Controle CC);[A1+,A2-,1,2];ElectronicRelays;02495;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1071;Relé de Estado Sólido SSR (Controle CA);[A1,A2,1,2];ElectronicRelays;02496;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1072;Contator de Estado Sólido SSR Trifásico;[A1,A2,L1,L2,L3,T1,T2,T3];ElectronicRelays;02497;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1073;Contator Inversor de Estado Sólido SSR 3~;[FWD,REV,COM,L1,L2,L3,T1,T2,T3];ElectronicRelays;02498;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1074;Relé Eletrônico SPST (NA);[A1,A2,13,14];ElectronicRelays;02499;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1075;Relé Eletrônico SPDT (Comutador);[A1,A2,11,12,14];ElectronicRelays;0249A;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1076;Módulo Relé Eletrônico 1 Canal;[VCC,GND,IN,COM,NO,NC];ElectronicRelays;0249B;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9040;Relé Supervisor Falta de Fase + Neutro;[L1,L2,L3,N,11,12,14];ElectronicRelays;0249C;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9041;Relé Supervisor Falta de Fase;[L1,L2,L3,11,12,14];ElectronicRelays;0249D;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9042;Relé Supervisor Sequência de Fase + Neutro;[L1,L2,L3,N,11,12,14];ElectronicRelays;0249E;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9043;Relé Supervisor Sequência de Fase;[L1,L2,L3,11,12,14];ElectronicRelays;0249F;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9044;Proteção Sobretensões IGA + POP (2P);[1,N,2,N];ElectronicRelays;024A0;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;9045;Proteção Sobretensões IGA + POP (4P);[1,3,5,N,2,4,6,N];ElectronicRelays;024A1;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7500;Detector Indutivo NA (Proximidade);[+,-,Q];Detectors;024A2;Sim;FS476;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7520;Detector Indutivo NF (Proximidade);[+,-,Q];Detectors;024A5;Sim;FS476;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7506;Detector Capacitivo NA;[+,-,Q];Detectors;024A3;Sim;FS477;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7526;Detector Capacitivo NF;[+,-,Q];Detectors;024A6;Sim;FS477;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7512;Detector Magnético (Reed) NA;[+,-,Q];Detectors;024A4;Sim;FS455, FS458, FS475;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7532;Detector Magnético (Reed) NF;[+,-,Q];Detectors;024A7;Sim;FS452, FS475;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7550;Detector Fotoelétrico Difuso NA;[+,-,Q];Detectors;024A8;Sim;FS478;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7551;Detector Fotoelétrico Barreira (Emissor);[+,-];Detectors;024A9;Sim;FS478;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7553;Detector Fotoelétrico Barreira (Receptor);[+,-,Q];Detectors;024AA;Sim;FS478;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7559;Detector Fotoelétrico Reflexivo (Espelho);[+,-,Q];Detectors;024AB;Sim;FS478;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7570;Detector Ultrassônico NA;[+,-,Q];Detectors;024AC;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7582;Detector Ultrassônico NF;[+,-,Q];Detectors;024AD;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7576;Pressostato / Vacuostato Eletrônico NA;[+,-,Q,1];Detectors;;Sim;FS077, FS334, FS431, FS434, FS473;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7588;Pressostato / Vacuostato Eletrônico NF;[+,-,Q,1];Detectors;;Sim;FS077, FS431, FS434;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7594;Detector Final de Curso 2 Fios NA;[1,2];Detectors;024AE;Sim;FS455;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7600;Detector Final de Curso 2 Fios NF;[1,2];Detectors;024AF;Sim;FS452;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;10500;Cilindro Simples Efeito (Retorno por Mola);[Y1+,Y1-,1,3];PneumaticActuators;;Sim;—;A;0.0.4A;Feito;Feito;Feito;Feito;Feito;embutidos::simples_efeito_retorno_por_mola
+Tipos nativos;10501;Cilindro Simples Efeito (Avanço por Mola);[Y1+,Y1-,1,3];PneumaticActuators;;Sim;—;A;0.0.4A;Feito;Feito;Feito;Feito;Feito;embutidos::simples_efeito_avanco_por_mola
+Tipos nativos;10502;Cilindro Pneumático Dupla Ação;[Y1+,Y1-,Y2+,Y2-,1,3,5];PneumaticActuators;;Sim;—;A;0.0.4A;Feito;Feito;Feito;Feito;Feito;embutidos::dupla_acao
+Tipos nativos;10503;Cilindro Pneumático Sem Haste;[Y1+,Y1-,Y2+,Y2-,1,3,5];PneumaticActuators;;Sim;—;A;0.0.4A;Feito;Feito;Feito;Feito;Feito;embutidos::sem_haste
+Tipos nativos;10504;Cilindro Magnético (Para Sensores Reed);[Y1+,Y1-,Y2+,Y2-,1,3,5];PneumaticActuators;;Sim;—;A;0.0.4A;Feito;Feito;Feito;Feito;Feito;embutidos::magnetico
+Tipos nativos;10505;Cilindro Dupla Haste Passante;[Y1+,Y1-,Y2+,Y2-,1,3,5];PneumaticActuators;;Sim;—;A;0.0.4A;Feito;Feito;Feito;Feito;Feito;embutidos::haste_passante
+Tipos nativos;10506;Garra Pneumática Paralela / Angular;[Y1+,Y1-,1,3,5];PneumaticActuators;;Sim;—;A;0.0.4A;Feito;Feito;Feito;Feito;Feito;embutidos::garra
+Tipos nativos;10507;Ventosa com Gerador de Vácuo (Venturi);[Y1+,Y1-,1,3];PneumaticActuators;;Sim;—;A;0.0.4A;Feito;Feito;Feito;Feito;Feito;embutidos::ventosa_com_gerador
+Tipos nativos;10508;Atuador Rotativo / Oscilador Pneumático;[Y1+,Y1-,Y2+,Y2-,1,3,5];PneumaticActuators;;Sim;—;A;0.0.4A;Feito;Feito;Feito;Feito;Feito;embutidos::rotativo
+Tipos nativos;10509;Motor Pneumático Reversível;[Y1+,Y1-,Y2+,Y2-,1,3,5];PneumaticActuators;;Sim;—;A;0.0.4A;Feito;Feito;Feito;Feito;Feito;embutidos::motor_reversivel
+Tipos nativos;10550;Atuador Linear Elétrico (Husillo);[AV,RET,COM];PneumaticActuators;;Sim;FS418;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PPE1;Fonte de ar comprimido;[1];pneu.source.air;;Sim;FS001;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PRV;Unidade de conservação;[1,2];pneu.service.unit;;Sim;FS005;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;ACOMP;Compressor;[2,1];pneu.compressor;;Sim;FS002;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;ACOMV;Compressor de vazão variável;[2,1];pneu.compressor.variable;;Sim;FS003;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PPE2;Unidade de conservação simplificada;[1,2];pneu.service.unit.simple;;Sim;FS004;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;AARPR;Válvula de partida com filtro e reguladora;[1,2];pneu.startup.unit;;Sim;FS006;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;ACOLE;Distribuidor de ar de 8 saídas;[1,2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8];pneu.manifold;;Sim;FS007;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;ADEP1;Reservatório de ar;[1];pneu.reservoir;;Sim;FS008;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;ADEP2;Reservatório de ar de passagem;[1,2];pneu.reservoir.inline;;Sim;FS009;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;AFILT;Filtro de ar;[1,2];pneu.filter;;Sim;FS010;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;AFILM;Filtro com dreno manual;[1,2,D];pneu.filter.drain.manual;;Sim;FS011;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;AFILA;Filtro com dreno automático;[1,2,D];pneu.filter.drain.automatic;;Sim;FS012;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;APURM;Separador de água com dreno manual;[1,2,D];pneu.separator.drain.manual;;Sim;FS013;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;APURA;Separador de água com dreno automático;[1,2,D];pneu.separator.drain.automatic;;Sim;FS014;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;ALUBR;Lubrificador;[1,2];pneu.lubricator;;Sim;FS015;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;AARRF;Resfriador de ar;[1,2];pneu.cooler;;Sim;FS016;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;ASECA;Secador de ar;[1,2];pneu.dryer;;Sim;FS017;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVP1;Reguladora de pressão de 3 vias;[2,1,3];pneu.valve.pressure_relief;;Sim;FS071;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PAL1;Cilindro simples ação;[1];pneu.cylinder.single;;Sim;FS097;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PAL2;Cilindro dupla ação;[1,2];pneu.cylinder.double;;Sim;FS099;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWM1;Válvula 3/2 botão (repouso fechada);[2,1,3];pneu.valve.3_2;;Sim;FS032;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWM3;Válvula 3/2 rolete;[2,1,12,3];pneu.valve.3_2.pvwm3;;Sim;FS027, FS592;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWM8;Válvula 5/2 seletor;[4,2,5,1,3];pneu.valve.5_2;;Sim;FS035;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PSG1;Fim de curso pneumático 3/2;[2,1,12,3];pneu.valve.3_2.limit;;Sim;FS027, FS592;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWP1;Válvula 3/2 piloto;[2,1,12,3];pneu.valve.3_2.pilot;;Sim;FS042;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWP3;Válvula 5/2 piloto;[4,2,1,14,5,3];pneu.valve.5_2.pilot;;Sim;FS044;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWP4;Válvula 5/2 piloto impulso;[4,2,1,14,12,5,3];pneu.valve.5_2.pilot_impulse;;Sim;FS045;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWE1;Válvula 3/2 solenóide;[2,1,3];pneu.valve.3_2.solenoid;;Sim;FS036;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWE3;Válvula 5/2 solenóide impulso;[4,2,1,5,3];pneu.valve.5_2.solenoid_impulse;;Sim;FS039;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWE4;Válvula 5/2 solenóide;[4,2,5,1,3];pneu.valve.5_2.solenoid;;Sim;FS038;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVS1;Válvula de alternância (OU);[1,2,3];pneu.logic.or;;Sim;FS048;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVS3;Válvula de duas pressões (E);[1,2,3];pneu.logic.and;;Sim;FS050;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVS2;Escape rápido;[1,2,3];pneu.valve.quick_exhaust;;Sim;FS049;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PSW1;Pressostato;[1,13,14];epneu.switch.pressure;;Sim;FS076, FS122, FS470, FS471, FS472, FS473;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PEW;Conversor pressão → elétrico;[1,A1,A2,2];epneu.converter.p_to_e;;Sim;FS078, FS469;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVG2;Temporizador com reservatório, NF;[2,1,12,3];pneu.valve.timer_nc;;Sim;FS086;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVG3;Temporizador com reservatório, NA;[2,1,12,3];pneu.valve.timer_no;;Sim;FS087;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVS4;Estrangulamento com retenção;[1,2];pneu.valve.check;;Sim;FS061;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PAV1;Gerador de vácuo, alto vácuo;[1,2,3];pneu.vacuum.pump;;Sim;FS079;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PAV1S;Ventosa;[1];pneu.vacuum.cup;;Sim;FS082;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PAR2;Motor pneumático;[1,2];pneu.motor;;Sim;FS107;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWE5;Válvula 5/3 solenoide, centro fechado;[4,2,5,1,3];pneu.valve.5_3.solenoid;;Sim;FS040;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWE5E;Válvula 5/3 solenoide, centro em escape;[4,2,5,1,3];pneu.valve.5_3.solenoid.exhaust;;Sim;—;A;0.0.4A;Feito;Feito;Feito;Feito;Feito;direcionais::solenoide_5_3
+Paleta de ar;PVWE5P;Válvula 5/3 solenoide, centro sob pressão;[4,2,5,1,3];pneu.valve.5_3.solenoid.pressure;;Sim;—;A;0.0.4A;Feito;Feito;Feito;Feito;Feito;direcionais::solenoide_5_3
+Paleta de ar;"VALV:M=AR;V=3;C=1-2/2-3;I=1;E=EL:SOL;D=MOLA;Q=360";Válvula configurável 3/2;[2,1,3];fl.valv.cfg;;Sim;FS022;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;"VALV:M=AR;V=5;C=1-4.2-3/1-2.4-5;I=1;E=EL:SOL;D=MOLA;Q=360";Válvula configurável 5/2;[4,2,5,1,3];fl.valv.cfg;;Sim;FS024;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;"VALV:M=AR;V=5;C=1-4.2-3/X/1-2.4-5;I=1;E=MOLA+EL:SOL;D=MOLA+EL:SOL;Q=360";Válvula configurável 5/3;[4,2,5,1,3];fl.valv.cfg;;Sim;FS024;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;"VALV:M=AR;V=2;C=1-2/X;I=1;E=EL:SOL;D=MOLA;Q=360";Válvula configurável 2/2;[2,1];fl.valv.cfg;;Sim;FS021;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;"VALV:M=AR;V=4;C=1-4.2-3/1-2.4-3;I=1;E=EL:SOL;D=MOLA;Q=360";Válvula configurável 4/2;[4,2,1,3];fl.valv.cfg;;Sim;FS023;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;"VALV:M=AR;V=6;C=1-2.3-4.5-6/1-4.3-2.5-6;I=1;E=EL:SOL;D=MOLA;Q=360";Válvula configurável 6/2;[2,1,4,3,6,5];fl.valv.cfg;;Sim;FS025;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;"VALV:M=AR;V=8;C=1-2.3-4.5-6.7-8/1-4.3-2.5-8.7-6;I=1;E=EL:SOL;D=MOLA;Q=360";Válvula configurável 8/2;[2,1,4,3,6,5,8,7];fl.valv.cfg;;Sim;FS026;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWM4;Válvula 3/2 rolete aberta;[2,1,12,3];pneu.valve.3_2.roller_open;;Sim;FS028;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWM5;Válvula 3/2 rolete livre;[2,1,12,3];pneu.valve.3_2.idle_roller;;Sim;FS029;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWM7;Válvula 3/2 êmbolo;[2,1,12,3];pneu.valve.3_2.plunger;;Sim;FS030;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PSGM;Sensor de proximidade pneumático, magnético;[2,1,3];pneu.valve.3_2.magnetic;;Sim;FS031;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWM2;Válvula 3/2 botão (repouso aberta);[2,1,3];pneu.valve.3_2.open;;Sim;FS033;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWM9;Válvula 3/2 seletora ou de cogumelo;[2,1,3];pneu.valve.3_2.selector;;Sim;FS034;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWE2;Válvula 3/2 solenóide aberta;[2,1,3];pneu.valve.3_2.solenoid_open;;Sim;FS037;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWEI;Válvula 5/2 solenoide para terminal de válvulas;[4,2,5,1,3,14];pneu.valve.5_2.terminal;;Sim;FS041;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWP2;Válvula 3/2 piloto aberta;[2,1,12,3];pneu.valve.3_2.pilot_open;;Sim;FS043;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVWP5;Válvula 5/3 piloto;[4,2,5,1,3,14,12];pneu.valve.5_3.pilot;;Sim;FS046;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;AAMP;Amplificador de baixa pressão, dois canais;[2.1,1.1,3.1,12.1,2.2,1.2,3.2,12.2];pneu.valve.amplifier;;Sim;FS047;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PRET;Válvula de retenção;[1,2];pneu.valve.check.simple;;Sim;FS051;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PRETM;Válvula de retenção com mola;[1,2];pneu.valve.check.spring;;Sim;FS052;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PRETA;Válvula de retenção pilotada para abrir;[1,2,12];pneu.valve.check.pilot_open;;Sim;FS053;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PRETAM;Válvula de retenção pilotada para abrir, com mola;[1,2,12];pneu.valve.check.pilot_open.spring;;Sim;FS054;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PRETF;Válvula de retenção pilotada para fechar;[1,2,10];pneu.valve.check.pilot_close;;Sim;FS055;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PRETFM;Válvula de retenção pilotada para fechar, com mola;[1,2,10];pneu.valve.check.pilot_close.spring;;Sim;FS056;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PBOC;Bocal;[1,2];pneu.nozzle;;Sim;FS057;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PEST;Válvula estranguladora;[1,2];pneu.throttle;;Sim;FS058;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PORI;Orifício;[1,2];pneu.orifice;;Sim;FS059;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PORV;Orifício variável;[1,2];pneu.orifice.variable;;Sim;FS060;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVS4D;Válvula reguladora de vazão com retenção, dupla;[1.1,2.1,1.2,2.2];pneu.valve.flow_control.double;;Sim;FS062;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PCNT;Contador pneumático;[2,1,3,12,10];pneu.counter.3_2;;Sim;FS063;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PTNF;Temporizador pneumático, NF;[2,1,3];pneu.timer.nc;;Sim;FS064;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PTNA;Temporizador pneumático, NA;[2,1,3,10];pneu.timer.no;;Sim;FS065;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PANE;Sensor de anel;[1,2];pneu.sensor.ring;;Sim;FS066;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVR2F;Reguladora de pressão de 2 vias, fixa;[2,1];pneu.regulator.2way.fixed;;Sim;FS067;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVR2;Reguladora de pressão de 2 vias;[2,1];pneu.regulator.2way;;Sim;FS068;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVRM;Reguladora de pressão com manômetro;[2,1];pneu.regulator.2way.gauge;;Sim;FS069;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVR3F;Reguladora de pressão de 3 vias, fixa;[2,1,3];pneu.regulator.3way.fixed;;Sim;FS070;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PCOF;Compensador de pressão de fechamento, fixo;[2,1,3,4];pneu.compensator.closing.fixed;;Sim;FS072;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PCOFV;Compensador de pressão de fechamento;[2,1,3,4];pneu.compensator.closing;;Sim;FS073;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PCOA;Compensador de pressão de abertura, fixo;[2,1,3,4];pneu.compensator.opening.fixed;;Sim;FS074;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PCOAV;Compensador de pressão de abertura;[2,1,3,4];pneu.compensator.opening;;Sim;FS075;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVCS;Vacuostato;[1,13,14];epneu.switch.vacuum;;Sim;FS077;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PAVL;Gerador de vácuo, alta vazão;[1,2,3];pneu.vacuum.generator.high_flow;;Sim;FS080;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PAVS;Gerador de vácuo com sopro;[1,2,3];pneu.vacuum.generator.blow_off;;Sim;FS081;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVEF;Válvula economizadora de vácuo;[1,2];pneu.vacuum.efficiency_valve;;Sim;FS083;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVG1V;Válvula de comutação por vácuo, regulável;[2,1,3,12];pneu.valve.vacuum_switch;;Sim;FS084;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVG1;Válvula de sequência;[2,1,3,12];pneu.valve.pressure_switch;;Sim;FS085;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PG1;Módulo de passo A;[A,Yn,Yn+1,P,P',Zn,Zn+1,L,L',X];pneu.logic.step_a;;Sim;FS088;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PG2;Módulo de passo B;[A,Yn,Yn+1,P,P',Zn,Zn+1,L,L',X];pneu.logic.step_b;;Sim;FS089;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PSEQ;Sequenciador de 12 passos;[P,MAN,AUTO,L,A1,A2,A3,A4,A5,A6,A7,A8,A9,A10,A11,A12,X1,X2,X3,X4,X5,X6,X7,X8,X9,X10,X11,X12];pneu.logic.sequencer;;Sim;FS090;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PBIM;Bloco de comando bimanual;[11,12,2,3];pneu.logic.two_hand;;Sim;FS091;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PSEG5;Bloco de segurança 5/2, redundante;[4,2,5,1,3];epneu.valve.safety.5_2;;Sim;FS092;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PSEG3;Bloco de segurança 3/2, redundante;[2,1,3];epneu.valve.safety.3_2;;Sim;FS093;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PALC;Cilindro configurável;[1,2];pneu.cylinder.configurable;;Sim;FS096;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PALM;Cilindro simples ação, avanço por mola;[2];pneu.cylinder.single.spring_extend;;Sim;FS098;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PAL2P;Cilindro dupla ação, haste passante;[1,2];pneu.cylinder.double.through_rod;;Sim;FS100;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PALG;Cilindro de hastes gêmeas;[1,2];pneu.cylinder.double.twin_rod;;Sim;FS101;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PALGP;Cilindro de hastes gêmeas passantes;[1,2];pneu.cylinder.double.twin_through_rod;;Sim;FS102;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PALMP;Cilindro de várias posições;[1,2,3];pneu.cylinder.multi_position;;Sim;FS103;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PALSM;Cilindro sem haste, acoplamento magnético;[1,2];pneu.cylinder.rodless.magnetic;;Sim;FS104;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PALS;Cilindro sem haste, acoplamento mecânico;[1,2];pneu.cylinder.rodless;;Sim;FS105;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PALSA;Cilindro sem haste, com amortecimento;[1,2];pneu.cylinder.rodless.cushioned;;Sim;FS106;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PAR3;Motor pneumático com escape central;[1,2,3];pneu.motor.mid_exhaust;;Sim;FS108;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PARO;Atuador rotativo;[1,2];pneu.semi_rotary;;Sim;FS109;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PAROC;Atuador rotativo com carga;[1,2];pneu.semi_rotary.load;;Sim;FS110;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PMUS1;Músculo pneumático;[1];pneu.muscle;;Sim;FS111;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PMUS2;Músculo com um cilindro de dupla ação;[1,2,3];pneu.muscle.cylinder;;Sim;FS112;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PMUS3;Músculo com dois cilindros de dupla ação;[1,2,3,4,5];pneu.muscle.two_cylinders;;Sim;FS113;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;152841;Manômetro;[1];pneu.gauge;;Sim;FS114;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PMAND;Manômetro diferencial;[1,2];pneu.gauge.differential;;Sim;FS115;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PIND;Indicador de pressão;[1];pneu.pressure_indicator;;Sim;FS116;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVAZ;Medidor de vazão;[1,2];pneu.flow_meter;;Sim;FS119;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVAZD;Medidor de vazão com visor;[1,2];pneu.flow_meter.display;;Sim;FS120;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HTANQ;Reservatório;[T];hyd.sim.tank;;Sim;FS125, FS126, FS137;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HBOMB;Bomba de caudal constante;[P,S];hyd.sim.pump;;Sim;FS125, FS126, FS127, FS133, FS134;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HLIMP;Limitadora de pressão;[P,T];hyd.sim.valve.relief;;Sim;FS125, FS126, FS133, FS134, FS141, FS189;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HV42E;Válvula 4/2 solenoide, retorno por mola;[A,B,P,T];hyd.sim.valve.4_2.solenoid;;Sim;FS169;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HV42M;Válvula 4/2 de alavanca;[A,B,P,T];hyd.sim.valve.4_2.lever;;Sim;FS161;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HV43F;Válvula 4/3 solenoide, centro fechado;[A,B,P,T];hyd.sim.valve.4_3.closed;;Sim;FS171;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HV43C;Válvula 4/3 solenoide, centro em circulação;[A,B,P,T];hyd.sim.valve.4_3.tandem;;Sim;FS175;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRETN;Válvula de retenção;[2,1];hyd.sim.valve.check;;Sim;FS178;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HREGB;Reguladora de caudal;[2,1];hyd.sim.valve.flow;;Sim;FS221;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HREGU;Reguladora de caudal com retenção;[2,1];hyd.sim.valve.flow_check;;Sim;FS224;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCILD;Cilindro hidráulico de duplo efeito;[A,B];hyd.sim.cylinder.double;;Sim;FS243;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCILS;Cilindro hidráulico de simples efeito;[A];hyd.sim.cylinder.single;;Sim;FS246;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HMOTO;Motor hidráulico de dois sentidos;[A,B];hyd.sim.motor;;Sim;FS249;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HMANO;Manómetro;[1];hyd.sim.gauge;;Sim;FS148, FS251;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPRES;Pressostato hidráulico;[1];hyd.sim.switch.pressure;;Sim;FS219, FS255, FS470, FS471, FS472, FS474;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HACUM;Acumulador de gás;[1];hyd.sim.accumulator;;Sim;FS139, FS140, FS141;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HUNID;Unidade hidráulica;[P,T];hyd.power_unit;;Sim;FS125;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HUNIS;Unidade hidráulica, representação simples;[P];hyd.power_unit.simple;;Sim;FS126;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HBOMV;Bomba de caudal variável;[P,S];hyd.pump.variable;;Sim;FS128;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HBMOT;Bomba-motor reversível de cilindrada variável;[A,B,L];hyd.pump_motor;;Sim;FS129;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HBPAL;Bomba de palhetas com regulação por piloto;[P,S,L];hyd.pump.vane_pilot;;Sim;FS131;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HBPNE;Bomba de pistão movida a ar;[P,S,1,3];hyd.pump.air_driven;;Sim;FS132;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCLS2;Central com sensor de carga e corte de pressão;[LS,P1,P2,T1,T2,L1,L2,LA1,LA2];hyd.power_pack.load_sensing_cutoff;;Sim;FS133;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCLS1;Central com sensor de carga;[LS,P1,P2,T1,T2,L1,L2,LA1,LA2];hyd.power_pack.load_sensing;;Sim;FS134;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HDIRD;Unidade de direção hidrostática, detalhada;[L,R,P,LS,T];hyd.steering_unit.detailed;;Sim;FS135;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HDIRS;Unidade de direção hidrostática;[L,R,P,LS,T];hyd.steering_unit;;Sim;FS136;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HMANG;Mangueira com engates rápidos;[1,2];hyd.hose.quick_coupling;;Sim;FS138;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HACUG;Acumulador, símbolo geral;[1];hyd.accumulator.general;;Sim;FS139;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HACBL;Acumulador de membrana com bloco de segurança;[P,T];hyd.accumulator.safety_block;;Sim;FS141;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HFILT;Filtro de óleo;[1,2];hyd.filter;;Sim;FS142;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HARRE;Arrefecedor de óleo;[1,2];hyd.cooler;;Sim;FS143;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HAQUE;Aquecedor de óleo;[1,2];hyd.heater;;Sim;FS144;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HMULT;Multiplicador de pressão;[H,IN,R];hyd.pressure_intensifier;;Sim;FS145;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HDIS3;Distribuidor em T;[1,2,3];hyd.distributor.tee;;Sim;FS146;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HDIS4;Distribuidor de 4 saídas;[1,2,3,4,5];hyd.distributor.four;;Sim;FS147;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HDISM;Distribuidor de 4 saídas, com manómetro;[1,2,3,4,5];hyd.distributor.four_gauge;;Sim;FS148;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;"VALV:M=OL;V=4;C=1-4.2-3/1-2.4-3;I=1;E=EL:SOL;D=MOLA;Q=20";Válvula configurável 4/2 (óleo);[A,B,P,T];fl.valv.cfg;;Sim;FS154;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;"VALV:M=OL;V=4;C=1-4.2-3/X/1-2.4-3;I=1;E=MOLA+EL:SOL;D=MOLA+EL:SOL;Q=20";Válvula configurável 4/3 (óleo);[A,B,P,T];fl.valv.cfg;;Sim;FS154;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;"VALV:M=OL;V=2;C=1-2/X;I=1;E=EL:SOL;D=MOLA;Q=20";Válvula configurável 2/2 (óleo);[A,P];fl.valv.cfg;;Sim;FS152;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;"VALV:M=OL;V=3;C=1-2/2-3;I=1;E=EL:SOL;D=MOLA;Q=20";Válvula configurável 3/2 (óleo);[A,P,T];fl.valv.cfg;;Sim;FS153;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;"VALV:M=OL;V=5;C=1-4.2-3/1-2.4-5;I=1;E=EL:SOL;D=MOLA;Q=20";Válvula configurável 5/2 (óleo);[4,2,5,1,3];fl.valv.cfg;;Sim;FS155;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;"VALV:M=OL;V=6;C=1-2.3-4.5-6/1-4.3-2.5-6;I=1;E=EL:SOL;D=MOLA;Q=20";Válvula configurável 6/2 (óleo);[2,1,4,3,6,5];fl.valv.cfg;;Sim;FS156;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;"VALV:M=OL;V=8;C=1-2.3-4.5-6.7-8/1-4.3-2.5-8.7-6;I=1;E=EL:SOL;D=MOLA;Q=20";Válvula configurável 8/2 (óleo);[2,1,4,3,6,5,8,7];fl.valv.cfg;;Sim;FS157;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HV22F;Válvula 2/2 de apalpador, NF;[A,P];hyd.sim.valve.2_2.plunger_nc;;Sim;FS158;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HV22A;Válvula 2/2 de apalpador, NA;[A,P];hyd.sim.valve.2_2.plunger_no;;Sim;FS159;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HV32M;Válvula 3/2 de alavanca;[A,P,T];hyd.sim.valve.3_2.lever;;Sim;FS160;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HV42MI;Válvula 4/2 de alavanca, P para A em repouso;[A,B,P,T];hyd.sim.valve.4_2.lever_reversed;;Sim;FS162;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HM43F;Válvula 4/3 de alavanca, centro fechado;[A,B,P,T];hyd.sim.valve.4_3.lever_closed;;Sim;FS163;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HM43FI;Válvula 4/3 de alavanca, centro fechado, posições trocadas;[A,B,P,T];hyd.sim.valve.4_3.lever_closed_reversed;;Sim;FS164;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HM43L;Válvula 4/3 de alavanca, centro flutuante;[A,B,P,T];hyd.sim.valve.4_3.lever_floating;;Sim;FS165;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HM43LI;Válvula 4/3 de alavanca, centro flutuante, posições trocadas;[A,B,P,T];hyd.sim.valve.4_3.lever_floating_reversed;;Sim;FS166;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HM43C;Válvula 4/3 de alavanca, centro em circulação;[A,B,P,T];hyd.sim.valve.4_3.lever_tandem;;Sim;FS167;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HM43CI;Válvula 4/3 de alavanca, centro em circulação, posições trocadas;[A,B,P,T];hyd.sim.valve.4_3.lever_tandem_reversed;;Sim;FS168;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HV42EI;Válvula 4/2 solenoide, P para A em repouso;[A,B,P,T];hyd.sim.valve.4_2.solenoid_reversed;;Sim;FS170;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HV43FI;Válvula 4/3 solenoide, centro fechado, posições trocadas;[A,B,P,T];hyd.sim.valve.4_3.closed_reversed;;Sim;FS172;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HV43L;Válvula 4/3 solenoide, centro flutuante;[A,B,P,T];hyd.sim.valve.4_3.floating;;Sim;FS173;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HV43LI;Válvula 4/3 solenoide, centro flutuante, posições trocadas;[A,B,P,T];hyd.sim.valve.4_3.floating_reversed;;Sim;FS174;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HV43CI;Válvula 4/3 solenoide, centro em circulação, posições trocadas;[A,B,P,T];hyd.sim.valve.4_3.tandem_reversed;;Sim;FS176;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCORT;Válvula de bloqueio manual;[A,B];hyd.valve.shutoff;;Sim;FS177;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRETM;Válvula de retenção com mola;[2,1];hyd.valve.check_spring;;Sim;FS179;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRPA;Válvula de retenção pilotada para abrir;[B,A,X];hyd.valve.check_pilot_open;;Sim;FS180;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRPAM;Válvula de retenção pilotada para abrir, com mola;[B,A,X];hyd.valve.check_pilot_open_spring;;Sim;FS181;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRPAY;Válvula de retenção pilotada para abrir, com dreno;[B,A,X,Y];hyd.valve.check_pilot_open_vented;;Sim;FS182;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRDP;Válvula de retenção dupla pilotada;[A2,B2,A1,B1];hyd.valve.double_check;;Sim;FS183;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRDPM;Válvula de retenção dupla pilotada, com mola;[A2,B2,A1,B1];hyd.valve.double_check_spring;;Sim;FS184;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRPF;Válvula de retenção pilotada para fechar;[B,A,X];hyd.valve.check_pilot_close;;Sim;FS185;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRPFM;Válvula de retenção pilotada para fechar, com mola;[B,A,X];hyd.valve.check_pilot_close_spring;;Sim;FS186;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HALT;Válvula de alternância (OU);[A1,A2,B];hyd.valve.shuttle;;Sim;FS187;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HDPR;Válvula de duas pressões (E);[A1,A2,B];hyd.valve.two_pressure;;Sim;FS188;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HLIMD;Limitadora de pressão com retenção;[P,T];hyd.valve.relief_check;;Sim;FS190;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HLIMB;Limitadora de pressão balanceada;[P,T];hyd.valve.relief_balanced;;Sim;FS191;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HLIM2;Limitadora de pressão bidirecional;[A,B];hyd.valve.relief_bidirectional;;Sim;FS192;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HLPT;Limitadora de pressão pilotada, com escoamento em T;[P,T];hyd.valve.relief_piloted;;Sim;FS198;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HLPY;Limitadora de pressão pilotada, com dreno em Y;[Y,P,T];hyd.valve.relief_piloted_drain;;Sim;FS199;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HLPX;Limitadora de pressão pilotada, com comando remoto;[Y,X,P,T];hyd.valve.relief_piloted_remote;;Sim;FS200;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCHOQ;Válvula antichoque e anticavitação;[A2,B2,A1,T,B1];hyd.valve.shock_anticavitation;;Sim;FS212;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCB1;Válvula de contrabalanço;[P,T,X];hyd.valve.counterbalance;;Sim;FS193;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCB2;Válvula de contrabalanço insensível a T;[P,T,X];hyd.valve.counterbalance_vented;;Sim;FS194;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HSEQ1;Válvula de sequência com dreno em A;[X,P,A];hyd.valve.sequence_drained;;Sim;FS195;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HSEQ2;Válvula de sequência;[X,P,A];hyd.valve.sequence;;Sim;FS196;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPRI;Válvula de prioridade com sensor de carga;[CF,EF,P,LS];hyd.valve.priority_ls;;Sim;FS197;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRP2F;Redutora de pressão, fixa;[A,P];hyd.valve.reducing_fixed;;Sim;FS201;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRP2;Redutora de pressão;[A,P];hyd.valve.reducing;;Sim;FS202;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRP3;Redutora de pressão de 3 vias;[A,P,T];hyd.valve.reducing_3way;;Sim;FS203;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRP3P;Redutora de pressão de 3 vias, pilotada;[A,P,T];hyd.valve.reducing_3way_piloted;;Sim;FS204;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HJOY;Comando hidráulico manual de 2 canais;[P,T,X11,X12,X21,X22];hyd.valve.pilot_joystick;;Sim;FS211;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCM1;Compensador de pressão a montante, detalhado;[X,A,P];hyd.valve.compensator_upstream_detailed;;Sim;FS205;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCM2;Compensador de pressão a montante;[X,A,P];hyd.valve.compensator_upstream;;Sim;FS206;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCJ1;Compensador de pressão a jusante, detalhado;[X,A,P];hyd.valve.compensator_downstream_detailed;;Sim;FS207;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCJ2;Compensador de pressão a jusante;[X,A,P];hyd.valve.compensator_downstream;;Sim;FS208;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCA1;Compensador de centro aberto com sensor de carga, detalhado;[X,P,T];hyd.valve.compensator_open_centre_detailed;;Sim;FS209;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCA2;Compensador de centro aberto com sensor de carga;[X,P,T];hyd.valve.compensator_open_centre;;Sim;FS210;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCOF;Compensador de pressão de fechamento, fixo;[X,Y,A,P];hyd.valve.compensator_closing_fixed;;Sim;FS213;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCOFV;Compensador de pressão de fechamento;[X,Y,A,P];hyd.valve.compensator_closing;;Sim;FS214;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCOA;Compensador de pressão de abertura, fixo;[X,Y,A,P];hyd.valve.compensator_opening_fixed;;Sim;FS215;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCOAV;Compensador de pressão de abertura;[X,Y,A,P];hyd.valve.compensator_opening;;Sim;FS216;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCARA;Válvula de cartucho de abertura;[X,A,B];hyd.valve.cartridge_opening;;Sim;FS217;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCARF;Válvula de cartucho de fechamento;[X,A,B];hyd.valve.cartridge_closing;;Sim;FS218;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HBOC;Bocal;[2,1];hyd.valve.nozzle;;Sim;FS220;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HORI;Orifício;[2,1];hyd.valve.orifice;;Sim;FS222;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HORV;Orifício variável;[2,1];hyd.valve.orifice_variable;;Sim;FS223;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRV2;Reguladora de vazão de 2 vias;[A,P];hyd.valve.flow_regulator_2way;;Sim;FS225;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRV2R;Reguladora de vazão de 2 vias, com retenção;[B,A];hyd.valve.flow_regulator_2way_check;;Sim;FS226;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HRV3;Reguladora de vazão de 3 vias;[B,T,A];hyd.valve.flow_regulator_3way;;Sim;FS227;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HDIV;Divisor de vazão;[A,B,P];hyd.valve.flow_divider;;Sim;FS228;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HDIVJ;Divisor e somador de vazão;[A,B,P];hyd.valve.flow_divider_combiner;;Sim;FS229;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HDIVS;Divisor e somador de vazão com sincronismo;[A,B,P];hyd.valve.flow_divider_combiner_sync;;Sim;FS230;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HLAV;Válvula de lavagem com limitadora;[A,B,T];hyd.valve.flushing;;Sim;FS231;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCILC;Cilindro de óleo configurável;[A,B];hyd.cylinder.configurable;;Sim;FS242;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCILA;Cilindro de óleo de dupla ação, com amortecimento;[A,B];hyd.cylinder.double.cushioned;;Sim;FS244;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCILP;Cilindro de óleo de haste passante, com amortecimento;[A,B];hyd.cylinder.double.through_rod;;Sim;FS245;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCARL;Simulador de carga com limitadoras;[A1,B1,B2,A2];hyd.load_simulator.relief;;Sim;FS247;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HCAR;Simulador de carga;[A1,B1,B2,A2];hyd.load_simulator;;Sim;FS248;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HGIR;Atuador rotativo de óleo;[A,B];hyd.semi_rotary;;Sim;FS250;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HMAND;Manômetro diferencial de óleo;[1,2];hyd.gauge.differential;;Sim;FS252;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPIND;Indicador de pressão de óleo;[1];hyd.pressure_indicator;;Sim;FS253;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HVAZ;Medidor de vazão de óleo;[1,2];hyd.flow_meter;;Sim;FS256;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HVAZM;Medidor de vazão com motor e tacômetro;[A,B];hyd.flow_meter.motor;;Sim;FS257;B;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3021;Fonte de tensão constante;[+,-];PowerSupply;024C5;Sim;FS259;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3022;Potencial elétrico;[U];PowerSupply;024C6;Sim;FS260;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3023;Potencial ou borne;[1,1];PowerSupply;024C7;Sim;FS261;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3024;Massa de referência;[0];PowerSupply;024C8;Sim;FS262;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3025;Alternador trifásico;[L1,L2,L3];PowerSupply;024C9;Sim;FS263;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3026;Painel de bornes;[A1,A2,E1,E2,A1,A2,E1,E2];PowerSupply;024CA;Sim;FS264;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3027;Fase L1;[L1];PowerSupply;024CB;Sim;FS266;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3028;Fase L2;[L2];PowerSupply;024CC;Sim;FS267;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3029;Fase L3;[L3];PowerSupply;024CD;Sim;FS268;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3030;Plugue e tomada;[L,PE,N,L,PE,N];PowerSupply;024CE;Sim;FS271;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3031;Conversor CC/CC;[IN+,IN−,OUT+,OUT−];PowerSupply;024CF;Sim;FS273;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3032;Gerador PWM;[+,-];PowerSupply;024D0;Sim;FS274;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3033;Conexão de 0 V;[0 V];PowerSupply;024D1;Sim;FS408;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3034;Conexão de 24 V;[24 V];PowerSupply;024D2;Sim;FS409;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3035;Gerador de funções;[OUT,COM];PowerSupply;024D3;Sim;FS410;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3036;Gerador de funções compacto;[OUT,COM];PowerSupply;024D4;Sim;FS411;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;3037;Conexão elétrica;[1];PowerSupply;024D5;Sim;FS413;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1080;Capacitor;[1,2];PowerElectronics;024D6;Sim;FS284;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1081;Capacitor polarizado;[+,-];PowerElectronics;024D7;Sim;FS285;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1082;Indutor;[1,2];PowerElectronics;024D8;Sim;FS286;C;—;Feito;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1083;Fonte de corrente;[+,-];PowerSupply;024D9;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;transistores::fonte_de_corrente
+Tipos nativos;1085;Transistor IGBT;[C,G,E];Semiconductors;024DA;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;transistores::igbt
+Tipos nativos;1086;Optoacoplador;[A,K,C,E];Semiconductors;024DB;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;transistores::optoacoplador
+Tipos nativos;1087;LED;[A,K];Semiconductors;024DC;Sim;FS289, FS290, FS291;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1088;LED bicolor;[1,2];Semiconductors;024DD;Sim;FS292;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1089;LED bicolor de cátodo comum;[A1,A2,K];Semiconductors;024DE;Sim;—;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;semicondutores::led_de_catodo_comum
+Tipos nativos;1090;Diodo Zener;[A,K];Semiconductors;024DF;Sim;FS293;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1091;Transistor NPN;[C,B,E];Semiconductors;024E0;Sim;FS294;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1092;Transistor PNP;[C,B,E];Semiconductors;024E1;Sim;FS295;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1093;JFET canal N;[D,G,S];Semiconductors;024E2;Sim;FS296;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1094;JFET canal P;[D,G,S];Semiconductors;024E3;Sim;FS297;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1095;MOSFET canal N;[D,G,S];Semiconductors;024E4;Sim;FS298;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1096;MOSFET canal P;[D,G,S];Semiconductors;024E5;Sim;FS299;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1097;Transistor unijunção;[B2,E,B1];Semiconductors;024E6;Sim;FS300;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1098;Tiristor SCR;[A,K,G];Semiconductors;024E7;Sim;FS301;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1099;DIAC;[A2,A1];Semiconductors;024E8;Sim;FS302;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1100;TRIAC;[MT2,MT1,G];Semiconductors;024E9;Sim;FS303;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1101;Fotodiodo;[A,K];Semiconductors;024EA;Sim;FS304;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1102;Fotodiodo com lâmpada;[X1,X2,A,K];Semiconductors;024EB;Sim;FS305;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1103;Amplificador operacional;[-,+,OUT];Semiconductors;024EC;Sim;FS306;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1104;Amplificador operacional com alimentação;[-,+,OUT,V+,V−];Semiconductors;024ED;Sim;FS307;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1105;Termistor NTC;[1,2];PowerElectronics;024EE;Sim;FS276;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1106;Termistor PTC;[1,2];PowerElectronics;024EF;Sim;FS277;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1107;Varistor VDR;[1,2];PowerElectronics;024F0;Sim;FS278;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1108;Fotorresistor LDR;[1,2];PowerElectronics;024F1;Sim;FS279;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1109;LDR com lâmpada;[X1,X2,1,2];PowerElectronics;024F2;Sim;FS280;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1110;Potenciômetro;[1,2,3];PowerElectronics;024F3;Sim;FS282;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1111;Potenciômetro duplo;[1,2,3,4,5,6];PowerElectronics;024F4;Sim;FS283;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1084;Multímetro;[A,mA,COM,V/Ω];Instruments;024F5;Sim;RS1084;C;0.0.4A;Feito;Feito;Feito;Feito;Feito;multimetro::multimetro_tensao
+Tipos nativos;1112;Ohmímetro;[+,-];Instruments;024F6;Sim;FS308;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1113;Osciloscópio;[CH1+,CH2+,CH1-,CH2-];Instruments;024F7;Sim;FS309;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1114;Medidor de fator de potência;[I+,U+,I-,U-];Instruments;024F8;Sim;FS310;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1115;Wattímetro;[I+,U+,I-,U-];Instruments;024F9;Sim;FS311;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1116;Wattímetro trifásico;[L1,L2,L3,N,T1,T2,T3];Instruments;024FA;Sim;FS312;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1117;Sensor resistivo de força;[1,2];Instruments;024FB;Sim;FS313;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1118;Sensor Hall;[1,2,3];Instruments;024FC;Sim;FS317;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1119;Voltímetro;[+,-];Instruments;024FD;Sim;FS421;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1120;Amperímetro;[+,-];Instruments;024FE;Sim;FS422;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1121;Cronômetro;[ON,OFF,RST,+,-];Instruments;024FF;Sim;FS439;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1122;Lâmpada com terra;[X1,X2,PE];CoilsTimersLamps;02500;Sim;FS425;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1123;Lâmpada de dois filamentos;[1,2,COM];CoilsTimersLamps;02501;Sim;FS426;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—

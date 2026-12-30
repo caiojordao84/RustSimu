@@ -3,15 +3,18 @@
 use std::collections::HashMap;
 
 use fluidos::contrato::NoFluido;
-use fluidos::motor::{Dispositivo, MotorFluidos};
+use fluidos::motor::MotorFluidos;
 
 use super::air::AirPart;
-use super::cylinders::match_cylinder;
-use super::links::tag_upper;
+use super::meters::only_reads;
+use super::native;
 use super::oil::oil_part;
+use super::oil_meters;
+use super::oil_supply::OilPart;
 use crate::model::network::NetworkGraph;
 use crate::model::SchematicItem;
-use crate::symbols::dictionary::global_concept_dictionary;
+use crate::sim::graph::build_network_graph;
+use crate::symbols::dictionary::{global_concept_dictionary, SimulationDomain};
 use crate::symbols::pneu::classe::{drawn_ports, fluidsim_class_of};
 use crate::symbols::pneu::qet_hidraulico;
 use crate::symbols::pneu::valvula;
@@ -53,8 +56,11 @@ fn pin_nodes_named(item: &SchematicItem, pin_nodes: &[usize]) -> HashMap<String,
 
 /// Nó que não existe na folha, próprio de uma peça e de uma via.
 pub(super) fn internal_node(id: u32, via: &str) -> u32 {
-    let via = via.bytes().next().map_or(0, u32::from);
-    u32::MAX.wrapping_sub(id.wrapping_mul(256).wrapping_add(via))
+    // Chega para distinguir os nomes que as vias têm, de `1` a `12.2`.
+    let via = via
+        .bytes()
+        .fold(0u32, |n, b| (n * 31 + u32::from(b)) % 4096);
+    u32::MAX.wrapping_sub(id.wrapping_mul(4096).wrapping_add(via))
 }
 
 /// (Re)constrói o `MotorFluidos` a partir das peças de ar e de óleo da folha.
@@ -64,15 +70,18 @@ pub fn rebuild_motor(
     previous: &MotorFluidos,
 ) -> MotorFluidos {
     let mut m = MotorFluidos::novo();
-    let mut cylinders: Vec<(i32, String)> = Vec::new();
     for (idx, item) in items.iter().enumerate() {
+        if native::is_native(item) {
+            native::add((idx, item), items, network, previous, &mut m);
+            continue;
+        }
         let Some(class) = fluidsim_class_of(item) else {
             continue;
         };
         let own_class = qet_hidraulico::classe_propria(&class) || valvula::e_configuravel(&class);
         let simulated = global_concept_dictionary()
             .get_by_fluidsim_class(&class)
-            .is_some_and(|c| c.simular || class == "152841");
+            .is_some_and(|c| c.simular);
         if !own_class && !simulated {
             continue;
         }
@@ -85,7 +94,16 @@ pub fn rebuild_motor(
                 m.tubos.push((a, b));
             }
         }
-        if let Some(part) = oil_part(item, &class, &ports, previous) {
+        let supply = OilPart {
+            item,
+            class: &class,
+            ports: &ports,
+            previous,
+        };
+        if supply.add(&mut m) {
+            continue;
+        }
+        if let Some(part) = oil_part(item, &class, &ports) {
             m.oleo.push(part);
             continue;
         }
@@ -95,43 +113,46 @@ pub fn rebuild_motor(
             ports: &ports,
             previous,
         };
-        part.add(&mut m, &mut cylinders);
+        part.add(&mut m);
     }
-    link_limit_switches(items, &mut m);
     connect_tubes(items, network, &mut m);
 
     // Os temporizadores leem a pressão do passo anterior.
     let before: Vec<(u32, NoFluido)> = m.nos.keys().map(|&n| (n, previous.no(n))).collect();
     m.nos.extend(before);
-    m.retida.clone_from(&previous.retida);
+    m.pressoes_oleo.clone_from(&previous.pressoes_oleo);
+    m.temperaturas_oleo.clone_from(&previous.temperaturas_oleo);
+    m.pressoes.clone_from(&previous.pressoes);
+    m.posicoes.clone_from(&previous.posicoes);
+    m.velocidades.clone_from(&previous.velocidades);
+    m.voltas_dadas.clone_from(&previous.voltas_dadas);
+    m.a_trabalhar.clone_from(&previous.a_trabalhar);
+    m.condensado.clone_from(&previous.condensado);
+    m.ar.clone_from(&previous.ar);
 
     m
 }
 
-/// Segunda passagem: fins de curso criados antes dos cilindros na 1ª ordem.
-fn link_limit_switches(items: &[SchematicItem], m: &mut MotorFluidos) {
-    let cyl_ids: Vec<(i32, String)> = items
-        .iter()
-        .filter_map(|it| {
-            let c = fluidsim_class_of(it)?;
-            if c == "PAL1" || c == "PAL2" {
-                Some((it.id, tag_upper(it)))
-            } else {
-                None
-            }
-        })
-        .collect();
-    for d in &mut m.dispositivos {
-        if let Dispositivo::FimDeCurso { id, cilindro, .. } = d {
-            if *cilindro == 0 {
-                if let Some(item) = items.iter().find(|it| it.id as u32 == *id) {
-                    *cilindro = match_cylinder(&cyl_ids, &tag_upper(item))
-                        .or_else(|| cyl_ids.first().map(|(i, _)| *i as u32))
-                        .unwrap_or(0);
-                }
-            }
-        }
+/// Se a peça faz alguma coisa na simulação: entra no cálculo ou mostra o que nele acontece.
+/// Pergunta-se ao próprio cálculo, para uma peça por fazer nunca passar por feita.
+pub fn takes_part(item: &SchematicItem) -> bool {
+    use crate::symbols::pneu::hidraulica;
+    let Some(class) = fluidsim_class_of(item) else {
+        return false;
+    };
+    // Só leem. A régua dos contactos fica nos vínculos do cilindro a que pertence.
+    let reads = |class: &str| {
+        matches!(class, "R_SCHALT" | hidraulica::MANOMETRO)
+            || only_reads(class)
+            || oil_meters::only_reads(class)
+    };
+    let concept = global_concept_dictionary().get_by_fluidsim_class(&class);
+    if concept.is_some_and(|c| c.domain == SimulationDomain::ElectricCommand) {
+        return concept.is_some_and(|c| c.cade_tipo.is_some());
     }
+    let items = std::slice::from_ref(item);
+    reads(&class)
+        || !rebuild_motor(items, &build_network_graph(items, 0), &MotorFluidos::novo()).sem_pecas()
 }
 
 /// Os tubos: cada troço liga os nós que lhe ficam em cima.

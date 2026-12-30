@@ -10,6 +10,7 @@ Se um ficheiro precisa de saber o que é uma peça ou um fio, não é daqui.
 |---|---|
 | `archive.rs` | Escrever e ler ficheiros `.zip` |
 | `cp1252.rs` | Ler e escrever Windows-1252, a codificação dos ficheiros `.cad` do CADe_SIMU |
+| `disk.rs` | O disco: o do sistema ou, no navegador, um em memória (`disk/memory.rs`) com as mesmas funções |
 | `encoding.rs` | Escrever dados dentro de texto: base64 e os sinais que o XML reserva |
 | `letters.rs` | As letras com que a folha escreve: o tipo de letra, a largura de um texto e a quebra em linhas |
 | `order.rs` | A ordem em que se espera ver nomes com números: K2 antes de K10 |

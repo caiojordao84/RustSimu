@@ -90,6 +90,7 @@ opcoes!(
         Apalpador = "APA", "apalpador";
         Rolete = "ROL", "rolete";
         RoleteEscamoteavel = "ESC", "rolete escamoteável";
+        Iman = "MAG", "íman";
     }
 );
 
@@ -126,6 +127,11 @@ impl Lado {
     /// Tem algum comando (não conta a mola).
     pub fn comandado(&self) -> bool {
         self.manual.is_some() || self.mecanico.is_some() || self.eletro.is_some()
+    }
+
+    /// Carrega-se nela com o rato: tem um comando manual ou mecânico.
+    pub fn a_mao(&self) -> bool {
+        self.manual.is_some() || self.mecanico.is_some()
     }
 
     pub fn solenoide(&self) -> bool {
@@ -191,8 +197,6 @@ const FUNDO: f64 = 72.0;
 /// Espaço reservado a cada acionamento antes do borne de pilotagem, em px. Não muda com o
 /// desenho: dele depende a posição dos bornes dos projetos guardados.
 const ELEMENTO: f64 = 24.0;
-/// Espaço da reguladora e do depósito de um temporizador, entre o piloto e o borne.
-const ATRASO: f64 = 120.0;
 
 impl ConfigValvula {
     // ---------------------------------------------------------------- código
@@ -201,18 +205,15 @@ impl ConfigValvula {
 
     /// Nome de uma via principal: o número ISO, ou P/A/B/T numa 4 vias de óleo.
     pub fn nome_via(&self, numero: u8) -> String {
-        if self.meio == Meio::Oleo && self.vias == 4 {
-            match numero {
-                1 => "P",
-                2 => "B",
-                3 => "T",
-                4 => "A",
-                _ => "?",
-            }
-            .to_string()
-        } else {
-            numero.to_string()
-        }
+        let nome = match (self.meio, self.vias, numero) {
+            (Meio::Oleo, 2..=4, 1) => "P",
+            (Meio::Oleo, 2..=4, 3) => "T",
+            // Com uma só saída, ela é a A.
+            (Meio::Oleo, 2 | 3, 2) | (Meio::Oleo, 4, 4) => "A",
+            (Meio::Oleo, 4, 2) => "B",
+            _ => return numero.to_string(),
+        };
+        nome.to_string()
     }
 
     /// Colunas por casa e, para cada via, (número, em cima, coluna).
@@ -260,12 +261,14 @@ impl ConfigValvula {
         }
     }
 
-    /// Vias de escape: no ar, as ímpares menos a 1 (3, 5, 7).
+    /// Vias de escape: no ar, as ímpares menos a 1 (3, 5, 7), se por elas não entrar ar nalguma
+    /// posição.
     pub fn escape(&self, numero: u8) -> bool {
-        self.meio == Meio::Ar && numero > 1 && numero % 2 == 1
+        let entra = self.casas.iter().flatten().any(|l| l.0 == numero);
+        self.meio == Meio::Ar && numero > 1 && numero % 2 == 1 && !entra
     }
 
-    fn lado(&self, l: LadoId) -> &Lado {
+    pub fn lado(&self, l: LadoId) -> &Lado {
         match l {
             LadoId::Esquerdo => &self.esquerdo,
             LadoId::Direito => &self.direito,
@@ -332,20 +335,12 @@ impl ConfigValvula {
     /// Estado do carretel que representa a posição `i`: a casa da esquerda é `Acionado`, a da
     /// direita `Repouso`, a do meio `Centro` (como nas 5/3 e 4/3 de sempre).
     pub fn estado_da_posicao(&self, i: usize) -> EstadoCarretel {
-        let n = self.casas.len();
-        match i {
-            0 => EstadoCarretel::Acionado,
-            i if i + 1 >= n => EstadoCarretel::Repouso,
-            1 => EstadoCarretel::Centro,
-            _ => EstadoCarretel::Quarta,
-        }
+        EstadoCarretel::na_posicao(i, self.casas.len())
     }
 
     /// Posição de um estado do carretel; o inverso de [`Self::estado_da_posicao`].
     pub fn posicao_do_estado(&self, e: EstadoCarretel) -> usize {
-        (0..self.casas.len())
-            .find(|&i| self.estado_da_posicao(i) == e)
-            .unwrap_or(self.inicial)
+        e.posicao(self.casas.len())
     }
 
     /// Tabela de vias abertas em cada posição, com os nomes dos bornes.
@@ -436,6 +431,39 @@ impl ConfigValvula {
         self.casas.len() == 2
             && lados.iter().any(|l| l.manual.is_some())
             && !lados.into_iter().any(mudada_por_mais)
+    }
+
+    /// Uma alavanca sem molas, com um entalhe em cada posição: numa de três ou quatro, só a mão a
+    /// leva de uma à outra.
+    pub fn com_entalhes(&self) -> bool {
+        let lados = [&self.esquerdo, &self.direito];
+        let outro_comando = |l: &Lado| l.retorno() || l.eletro.is_some() || l.mecanico.is_some();
+        self.casas.len() > 2
+            && lados
+                .iter()
+                .any(|l| l.manual == Some(Manual::AlavancaRetencao))
+            && !lados.into_iter().any(outro_comando)
+    }
+
+    /// Quantos toques levam a alavanca por todas as posições e de volta.
+    pub fn toques_da_alavanca(&self) -> u8 {
+        2 * (self.casas.len() as u8 - 1)
+    }
+
+    /// Onde está a alavanca ao fim de `toques`: vai do repouso à primeira posição, daí à última,
+    /// uma de cada vez, e volta.
+    pub fn posicao_da_alavanca(&self, toques: u8) -> usize {
+        let ultima = self.casas.len() as i32 - 1;
+        let volta = i32::from(toques) - self.inicial as i32;
+        (ultima - (volta.rem_euclid(2 * ultima) - ultima).abs()) as usize
+    }
+
+    /// Os lados em que se pode carregar: os que têm comando manual ou mecânico.
+    pub fn lados_a_mao(&self) -> Vec<LadoId> {
+        [LadoId::Esquerdo, LadoId::Direito]
+            .into_iter()
+            .filter(|&l| self.lado(l).a_mao())
+            .collect()
     }
 
     /// Nomes dos campos de vínculo elétrico: um por solenoide, da esquerda para a direita.

@@ -1,6 +1,7 @@
 // Propriedades do elemento selecionado: um painel ao lado da folha no tablet, o ecrã
 // inteiro no telemóvel. As linhas vêm do Rust; aqui só se desenham.
 import { Theme, I18n, Field, Heading, IconButton, CheckBox } from "../controls/controls.slint";
+import { PropBand, BandEditor } from "bands.slint";
 
 export struct PropChoice {
     text: string,
@@ -11,7 +12,7 @@ export struct PropChoice {
 }
 
 // kind: 0 título, 1 separador, 2 nota, 3 campo, 4 dois campos, 5 caixa, 6 opções, 7 ligação,
-// 8 os botões − e + com o valor (`value`) entre eles.
+// 8 os botões − e + com o valor (`value`) entre eles, 9 as faixas de cor de uma resistência.
 export struct PropRow {
     kind: int,
     label: string,
@@ -22,8 +23,10 @@ export struct PropRow {
     hint-2: string,
     on: bool,
     beside: bool,
+    long-label: bool,
     multiline: bool,
     choices: [PropChoice],
+    bands: [PropBand],
 }
 
 component Label inherits Text {
@@ -115,11 +118,12 @@ component PropLine inherits VerticalLayout {
     if root.entry.kind == 3 && root.entry.beside: HorizontalLayout {
         spacing: 8px;
         Text {
-            width: 84px;
+            width: root.entry.long-label ? root.inner - 98px : 84px;
             text: root.entry.label;
             color: Theme.text-2;
             font-size: 13px;
             vertical-alignment: center;
+            wrap: root.entry.long-label ? word-wrap : no-wrap;
             overflow: elide;
         }
         Field {
@@ -195,6 +199,11 @@ component PropLine inherits VerticalLayout {
                 clicked => { root.chosen(i); }
             }
         }
+    }
+    if root.entry.kind == 9: BandEditor {
+        bands: root.entry.bands;
+        inner: root.inner;
+        chosen(i) => { root.chosen(i); }
     }
     if root.entry.kind == 7: link := Rectangle {
         height: 52px;

@@ -1,6 +1,7 @@
 //! As peças: o catálogo, o desenho de cada uma em cada estado, o papel que têm no esquema e as
 //! TAGs.
 
+pub mod bands;
 pub mod canonical;
 mod catalog;
 pub mod config;
@@ -11,10 +12,12 @@ pub mod fluidsim_kb;
 pub mod grid_fit;
 pub mod grid_norm;
 pub mod identity;
+pub mod params;
 mod pins;
 pub mod pneu;
 mod primitives;
 mod role;
+mod shafts;
 mod state;
 pub mod svg_symbol;
 mod svg_text;
@@ -36,6 +39,7 @@ pub use role::{
     classify_apparatus_role, classify_item_role, is_coil_or_timer_apparatus, is_power_apparatus,
     is_terminal_item, ApparatusRole,
 };
+pub use shafts::{shaft_ports, SHAFT_LINK, TEST_BENCH};
 pub(crate) use state::{
     coil_drawn_as, detector_detected, detector_in_drawing, is_pilot_lamp, latching_coil,
 };
@@ -45,13 +49,15 @@ pub use tags::{extract_tag_prefix, next_sequential_tag_for_prefix, next_sequenti
 
 impl SymbolCategory {
     /// Categorias mostradas na paleta.
-    pub const ALL: [SymbolCategory; 13] = [
+    pub const ALL: [SymbolCategory; 15] = [
         SymbolCategory::PowerSupply,
         SymbolCategory::Fuses,
         SymbolCategory::BreakersRelays,
         SymbolCategory::ContactorsSwitches,
         SymbolCategory::Motors,
         SymbolCategory::PowerElectronics,
+        SymbolCategory::Semiconductors,
+        SymbolCategory::Instruments,
         SymbolCategory::ElectronicRelays,
         SymbolCategory::AuxiliaryContacts,
         SymbolCategory::PushbuttonsActuators,
@@ -69,6 +75,8 @@ impl SymbolCategory {
             SymbolCategory::ContactorsSwitches => "Contatores/Chaves",
             SymbolCategory::Motors => "Motores",
             SymbolCategory::PowerElectronics => "Potência / Drives",
+            SymbolCategory::Semiconductors => "Semicondutores",
+            SymbolCategory::Instruments => "Medição",
             SymbolCategory::ElectronicRelays => "Relés Eletrônicos",
             SymbolCategory::AuxiliaryContacts => "Contatos NA/NC/Temp",
             SymbolCategory::PushbuttonsActuators => "Botões/Acionamentos",

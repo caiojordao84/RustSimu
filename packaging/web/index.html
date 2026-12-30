@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RustSimu</title>
+<link rel="icon" type="image/svg+xml" href="icone.svg">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #f7f6f2; font-family: system-ui, sans-serif; }
+  /* O Slint escreve no elemento a medida que preferia; a da página é que manda. */
+  canvas { display: block; width: 100vw !important; height: 100dvh !important; min-width: 0 !important; min-height: 0 !important; outline: none; touch-action: none; }
+  #espera { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; background: #f7f6f2; color: #444; }
+  #espera img { width: 96px; }
+  #barra { width: 220px; height: 6px; border-radius: 3px; background: #ddd8cc; overflow: hidden; }
+  #barra i { display: block; width: 0; height: 100%; background: #b7410e; }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="espera"><img src="icone.svg" alt=""><div id="texto"></div><div id="barra"><i></i></div></div>
+<script type="module" src="pagina.js"></script>
+</body>
+</html>

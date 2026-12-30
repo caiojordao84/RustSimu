@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HACBL" viewBox="-152 -196 412 212" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="412" height="212" color="#000000">
+  <title>Acumulador de membrana com bloco de segurança · Bloqueado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-144" y="-188" width="396" height="176" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Lines">
+      <line x1="0" y1="-4" x2="0" y2="-28"/>
+      <line x1="24" y1="-28" x2="24" y2="-18"/>
+      <line x1="24" y1="-18" x2="168" y2="-18"/>
+      <line x1="168" y1="-4" x2="168" y2="-44"/>
+      <circle cx="168" cy="-18" r="1.5" fill="#000000" stroke="none"/>
+      <line x1="12" y1="-76" x2="12" y2="-104"/>
+      <line x1="12" y1="-104" x2="224" y2="-104"/>
+      <line x1="224" y1="-104" x2="224" y2="-112"/>
+      <line x1="168" y1="-104" x2="168" y2="-76"/>
+      <circle cx="168" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+      <line x1="60" y1="-104" x2="60" y2="-116"/>
+      <circle cx="60" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Gauge">
+      <circle cx="60" cy="-126" r="10"/>
+      <line x1="54.5" y1="-120.5" x2="62" y2="-128"/>
+      <polygon points="65.5,-131.5 63.35,-126.649 60.649,-129.35" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief">
+      <rect x="152" y="-76" width="32" height="32"/>
+      <line x1="160" y1="-73" x2="160" y2="-56"/>
+      <polygon points="160,-47 157,-56 163,-56" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Spring">
+      <line x1="184" y1="-66" x2="186.667" y2="-54"/>
+      <line x1="186.667" y1="-54" x2="189.333" y2="-66"/>
+      <line x1="189.333" y1="-66" x2="192" y2="-54"/>
+      <line x1="192" y1="-54" x2="194.667" y2="-66"/>
+      <line x1="194.667" y1="-66" x2="197.333" y2="-54"/>
+      <line x1="197.333" y1="-54" x2="200" y2="-66"/>
+      <line x1="185" y1="-49" x2="198.434" y2="-67.175"/>
+      <polygon points="202,-72 200.364,-65.748 196.504,-68.601" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Pilot">
+      <line x1="168" y1="-88" x2="142" y2="-88" stroke-dasharray="3 2"/>
+      <line x1="142" y1="-88" x2="142" y2="-60" stroke-dasharray="3 2"/>
+      <line x1="142" y1="-60" x2="152" y2="-60" stroke-dasharray="3 2"/>
+      <circle cx="168" cy="-88" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Body">
+      <path d="M208 -168 A16 16 0 0 1 240 -168"/>
+      <path d="M240 -128 A16 16 0 0 1 208 -128"/>
+      <line x1="208" y1="-168" x2="208" y2="-128"/>
+      <line x1="240" y1="-168" x2="240" y2="-128"/>
+    </g>
+    <g id="Separator">
+      <line x1="208" y1="-152" x2="240" y2="-152"/>
+    </g>
+    <g id="Gas">
+      <polygon points="219,-164 229,-164 224,-155"/>
+    </g>
+    <g id="Spool">
+      <rect x="-60" y="-76" width="48" height="48"/>
+      <rect x="-12" y="-76" width="48" height="48"/>
+      <rect x="36" y="-76" width="48" height="48"/>
+      <line x1="-47.03" y1="-31.881" x2="-39.395" y2="-62.418"/>
+      <polygon points="-36.97,-72.119 -36.097,-61.593 -42.694,-63.243" fill="#000000" stroke="none"/>
+      <line x1="-24" y1="-28" x2="-24" y2="-35"/>
+      <line x1="-28" y1="-35" x2="-20" y2="-35"/>
+      <line x1="0" y1="-28" x2="0" y2="-35"/>
+      <line x1="-4" y1="-35" x2="4" y2="-35"/>
+      <line x1="24" y1="-28" x2="24" y2="-35"/>
+      <line x1="20" y1="-35" x2="28" y2="-35"/>
+      <line x1="12" y1="-76" x2="12" y2="-69"/>
+      <line x1="8" y1="-69" x2="16" y2="-69"/>
+      <line x1="60.97" y1="-72.119" x2="68.605" y2="-41.582"/>
+      <polygon points="71.03,-31.881 65.306,-40.757 71.903,-42.407" fill="#000000" stroke="none"/>
+      <line x1="48" y1="-28" x2="48" y2="-35"/>
+      <line x1="44" y1="-35" x2="52" y2="-35"/>
+    </g>
+    <g id="Lever_Detent">
+      <line x1="-60" y1="-54" x2="-70.75" y2="-54"/>
+      <line x1="-60" y1="-50" x2="-71.75" y2="-50"/>
+      <line x1="-73.25" y1="-44" x2="-68.728" y2="-62.09"/>
+      <circle cx="-68" cy="-65" r="3"/>
+      <line x1="-69.5" y1="-45" x2="-68" y2="-45"/>
+      <line x1="-68" y1="-45" x2="-66.75" y2="-47.5"/>
+      <line x1="-66.75" y1="-47.5" x2="-65.5" y2="-45"/>
+      <line x1="-65.5" y1="-45" x2="-64" y2="-45"/>
+      <line x1="-64" y1="-45" x2="-62.75" y2="-47.5"/>
+      <line x1="-62.75" y1="-47.5" x2="-61.5" y2="-45"/>
+      <line x1="-61.5" y1="-45" x2="-60" y2="-45"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+    <text x="176" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">T</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="P"/>
+    <circle class="qet-terminal" cx="168" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="T"/>
+  </g>
+</svg>

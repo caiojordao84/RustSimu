@@ -12,7 +12,7 @@
 //! corpo, a haste e o curso dos cilindros, e o sentido da chave é o do comando (`AV` ou `RET`).
 
 use crate::model::symbol::SymbolPin;
-use crate::model::ItemSimState;
+use crate::model::{ItemSimState, SchematicItem};
 use crate::symbols::pneu::hidraulica::Desenho;
 
 const PREFIXO: &str = "ATUADOR:";
@@ -100,6 +100,37 @@ pub fn chaves_fixas(tipo: i32) -> Option<(&'static str, &'static str)> {
         10550 => ("ATUADOR:10550:0:0", "ATUADOR:10550:1000:1"),
         _ => return None,
     })
+}
+
+/// Onde está um atuador de ar quando a simulação começa, em milésimos do curso.
+pub fn inicio_pm(item: &SchematicItem) -> u16 {
+    use crate::symbols::params::{actuators, air, number};
+    let parte = |posicao, curso| match (number(item, posicao), number(item, curso)) {
+        (Some(posicao), Some(curso)) => {
+            (posicao / curso * 1000.0).round().clamp(0.0, 1000.0) as u16
+        }
+        _ => 0,
+    };
+    match item.tipo {
+        // A posição conta-se do repouso, que é avançado.
+        10501 => 1000 - parte(air::PISTON_POSITION, air::STROKE),
+        10508 => parte(actuators::START_ANGLE, actuators::MAX_ANGLE),
+        10500..=10505 => parte(air::PISTON_POSITION, air::STROKE),
+        _ => 0,
+    }
+}
+
+/// O desenho fora da simulação, na posição com que ela começa.
+pub fn chave_parada(item: &SchematicItem) -> Option<String> {
+    let (repouso, _) = chaves_fixas(item.tipo)?;
+    if !matches!(item.tipo, 10500..=10508) {
+        return Some(repouso.to_string());
+    }
+    let inicio = ItemSimState {
+        actuator_pos_permille: i32::from(inicio_pm(item)),
+        ..ItemSimState::default()
+    };
+    chave(item.tipo, true, &inicio)
 }
 
 /// Chave do desenho de um atuador no estado da simulação; fora dela, a de repouso.

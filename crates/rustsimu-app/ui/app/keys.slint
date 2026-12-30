@@ -1,5 +1,6 @@
 // Os atalhos de teclado que não são de um menu (a lista da Ajuda está em `rustsimu_core::text::help`).
 
+import { Meters } from "../windows/meters.slint";
 import { Typing } from "../controls/controls.slint";
 import { Symbols } from "../windows/symbols.slint";
 import { Circuits } from "../windows/circuits.slint";
@@ -98,6 +99,8 @@ export component Shortcuts inherits FocusScope {
             App.reports-open = false;
         } else if App.drive-open {
             App.drive-open = false;
+        } else if Meters.open {
+            Meters.close();
         } else if App.form-open {
             App.form-open = false;
         } else if App.menu-open {
@@ -115,7 +118,7 @@ export component Shortcuts inherits FocusScope {
     // O botão Voltar do Android faz o mesmo que o Esc. Sem nada aberto nem a meio fica por tratar,
     // e o sistema sai da aplicação.
     function leave() -> bool {
-        if !self.free || App.drive-open || App.props-open || (Sheets.open && App.narrow) || App.sheet-only || App.tool != 0 || App.has-selection {
+        if !self.free || App.drive-open || Meters.open || App.props-open || (Sheets.open && App.narrow) || App.sheet-only || App.tool != 0 || App.has-selection {
             root.step-back();
         } else if App.running {
             App.toggle-sim();

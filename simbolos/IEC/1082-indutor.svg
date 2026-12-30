@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6" width="80" height="128" viewBox="-40 -16 80 128">
+  <title>Indutor</title>
+  <g fill="none" stroke="#111827" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="16"/>
+    <path d="M 0 16 A 8 8 0 0 1 0 32"/>
+    <path d="M 0 32 A 8 8 0 0 1 0 48"/>
+    <path d="M 0 48 A 8 8 0 0 1 0 64"/>
+    <path d="M 0 64 A 8 8 0 0 1 0 80"/>
+    <line x1="0" y1="80" x2="0" y2="92"/>
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-label="1"/>
+    <circle class="qet-terminal" cx="0" cy="96" r="4" fill="#dc2626" stroke="none" data-label="2"/>
+    </g></svg>

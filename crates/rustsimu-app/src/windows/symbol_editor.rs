@@ -7,7 +7,7 @@ mod touch;
 pub mod words;
 
 use std::rc::Rc;
-use std::time::Instant;
+use web_time::Instant;
 
 use show::{covered, refresh, sized, view_changed, FILLS, MOST_ZOOM};
 use slint::language::KeyboardModifiers;

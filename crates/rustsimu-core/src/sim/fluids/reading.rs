@@ -1,58 +1,43 @@
 //! O que se lê ao passar o rato por uma peça de ar ou de óleo.
 
 use fluidos::contrato::EstadoCarretel;
-use fluidos::oleo::{enchimento, PecaOleo};
+use fluidos::oleo::PecaOleo;
 
 use crate::model::{SchematicItem, SimState};
+use crate::symbols::params::{self, actuators};
+use crate::symbols::pneu::classe::fluidsim_class_of;
+use crate::symbols::pneu::{giratorios, musculos};
+use crate::text::i18n::AppLanguage;
 
 /// O curso, a pressão ou o estado de uma peça durante a simulação.
-pub fn live_reading_in(
-    lang: crate::text::i18n::AppLanguage,
-    item: &SchematicItem,
-    sim: &SimState,
-) -> Option<String> {
+pub fn live_reading_in(lang: AppLanguage, item: &SchematicItem, sim: &SimState) -> Option<String> {
     let id = item.id as u32;
+    if let Some(reading) = actuator_reading(lang, item, sim) {
+        return Some(reading);
+    }
+    if let Some(reading) = super::oil_flow::reading(lang, item, sim) {
+        return Some(reading);
+    }
+    let own = super::oil_actuators::reading(lang, item, sim)
+        .or_else(|| super::oil_regulators::reading(lang, item, sim))
+        .or_else(|| super::oil_meters::reading(item, sim));
+    if own.is_some() {
+        return own;
+    }
+    if let Some(reading) = super::oil_supply::reading(lang, item, sim) {
+        return Some(reading);
+    }
     if let Some(p) = sim.fluids.pistao(id) {
         return Some(lang.format("Curso: {}%", &[&format_args!("{:.0}", p.pos() * 100.0)]));
     }
-    if let Some(girando) = sim.fluids.motor_girando(id) {
-        return Some(lang.tr(if girando { "girando" } else { "parado" }).into());
+    if let Some(rpm) = sim.fluids.motor_rpm(id) {
+        return Some(turning(
+            lang,
+            format!("{:.0}", rpm.abs()),
+            rpm.signum() as i8 * i8::from(rpm != 0.0),
+        ));
     }
     match sim.fluids.peca_oleo(id)? {
-        PecaOleo::Bomba {
-            sobrepressao: true, ..
-        } => Some(
-            lang.tr("Sem saída para o óleo: falta uma limitadora de pressão")
-                .into(),
-        ),
-        PecaOleo::Bomba { ligada: false, .. } => Some(lang.tr("Motor elétrico parado").into()),
-        PecaOleo::Bomba { pressao, .. } => Some(lang.format(
-            "Pressão: {} bar",
-            &[&format_args!(
-                "{:.0}",
-                f64::from(sim.fluids.pressao_kpa(*pressao)) / 100.0
-            )],
-        )),
-        PecaOleo::Limitadora { aberta, .. } => Some(
-            if *aberta {
-                lang.tr("Descarregando")
-            } else {
-                lang.tr("Fechada")
-            }
-            .into(),
-        ),
-        PecaOleo::Acumulador {
-            no,
-            volume_cm3,
-            oleo_mm3,
-            ..
-        } => Some(lang.format(
-            "{} bar, {}% de óleo",
-            &[
-                &format_args!("{:.0}", f64::from(sim.fluids.pressao_kpa(*no)) / 100.0),
-                &format_args!("{:.0}", enchimento(*volume_cm3, *oleo_mm3) * 100.0),
-            ],
-        )),
         PecaOleo::Direcional { valvula, .. } if !valvula.tem_centro() => Some(
             if valvula.estado == EstadoCarretel::Acionado {
                 lang.tr("Acionada")
@@ -61,14 +46,6 @@ pub fn live_reading_in(
             }
             .into(),
         ),
-        PecaOleo::Motor { rpm, sentido, .. } => {
-            let giro = match sentido {
-                1 => lang.tr("Sentido horário"),
-                -1 => lang.tr("Sentido anti-horário"),
-                _ => lang.tr("parado"),
-            };
-            Some(format!("{rpm} rpm · {giro}"))
-        }
         PecaOleo::Pressostato { fechado, no, .. } => Some(lang.format(
             "{} bar, contato {}",
             &[
@@ -82,4 +59,31 @@ pub fn live_reading_in(
         )),
         _ => None,
     }
+}
+
+pub(super) fn turning(lang: AppLanguage, rpm: String, direction: i8) -> String {
+    let way = match direction {
+        1 => lang.tr("Sentido horário"),
+        -1 => lang.tr("Sentido anti-horário"),
+        _ => lang.tr("parado"),
+    };
+    format!("{rpm} rpm · {way}")
+}
+
+/// O ângulo de um rotativo e quanto encurtou um músculo.
+fn actuator_reading(lang: AppLanguage, item: &SchematicItem, sim: &SimState) -> Option<String> {
+    let class = fluidsim_class_of(item)?;
+    let at = || Some(sim.fluids.pistao(item.id as u32)?.pos());
+    if giratorios::e_rotativo(&class) {
+        let whole = params::number(item, actuators::MAX_ANGLE)?;
+        return Some(lang.format(
+            "Ângulo: {}°",
+            &[&format_args!("{:.0}", f64::from(at()?) * whole)],
+        ));
+    }
+    if musculos::e_musculo(&class) {
+        let shorter = f64::from(at()?) * musculos::curso_mm(item, &class);
+        return Some(lang.format("Contração: {} mm", &[&format_args!("{shorter:.0}")]));
+    }
+    None
 }

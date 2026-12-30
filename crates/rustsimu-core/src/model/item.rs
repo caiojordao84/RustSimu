@@ -114,6 +114,10 @@ pub struct SchematicItem {
     /// Símbolo de uma biblioteca do utilizador com que a peça se desenha. Ver [`crate::library::libraries`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub library: Option<crate::model::symbol::LibraryLink>,
+    /// Os ajustes e as falhas que não estão no valor inicial, pela chave. Ver
+    /// [`crate::symbols::params`].
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub params: std::collections::BTreeMap<String, String>,
 }
 
 impl SchematicItem {
@@ -153,10 +157,11 @@ impl SchematicItem {
             .replace(',', ".")
             .parse::<f32>()
             .unwrap_or_else(|_| unit.default_value())
-            .clamp(0.0, unit.max_value())
+            .clamp(unit.min_value(), unit.max_value())
     }
 
-    /// Pressão operacional efetiva convertida para `MPa` (`0.0..=2.0`, padrão `0.6 MPa`).
+    /// Pressão operacional efetiva convertida para `MPa` (`-0.1..=2.0`, padrão `0.6 MPa`; abaixo de zero só faz
+    /// sentido numa fonte).
     pub fn pneu_pressure_mpa(&self) -> f32 {
         let unit = self.pneu_pressure_unit();
         unit.to_mpa(self.pneu_pressure_raw_value())
@@ -289,6 +294,7 @@ impl SchematicItem {
             length_cm: None,
             article: None,
             library: None,
+            params: Default::default(),
         }
     }
 

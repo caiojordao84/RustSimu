@@ -34,17 +34,18 @@ pub fn wants_sheet_image(s: &mut State, path: &std::path::Path) -> bool {
         && IMAGE_TYPES.contains(&ext.to_ascii_lowercase().as_str())
 }
 
-/// Põe a imagem `path` no centro da folha que está à vista. No aparelho, o ficheiro do
-/// seletor é uma cópia temporária: guarda-se outra na pasta privada da aplicação.
+/// Põe a imagem `path` no centro da folha que está à vista. No aparelho e no navegador, o
+/// ficheiro do seletor é uma cópia temporária: guarda-se outra na pasta privada da aplicação.
 pub fn sheet_image(ui: &AppWindow, s: &mut State, path: std::path::PathBuf) {
     if s.running {
         return;
     }
-    let path = match (&s.folders.private, s.folders.device) {
+    let path = match (&s.folders.private, s.folders.inside()) {
         (Some(private), true) => {
             let dir = private.join("imagens");
             let kept = dir.join(path.file_name().unwrap_or_default());
-            let copied = std::fs::create_dir_all(&dir).and_then(|_| std::fs::copy(&path, &kept));
+            let copied = rustsimu_core::base::disk::create_dir_all(&dir)
+                .and_then(|_| rustsimu_core::base::disk::copy(&path, &kept));
             if let Err(e) = copied {
                 let text = s.lang.format("Não abriu o arquivo: {}", &[&e]);
                 ui.app().set_status(text.into());
@@ -54,7 +55,7 @@ pub fn sheet_image(ui: &AppWindow, s: &mut State, path: std::path::PathBuf) {
         }
         _ => path,
     };
-    let size = std::fs::read(&path)
+    let size = rustsimu_core::base::disk::read(&path)
         .map(|bytes| editing::image_size(&bytes))
         .unwrap_or((48, 36));
     let (cx, cy) = s

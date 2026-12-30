@@ -66,6 +66,24 @@ impl ConfigValvula {
         }
     }
 
+    /// 2/2 fechada em repouso, com solenoide e mola.
+    pub fn predefinida_2_2() -> Self {
+        Self {
+            vias: 2,
+            casas: vec![vec![(1, 2)], Vec::new()],
+            ..Self::predefinida_5_2()
+        }
+    }
+
+    /// 4/2 de ar: as duas saídas descarregam pela mesma via.
+    pub fn predefinida_4_2_de_ar() -> Self {
+        Self {
+            meio: Meio::Ar,
+            caudal_lpm: 360,
+            ..Self::predefinida_4_2()
+        }
+    }
+
     /// 3/2 normalmente fechada com solenoide e mola.
     pub fn predefinida_3_2() -> Self {
         Self {
@@ -119,11 +137,41 @@ impl ConfigValvula {
     /// Predefinições da biblioteca: nome e configuração.
     pub fn predefinicoes() -> Vec<(&'static str, ConfigValvula)> {
         vec![
+            ("Válvula configurável 2/2", Self::predefinida_2_2()),
             ("Válvula configurável 3/2", Self::predefinida_3_2()),
+            ("Válvula configurável 4/2", Self::predefinida_4_2_de_ar()),
             ("Válvula configurável 5/2", Self::predefinida_5_2()),
             ("Válvula configurável 5/3", Self::predefinida_5_3()),
+            (
+                "Válvula configurável 6/2",
+                Self::predefinida_5_2().with_ways(6),
+            ),
+            (
+                "Válvula configurável 8/2",
+                Self::predefinida_5_2().with_ways(8),
+            ),
+            (
+                "Válvula configurável 2/2 (óleo)",
+                Self::predefinida_4_2().with_ways(2),
+            ),
+            (
+                "Válvula configurável 3/2 (óleo)",
+                Self::predefinida_4_2().with_ways(3),
+            ),
             ("Válvula configurável 4/2 (óleo)", Self::predefinida_4_2()),
             ("Válvula configurável 4/3 (óleo)", Self::predefinida_4_3()),
+            (
+                "Válvula configurável 5/2 (óleo)",
+                Self::predefinida_4_2().with_ways(5),
+            ),
+            (
+                "Válvula configurável 6/2 (óleo)",
+                Self::predefinida_4_2().with_ways(6),
+            ),
+            (
+                "Válvula configurável 8/2 (óleo)",
+                Self::predefinida_4_2().with_ways(8),
+            ),
         ]
     }
 }

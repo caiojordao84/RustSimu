@@ -1,0 +1,180 @@
+﻿Código;Nome;Família;Ensaios de base;Falta na base
+FS314;Hot-film air-mass meter;Termocontacto, NTC e sensor de cambota;—;Curva do sinal com o caudal de ar
+FS315;Knock sensor;Termocontacto, NTC e sensor de cambota;—;Resposta a uma vibração
+FS316;Reluctance speed sensor;Termocontacto, NTC e sensor de cambota;D69;—
+FS318;Switch-disconnector, 4 poles;Botões, contactores e interbloqueios;D35;—
+FS319;Rotary cam switch, 5 poles;Botões, contactores e interbloqueios;D61;A tabela de posições desta chave
+FS320;Circuit breaker;Relé térmico e disjuntor-motor;D41 D45;—
+FS321;Circuit breaker three phase;Relé térmico e disjuntor-motor;D41 D45;—
+FS322;Motor circuit breaker;Relé térmico e disjuntor-motor;D41 D45;—
+FS323;Motor protection relay;Relé térmico e disjuntor-motor;D41 D42 D43 D44;—
+FS324;Safety relay PNOZ;Relé de segurança;D48 D49 D50;—
+FS325;RCD (Residual-current device);Relé térmico e disjuntor-motor;—;Disparo pela diferença entre as correntes
+FS326;Configurable switch;Chave, bateria e arranque;D61;A tabela de posições escolhida por quem usa
+FS327;Ignition-starter switch;Chave, bateria e arranque;D61;—
+FS328;Light switch;Comutador de luzes e intermitência;D64;—
+FS329;Fog light switch;Comutador de luzes e intermitência;D64;A tabela que só deixa acender com as outras luzes
+FS330;Warning light switch;Comutador de luzes e intermitência;D65;—
+FS331;Wiper switch;Motor e comando de limpa-vidros;D66 D67;—
+FS332;Thermal switch;Termocontacto, NTC e sensor de cambota;D68;—
+FS333;Thermal switch, 2 stages;Termocontacto, NTC e sensor de cambota;D68;O segundo escalão
+FS334;Pressure switch, automotive specific;Termocontacto, NTC e sensor de cambota;—;Fecho pela pressão do circuito
+FS335;Control unit (Pulse Width Modulation);Variador de frequência;—;Tensão recortada com largura de impulso regulável
+FS336;Capacitor motor;Motor de condensador;D27 D28;—
+FS337;Capacitor motor;Motor de condensador;D27 D28;—
+FS338;Three-phase current squirrel-cage asynchronous motor;Indução trifásica;D21 D22 D23 D30;O binário de arranque da placa: a resistência do rotor ainda não sobe com o escorregamento
+FS339;Three-phase current squirrel-cage asynchronous motor;Indução trifásica;D21 D22 D23 D30;O binário de arranque da placa: a resistência do rotor ainda não sobe com o escorregamento
+FS340;Three-phase current squirrel-cage asynchronous motor;Indução trifásica;D22 D24 D25 D26;O binário de arranque da placa: a resistência do rotor ainda não sobe com o escorregamento
+FS341;Three-phase current squirrel-cage asynchronous motor;Indução trifásica;D21 D22 D23 D30;O binário de arranque da placa: a resistência do rotor ainda não sobe com o escorregamento
+FS342;Synchronous motor;Máquina síncrona;D21 D29;—
+FS343;Synchronous motor;Máquina síncrona;D21 D29;—
+FS344;Universal motor;CC em derivação, série e universal;D20;—
+FS345;Universal motor;CC em derivação, série e universal;D20;—
+FS346;DC permanet-magnet motor;Motor CC de ímanes permanentes;D11 D12 D13 D16;—
+FS347;DC separately excited motor;CC em derivação, série e universal;D18;—
+FS348;DC series motor;CC em derivação, série e universal;D19;—
+FS349;DC shunt motor;CC em derivação, série e universal;D18;—
+FS350;Engine test bench;Dinamómetro, tacómetro e encoder;D10;—
+FS351;Engine test bench (electrical part);Dinamómetro, tacómetro e encoder;D10;—
+FS352;Generator;Motor CC de ímanes permanentes;D16;—
+FS353;Starter motor with engagement relay;Chave, bateria e arranque;D62 D63;—
+FS354;Wiper motor, one-stage;Motor e comando de limpa-vidros;D66;—
+FS355;Wiper motor, two-stage;Motor e comando de limpa-vidros;D66;—
+FS417;DC Motor;Motor CC de ímanes permanentes;D11 D12 D13 D16;—
+FS418;Solenoid;Bobina e contactos associados;D31 D32;A força do núcleo
+FS419;Injector;Termocontacto, NTC e sensor de cambota;—;Abertura com a corrente e o caudal que passa
+FS440;Break switch;Bobina e contactos associados;D31 D32;—
+FS441;Make switch;Bobina e contactos associados;D31 D32;—
+FS442;Changeover switch;Bobina e contactos associados;D31 D34;—
+FS443;Make contact, 3x;Bobina e contactos associados;D31 D32;—
+FS444;Break switch (switch-on delayed);Temporizadores e relé de impulso;D37;—
+FS445;Make switch (switch-on delayed);Temporizadores e relé de impulso;D37;—
+FS446;Changeover switch (switch-on delayed);Temporizadores e relé de impulso;D37;—
+FS447;Break switch (switch-off delayed);Temporizadores e relé de impulso;D38;—
+FS448;Make switch (switch-off delayed);Temporizadores e relé de impulso;D38;—
+FS449;Changeover switch (switch-off delayed);Temporizadores e relé de impulso;D38;—
+FS450;Limit switch (break);Bobina e contactos associados;D34;O curso da haste ou do rolete que o aciona
+FS451;Switch with roll (break);Bobina e contactos associados;D34;O curso da haste ou do rolete que o aciona
+FS452;Reed contact (break);Reed e sensor magnético;D40 D73;—
+FS453;Limit switch (make);Bobina e contactos associados;D34;O curso da haste ou do rolete que o aciona
+FS454;Switch with roll (make);Bobina e contactos associados;D34;O curso da haste ou do rolete que o aciona
+FS455;Reed contact (make);Reed e sensor magnético;D40 D73;—
+FS456;Limit switch (changeover);Bobina e contactos associados;D34;O curso da haste ou do rolete que o aciona
+FS457;Switch with roll (changeover);Bobina e contactos associados;D34;O curso da haste ou do rolete que o aciona
+FS458;Reed contact (changeover);Reed e sensor magnético;D40 D73;—
+FS459;Pushbutton (break);Botões, contactores e interbloqueios;D35;—
+FS460;Pushbutton (make);Botões, contactores e interbloqueios;D35;—
+FS461;Pushbutton (changeover);Botões, contactores e interbloqueios;D35;—
+FS462;Detent switch (break);Botões, contactores e interbloqueios;D35;A posição que fica presa ao largar
+FS463;Detent switch (make);Botões, contactores e interbloqueios;D35;A posição que fica presa ao largar
+FS464;Detent switch (changeover);Botões, contactores e interbloqueios;D35;A posição que fica presa ao largar
+FS465;Mushroom-head safety switch (make);Relé de segurança;D48;O trinco e o modo de o soltar
+FS466;Mushroom-head safety switch (break);Relé de segurança;D48;O trinco e o modo de o soltar
+FS467;Crossover switch;Botões, contactores e interbloqueios;D61;A tabela de posições desta chave
+FS468;Series switch;Botões, contactores e interbloqueios;D61;A tabela de posições desta chave
+FS469;Pneumatic to electric converter (electrical part);Detetores (fora dos grupos do documento);—;O sinal conforme a pressão
+FS470;Pressure switch (break);Detetores (fora dos grupos do documento);—;Fecho e abertura pela pressão, com histerese
+FS471;Pressure switch (make);Detetores (fora dos grupos do documento);—;Fecho e abertura pela pressão, com histerese
+FS472;Pressure switch (changeover);Detetores (fora dos grupos do documento);—;Fecho e abertura pela pressão, com histerese
+FS473;Pneumatic pressure sensor (electrical part);Detetores (fora dos grupos do documento);—;O sinal conforme a pressão
+FS474;Hydraulic pressure sensor (electrical part);Detetores (fora dos grupos do documento);—;O sinal conforme a pressão
+FS475;Magnetic proximity switch;Reed e sensor magnético;D40 D73;—
+FS476;Inductive proximity switch;Detetores (fora dos grupos do documento);—;Alcance, histerese e consumo do detetor
+FS477;Capacitive proximity switch;Detetores (fora dos grupos do documento);—;Alcance, histerese e consumo do detetor
+FS478;Optical proximity switch;Detetores (fora dos grupos do documento);—;Alcance, histerese e consumo do detetor
+FS479;Relay;Bobina e contactos associados;D31 D32;—
+FS480;Relay;Bobina e contactos associados;D31 D32;—
+FS481;Relay with switch-on delay;Temporizadores e relé de impulso;D37;—
+FS482;Relay with switch-off delay;Temporizadores e relé de impulso;D38;—
+FS483;Relay counter;Temporizadores e relé de impulso;—;Contagem e saída no valor pedido
+FS484;Starting current limiter;Limitador e arrancador suave;D51;—
+FS485;Relay with make contact;Bobina e contactos associados;D31 D32;—
+FS486;Relay with break contact;Bobina e contactos associados;D31 D32;—
+FS487;Relay with changeover contact;Bobina e contactos associados;D31 D34;—
+FS488;Relay coil (AC);Bobina e contactos associados;D31 D32;—
+FS489;Relay coil with switch-on delay (AC);Temporizadores e relé de impulso;D37;—
+FS490;Relay coil with switch-off delay (AC);Temporizadores e relé de impulso;D38;—
+FS491;Flasher relay;Comutador de luzes e intermitência;D65;—
+FS492;Windshield wiper interval relay;Motor e comando de limpa-vidros;D67;—
+FS493;Relay with switch-off delay (Alternating current);Temporizadores e relé de impulso;D38;—
+FS494;Impulse relay (Alternating current);Temporizadores e relé de impulso;D39;—
+FS584;Connection (mechanical);Eixo, união rígida e ligação mecânica;D01 D02 D78;—
+FS585;Valve solenoid;Bobina e contactos associados;D73;—
+FS592;Cam switch;Eixo, união rígida e ligação mecânica;D01;Os cames conforme o ângulo do eixo
+6000;Disjuntor-Motor Guardamotor I (1P);Relé térmico e disjuntor-motor;D41 D45;—
+6002;Disjuntor-Motor Guardamotor 2P;Relé térmico e disjuntor-motor;D41 D45;—
+6008;Disjuntor Termomagnético 2P;Relé térmico e disjuntor-motor;D41 D45;—
+6004;Disjuntor-Motor Guardamotor 4P;Relé térmico e disjuntor-motor;D41 D45;—
+2000;Contator de Potência 2P;Bobina e contactos associados;D31 D32;—
+2004;Chave Seccionadora Tripolar 3P;Botões, contactores e interbloqueios;D35;—
+1002;Motor Monofásico;Motor de condensador;D27 D28;—
+7002;Contato Duplo NA + NF;Bobina e contactos associados;D31 D34;—
+7006;Contato Temporizado Comutador NA+NF (On-Delay);Temporizadores e relé de impulso;D37;—
+8002;Botão Pulsador Duplo NA+NF (NO-NC);Botões, contactores e interbloqueios;D35;—
+8004;Botão Cogumelo NA (Pulsador Seta NA);Botões, contactores e interbloqueios;D35;—
+8005;Botão Cogumelo NF (Pulsador Seta NF);Botões, contactores e interbloqueios;D35;—
+8006;Botão Cogumelo Duplo NA+NF (Pulsador Seta NA-NC);Botões, contactores e interbloqueios;D35;—
+8007;Botão Cogumelo Comutador (Pulsador Seta CON);Botões, contactores e interbloqueios;D35;—
+8010;Chave Seletora / Interruptor Duplo NA+NF (NO-NC Switch);Botões, contactores e interbloqueios;D35;A posição que fica presa ao largar
+8014;Sensor Fim de Curso Duplo NA+NF (Limit Switch NO-NC);Bobina e contactos associados;D34;O curso da haste ou do rolete que o aciona
+8018;Contato Auxiliar Relé Térmico Duplo NA+NF (95-96 / 97-98);Relé térmico e disjuntor-motor;D41 D43;—
+8019;Contato Auxiliar Relé Térmico Comutador (95-96-98);Relé térmico e disjuntor-motor;D41 D43;—
+2008;Contator Disjuntor Trifásico 3P;Relé térmico e disjuntor-motor;D31 D41 D45;—
+8023;Botão Pulsador 2D (Painel);Botões, contactores e interbloqueios;D35;—
+8032;Botão de Emergência com Trava Duplo NA+NF (Emergency Stop NO-NC);Relé de segurança;D48;O trinco e o modo de o soltar
+6001;Disjuntor-Motor Guardamotor IN (1P+N);Relé térmico e disjuntor-motor;D41 D45;—
+6011;Disjuntor Termomagnético I+N;Relé térmico e disjuntor-motor;D41 D45;—
+6012;Disjuntor Termomagnético IIIN (3P+N);Relé térmico e disjuntor-motor;D41 D45;—
+6013;Limitador de Sobretensão (DPS I+N);Supervisor de rede;—;Condução acima de uma tensão, e corte
+6014;Limitador de Sobretensão (DPS III+N);Supervisor de rede;—;Condução acima de uma tensão, e corte
+2002;Contator Tetrapolar IIII (4P);Bobina e contactos associados;D31 D32;—
+2003;Interruptor de Potência Bipolar (2P);Botões, contactores e interbloqueios;D35;—
+2007;Interruptor de Potência Unipolar (1P);Botões, contactores e interbloqueios;D35;—
+2009;Intertravamento Mecânico;Botões, contactores e interbloqueios;D36;—
+7010;Contato Temporizado Duplo NA+NF (Off-Delay);Temporizadores e relé de impulso;D38;—
+7012;Contato Temporizado NA (TON+TOF);Temporizadores e relé de impulso;D37 D38;Os dois atrasos no mesmo temporizador
+7013;Contato Temporizado NF (TON+TOF);Temporizadores e relé de impulso;D37 D38;Os dois atrasos no mesmo temporizador
+7014;Contato Temporizado Duplo NA+NF (TON+TOF);Temporizadores e relé de impulso;D37 D38;Os dois atrasos no mesmo temporizador
+7015;Contato Temporizado Comutador CON (TON+TOF);Temporizadores e relé de impulso;D37 D38;Os dois atrasos no mesmo temporizador
+9009;Piloto de Sinalização Intermitente;Comutador de luzes e intermitência;D65;—
+9010;Timbre / Campainha;Ligações e sinais (fora dos grupos do documento);—;Consumo e som
+9012;Sirene Industrial;Ligações e sinais (fora dos grupos do documento);—;Consumo e som
+1003;Motor Trifásico Dahlander (2 Velocidades);Indução trifásica;D21 D22;A troca de polos ou de enrolamento a meio
+1004;Motor Trifásico de Rotor Bobinado (Anéis);Indução trifásica;D22;As resistências ligadas ao rotor
+1005;Motor 2 Velocidades (Enrolamentos Separados);Indução trifásica;D21 D22;A troca de polos ou de enrolamento a meio
+1008;Motor Monofásico 4 Fios (U1-U2 / Z1-Z2);Motor de condensador;D27 D28;—
+1009;Freio Eletromagnético de Motor;Volante, travão e carga programável;D04;—
+1010;Motor Trifásico Ligação Monofásica (Steinmetz);Motor de condensador;D27 D28;—
+1011;Motor de Passo Unipolar (5 Fios);Motor de passo e controlador;D56 D58;—
+1012;Motor de Passo Bipolar (4 Fios);Motor de passo e controlador;D56 D58;—
+1051;Banco de Resistências Trifásico (3P);Limitador e arrancador suave;D51;—
+1052;Autotransformador Trifásico de Partida;Limitador e arrancador suave;D52;As tomadas do autotransformador
+1053;Soft-Starter CA (Estágio de Potência);Limitador e arrancador suave;D52 D53;—
+1054;Inversor de Frequência VFD (Monofásico -> 3~);Variador de frequência;D54 D55;—
+1055;Inversor de Frequência VFD (Trifásico 3~);Variador de frequência;D54 D55;—
+1056;Unidade de Controle VFD CA;Variador de frequência;D54 D55;—
+1057;Variador CC Monofásico 2Q;Variador de frequência;—;Retificação comandada, nos quadrantes de cada um
+1058;Variador CC Monofásico 4Q Reversível;Variador de frequência;—;Retificação comandada, nos quadrantes de cada um
+1059;Variador CC Trifásico 2Q;Variador de frequência;—;Retificação comandada, nos quadrantes de cada um
+1060;Variador CC Trifásico 4Q Reversível;Variador de frequência;—;Retificação comandada, nos quadrantes de cada um
+1061;Unidade de Controle Variador CC;Variador de frequência;—;Retificação comandada, nos quadrantes de cada um
+1062;Unidade de Controle Soft-Starter;Limitador e arrancador suave;D52 D53;—
+1063;Unidade de Controle VFD CA Estendida;Variador de frequência;D54 D55;—
+1065;Driver Motor de Passo Unipolar (CLK/DIR);Motor de passo e controlador;D56 D57;—
+1066;Driver Motor de Passo Bipolar (2 CLK);Motor de passo e controlador;D56 D57;—
+1067;Driver Motor de Passo Bipolar (CLK/DIR);Motor de passo e controlador;D56 D57;—
+1070;Relé de Estado Sólido SSR (Controle CC);Relé de estado sólido;D59 D60;—
+1071;Relé de Estado Sólido SSR (Controle CA);Relé de estado sólido;D59 D60;—
+1072;Contator de Estado Sólido SSR Trifásico;Relé de estado sólido;D59 D60;—
+1073;Contator Inversor de Estado Sólido SSR 3~;Relé de estado sólido;D59 D30;—
+1074;Relé Eletrônico SPST (NA);Bobina e contactos associados;D31 D32;—
+1075;Relé Eletrônico SPDT (Comutador);Bobina e contactos associados;D31 D34;—
+1076;Módulo Relé Eletrônico 1 Canal;Bobina e contactos associados;D31 D32;—
+9040;Relé Supervisor Falta de Fase + Neutro;Supervisor de rede;D47;—
+9041;Relé Supervisor Falta de Fase;Supervisor de rede;D47;—
+9042;Relé Supervisor Sequência de Fase + Neutro;Supervisor de rede;D47;—
+9043;Relé Supervisor Sequência de Fase;Supervisor de rede;D47;—
+9044;Proteção Sobretensões IGA + POP (2P);Supervisor de rede;—;Condução acima de uma tensão, e corte
+9045;Proteção Sobretensões IGA + POP (4P);Supervisor de rede;—;Condução acima de uma tensão, e corte
+7570;Detector Ultrassônico NA;Detetores (fora dos grupos do documento);—;Alcance, histerese e consumo do detetor
+7582;Detector Ultrassônico NF;Detetores (fora dos grupos do documento);—;Alcance, histerese e consumo do detetor

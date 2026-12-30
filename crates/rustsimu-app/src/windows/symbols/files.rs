@@ -80,7 +80,7 @@ pub fn files_picked(ui: &AppWindow, s: &mut State, paths: &[PathBuf]) {
         return;
     };
     match what {
-        Picking::Library => match std::fs::read(first).map_err(Failure::from) {
+        Picking::Library => match rustsimu_core::base::disk::read(first).map_err(Failure::from) {
             Ok(bytes) => library_picked(ui, s, &bytes),
             Err(e) => failed(ui, s.lang, &e),
         },
@@ -88,7 +88,7 @@ pub fn files_picked(ui: &AppWindow, s: &mut State, paths: &[PathBuf]) {
         Picking::Drawing(key, id, active) => {
             s.symbols.current = Item::Symbol(key, id);
             change_symbol(ui, s, |symbol| {
-                let text = std::fs::read_to_string(first)?;
+                let text = rustsimu_core::base::disk::read_to_string(first)?;
                 match active {
                     true => symbol.with_active(&text),
                     false => symbol.redrawn(&text),
@@ -104,7 +104,7 @@ fn svgs_picked(ui: &AppWindow, s: &mut State, key: &str, paths: &[PathBuf]) {
     let (mut added, mut errors) = (0, Vec::new());
     for path in paths {
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
-        let read = std::fs::read_to_string(path).map_err(Failure::from);
+        let read = rustsimu_core::base::disk::read_to_string(path).map_err(Failure::from);
         let made = read.and_then(|text| Symbol::from_svg(&text, &name, ""));
         match made.and_then(|symbol| s.symbols.libraries.put(key, None, symbol)) {
             Ok(id) => {
@@ -190,7 +190,7 @@ pub fn export(ui: &AppWindow, s: &mut State) {
     let lang = s.lang;
     screens::hand_over(ui, s, &format!("{key}.zip"), |path| {
         let bytes = made.map_err(|e| e.text_in(lang))?;
-        std::fs::write(path, bytes).map_err(|e| e.to_string())
+        rustsimu_core::base::disk::write(path, bytes).map_err(|e| e.to_string())
     });
 }
 

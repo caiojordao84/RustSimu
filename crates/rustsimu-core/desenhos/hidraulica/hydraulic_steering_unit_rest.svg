@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HDIRS" viewBox="-32 -16 208 176" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="208" height="176" color="#000000">
+  <title>Unidade de direção hidrostática · Volante parado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <rect x="-24" y="24" width="144" height="96"/>
+      <circle cx="48" cy="72" r="28"/>
+    </g>
+    <g id="Lines">
+      <line x1="0" y1="4" x2="0" y2="24"/>
+      <line x1="0" y1="24" x2="28.201" y2="52.201"/>
+      <line x1="96" y1="4" x2="96" y2="24"/>
+      <line x1="96" y1="24" x2="67.799" y2="52.201"/>
+      <line x1="0" y1="140" x2="0" y2="120"/>
+      <line x1="0" y1="120" x2="28.201" y2="91.799"/>
+      <line x1="48" y1="140" x2="48" y2="100"/>
+      <line x1="96" y1="140" x2="96" y2="120"/>
+      <line x1="96" y1="120" x2="67.799" y2="91.799"/>
+    </g>
+    <g id="Spool">
+      <line x1="28.201" y1="52.201" x2="33.858" y2="57.858"/>
+      <line x1="36.686" y1="55.029" x2="31.029" y2="60.686"/>
+      <line x1="67.799" y1="52.201" x2="62.142" y2="57.858"/>
+      <line x1="64.971" y1="60.686" x2="59.314" y2="55.029"/>
+      <line x1="28.201" y1="91.799" x2="33.858" y2="86.142"/>
+      <line x1="31.029" y1="83.314" x2="36.686" y2="88.971"/>
+      <line x1="48" y1="100" x2="48" y2="80"/>
+      <line x1="48" y1="80" x2="59.775" y2="86.65"/>
+      <polygon points="65,89.6 58.595,88.739 60.956,84.56" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Shaft">
+      <line x1="76" y1="69" x2="140" y2="69"/>
+      <line x1="76" y1="75" x2="140" y2="75"/>
+    </g>
+    <g id="Steering_Wheel">
+      <path d="M140 56 A40 40 0 0 0 140 88"/>
+      <line x1="140" y1="56" x2="140" y2="88"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">L</text>
+    <text x="104" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">R</text>
+    <text x="8" y="146.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+    <text x="56" y="146.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">LS</text>
+    <text x="104" y="146.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">T</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="L"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="R"/>
+    <circle class="qet-terminal" cx="0" cy="144" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="P"/>
+    <circle class="qet-terminal" cx="48" cy="144" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="s" data-kind="fluid" data-name="LS"/>
+    <circle class="qet-terminal" cx="96" cy="144" r="4" fill="#dc2626" stroke="none" data-pin="4" data-orientation="s" data-kind="fluid" data-name="T"/>
+  </g>
+</svg>

@@ -8,9 +8,11 @@ Não avisa de TAGs repetidas: é cuidado de quem desenha.
 
 | Ficheiro | O que tem |
 |---|---|
-| `fluids.rs` | Ramais sem ar nem óleo, pressão que vai direta ao escape, tubos com os dois e solenoides que nada comanda |
+| `fluids.rs` | Ramais sem ar nem óleo, pressão que vai direta ao escape e tubos com os dois |
 | `layout.rs` | Peças umas por cima das outras ou fora da folha |
 | `power.rs` | Curtos-circuitos e peças a que não chega alimentação |
 | `sheet.rs` | Uma folha vista pela verificação: as peças, os bornes e o que se liga a cada um |
+| `solenoids.rs` | Os solenoides que nenhum circuito elétrico comanda |
 | `tags.rs` | TAGs em falta, referências sem par e bornes por numerar |
 | `wires.rs` | Fios com uma ponta solta |
+| `tests/` | Os ensaios do ar e do óleo |

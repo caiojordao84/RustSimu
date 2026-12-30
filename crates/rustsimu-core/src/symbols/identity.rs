@@ -36,7 +36,8 @@ pub fn item_bounds(item: &crate::model::SchematicItem) -> (i32, i32, i32, i32) {
         (min_x, min_y, max_x, max_y)
     } else if let Some(qet_type) = item.symbol_id_or_slug() {
         crate::symbols::pneu::palette::ensure_svg_registrados();
-        if let Some(parsed) = crate::symbols::svg_symbol::get_parsed_svg(qet_type) {
+        let drawing = crate::symbols::pneu::valvulas_fixas::desenho_da_peca(item, qet_type);
+        if let Some(parsed) = crate::symbols::svg_symbol::get_parsed_svg(&drawing) {
             let (vx, vy, vw, vh) = parsed.view_box;
             let s = parsed.scale_factor();
             let (scale_vx, scale_vy, scale_vw, scale_vh) = (vx * s, vy * s, vw * s, vh * s);
@@ -120,7 +121,7 @@ pub fn is_part(item: &SchematicItem) -> bool {
         return false;
     }
     // Alimentações: são pontos de ligação à rede, não aparelhos.
-    if matches!(item.tipo, 3000..=3011 | 3015) {
+    if matches!(item.tipo, 3000..=3011 | 3015 | 3033 | 3034) {
         return false;
     }
     if crate::symbols::identity::is_drawing(item) {
@@ -224,6 +225,7 @@ impl SchematicItem {
             length_cm: None,
             article: None,
             library: None,
+            params: Default::default(),
         }
     }
 }

@@ -35,14 +35,14 @@ static DRAWN_LOGOS: LazyLock<Mutex<Drawn>> = LazyLock::new(Mutex::default);
 impl Logo {
     /// Lê uma imagem do disco. Uma muito grande fica mais pequena.
     pub fn read(path: &Path) -> Result<Self, Failure> {
-        let size = std::fs::metadata(path)?.len();
+        let size = crate::base::disk::metadata(path)?.len();
         if size > MAX_BYTES {
             return Err(crate::failure!(
                 "O arquivo é grande demais para um logotipo."
             ));
         }
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
-        Self::of(name.unwrap_or_default(), std::fs::read(path)?)
+        Self::of(name.unwrap_or_default(), crate::base::disk::read(path)?)
     }
 
     pub fn of(name: String, bytes: Vec<u8>) -> Result<Self, Failure> {

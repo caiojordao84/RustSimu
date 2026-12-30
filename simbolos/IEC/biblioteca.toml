@@ -227,6 +227,86 @@ terminals = [
 ]
 
 [[symbols]]
+id = "02502"
+name = "Motor Universal"
+group = "Motores"
+like = "t1013"
+kind = "motor"
+slug = "1013_motor_universal"
+drawing = "1013-motor-universal.svg"
+active = "1013-motor-universal-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 48, y = 0 },
+]
+
+[[symbols]]
+id = "02503"
+name = "Motor Universal com Campo Separado"
+group = "Motores"
+like = "t1014"
+kind = "motor"
+slug = "1014_motor_universal_com_campo_separado"
+drawing = "1014-motor-universal-com-campo-separado.svg"
+active = "1014-motor-universal-com-campo-separado-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 48, y = 0 },
+    { name = "D1", x = 96, y = 0 },
+    { name = "D2", x = 144, y = 0 },
+    { name = "PE", x = 192, y = 0 },
+    { name = "1TB1", x = 240, y = 0 },
+    { name = "1TB2", x = 240, y = 96 },
+]
+
+[[symbols]]
+id = "02504"
+name = "Motor CC Série"
+group = "Motores"
+like = "t1015"
+kind = "motor"
+slug = "1015_motor_cc_série"
+drawing = "1015-motor-cc-serie.svg"
+active = "1015-motor-cc-serie-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+]
+
+[[symbols]]
+id = "02505"
+name = "Motor CC em Derivação"
+group = "Motores"
+like = "t1016"
+kind = "motor"
+slug = "1016_motor_cc_em_derivação"
+drawing = "1016-motor-cc-em-derivacao.svg"
+active = "1016-motor-cc-em-derivacao-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+]
+
+[[symbols]]
+id = "02506"
+name = "Bancada de Ensaio de Motores"
+group = "Motores"
+like = "t1017"
+kind = "block"
+slug = "1017_bancada_de_ensaio_de_motores"
+drawing = "1017-bancada-de-ensaio-de-motores.svg"
+active = "1017-bancada-de-ensaio-de-motores-1.svg"
+
+[[symbols]]
+id = "02507"
+name = "Ligação Mecânica de Eixos"
+group = "Motores"
+like = "t1018"
+kind = "block"
+slug = "1018_ligação_mecânica_de_eixos"
+drawing = "1018-ligacao-mecanica-de-eixos.svg"
+
+[[symbols]]
 id = "02484"
 name = "Resistência de Potência (1P)"
 group = "Potência / Drives"
@@ -665,6 +745,45 @@ terminals = [
 ]
 
 [[symbols]]
+id = "024D6"
+name = "Capacitor"
+group = "Potência / Drives"
+like = "t1080"
+kind = "passive"
+slug = "1080_capacitor"
+drawing = "1080-capacitor.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024D7"
+name = "Capacitor polarizado"
+group = "Potência / Drives"
+like = "t1081"
+kind = "passive"
+slug = "1081_capacitor_polarizado"
+drawing = "1081-capacitor-polarizado.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024D8"
+name = "Indutor"
+group = "Potência / Drives"
+like = "t1082"
+kind = "passive"
+slug = "1082_indutor"
+drawing = "1082-indutor.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
 id = "00004"
 name = "Contator de Potência 2P"
 group = "Contatores/Chaves"
@@ -1033,6 +1152,7 @@ like = "t3014"
 kind = "source"
 slug = "3014_fonte_de_alimentação_ca-cc_monofásica"
 drawing = "3014-fonte-de-alimentacao-ca-cc-monofasica.svg"
+active = "3014-fonte-de-alimentacao-ca-cc-monofasica-1.svg"
 terminals = [
     { name = "L", x = 0, y = 0 },
     { name = "N", x = 48, y = 0 },
@@ -1056,11 +1176,13 @@ terminals = [
 [[symbols]]
 id = "02470"
 name = "Diodo Semicondutor"
-group = "Alimentações"
+group = "Semicondutores"
 like = "t3016"
 kind = "passive"
 slug = "3016_diodo_semicondutor"
 drawing = "3016-diodo-semicondutor.svg"
+active = "3016-diodo-semicondutor-1.svg"
+positions = ["3016-diodo-semicondutor-2.svg", "3016-diodo-semicondutor-3.svg", "3016-diodo-semicondutor-4.svg"]
 terminals = [
     { name = "A", x = 0, y = 0 },
     { name = "K", x = 0, y = 96 },
@@ -1121,6 +1243,7 @@ like = "t3020"
 kind = "connector"
 slug = "3020_tomada_de_corrente_schuko_2p_t"
 drawing = "3020-tomada-de-corrente-schuko-2p-t.svg"
+active = "3020-tomada-de-corrente-schuko-2p-t-1.svg"
 terminals = [
     { name = "L", x = 0, y = 0 },
     { name = "PE", x = 48, y = 0 },
@@ -2851,4 +2974,844 @@ terminals = [
     { name = "4", x = 48, y = 96 },
     { name = "6", x = 96, y = 96 },
     { name = "N", x = 144, y = 96 },
+]
+
+[[symbols]]
+id = "024C5"
+name = "Fonte de tensão constante"
+group = "Alimentações"
+like = "t3021"
+kind = "source"
+slug = "3021_fonte_de_tensao_constante"
+drawing = "3021-fonte-de-tensao-constante.svg"
+active = "3021-fonte-de-tensao-constante-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+]
+
+[[symbols]]
+id = "024C6"
+name = "Potencial elétrico"
+group = "Alimentações"
+like = "t3022"
+kind = "source"
+slug = "3022_potencial_eletrico"
+drawing = "3022-potencial-eletrico.svg"
+active = "3022-potencial-eletrico-1.svg"
+terminals = [
+    { name = "U", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "024C7"
+name = "Potencial ou borne"
+group = "Alimentações"
+like = "t3023"
+kind = "source"
+slug = "3023_potencial_ou_borne"
+drawing = "3023-potencial-ou-borne.svg"
+active = "3023-potencial-ou-borne-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "1", x = 0, y = 48 },
+]
+
+[[symbols]]
+id = "024C8"
+name = "Massa de referência"
+group = "Alimentações"
+like = "t3024"
+kind = "source"
+slug = "3024_massa_de_referencia"
+drawing = "3024-massa-de-referencia.svg"
+active = "3024-massa-de-referencia-1.svg"
+terminals = [
+    { name = "0", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "024C9"
+name = "Alternador trifásico"
+group = "Alimentações"
+like = "t3025"
+kind = "source"
+slug = "3025_alternador_trifasico"
+drawing = "3025-alternador-trifasico.svg"
+active = "3025-alternador-trifasico-1.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+]
+
+[[symbols]]
+id = "024CA"
+name = "Painel de bornes"
+group = "Alimentações"
+like = "t3026"
+kind = "terminal"
+slug = "3026_painel_de_bornes"
+drawing = "3026-painel-de-bornes.svg"
+active = "3026-painel-de-bornes-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 48, y = 0 },
+    { name = "E1", x = 96, y = 0 },
+    { name = "E2", x = 144, y = 0 },
+    { name = "A1", x = 0, y = 48 },
+    { name = "A2", x = 48, y = 48 },
+    { name = "E1", x = 96, y = 48 },
+    { name = "E2", x = 144, y = 48 },
+]
+
+[[symbols]]
+id = "024CB"
+name = "Fase L1"
+group = "Alimentações"
+like = "t3027"
+kind = "source"
+slug = "3027_fase_l1"
+drawing = "3027-fase-l1.svg"
+active = "3027-fase-l1-1.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "024CC"
+name = "Fase L2"
+group = "Alimentações"
+like = "t3028"
+kind = "source"
+slug = "3028_fase_l2"
+drawing = "3028-fase-l2.svg"
+active = "3028-fase-l2-1.svg"
+terminals = [
+    { name = "L2", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "024CD"
+name = "Fase L3"
+group = "Alimentações"
+like = "t3029"
+kind = "source"
+slug = "3029_fase_l3"
+drawing = "3029-fase-l3.svg"
+active = "3029-fase-l3-1.svg"
+terminals = [
+    { name = "L3", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "024CE"
+name = "Plugue e tomada"
+group = "Alimentações"
+like = "t3030"
+kind = "connector"
+slug = "3030_plugue_e_tomada"
+drawing = "3030-plugue-e-tomada.svg"
+active = "3030-plugue-e-tomada-1.svg"
+terminals = [
+    { name = "L", x = 0, y = 0 },
+    { name = "PE", x = 48, y = 0 },
+    { name = "N", x = 96, y = 0 },
+    { name = "L", x = 0, y = 96 },
+    { name = "PE", x = 48, y = 96 },
+    { name = "N", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "024CF"
+name = "Conversor CC/CC"
+group = "Alimentações"
+like = "t3031"
+kind = "passive"
+slug = "3031_conversor_cc_cc"
+drawing = "3031-conversor-cc-cc.svg"
+active = "3031-conversor-cc-cc-1.svg"
+terminals = [
+    { name = "IN+", x = 0, y = 0 },
+    { name = "IN−", x = 48, y = 0 },
+    { name = "OUT+", x = 0, y = 96 },
+    { name = "OUT−", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "024D0"
+name = "Gerador PWM"
+group = "Alimentações"
+like = "t3032"
+kind = "source"
+slug = "3032_gerador_pwm"
+drawing = "3032-gerador-pwm.svg"
+active = "3032-gerador-pwm-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "−", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024D1"
+name = "Conexão de 0 V"
+group = "Alimentações"
+like = "t3033"
+kind = "source"
+slug = "3033_conexao_de_0_v"
+drawing = "3033-conexao-de-0-v.svg"
+active = "3033-conexao-de-0-v-1.svg"
+terminals = [
+    { name = "0 V", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "024D2"
+name = "Conexão de 24 V"
+group = "Alimentações"
+like = "t3034"
+kind = "source"
+slug = "3034_conexao_de_24_v"
+drawing = "3034-conexao-de-24-v.svg"
+active = "3034-conexao-de-24-v-1.svg"
+terminals = [
+    { name = "24 V", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "024D3"
+name = "Gerador de funções"
+group = "Alimentações"
+like = "t3035"
+kind = "source"
+slug = "3035_gerador_de_funcoes"
+drawing = "3035-gerador-de-funcoes.svg"
+active = "3035-gerador-de-funcoes-1.svg"
+terminals = [
+    { name = "OUT", x = 0, y = 0 },
+    { name = "COM", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024D4"
+name = "Gerador de funções compacto"
+group = "Alimentações"
+like = "t3036"
+kind = "source"
+slug = "3036_gerador_de_funcoes_compacto"
+drawing = "3036-gerador-de-funcoes-compacto.svg"
+active = "3036-gerador-de-funcoes-compacto-1.svg"
+terminals = [
+    { name = "OUT", x = 0, y = 0 },
+    { name = "COM", x = 48, y = 0 },
+]
+
+[[symbols]]
+id = "024D5"
+name = "Conexão elétrica"
+group = "Alimentações"
+like = "t3037"
+kind = "terminal"
+slug = "3037_conexao_eletrica"
+drawing = "3037-conexao-eletrica.svg"
+active = "3037-conexao-eletrica-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+]
+
+[[symbols]]
+id = "024D9"
+name = "Fonte de corrente"
+group = "Alimentações"
+like = "t1083"
+kind = "source"
+slug = "1083_fonte_de_corrente"
+drawing = "1083-fonte-de-corrente.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "−", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024DA"
+name = "Transistor IGBT"
+group = "Semicondutores"
+like = "t1085"
+kind = "passive"
+slug = "1085_transistor_igbt"
+drawing = "1085-transistor-igbt.svg"
+positions = ["1085-transistor-igbt-2.svg"]
+terminals = [
+    { name = "C", x = 0, y = 0 },
+    { name = "G", x = -72, y = 72 },
+    { name = "E", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024DB"
+name = "Optoacoplador"
+group = "Semicondutores"
+like = "t1086"
+kind = "passive"
+slug = "1086_optoacoplador"
+drawing = "1086-optoacoplador.svg"
+active = "1086-optoacoplador-1.svg"
+terminals = [
+    { name = "A", x = 0, y = 0 },
+    { name = "K", x = 0, y = 96 },
+    { name = "C", x = 96, y = 0 },
+    { name = "E", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "024DC"
+name = "LED"
+group = "Semicondutores"
+like = "t1087"
+kind = "passive"
+slug = "1087_led"
+drawing = "1087-led.svg"
+active = "1087-led-1.svg"
+terminals = [
+    { name = "A", x = 0, y = 0 },
+    { name = "K", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024DD"
+name = "LED bicolor"
+group = "Semicondutores"
+like = "t1088"
+kind = "passive"
+slug = "1088_led_bicolor"
+drawing = "1088-led-bicolor.svg"
+active = "1088-led-bicolor-1.svg"
+positions = ["1088-led-bicolor-2.svg", "1088-led-bicolor-3.svg"]
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024DE"
+name = "LED bicolor de cátodo comum"
+group = "Semicondutores"
+like = "t1089"
+kind = "passive"
+slug = "1089_led_bicolor_de_catodo_comum"
+drawing = "1089-led-bicolor-de-catodo-comum.svg"
+active = "1089-led-bicolor-de-catodo-comum-1.svg"
+positions = ["1089-led-bicolor-de-catodo-comum-2.svg", "1089-led-bicolor-de-catodo-comum-3.svg"]
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 48, y = 0 },
+    { name = "K", x = 24, y = 96 },
+]
+
+[[symbols]]
+id = "024DF"
+name = "Diodo Zener"
+group = "Semicondutores"
+like = "t1090"
+kind = "passive"
+slug = "1090_diodo_zener"
+drawing = "1090-diodo-zener.svg"
+active = "1090-diodo-zener-1.svg"
+terminals = [
+    { name = "A", x = 0, y = 0 },
+    { name = "K", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024E0"
+name = "Transistor NPN"
+group = "Semicondutores"
+like = "t1091"
+kind = "passive"
+slug = "1091_transistor_npn"
+drawing = "1091-transistor-npn.svg"
+terminals = [
+    { name = "C", x = 0, y = 0 },
+    { name = "B", x = -72, y = 48 },
+    { name = "E", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024E1"
+name = "Transistor PNP"
+group = "Semicondutores"
+like = "t1092"
+kind = "passive"
+slug = "1092_transistor_pnp"
+drawing = "1092-transistor-pnp.svg"
+terminals = [
+    { name = "C", x = 0, y = 0 },
+    { name = "B", x = -72, y = 48 },
+    { name = "E", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024E2"
+name = "JFET canal N"
+group = "Semicondutores"
+like = "t1093"
+kind = "passive"
+slug = "1093_jfet_canal_n"
+drawing = "1093-jfet-canal-n.svg"
+terminals = [
+    { name = "D", x = 0, y = 0 },
+    { name = "G", x = -72, y = 48 },
+    { name = "S", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024E3"
+name = "JFET canal P"
+group = "Semicondutores"
+like = "t1094"
+kind = "passive"
+slug = "1094_jfet_canal_p"
+drawing = "1094-jfet-canal-p.svg"
+terminals = [
+    { name = "D", x = 0, y = 0 },
+    { name = "G", x = -72, y = 48 },
+    { name = "S", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024E4"
+name = "MOSFET canal N"
+group = "Semicondutores"
+like = "t1095"
+kind = "passive"
+slug = "1095_mosfet_canal_n"
+drawing = "1095-mosfet-canal-n.svg"
+terminals = [
+    { name = "D", x = 0, y = 0 },
+    { name = "G", x = -72, y = 48 },
+    { name = "S", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024E5"
+name = "MOSFET canal P"
+group = "Semicondutores"
+like = "t1096"
+kind = "passive"
+slug = "1096_mosfet_canal_p"
+drawing = "1096-mosfet-canal-p.svg"
+terminals = [
+    { name = "D", x = 0, y = 0 },
+    { name = "G", x = -72, y = 48 },
+    { name = "S", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024E6"
+name = "Transistor unijunção"
+group = "Semicondutores"
+like = "t1097"
+kind = "passive"
+slug = "1097_transistor_unijuncao"
+drawing = "1097-transistor-unijuncao.svg"
+terminals = [
+    { name = "B2", x = 0, y = 0 },
+    { name = "E", x = -72, y = 48 },
+    { name = "B1", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024E7"
+name = "Tiristor SCR"
+group = "Semicondutores"
+like = "t1098"
+kind = "passive"
+slug = "1098_tiristor_scr"
+drawing = "1098-tiristor-scr.svg"
+active = "1098-tiristor-scr-1.svg"
+terminals = [
+    { name = "A", x = 0, y = 0 },
+    { name = "K", x = 0, y = 96 },
+    { name = "G", x = 48, y = 72 },
+]
+
+[[symbols]]
+id = "024E8"
+name = "DIAC"
+group = "Semicondutores"
+like = "t1099"
+kind = "passive"
+slug = "1099_diac"
+drawing = "1099-diac.svg"
+terminals = [
+    { name = "A2", x = 0, y = 0 },
+    { name = "A1", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024E9"
+name = "TRIAC"
+group = "Semicondutores"
+like = "t1100"
+kind = "passive"
+slug = "1100_triac"
+drawing = "1100-triac.svg"
+terminals = [
+    { name = "MT2", x = 0, y = 0 },
+    { name = "MT1", x = 0, y = 96 },
+    { name = "G", x = 48, y = 72 },
+]
+
+[[symbols]]
+id = "024EA"
+name = "Fotodiodo"
+group = "Semicondutores"
+like = "t1101"
+kind = "passive"
+slug = "1101_fotodiodo"
+drawing = "1101-fotodiodo.svg"
+terminals = [
+    { name = "A", x = 0, y = 0 },
+    { name = "K", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024EB"
+name = "Fotodiodo com lâmpada"
+group = "Semicondutores"
+like = "t1102"
+kind = "passive"
+slug = "1102_fotodiodo_com_lampada"
+drawing = "1102-fotodiodo-com-lampada.svg"
+active = "1102-fotodiodo-com-lampada-1.svg"
+terminals = [
+    { name = "X1", x = -96, y = 0 },
+    { name = "X2", x = -96, y = 96 },
+    { name = "A", x = 0, y = 0 },
+    { name = "K", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024EC"
+name = "Amplificador operacional"
+group = "Semicondutores"
+like = "t1103"
+kind = "passive"
+slug = "1103_amplificador_operacional"
+drawing = "1103-amplificador-operacional.svg"
+terminals = [
+    { name = "−", x = 0, y = 24 },
+    { name = "+", x = 0, y = 72 },
+    { name = "OUT", x = 120, y = 48 },
+]
+
+[[symbols]]
+id = "024ED"
+name = "Amplificador operacional com alimentação"
+group = "Semicondutores"
+like = "t1104"
+kind = "passive"
+slug = "1104_amplificador_operacional_com_alimentacao"
+drawing = "1104-amplificador-operacional-com-alimentacao.svg"
+terminals = [
+    { name = "−", x = 0, y = 24 },
+    { name = "+", x = 0, y = 72 },
+    { name = "OUT", x = 120, y = 48 },
+    { name = "V+", x = 48, y = 0 },
+    { name = "V−", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "024EE"
+name = "Termistor NTC"
+group = "Potência / Drives"
+like = "t1105"
+kind = "passive"
+slug = "1105_termistor_ntc"
+drawing = "1105-termistor-ntc.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024EF"
+name = "Termistor PTC"
+group = "Potência / Drives"
+like = "t1106"
+kind = "passive"
+slug = "1106_termistor_ptc"
+drawing = "1106-termistor-ptc.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024F0"
+name = "Varistor VDR"
+group = "Potência / Drives"
+like = "t1107"
+kind = "passive"
+slug = "1107_varistor_vdr"
+drawing = "1107-varistor-vdr.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024F1"
+name = "Fotorresistor LDR"
+group = "Potência / Drives"
+like = "t1108"
+kind = "passive"
+slug = "1108_fotorresistor_ldr"
+drawing = "1108-fotorresistor-ldr.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024F2"
+name = "LDR com lâmpada"
+group = "Potência / Drives"
+like = "t1109"
+kind = "passive"
+slug = "1109_ldr_com_lampada"
+drawing = "1109-ldr-com-lampada.svg"
+active = "1109-ldr-com-lampada-1.svg"
+terminals = [
+    { name = "X1", x = -96, y = 0 },
+    { name = "X2", x = -96, y = 96 },
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024F3"
+name = "Potenciômetro"
+group = "Potência / Drives"
+like = "t1110"
+kind = "passive"
+slug = "1110_potenciometro"
+drawing = "1110-potenciometro.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 48, y = 48 },
+    { name = "3", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024F4"
+name = "Potenciômetro duplo"
+group = "Potência / Drives"
+like = "t1111"
+kind = "passive"
+slug = "1111_potenciometro_duplo"
+drawing = "1111-potenciometro-duplo.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 48, y = 48 },
+    { name = "3", x = 0, y = 96 },
+    { name = "4", x = 144, y = 0 },
+    { name = "5", x = 96, y = 48 },
+    { name = "6", x = 144, y = 96 },
+]
+
+[[symbols]]
+id = "024F5"
+name = "Multímetro"
+group = "Medição"
+like = "t1084"
+kind = "passive"
+slug = "1084_multimetro"
+drawing = "1084-multimetro.svg"
+active = "1084-multimetro-1.svg"
+positions = ["1084-multimetro-2.svg", "1084-multimetro-3.svg", "1084-multimetro-4.svg", "1084-multimetro-5.svg", "1084-multimetro-6.svg", "1084-multimetro-7.svg"]
+terminals = [
+    { name = "A", x = 0, y = 0 },
+    { name = "mA", x = 48, y = 0 },
+    { name = "COM", x = 96, y = 0 },
+    { name = "V/Ω", x = 144, y = 0 },
+]
+
+[[symbols]]
+id = "024F6"
+name = "Ohmímetro"
+group = "Medição"
+like = "t1112"
+kind = "passive"
+slug = "1112_ohmimetro"
+drawing = "1112-ohmimetro.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024F7"
+name = "Osciloscópio"
+group = "Medição"
+like = "t1113"
+kind = "passive"
+slug = "1113_osciloscopio"
+drawing = "1113-osciloscopio.svg"
+active = "1113-osciloscopio-1.svg"
+terminals = [
+    { name = "CH1+", x = 0, y = 0 },
+    { name = "CH2+", x = 96, y = 0 },
+    { name = "CH1-", x = 0, y = 96 },
+    { name = "CH2-", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "024F8"
+name = "Medidor de fator de potência"
+group = "Medição"
+like = "t1114"
+kind = "passive"
+slug = "1114_medidor_de_fator_de_potencia"
+drawing = "1114-medidor-de-fator-de-potencia.svg"
+terminals = [
+    { name = "I+", x = 0, y = 0 },
+    { name = "U+", x = 48, y = 0 },
+    { name = "I-", x = 0, y = 96 },
+    { name = "U-", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "024F9"
+name = "Wattímetro"
+group = "Medição"
+like = "t1115"
+kind = "passive"
+slug = "1115_wattimetro"
+drawing = "1115-wattimetro.svg"
+terminals = [
+    { name = "I+", x = 0, y = 0 },
+    { name = "U+", x = 48, y = 0 },
+    { name = "I-", x = 0, y = 96 },
+    { name = "U-", x = 48, y = 96 },
+]
+
+[[symbols]]
+id = "024FA"
+name = "Wattímetro trifásico"
+group = "Medição"
+like = "t1116"
+kind = "passive"
+slug = "1116_wattimetro_trifasico"
+drawing = "1116-wattimetro-trifasico.svg"
+terminals = [
+    { name = "L1", x = 0, y = 0 },
+    { name = "L2", x = 48, y = 0 },
+    { name = "L3", x = 96, y = 0 },
+    { name = "N", x = 144, y = 0 },
+    { name = "T1", x = 0, y = 96 },
+    { name = "T2", x = 48, y = 96 },
+    { name = "T3", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "024FB"
+name = "Sensor resistivo de força"
+group = "Medição"
+like = "t1117"
+kind = "passive"
+slug = "1117_sensor_resistivo_de_forca"
+drawing = "1117-sensor-resistivo-de-forca.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024FC"
+name = "Sensor Hall"
+group = "Medição"
+like = "t1118"
+kind = "passive"
+slug = "1118_sensor_hall"
+drawing = "1118-sensor-hall.svg"
+active = "1118-sensor-hall-1.svg"
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 0, y = 96 },
+    { name = "3", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "024FD"
+name = "Voltímetro"
+group = "Medição"
+like = "t1119"
+kind = "passive"
+slug = "1119_voltimetro"
+drawing = "1119-voltimetro.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024FE"
+name = "Amperímetro"
+group = "Medição"
+like = "t1120"
+kind = "passive"
+slug = "1120_amperimetro"
+drawing = "1120-amperimetro.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "024FF"
+name = "Cronômetro"
+group = "Medição"
+like = "t1121"
+kind = "passive"
+slug = "1121_cronometro"
+drawing = "1121-cronometro.svg"
+active = "1121-cronometro-1.svg"
+terminals = [
+    { name = "ON", x = 0, y = 0 },
+    { name = "OFF", x = 48, y = 0 },
+    { name = "RST", x = 96, y = 0 },
+    { name = "+", x = 0, y = 96 },
+    { name = "-", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "02500"
+name = "Lâmpada com terra"
+group = "Bobinas/Sinalização"
+like = "t1122"
+kind = "lamp"
+slug = "1122_lampada_com_terra"
+drawing = "1122-lampada-com-terra.svg"
+active = "1122-lampada-com-terra-1.svg"
+terminals = [
+    { name = "X1", x = 0, y = 0 },
+    { name = "X2", x = 0, y = 96 },
+    { name = "PE", x = 48, y = 48 },
+]
+
+[[symbols]]
+id = "02501"
+name = "Lâmpada de dois filamentos"
+group = "Bobinas/Sinalização"
+like = "t1123"
+kind = "lamp"
+slug = "1123_lampada_de_dois_filamentos"
+drawing = "1123-lampada-de-dois-filamentos.svg"
+active = "1123-lampada-de-dois-filamentos-1.svg"
+positions = ["1123-lampada-de-dois-filamentos-2.svg", "1123-lampada-de-dois-filamentos-3.svg"]
+terminals = [
+    { name = "1", x = 0, y = 0 },
+    { name = "2", x = 48, y = 0 },
+    { name = "COM", x = 24, y = 96 },
 ]

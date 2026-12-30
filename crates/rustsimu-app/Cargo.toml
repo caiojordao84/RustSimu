@@ -31,6 +31,7 @@ femtovg = { version = "0.28", default-features = false, features = ["textlayout"
 glow = "0.18"
 # Slint sob a GPLv3 (decisão de 21/12/2026). O backend Android pode ficar sempre ligado.
 slint = { version = "1.19", features = ["backend-android-activity-06"] }
+web-time = "1.1"
 
 # Para o retrato do programa (`examples/retrato`).
 [dev-dependencies]
@@ -41,9 +42,16 @@ serde_json = "1.0"
 slint-build = "1.19"
 
 # Janelas de abrir e salvar do sistema, no computador.
-[target.'cfg(not(target_os = "android"))'.dependencies]
+[target.'cfg(not(any(target_os = "android", target_arch = "wasm32")))'.dependencies]
 rfd = "0.15"
 
 # Para chamar o seletor de ficheiros da `RustSimuActivity`.
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+chrono = { version = "0.4", default-features = false, features = ["clock", "wasmbind"] }
+web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlCanvasElement", "WebGl2RenderingContext", "WebGlFramebuffer", "WebGlRenderbuffer", "WebGlProgram", "WebGlVertexArrayObject", "WebGlBuffer", "WebGlTexture"] }

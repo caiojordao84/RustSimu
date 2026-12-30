@@ -8,11 +8,15 @@ fn os_bornes_tem_os_nomes_de_sempre_e_nao_andam() {
             continue;
         };
         vistas += 1;
-        let antigos = crate::symbols::pneu::bornes_v3::valvula_fixa(c.classe).unwrap();
         let (_, base) = svg_valvula_fixa(c.classe, 0.0).unwrap();
         let nomes: Vec<&str> = base.iter().map(|b| b.nome.as_str()).collect();
-        let nomes_antigos: Vec<&str> = antigos.iter().map(|b| b.0).collect();
-        assert_eq!(nomes, nomes_antigos, "{}", c.classe);
+        // Os projetos guardam os bornes pela ordem: os que vieram depois ficam no fim.
+        let antigos = crate::symbols::pneu::bornes_v3::valvula_fixa(c.classe);
+        let antigos = antigos.unwrap_or_default().iter().map(|b| b.0);
+        for (nome, antigo) in nomes.iter().zip(antigos) {
+            assert_eq!(*nome, antigo, "{}", c.classe);
+        }
+        assert_eq!(nomes.len(), vias.len(), "{}", c.classe);
         for (b, v) in base.iter().zip(vias.iter()) {
             assert_eq!((b.x, b.y), (v.1, v.2), "{} via {}", c.classe, v.0);
         }

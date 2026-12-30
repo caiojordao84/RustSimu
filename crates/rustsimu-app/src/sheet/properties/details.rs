@@ -7,7 +7,7 @@ use rustsimu_core::library::libraries::{self, Libraries};
 use rustsimu_core::model::SchematicItem;
 use rustsimu_core::project::parts::{self, Field};
 use rustsimu_core::project::xref;
-use rustsimu_core::symbols::{self, canonical, pneu};
+use rustsimu_core::symbols::{self, canonical};
 use rustsimu_core::text::i18n::AppLanguage;
 
 pub(super) fn name_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
@@ -15,8 +15,7 @@ pub(super) fn name_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<
     rows.push(field(tr(lang, "Nome:"), &item.tag, hint, Input::Tag));
     rows.push(show(lang, item.show_tag == 1, Change::ShowTag));
     // Nas peças de fluidos o valor é um dado técnico, com campo próprio.
-    let technical = rustsimu_core::symbols::pneu::classe::fluidsim_class_of(item)
-        .is_some_and(|class| pneu::descricao_valor_in(lang, &class, "").is_some());
+    let technical = rustsimu_core::symbols::params::is_in_value(item);
     let fallback = if technical { "" } else { &item.value };
     let function = item.function.as_deref().unwrap_or(fallback);
     let hint = lang.tr("Função descritiva (ex: Alimentação Motor Principal)");

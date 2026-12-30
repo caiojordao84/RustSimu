@@ -2,13 +2,18 @@
 
 mod cascade;
 mod contacts;
+pub mod control;
+mod grid;
 mod impulses;
 mod interlocks;
 mod loads;
+pub(in crate::sim) mod mains;
 mod pages;
 mod paths;
+pub(super) mod sources;
 pub(super) mod supply;
 mod unwired;
+pub mod values;
 
 use std::collections::{HashMap, HashSet};
 
@@ -16,13 +21,16 @@ use cascade::resolve_cascade_inner;
 use impulses::{coils_at_start, count_impulses, refresh_counted_coils};
 use unwired::rest_without_wires;
 
-use crate::model::network::NetworkGraph;
+use crate::model::network::{Level, NetworkGraph};
 use crate::model::{Potential, SchematicDocument, SchematicItem, SimState};
 use crate::sim::cache::NetworkCache;
 use crate::sim::rules::{detect_and_trip_protective_devices, detect_and_trip_rcd_earth_leakage};
 use crate::sim::timers::{advance_timers, collect_initial_timers, ActiveTimers};
-use crate::sim::{actuators, drives, fluids, motors};
+use crate::sim::{actuators, drives, fluids, instruments, motors};
 
+pub(super) use grid::machines::plate::RPM;
+pub(super) use grid::machines::{self, is_motor as is_brushed};
+pub(super) use grid::{meters, HEAT_PART};
 pub use pages::{simulated_pages, step_project, step_simulation_pages};
 
 /// Verifica se dois potenciais formam uma diferença de tensão CA válida (exclui CC e sem tensão).
@@ -58,10 +66,33 @@ pub fn has_voltage_diff(p1: Potential, p2: Potential) -> bool {
     )
 }
 
+/// A tensão nominal entre dois potenciais (V): 24 em contínua, 230 entre fase e neutro e 400 entre
+/// fases. Zero se não houver tensão.
+pub fn nominal_volts(p1: Potential, p2: Potential) -> u32 {
+    if !has_voltage_diff(p1, p2) {
+        return 0;
+    }
+    match (p1, p2) {
+        (Potential::DcPos | Potential::DcNeg, _) => 24,
+        (Potential::N, _) | (_, Potential::N) => 230,
+        _ => 400,
+    }
+}
+
+/// A tensão entre dois nós (V, sem sinal): a da conta da folha ou, onde ela não chega, a nominal.
+pub fn volts_between(sim: &SimState, potentials: &[Potential], a: usize, b: usize) -> f64 {
+    match sim.electric.between(a, b) {
+        Some(volts) => volts.shown().abs(),
+        None => f64::from(nominal_volts(potentials[a], potentials[b])),
+    }
+}
+
 /// Contexto de estado compartilhado entre múltiplas folhas de um mesmo projeto.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExternalSimContext {
     pub coils: HashSet<String>,
+    /// A tensão de cada uma, se se souber (V).
+    pub coil_volts: HashMap<String, f64>,
     pub ton_triggered: HashSet<String>,
     pub tof_triggered: HashSet<String>,
     pub ton_tof_triggered: HashSet<String>,
@@ -70,6 +101,8 @@ pub struct ExternalSimContext {
     /// TAGs dos contactores disjuntores disparados.
     pub tripped_contactors: HashSet<String>,
     pub cross_sheet_potentials: HashMap<String, Potential>,
+    /// A tensão desses fios, se a conta da folha de onde vêm a souber.
+    pub cross_sheet_volts: HashMap<String, Level>,
     /// Cilindros de ar e de óleo das outras folhas, para os fins de curso.
     pub cylinders: Vec<crate::sim::fluids::CylinderState>,
     /// TAGs dos pressostatos fechados.
@@ -89,6 +122,7 @@ pub fn step_simulation(doc: &mut SchematicDocument, dt_ms: u64) {
 pub fn step_simulation_state(items: &[SchematicItem], sim: &mut SimState, dt_ms: u64) {
     step_simulation_state_with_context(items, sim, dt_ms, None);
     motors::turn_motor_shafts(items, sim, dt_ms);
+    instruments::sheet::read(items, sim, dt_ms as f64 / 1000.0);
 }
 
 /// Executa um passo de simulação recebendo contexto opcional compartilhado de outras folhas do projeto.
@@ -98,6 +132,17 @@ pub fn step_simulation_state_with_context(
     dt_ms: u64,
     ext: Option<&ExternalSimContext>,
 ) {
+    if sim.sim_tick_count == 0 {
+        crate::sim::start::set_start(items, sim);
+    }
+    sources::advance(items, sim, dt_ms);
+    // Um passo sem tempo repete o último, a partir da mesma energia.
+    if dt_ms > 0 {
+        sim.energy.start.clone_from(&sim.electric.stored);
+        sim.energy.step = dt_ms as f64 / 1000.0;
+        sim.energy.seconds += sim.energy.step;
+        instruments::sheet::turn_wheels(items, sim, sim.energy.step);
+    }
     let network = NetworkCache::get_or_build(items, sim);
     if network.is_empty() {
         rest_without_wires(items, sim);
@@ -129,12 +174,12 @@ pub fn step_simulation_state_with_context(
         (potentials, adj) = resolve(sim, &mut coils, &timers);
     }
 
-    // O tempo passa: temporizadores, rampas, controladores de passo e atuadores nossos.
+    // O tempo passa: temporizadores, rampas, controladores de passo e atuadores elétricos.
     let timers_changed = advance_timers(items, sim, dt_ms, &mut timers);
     let drives_changed =
         drives::update_drives_and_steppers_step(items, sim, &network, &potentials, dt_ms);
     let actuators_changed =
-        actuators::step_native_actuators(items, sim, &network, &potentials, &coils, dt_ms);
+        actuators::step_linear_actuators(items, sim, &network, &potentials, &coils, dt_ms);
     if timers_changed || drives_changed || actuators_changed {
         (potentials, adj) = resolve(sim, &mut coils, &timers);
         if trip_protections(items, sim, &network, &potentials, &adj) {
@@ -152,9 +197,8 @@ pub fn step_simulation_state_with_context(
     let triggers_before = fluids::collect_triggers(items, sim, ext);
     let vacuum_before = vacuum(sim);
     fluids::step_fluids(items, sim, &network, &potentials, &coils, ext, dt_ms);
-    let vacuum_changed =
-        actuators::update_suction_cups(items, sim, &network) || vacuum_before != vacuum(sim);
-    if vacuum_changed || triggers_before != fluids::collect_triggers(items, sim, ext) {
+    if vacuum_before != vacuum(sim) || triggers_before != fluids::collect_triggers(items, sim, ext)
+    {
         (potentials, _) = resolve(sim, &mut coils, &timers);
         show_potentials(items, sim, &network, &potentials);
     }

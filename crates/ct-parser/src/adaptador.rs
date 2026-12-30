@@ -48,7 +48,7 @@ pub fn classe_de_objeto(obj: &Objeto) -> Option<&'static str> {
                 Some("PVWM8")
             }
         }
-        "WV_3" => Some("PVWM1"),
+        "WV_3" | "PVWM_DXF" => Some("PVWM1"),
         "CylDGPPAB" => {
             let eh_simples = obj.props.iter().any(|p| {
                 (p.nome == "description"
@@ -63,6 +63,7 @@ pub fn classe_de_objeto(obj: &Objeto) -> Option<&'static str> {
             }
         }
         "CylSGPPAB" | "CylSGPP" => Some("PAL1"),
+        "CylDPZPA" | "CylDGPPPVAB" => Some("PAL2"),
         t => por_classe(t).map(|c| c.classe),
     }
 }

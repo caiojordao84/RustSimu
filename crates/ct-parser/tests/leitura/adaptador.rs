@@ -79,7 +79,8 @@ fn tp101_itens_v1_e_ignorados() {
         .itens
         .iter()
         .any(|i| i.concept_id.contains("position") || i.concept_id.contains("sensor")));
-    assert!(ign.contains(&"TimerClosedP"));
+    assert!(conceitos.contains(&"pneu.timer.nc"));
+    assert!(!ign.contains(&"TimerClosedP"));
     assert!(!ign.contains(&"text"));
     assert!(!ad.textos.is_empty());
     assert!(!ign.iter().any(|t| eh_conexao(t)));

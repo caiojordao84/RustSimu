@@ -10,7 +10,7 @@ fn gerador_de_vacuo_depende_da_alimentacao_na_via_1() {
     let gerador = global_concept_dictionary()
         .get_by_fluidsim_class("PAV1")
         .unwrap();
-    assert_eq!(gerador.canonical_pins, ["1", "2"]);
+    assert_eq!(gerador.canonical_pins, ["1", "2", "3"]);
     let mut b = Bench::new(1);
     b.part("PPE1", "F1", (0, 300));
     b.part("PVWM1", "S1", (60, 200));
@@ -38,7 +38,7 @@ fn gerador_de_vacuo_depende_da_alimentacao_na_via_1() {
 }
 
 #[test]
-fn ventosa_faz_vacuo_com_ar_na_via_1_e_comuta_o_vacuostato_no_mesmo_passo() {
+fn ventosa_faz_vacuo_com_ar_na_via_1_e_comuta_o_vacuostato() {
     let mut b = Bench::new(1);
     b.part("PPE1", "F1", (60, 150));
     b.part("PVWM1", "S1", (60, 90));
@@ -55,7 +55,7 @@ fn ventosa_faz_vacuo_com_ar_na_via_1_e_comuta_o_vacuostato_no_mesmo_passo() {
     let detector = b.native(7576, "A1", (156, 90));
     for on in [false, true, false] {
         b.switch("S1", on);
-        b.run(1);
+        b.run(10);
         let sim = &b.pages[0].doc.sim;
         assert_eq!(sim.get(cup).vacuum_active, on);
         assert_eq!(sim.get(cup).active, on);
@@ -106,7 +106,7 @@ fn ventosa_simples_agarra_com_o_vacuo_da_via_2_do_gerador() {
     let tube = b.tube(("V1", "2"), ("A1", "1"), false);
     for on in [false, true, false] {
         b.switch("S1", on);
-        b.run(1);
+        b.run(10);
         let sim = &b.pages[0].doc.sim;
         assert_eq!(sim.tube_reading(tube).unwrap().vacuo, on);
         assert_eq!(sim.get(cup).vacuum_active, on);
@@ -131,7 +131,7 @@ fn vacuostatos_vigiam_a_ventosa_simples_e_o_gerador_pela_tag() {
     let outro = b.native(7576, "B9", (300, 90));
     for on in [false, true, false] {
         b.switch("S1", on);
-        b.run(1);
+        b.run(10);
         let sim = &b.pages[0].doc.sim;
         assert_eq!(sim.get(na_ventosa).sensor_triggered, on);
         assert_eq!(sim.get(no_gerador).sensor_triggered, on);

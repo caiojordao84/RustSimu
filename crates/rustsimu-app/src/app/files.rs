@@ -90,11 +90,17 @@ pub(crate) fn open_sample(ui: &AppWindow, state: &mut State, path: &Path) {
 
 /// Abre o ficheiro que o seletor do aparelho devolveu; só fica na lista o que abriu.
 pub(crate) fn open_received(ui: &AppWindow, state: &mut State, path: &Path) {
-    if !open_file(ui, state, path) {
-        let _ = std::fs::remove_file(path);
+    // Já cá está, igual: abre-se esse, que pode até estar noutro separador.
+    if let Some(same) = projects::same(path, &state.folders.projects) {
+        let _ = rustsimu_core::base::disk::remove_file(path);
+        open_file(ui, state, &same);
         return;
     }
-    match projects::keep(path, &state.folders.projects) {
+    if !open_file(ui, state, path) {
+        let _ = rustsimu_core::base::disk::remove_file(path);
+        return;
+    }
+    match projects::keep(path, &state.folders.projects, state.folders.device) {
         Ok(kept) => {
             // O ficheiro original do relatório mudou de pasta.
             if let Some((_, original)) = state.report.as_mut().and_then(|r| r.original.as_mut()) {
@@ -102,7 +108,12 @@ pub(crate) fn open_received(ui: &AppWindow, state: &mut State, path: &Path) {
                     *original = kept.clone();
                 }
             }
-            state.file = Some(kept)
+            // Ao lado de outro com o mesmo nome, ganhou um número.
+            state.name = file_name(&kept);
+            state.editor.file_name.clone_from(&state.name);
+            ui.app().set_file_name(state.name.as_str().into());
+            state.file = Some(kept);
+            open::refresh(ui, state);
         }
         Err(e) => {
             state.file = None;
@@ -129,7 +140,7 @@ pub(crate) fn proceed(ui: &AppWindow, state: &mut State, next: Pending) {
 pub(crate) fn save(ui: &AppWindow, state: &mut State) -> bool {
     match state.own_file() {
         Some(path) => save_to(ui, state, &path),
-        None if state.folders.device => {
+        None if state.folders.inside() => {
             screens::ask_name(ui, state);
             false
         }
@@ -182,13 +193,13 @@ pub(crate) fn refresh_projects(ui: &AppWindow, state: &mut State) {
     let mut listed = state.recents();
     let recents: Vec<SharedString> = listed.iter().map(|p| file_name(p).into()).collect();
     ui.app().set_recents(ModelRc::new(VecModel::from(recents)));
-    let in_folder = if state.folders.device || state.folders.listed {
+    let in_folder = if state.folders.inside() || state.folders.listed {
         projects::list(&state.folders.projects)
     } else {
         Vec::new()
     };
     for path in in_folder {
-        let same = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+        let same = rustsimu_core::base::disk::canonicalize(&path).unwrap_or_else(|_| path.clone());
         if !listed.contains(&same) {
             listed.push(path);
         }
@@ -196,6 +207,31 @@ pub(crate) fn refresh_projects(ui: &AppWindow, state: &mut State) {
     state.listed = listed;
     let names: Vec<SharedString> = state.listed.iter().map(|p| file_name(p).into()).collect();
     ui.app().set_projects(ModelRc::new(VecModel::from(names)));
+}
+
+/// Pergunta se é para apagar o projeto `index` da lista, que está guardado dentro da aplicação.
+fn ask_delete(ui: &AppWindow, state: &mut State, index: i32) {
+    let index = usize::try_from(index).ok();
+    let Some(path) = index.and_then(|i| state.listed.get(i).cloned()) else {
+        return;
+    };
+    if open::find(state, &path).is_some() {
+        let text = "Esse projeto está aberto. Feche-o antes de o apagar.";
+        ui.app().set_status(state.lang.tr(text).into());
+        return;
+    }
+    screens::ask_delete(ui, state, path);
+}
+
+/// Apaga um projeto guardado dentro da aplicação.
+pub(crate) fn delete_project(ui: &AppWindow, state: &mut State, path: &Path) {
+    let name = file_name(path);
+    let text = match rustsimu_core::base::disk::remove_file(path) {
+        Ok(()) => state.lang.format("Projeto apagado: {}", &[&name]),
+        Err(e) => state.lang.format("Não apagou {}: {}", &[&name, &e]),
+    };
+    ui.app().set_status(text.into());
+    refresh_projects(ui, state);
 }
 
 /// Gravação automática: um projeto com ficheiro próprio e alterações salva-se sozinho,
@@ -248,6 +284,9 @@ pub(crate) fn connect(ui: &AppWindow, link: &Link) {
         ui.app()
             .set_status(s.lang.tr("Lista de últimos arquivos limpa.").into());
     });
+    on!(ui.app(), link, on_delete_project, |ui, s, index| {
+        ask_delete(ui, s, index)
+    });
     on!(ui.app(), link, on_open_project, |ui, s, index| {
         // Índice negativo: o exemplo.
         match usize::try_from(index) {
@@ -287,7 +326,7 @@ pub(crate) fn connect(ui: &AppWindow, link: &Link) {
             if error.is_empty() {
                 report::add_image(ui, s, path);
             }
-        } else if error.is_empty() && !s.folders.device {
+        } else if error.is_empty() && !s.folders.inside() {
             // No computador abre-se o próprio ficheiro, sem cópia.
             open_file(ui, s, &path);
         } else if error.is_empty() {

@@ -104,7 +104,7 @@ pub fn classify_apparatus_role(tipo: i32) -> ApparatusRole {
         6007 => ApparatusRole::ThermalRelay,
         6000..=6006 | 6008..=6014 | 9044 | 9045 => ApparatusRole::Breaker,
         5000..=5009 => ApparatusRole::Fuse,
-        1000..=1008 | 1010..=1012 => ApparatusRole::Motor,
+        1000..=1008 | 1010..=1016 => ApparatusRole::Motor,
         8000..=8015 | 8020..=8023 | 8030..=8034 | 2003..=2005 | 2007 | 7500..=7600 => {
             ApparatusRole::SwitchOrButton
         }
@@ -229,7 +229,7 @@ pub fn is_power_apparatus(item: &SchematicItem) -> bool {
     }
     matches!(
         item.tipo,
-        1000..=1012 | 1050..=1067 | 1070..=1073 | 2000..=2008 | 5000..=5009 | 6000..=6014 | 9044 | 9045
+        1000..=1018 | 1050..=1067 | 1070..=1073 | 1080..=1121 | 2000..=2008 | 5000..=5009 | 6000..=6014 | 9044 | 9045
     )
 }
 

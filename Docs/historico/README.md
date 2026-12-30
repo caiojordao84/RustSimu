@@ -9,6 +9,7 @@ O que ainda vale está nas [decisões](../decisoes/README.md) e nas [normas](../
 | Documento | O que foi |
 |---|---|
 | [Plano-Reconstrucao.md](Plano-Reconstrucao.md) | As doze fases de dezembro de 2026, com o que se corrigiu e os limites conhecidos em cada uma |
+| [Roadmap-0.0.3.md](Roadmap-0.0.3.md) | O que entrou na 0.0.3, ponto por ponto, e os vídeos que serviram de referência |
 | [Avaliacao-Tecnica-Completa-RustSimu.md](Avaliacao-Tecnica-Completa-RustSimu.md) | A avaliação de novembro e as decisões D1 a D15 |
 | [TODO-Paridade-CADe-SIMU-Ghidra.md](TODO-Paridade-CADe-SIMU-Ghidra.md) | O mapa do CADe_SIMU original: endereços, estruturas e diálogos |
 | [Integracao-FluidSIM-Pneumatica-Branch.md](Integracao-FluidSIM-Pneumatica-Branch.md) | Como se passou a ler o `.ct` |

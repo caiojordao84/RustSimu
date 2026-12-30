@@ -1,12 +1,12 @@
+use fluidos::contrato::Acionamento;
 use fluidos::contrato::NoFluido;
-use fluidos::contrato::{Acionamento, EstadoPistao};
-use fluidos::motor::{valvula_5_2, MotorFluidos, Porta};
+use fluidos::motor::{valvula_5_2, Medidas, MotorFluidos, Porta};
 
 use super::cylinders::match_cylinder;
 use super::links::coil_tag_matches;
 use super::*;
 use fluidos::contrato::EstadoCarretel;
-use fluidos::motor::{ComandoEletrico, Dispositivo};
+use fluidos::motor::Dispositivo;
 
 #[test]
 fn motor_manual_avanca_cilindro() {
@@ -28,14 +28,11 @@ fn motor_manual_avanca_cilindro() {
             Porta::nova("4", 40),
             Porta::nova("5", 50),
         ],
-        comando: ComandoEletrico::Nenhum,
+        carretel: None,
     });
-    m.dispositivos.push(Dispositivo::CilindroDuplo {
-        id: 5,
-        avanco: 40,
-        retorno: 20,
-        pistao: EstadoPistao::recolhido(),
-    });
+    let cilindro = Medidas::default().cilindro();
+    m.dispositivos
+        .push(Dispositivo::cilindro(5, [Some(40), Some(20)], cilindro));
     m.passo_dt(1.0);
     assert!(m.pistao(5).unwrap().no_recolhido());
     if let Dispositivo::Direcional { valvula, .. } = &mut m.dispositivos[3] {

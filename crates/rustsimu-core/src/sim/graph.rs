@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use crate::model::network::NetworkGraph;
 use crate::model::SchematicItem;
-use crate::symbols::symbol_of;
+use crate::symbols::{shaft_ports, symbol_of, SHAFT_LINK};
 
 /// Verifica se um ponto `(px, py)` está exatamente sobre o segmento de cabo `(x1, y1) - (x2, y2)`.
 pub fn point_on_segment(px: i32, py: i32, x1: i32, y1: i32, x2: i32, y2: i32) -> bool {
@@ -44,7 +44,7 @@ fn item_pins(item: &SchematicItem) -> Option<Vec<(i32, i32)>> {
         .filter(|_| !crate::symbols::pneu::classe::drawn_from_library(item));
     if let Some(classe) = fluidsim_class {
         crate::symbols::pneu::palette::ensure_svg_registrados();
-        let (_, terms) = crate::symbols::pneu::svg_v1_classe(&classe, false)?;
+        let terms = crate::symbols::pneu::classe::bornes_da_peca(item, &classe)?;
         if terms.is_empty() {
             return None;
         }
@@ -206,7 +206,48 @@ pub fn build_network_graph(items: &[SchematicItem], topology_hash: u64) -> Netwo
         wire_nodes,
         item_pin_nodes,
         base_adj,
+        shafts: shafts(items),
     }
+}
+
+/// Os veios da folha. Os encaixes no mesmo ponto são um só veio, e uma ligação mecânica une os
+/// dois dela. Um fio que passe por cima não lhes toca.
+fn shafts(items: &[SchematicItem]) -> HashMap<usize, Vec<usize>> {
+    let mut at: HashMap<(i32, i32), usize> = HashMap::new();
+    let mut root: Vec<usize> = Vec::new();
+    let mut ports: HashMap<usize, Vec<usize>> = HashMap::new();
+    for (idx, item) in items.iter().enumerate() {
+        let own = shaft_ports(item);
+        if own.is_empty() {
+            continue;
+        }
+        let mine = own.iter().map(|&(x, y)| {
+            let (rx, ry) = crate::model::transform_offset(x, y, item.orientation);
+            *at.entry((item.x1 + rx, item.y1 + ry)).or_insert_with(|| {
+                root.push(root.len());
+                root.len() - 1
+            })
+        });
+        ports.insert(idx, mine.collect());
+    }
+    let find = |root: &[usize], mut i: usize| {
+        while root[i] != i {
+            i = root[i];
+        }
+        i
+    };
+    for (idx, mine) in &ports {
+        if let (SHAFT_LINK, &[a, b]) = (items[*idx].tipo, mine.as_slice()) {
+            let (a, b) = (find(&root, a), find(&root, b));
+            // O mais baixo manda, para a ordem das peças não contar.
+            root[a.max(b)] = a.min(b);
+        }
+    }
+    for mine in ports.values_mut() {
+        mine.iter_mut()
+            .for_each(|shaft| *shaft = find(&root, *shaft));
+    }
+    ports
 }
 
 #[cfg(test)]

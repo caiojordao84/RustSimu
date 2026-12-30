@@ -233,3 +233,41 @@ fn um_curto_ou_dois_sinais_diferentes_ficam_sem_cor() {
     assert_eq!(roles.get(&neutral), Some(&Conductor::N));
     assert_eq!(roles.get(&shared), None);
 }
+
+#[test]
+fn as_fontes_novas_dao_cor_aos_fios() {
+    // Cada fase à parte, o alternador, a fonte contínua, a bateria e a fonte trifásica.
+    use Conductor::{DcNeg, DcPos, L1, L2, L3, PE};
+    let supplies: [(i32, &[Conductor]); 7] = [
+        (3027, &[L1]),
+        (3028, &[L2]),
+        (3029, &[L3]),
+        (3025, &[L1, L2, L3]),
+        (3021, &[DcPos, DcNeg]),
+        (3019, &[DcPos, DcNeg]),
+        (3018, &[L1, L2, L3, PE, DcPos, DcNeg]),
+    ];
+    for (tipo, lines) in supplies {
+        for (k, line) in lines.iter().enumerate() {
+            let (mut items, pins) = sheet(&[(tipo, "", 0, 0), (CONTACT, "-S1", 90, 90)]);
+            let wire = join(&mut items, pins[0][k], pins[1][0]);
+            let found = compute_roles(&items).get(&wire).copied();
+            assert_eq!(found, Some(*line), "{tipo}, borne {k}");
+        }
+    }
+}
+
+#[test]
+fn a_linha_nao_atravessa_um_transformador() {
+    // Com o neutro num lado do primário, o outro lado não fica neutro.
+    let (mut items, pins) = sheet(&[
+        (3001, "", 0, 0),
+        (TRANSFORMER, "-T1", 30, 60),
+        (CONTACT, "-S1", 90, 0),
+    ]);
+    let neutral = join(&mut items, pins[0][0], pins[1][1]);
+    let other = join(&mut items, pins[1][0], pins[2][1]);
+    let roles = compute_roles(&items);
+    assert_eq!(roles.get(&neutral), Some(&Conductor::N));
+    assert_eq!(roles.get(&other), None);
+}

@@ -2,6 +2,8 @@
 
 use crate::model::SchematicItem;
 use crate::symbols::canonical::CanonicalKind;
+use crate::symbols::pneu::valvulas_fixas::corpos;
+use crate::symbols::pneu::{alimentacao_oleo, blocos, bloqueio, bloqueio_oleo, tratamento, vacuo};
 
 /// Verifica se `label` contém qualquer uma das palavras/tokens fornecidos como palavra inteira (delimitada por pontuação, barra ou underline).
 pub fn has_any_token(label: &str, tokens: &[&str]) -> bool {
@@ -97,7 +99,8 @@ pub fn is_qet_source_ground(label: &str) -> bool {
 pub fn is_item_manual(item: &SchematicItem) -> bool {
     if matches!(
         item.tipo,
-        2003
+        3030
+            | 2003
             | 2004
             | 2005
             | 2007
@@ -112,19 +115,21 @@ pub fn is_item_manual(item: &SchematicItem) -> bool {
         return true;
     }
     if let Some(classe) = crate::symbols::pneu::classe::fluidsim_class_of(item) {
-        if let Some(c) = crate::symbols::pneu::valvula::ConfigValvula::de_codigo(&classe) {
-            return c.esquerdo.manual.is_some() || c.direito.manual.is_some();
+        let valvulas = corpos(&classe);
+        if !valvulas.is_empty() {
+            return valvulas.iter().any(|v| !v.cfg.lados_a_mao().is_empty());
         }
         if matches!(
             classe.as_str(),
-            "PVWM1"
-                | "PVWM2"
-                | "PVWM3"
-                | "PVWM6"
-                | "PVWM7"
-                | "PVWM8"
-                | crate::symbols::pneu::hidraulica::VALVULA_42_ALAVANCA
-        ) || crate::symbols::pneu::qet_hidraulico::manual(&classe)
+            tratamento::VALVULA_DE_PARTIDA
+                | bloqueio::CONTADOR
+                | bloqueio::SENSOR_DE_ANEL
+                | vacuo::VENTOSA
+        ) || blocos::a_mao(&classe)
+            || alimentacao_oleo::a_mao(&classe)
+            || bloqueio_oleo::a_mao(&classe)
+            || tratamento::dreno_manual(&classe)
+            || crate::symbols::pneu::qet_hidraulico::manual(&classe)
         {
             return true;
         }
@@ -145,10 +150,9 @@ pub fn is_item_manual(item: &SchematicItem) -> bool {
         }
         if res.concept.kind == CanonicalKind::DirectionalValve {
             if let Some(classe) = res.concept.fluidsim_class.as_deref() {
-                return matches!(
-                    classe,
-                    "PVWM1" | "PVWM2" | "PVWM3" | "PVWM6" | "PVWM7" | "PVWM8"
-                );
+                return corpos(classe)
+                    .iter()
+                    .any(|v| !v.cfg.lados_a_mao().is_empty());
             }
             return true;
         }
@@ -201,22 +205,25 @@ pub fn is_item_momentary(item: &SchematicItem) -> bool {
         return true;
     }
     if let Some(classe) = crate::symbols::pneu::classe::fluidsim_class_of(item) {
-        if matches!(classe.as_str(), "PVWM1" | "PVWM2" | "PVWM6" | "PVWM7") {
+        let momentary = tratamento::dreno_manual(&classe) || blocos::a_mao(&classe);
+        if momentary || classe == bloqueio::CONTADOR {
             return true;
         }
-        if let Some(c) = crate::symbols::pneu::valvula::ConfigValvula::de_codigo(&classe) {
-            // Botão, cogumelo, pedal ou manual com mola do outro lado: volta ao largar.
+        if let [valvula] = corpos(&classe).as_slice() {
+            let c = &valvula.cfg;
             use crate::symbols::pneu::valvula::Manual;
-            let (lado, outro) = if c.esquerdo.manual.is_some() {
+            let (lado, outro) = if c.esquerdo.a_mao() {
                 (&c.esquerdo, &c.direito)
             } else {
                 (&c.direito, &c.esquerdo)
             };
-            return outro.retorno()
-                && !matches!(
-                    lado.manual,
-                    Some(Manual::Alavanca | Manual::AlavancaRetencao) | None
-                );
+            // Botão, pedal, rolete ou manual com mola do outro lado: volta ao largar. Com um de
+            // cada lado, carrega-se para mudar e larga-se.
+            let fica = matches!(
+                lado.manual,
+                Some(Manual::Alavanca | Manual::AlavancaRetencao)
+            );
+            return lado.a_mao() && !fica && (outro.retorno() || outro.a_mao());
         }
     }
     if let Some(res) = crate::symbols::dictionary::global_concept_dictionary().resolve_item(item) {

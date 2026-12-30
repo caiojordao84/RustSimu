@@ -1,0 +1,101 @@
+// O código de cores de uma resistência: toca-se numa faixa e escolhe-se a cor dela.
+import { Theme } from "../controls/controls.slint";
+
+export struct PropBand {
+    // O que a faixa diz (1º algarismo, multiplicador…).
+    name: string,
+    // Vazio se nenhuma cor diz este valor.
+    colour-name: string,
+    color: color,
+    swatches: [color],
+    names: [string],
+    chosen: int,
+    // O lugar da primeira cor desta faixa na lista de todas.
+    first: int,
+}
+
+export component BandEditor inherits VerticalLayout {
+    in property <[PropBand]> bands;
+    in property <length> inner;
+    callback chosen(int);
+    // A faixa que se está a mudar.
+    property <int> picked: 0;
+    property <int> current: min(root.picked, root.bands.length - 1);
+    spacing: 8px;
+    Rectangle {
+        height: 64px;
+        // Os fios e o corpo.
+        Rectangle {
+            height: 3px;
+            background: Theme.border-strong;
+        }
+        body := Rectangle {
+            x: 18px;
+            width: parent.width - 36px;
+            height: 44px;
+            border-radius: 12px;
+            background: #e6d3ac;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+        }
+        for band[i] in root.bands: Rectangle {
+            // A tolerância e o coeficiente ficam um pouco afastados do valor.
+            property <int> values: root.bands.length == 4 ? 3 : 4;
+            property <length> slot: (body.width - 24px) / (root.bands.length + 0.6);
+            x: body.x + 12px + self.slot * (i + (i >= self.values ? 0.6 : 0));
+            y: 0;
+            width: self.slot;
+            height: parent.height;
+            accessible-role: button;
+            accessible-label: band.name + ": " + band.colour-name;
+            accessible-checked: i == root.current;
+            accessible-action-default => { root.picked = i; }
+            Rectangle {
+                width: min(18px, parent.width - 8px);
+                height: 44px;
+                background: band.colour-name == "" ? transparent : band.color;
+                border-width: 1px;
+                border-color: band.colour-name == "" ? Theme.danger : #00000040;
+            }
+            // Por baixo da faixa escolhida.
+            if i == root.current: Rectangle {
+                y: parent.height - 4px;
+                width: min(24px, parent.width - 2px);
+                height: 3px;
+                border-radius: 1.5px;
+                background: Theme.primary;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.picked = i; }
+            }
+        }
+    }
+    if root.bands.length > 0: Text {
+        text: root.bands[root.current].name + (root.bands[root.current].colour-name == "" ? "" : ": " + root.bands[root.current].colour-name);
+        color: Theme.text-2;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+    if root.bands.length > 0: FlexboxLayout {
+        width: root.inner;
+        spacing: 6px;
+        for swatch[i] in root.bands[root.current].swatches: Rectangle {
+            property <bool> on: i == root.bands[root.current].chosen;
+            width: 34px;
+            height: 34px;
+            border-radius: 6px;
+            background: swatch;
+            border-width: self.on ? 3px : 1px;
+            border-color: self.on ? Theme.primary : Theme.border-strong;
+            accessible-role: button;
+            accessible-label: root.bands[root.current].names[i];
+            accessible-checked: self.on;
+            accessible-action-default => { root.chosen(root.bands[root.current].first + i); }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.chosen(root.bands[root.current].first + i); }
+            }
+        }
+    }
+}

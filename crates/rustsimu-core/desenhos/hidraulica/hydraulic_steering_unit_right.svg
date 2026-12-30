@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HDIRS" viewBox="-32 -16 208 176" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="208" height="176" color="#000000">
+  <title>Unidade de direção hidrostática · Vira à direita</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <rect x="-24" y="24" width="144" height="96"/>
+      <circle cx="48" cy="72" r="28"/>
+    </g>
+    <g id="Lines">
+      <line x1="0" y1="4" x2="0" y2="24"/>
+      <line x1="0" y1="24" x2="28.201" y2="52.201"/>
+      <line x1="96" y1="4" x2="96" y2="24"/>
+      <line x1="96" y1="24" x2="67.799" y2="52.201"/>
+      <line x1="0" y1="140" x2="0" y2="120"/>
+      <line x1="0" y1="120" x2="28.201" y2="91.799"/>
+      <line x1="48" y1="140" x2="48" y2="100"/>
+      <line x1="96" y1="140" x2="96" y2="120"/>
+      <line x1="96" y1="120" x2="67.799" y2="91.799"/>
+    </g>
+    <g id="Spool">
+      <line x1="30.322" y1="89.678" x2="60.021" y2="59.979"/>
+      <polygon points="65.678,54.322 62.001,61.959 58.041,57.999" fill="#000000" stroke="none"/>
+      <line x1="30.322" y1="54.322" x2="60.021" y2="84.021"/>
+      <polygon points="65.678,89.678 58.041,86.001 62.001,82.041" fill="#000000" stroke="none"/>
+      <line x1="48" y1="100" x2="48" y2="86"/>
+      <line x1="48" y1="86" x2="39" y2="81"/>
+      <circle cx="39" cy="81" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Shaft">
+      <line x1="76" y1="69" x2="140" y2="69"/>
+      <line x1="76" y1="75" x2="140" y2="75"/>
+    </g>
+    <g id="Steering_Wheel">
+      <path d="M140 56 A40 40 0 0 0 140 88"/>
+      <line x1="140" y1="56" x2="140" y2="88"/>
+    </g>
+    <g id="Rotation">
+      <path d="M158.385 56.573 A24 24 0 0 1 158.385 87.427"/>
+      <line x1="161.925" y1="81.762" x2="161.565" y2="82.339"/>
+      <polygon points="158.385,87.427 159.36,80.961 163.77,83.716" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">L</text>
+    <text x="104" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">R</text>
+    <text x="8" y="146.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+    <text x="56" y="146.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">LS</text>
+    <text x="104" y="146.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">T</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="L"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="R"/>
+    <circle class="qet-terminal" cx="0" cy="144" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="P"/>
+    <circle class="qet-terminal" cx="48" cy="144" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="s" data-kind="fluid" data-name="LS"/>
+    <circle class="qet-terminal" cx="96" cy="144" r="4" fill="#dc2626" stroke="none" data-pin="4" data-orientation="s" data-kind="fluid" data-name="T"/>
+  </g>
+</svg>

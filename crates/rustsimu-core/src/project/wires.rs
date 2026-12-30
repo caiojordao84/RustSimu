@@ -329,8 +329,17 @@ pub(crate) fn pass_through_pairs(labels: &[String]) -> Vec<(usize, usize)> {
     pairs
 }
 
+const TRANSFORMER: i32 = 3012;
+
+/// Uma alimentação cujas linhas são sempre as mesmas: duas diferentes ligadas são um curto.
 pub(crate) fn is_supply(tipo: i32) -> bool {
-    matches!(tipo, 3000..=3011 | 3013..=3015)
+    matches!(tipo, 3000..=3011 | 3013..=3015 | 3025 | 3027..=3029)
+}
+
+/// O que dá cor aos fios pelo nome do borne: também as fontes que se podem pôr em série, como
+/// uma bateria, onde o + de uma liga ao - da outra sem curto.
+fn names_lines(tipo: i32) -> bool {
+    is_supply(tipo) || matches!(tipo, 3018 | 3019 | 3021)
 }
 
 pub(crate) fn find(parent: &mut [usize], mut x: usize) -> usize {
@@ -415,12 +424,16 @@ pub(crate) fn netlist(items: &[SchematicItem]) -> Netlist {
             continue;
         };
         let labels: Vec<String> = sym.world_pins(item).into_iter().map(|p| p.1).collect();
-        if is_supply(item.tipo) {
+        if names_lines(item.tipo) {
             for (k, label) in labels.iter().enumerate() {
                 if let (Some(c), Some(&node)) = (Conductor::from_supply_pin(label), nodes.get(k)) {
                     seeds.push((node, c));
                 }
             }
+            continue;
+        }
+        // Os bornes 1 e 2 de um transformador são as pontas de um enrolamento, não um contacto.
+        if item.tipo == TRANSFORMER {
             continue;
         }
         for (a, b) in pass_through_pairs(&labels) {

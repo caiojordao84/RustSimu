@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HRV2R" viewBox="-32 -16 96 128" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="96" height="128" color="#000000">
+  <title>Reguladora de vazão de 2 vias, com retenção · Regulando · A → B</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="22"/>
+      <line x1="0" y1="78" x2="0" y2="92"/>
+    </g>
+    <g id="Body">
+      <rect x="-20" y="12" width="68" height="72"/>
+    </g>
+    <g id="Flow">
+      <line x1="0" y1="78" x2="0" y2="32"/>
+      <polygon points="0,23 3,32 -3,32" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Throttle">
+      <path d="M-5 45.5 A8.54 8.54 0 0 1 -5 58.5"/>
+      <path d="M5 45.5 A8.54 8.54 0 0 0 5 58.5"/>
+    </g>
+    <g id="Adjustment">
+      <line x1="-9" y1="65" x2="5.3" y2="44.344"/>
+      <polygon points="9,39 7.273,45.71 3.327,42.978" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Bypass">
+      <line x1="0" y1="22" x2="30" y2="22"/>
+      <line x1="0" y1="76" x2="30" y2="76"/>
+      <circle cx="0" cy="22" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="0" cy="76" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Seat">
+      <line x1="23.333" y1="52.667" x2="30" y2="46"/>
+      <line x1="30" y1="46" x2="36.667" y2="52.667"/>
+    </g>
+    <g id="Ball">
+      <circle cx="30" cy="53.071" r="5"/>
+    </g>
+    <g id="Bypass">
+      <line x1="30" y1="22" x2="30" y2="46"/>
+      <line x1="30" y1="58.071" x2="30" y2="76"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="8" y="98.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="0" cy="96" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="A"/>
+  </g>
+</svg>

@@ -10,7 +10,7 @@ use crate::sheet::labels;
 /// Peça acionada na simulação.
 fn is_active(item: &SchematicItem, st: &ItemSimState) -> bool {
     let running =
-        matches!(item.tipo, 1000..=1012) && (st.motor_dir != 0 || st.motor_mode != MotorMode::Off);
+        matches!(item.tipo, 1000..=1018) && (st.motor_dir != 0 || st.motor_mode != MotorMode::Off);
     st.active || running || (matches!(item.tipo, 7500..=7600) && st.sensor_triggered)
 }
 
@@ -83,7 +83,7 @@ impl<'a> SheetView<'a> {
         } else if active && !crate::symbols::shows_state(item) {
             match item.tipo {
                 _ if is_lamp => tok.lamp_color(item.color),
-                3000..=3020 => tok.success,
+                1083..=1121 | 3000..=3037 => tok.success,
                 7500..=7600 if st.sensor_triggered => tok.success,
                 7500..=7600 | 10500..=10509 | 10550 => tok.primary,
                 _ => tok.danger,

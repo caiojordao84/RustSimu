@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HDIS3" viewBox="-16 -64 128 96" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="128" height="96" color="#000000">
+  <title>Distribuidor em T · Um só estado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <rect x="24" y="-24" width="48" height="48"/>
+    </g>
+    <g id="Lines">
+      <line x1="4" y1="0" x2="92" y2="0"/>
+      <line x1="48" y1="-44" x2="48" y2="0"/>
+      <circle cx="48" cy="0" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="-2" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="56" y="-45.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+    <text x="94" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">3</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="w" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="48" cy="-48" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="2"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="e" data-kind="fluid" data-name="3"/>
+  </g>
+</svg>

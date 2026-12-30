@@ -113,7 +113,7 @@ pub fn export_csv(ui: &AppWindow, s: &mut State) {
     );
     let name = s.lang.format("{} - lista de peças.csv", &[&stem(&s.name)]);
     hand_over(ui, s, &name, |path| {
-        std::fs::write(path, csv).map_err(|e| e.to_string())
+        rustsimu_core::base::disk::write(path, csv).map_err(|e| e.to_string())
     });
 }
 
@@ -124,7 +124,7 @@ pub fn export_excel(ui: &AppWindow, s: &mut State) {
     let made = reports::to_xlsx(s.lang, &[&list]).map_err(|e| e.text_in(s.lang));
     let name = format!("{} - {}.xlsx", stem(&s.name), list.title.to_lowercase());
     hand_over(ui, s, &name, |path| {
-        std::fs::write(path, made?).map_err(|e| e.to_string())
+        rustsimu_core::base::disk::write(path, made?).map_err(|e| e.to_string())
     });
 }
 

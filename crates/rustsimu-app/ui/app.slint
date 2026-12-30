@@ -7,6 +7,7 @@ import { DriveDialog, Command, Reading } from "sheet/simulation.slint";
 import { LibraryRow, Chip, ChipRow } from "sheet/library.slint";
 import { PartLine } from "sheet/parts.slint";
 import { PropRow, PropChoice } from "sheet/properties.slint";
+import { PropBand } from "sheet/bands.slint";
 import { FormDialog, FormField, UnsavedDialog, ReportDialog, RecoveryDialog, XrefDialog, XrefRow, WireColorsDialog, WireColorRow, WireSwatch, HelpDialog, HelpRow, AboutDialog } from "windows/dialogs.slint";
 import { ReportsDialog } from "windows/reports.slint";
 import { Symbols, SymbolsDialog, SymbolRow, SymbolPart } from "windows/symbols.slint";
@@ -15,6 +16,7 @@ import { Drawing, DrawLayer, DrawMark, DrawHandle, DrawOp, DrawStyle, SymbolEdit
 import { Articles, ArticlesDialog, ArticleRow, ArticlePart } from "windows/articles.slint";
 import { Prices, PriceField, PriceOption, PriceRow } from "windows/prices.slint";
 import { Checks, ChecksDialog, CheckRow } from "windows/checks.slint";
+import { Meters, MeterDialog, MeterTile, MeterKnob } from "windows/meters.slint";
 import { PageOp, GroupOp, SheetBar, Sheets, TreeRow } from "sheet/sheets.slint";
 import { Blocks, BlockOp, BlockPick, BlockEntry, BlockRow, BlockRule, BlockText, BlockPlate, BlockLine, BlockLogo, TitleBlocksDialog, TitleBlockPage } from "windows/title-blocks.slint";
 import { Projects, ProjectTab, ProjectBar } from "app/projects.slint";
@@ -29,9 +31,9 @@ import { Body } from "app/body.slint";
 export {
     App, EditOp, HeaderLabel, WirePiece, Symbols, SymbolRow, SymbolPart, Circuits, CircuitRow,
     CircuitDevice, Drawing, DrawLayer, DrawMark, DrawHandle, DrawOp, DrawStyle, I18n, Command,
-    Reading, LibraryRow, Chip, PartLine, FormField, PropRow, PropChoice, XrefRow, WireColorRow,
+    Reading, LibraryRow, Chip, PartLine, FormField, PropRow, PropChoice, PropBand, XrefRow, WireColorRow,
     WireSwatch, HelpRow, Articles, ArticleRow, ArticlePart, Prices, PriceField, PriceOption,
-    PriceRow, Checks, CheckRow, PageOp, GroupOp, Sheets, TreeRow, Projects, ProjectTab, Blocks,
+    PriceRow, Checks, CheckRow, Meters, MeterTile, MeterKnob, PageOp, GroupOp, Sheets, TreeRow, Projects, ProjectTab, Blocks,
     BlockOp, BlockPick, BlockEntry, BlockRow, BlockRule, BlockText, BlockPlate, BlockLine,
     BlockLogo,
 }
@@ -191,9 +193,17 @@ export component AppWindow inherits MenuWindow {
             maximum: App.drive-max;
             setpoint <=> App.drive-setpoint;
             mode: App.drive-mode;
+            step: App.drive-step;
+            modes: App.drive-modes;
             setpoint-changed(v) => { App.drive-setpoint-changed(v); }
             mode-chosen(m) => { App.drive-mode-chosen(m); }
             close => { App.drive-open = false; }
+        }
+
+        if Meters.open && App.running: MeterDialog {
+            top: App.inset-top;
+            bottom: App.inset-bottom;
+            close => { Meters.close(); }
         }
 
         if App.wire-colors-open: WireColorsDialog {

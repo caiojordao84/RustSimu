@@ -1,7 +1,9 @@
 //! As regras de cada tipo de peça: se conduz, se protege, como se comanda e quando dispara.
 
+pub mod fuses;
 mod kinds;
 mod protection;
+pub mod regulated;
 
 use crate::model::{SchematicDocument, SchematicItem, SimState};
 

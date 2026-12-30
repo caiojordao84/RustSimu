@@ -172,6 +172,8 @@ export component SimPanel inherits Rectangle {
             height: 38px;
             background: Theme.surface-1;
             Flickable {
+                // Com o rato, um botão responde logo: arrastar a lista é só com o dedo.
+                mouse-drag-pan-enabled: !Theme.desktop || Theme.fingers;
                 HorizontalLayout {
                     padding-left: 12px;
                     padding-right: 12px;
@@ -207,6 +209,7 @@ export component SimPanel inherits Rectangle {
             }
         }
         flick := Flickable {
+            mouse-drag-pan-enabled: !Theme.desktop || Theme.fingers;
             vertical-stretch: 1;
             VerticalLayout {
                 padding: 10px;
@@ -273,6 +276,7 @@ export component SimPanel inherits Rectangle {
             states := Rectangle {
                 height: min(state-list.preferred-height, root.height * 0.38);
                 state-flick := Flickable {
+                    mouse-drag-pan-enabled: !Theme.desktop || Theme.fingers;
                     content-height: state-list.preferred-height;
                     state-list := VerticalLayout {
                         padding-left: 10px;
@@ -291,11 +295,16 @@ export component SimPanel inherits Rectangle {
                                 color: Theme.text;
                                 font-size: Theme.desktop ? 13px : 14px;
                                 overflow: elide;
-                                horizontal-stretch: 1;
+                                // Uma leitura comprida passa para a linha de baixo, e não tapa a TAG.
+                                min-width: min(self.preferred-width, 90px);
+                                horizontal-stretch: 0;
                                 vertical-alignment: center;
                             }
                             Text {
                                 text: r.value;
+                                wrap: word-wrap;
+                                horizontal-alignment: right;
+                                horizontal-stretch: 1;
                                 color: r.active ? Theme.accent : Theme.text-2;
                                 font-size: Theme.desktop ? 13px : 14px;
                                 font-weight: r.active ? 600 : 400;
@@ -349,6 +358,12 @@ export component SimPanel inherits Rectangle {
     }
 }
 
+// Um botão da janela de um variador, e o comando que ele escolhe.
+export struct DriveMode {
+    label: string,
+    mode: int,
+}
+
 // A janela de um variador durante a simulação: o que sai, a referência e o comando.
 export component DriveDialog inherits Card {
     closable: true;
@@ -360,6 +375,9 @@ export component DriveDialog inherits Card {
     in property <float> maximum;
     in-out property <float> setpoint;
     in property <int> mode;
+    in property <float> step: 0.5;
+    /// O que se escolhe além da referência: o sentido de rotação, ou qual das duas se regula.
+    in property <[DriveMode]> modes;
     callback setpoint-changed(float);
     callback mode-chosen(int);
     HorizontalLayout {
@@ -385,18 +403,13 @@ export component DriveDialog inherits Card {
     Slider {
         minimum: root.minimum;
         maximum: root.maximum;
-        step: 0.5;
+        step: root.step;
         value <=> root.setpoint;
         changed(v) => { root.setpoint-changed(v); }
     }
-    HorizontalLayout {
+    if root.modes.length > 0: HorizontalLayout {
         spacing: 6px;
-        for m in [
-            { label: I18n.t("Avanço"), mode: 1 },
-            { label: I18n.t("Parar"), mode: 3 },
-            { label: I18n.t("Reverso"), mode: 2 },
-            { label: I18n.t("Auto (Bornes)"), mode: 0 },
-        ]: Rectangle {
+        for m in root.modes: Rectangle {
             height: 40px;
             border-radius: 6px;
             background: mode-touch.pressed ? Theme.surface-3

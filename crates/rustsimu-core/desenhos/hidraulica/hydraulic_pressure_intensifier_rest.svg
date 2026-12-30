@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HMULT" viewBox="-60 -16 136 176" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="136" height="176" color="#000000">
+  <title>Multiplicador de pressão · Passa direto</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-52" y="8" width="112" height="124" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Lines">
+      <line x1="0" y1="4" x2="0" y2="10"/>
+      <line x1="0" y1="29" x2="0" y2="44"/>
+      <line x1="0" y1="120" x2="0" y2="140"/>
+      <line x1="0" y1="126" x2="-36" y2="126"/>
+      <line x1="-36" y1="126" x2="-36" y2="92"/>
+      <line x1="-36" y1="64" x2="-36" y2="36"/>
+      <line x1="-36" y1="36" x2="0" y2="36"/>
+      <line x1="20" y1="78" x2="48" y2="78"/>
+      <line x1="48" y1="78" x2="48" y2="140"/>
+      <circle cx="0" cy="126" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="0" cy="36" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Check">
+      <line x1="-6" y1="23" x2="0" y2="29"/>
+      <line x1="0" y1="29" x2="6" y2="23"/>
+      <circle cx="0" cy="19.343" r="4"/>
+      <line x1="0" y1="15.343" x2="0" y2="10"/>
+    </g>
+    <g id="Check">
+      <line x1="-42" y1="86" x2="-36" y2="92"/>
+      <line x1="-36" y1="92" x2="-30" y2="86"/>
+      <circle cx="-36" cy="82.343" r="4"/>
+      <line x1="-36" y1="78.343" x2="-36" y2="64"/>
+    </g>
+    <g id="Casing">
+      <rect x="-7" y="44" width="14" height="28"/>
+      <rect x="-20" y="72" width="40" height="48"/>
+    </g>
+    <g id="Piston">
+      <rect x="-20" y="102" width="40" height="8"/>
+      <rect x="-5" y="68" width="10" height="34"/>
+    </g>
+    <g id="Medium">
+      <polygon points="-4,119 4,119 0,111" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">H</text>
+    <text x="8" y="146.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">IN</text>
+    <text x="56" y="146.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">R</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="H"/>
+    <circle class="qet-terminal" cx="0" cy="144" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="IN"/>
+    <circle class="qet-terminal" cx="48" cy="144" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="R"/>
+  </g>
+</svg>

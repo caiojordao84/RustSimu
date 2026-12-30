@@ -30,7 +30,7 @@ pub(crate) fn hand_over(
 ) {
     let dir = export_dir(s);
     let path = dir.join(name);
-    let made = std::fs::create_dir_all(&dir)
+    let made = rustsimu_core::base::disk::create_dir_all(&dir)
         .map_err(|e| e.to_string())
         .and_then(|()| write(&path));
     delivered(ui, s, path, made);
@@ -229,10 +229,10 @@ pub(crate) fn spawn_export(
     ui.app()
         .set_status(lang.format("Exportando {}...", &[&name]).into());
     let weak = ui.as_weak();
-    std::thread::spawn(move || {
+    crate::app::background(move || {
         let made = path
             .parent()
-            .map_or(Ok(()), std::fs::create_dir_all)
+            .map_or(Ok(()), rustsimu_core::base::disk::create_dir_all)
             .map_err(|e| e.to_string())
             .and_then(|()| make().map_err(|e| e.text_in(lang)))
             .and_then(|bytes| {

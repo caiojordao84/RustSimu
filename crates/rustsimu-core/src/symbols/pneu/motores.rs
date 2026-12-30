@@ -1,15 +1,9 @@
-//! Motores de ar e de óleo. O giro aparece à esquerda da carcaça e deixa o eixo livre.
+//! O motor de óleo e o do atuador `10509`; os de ar estão em `giratorios`.
+//!
+//! O giro aparece à esquerda da carcaça e deixa o eixo livre.
 
-use super::{hidraulica, TerminalSimbolo};
+use super::TerminalSimbolo;
 
-const AR_PARADO: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/desenhos/cilindros-motores/air_motor_rest.svg"
-));
-const AR_GIRANDO: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/desenhos/cilindros-motores/air_motor_act.svg"
-));
 const OLEO_PARADO: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/desenhos/cilindros-motores/hydraulic_motor_rest.svg"
@@ -19,23 +13,15 @@ const OLEO_GIRANDO: &str = include_str!(concat!(
     "/desenhos/cilindros-motores/hydraulic_motor_act.svg"
 ));
 
-/// O PAR2 indica apenas se há giro. No HMOTO o desenho ativo padrão é A → B.
-pub fn svg_motor(classe: &str, a_rodar: bool) -> Option<(String, Vec<TerminalSimbolo>)> {
-    let (modelo, vias) = match classe {
-        "PAR2" => (if a_rodar { AR_GIRANDO } else { AR_PARADO }, ["1", "2"]),
-        hidraulica::MOTOR => (if a_rodar { OLEO_GIRANDO } else { OLEO_PARADO }, ["A", "B"]),
-        _ => return None,
-    };
-    let bornes = vias
-        .into_iter()
-        .zip([0, 9])
-        .map(|(nome, y)| TerminalSimbolo {
-            nome: nome.into(),
-            x: 0,
-            y,
-        })
-        .collect();
-    Some((modelo.to_owned(), bornes))
+/// O motor de óleo. O desenho a rodar é o de A para B.
+pub(super) fn svg_motor(a_rodar: bool) -> (String, Vec<TerminalSimbolo>) {
+    let modelo = if a_rodar { OLEO_GIRANDO } else { OLEO_PARADO };
+    let bornes = [("A", 0), ("B", 9)].map(|(nome, y)| TerminalSimbolo {
+        nome: nome.into(),
+        x: 0,
+        y,
+    });
+    (modelo.to_owned(), bornes.to_vec())
 }
 
 pub(super) fn hidraulico_inverso() -> Option<String> {

@@ -6,12 +6,56 @@ use super::{get_parsed_svg, ParsedSvgSymbol, SvgFill, SvgPen, SvgShape};
 /// Separa, na chave de um desenho, o ficheiro do fusível intacto da máscara dos polos fundidos.
 pub(crate) const BLOWN_POLES: &str = "#fundidos=";
 
+/// A distância entre dois polos vizinhos.
+const MODULE: f32 = 48.0;
+/// Onde se vê o elo partido dentro do cartucho de um seccionador.
+const GAP: (f32, f32) = (40.0, 52.0);
+
+/// Seccionador fechado com os cartuchos de `mask` fundidos: a lâmina e o cartucho a vermelho, com o
+/// elo aberto. Os contactos fixos e o vínculo entre polos não mudam.
+fn with_blown_blades(mut symbol: ParsedSvgSymbol, mask: u8) -> ParsedSvgSymbol {
+    let blown = |x: f32| {
+        let pole = (x / MODULE).round();
+        (x - pole * MODULE).abs() < 0.1 && mask & (1 << pole as u8) != 0
+    };
+    let mut drawn: Vec<(SvgShape, SvgPen)> = Vec::new();
+    for (shape, pen) in symbol.shapes_with_pens() {
+        let red = SvgPen { alert: true, ..pen };
+        match *shape {
+            SvgShape::Line { x1, y1, x2, y2, .. }
+                if x1 == x2 && blown(x1) && y1.min(y2) < GAP.0 && y1.max(y2) > GAP.1 =>
+            {
+                for (y1, y2) in [(y1.min(y2), GAP.0), (GAP.1, y1.max(y2))] {
+                    let dashed = false;
+                    drawn.push((
+                        SvgShape::Line {
+                            x1,
+                            y1,
+                            x2,
+                            y2,
+                            dashed,
+                        },
+                        red,
+                    ));
+                }
+            }
+            SvgShape::Rect { x, w, .. } if blown(x + w / 2.0) => drawn.push((shape.clone(), red)),
+            _ => drawn.push((shape.clone(), pen)),
+        }
+    }
+    (symbol.shapes, symbol.pens) = drawn.into_iter().unzip();
+    symbol
+}
+
 /// Fusível com os polos de `mask` fundidos (bit 0 = primeira fase). O desenho acionado traz o
 /// primeiro polo fundido; os outros são esse polo, um módulo (48 px) mais à direita cada.
 pub(super) fn with_blown_poles(intact: &str, mask: u8) -> Option<ParsedSvgSymbol> {
-    const MODULE: f32 = 48.0;
     let mut symbol = get_parsed_svg(intact)?;
-    let blown = get_parsed_svg(crate::symbols::canonical::active_of(intact)?)?;
+    let Some(blown) = crate::symbols::canonical::active_of(intact) else {
+        // O desenho de um seccionador fechado já é o segundo da peça.
+        return Some(with_blown_blades(symbol, mask));
+    };
+    let blown = get_parsed_svg(blown)?;
     // Módulo em que a forma está; os bornes não mudam.
     let pole = |shape: &SvgShape| -> Option<u8> {
         let x = match shape {
@@ -45,18 +89,22 @@ pub(super) fn with_blown_poles(intact: &str, mask: u8) -> Option<ParsedSvgSymbol
     Some(symbol)
 }
 
-/// Separa o ficheiro de repouso dos semicondutores a conduzir. Ver [`with_conducting`].
 /// Separa o desenho do motor a girar do ângulo (décimos de grau) e do sentido da seta.
 pub(crate) const TURNING: &str = "#giro=";
 
 /// O motor com a seta rodada `tenths` décimos de grau em torno do eixo. O ficheiro tem a seta no
-/// sentido horário; no outro (`dir` negativo) é espelhada antes de rodar. O eixo é o centro do
-/// círculo mais pequeno: a carcaça ou, no rotor bobinado, o rotor.
+/// sentido horário; no outro (`dir` negativo) é espelhada antes de rodar. A seta é o triângulo e o
+/// arco à mesma distância do centro que a ponta dele, e o eixo é o centro do círculo mais pequeno em
+/// que ela cabe: a carcaça ou, no rotor bobinado, o rotor. O resto do desenho não se mexe.
 pub(super) fn with_turned_arrow(turning: &str, tenths: i32, dir: i32) -> Option<ParsedSvgSymbol> {
+    /// Quanto o arco se pode afastar da ponta (px).
+    const NEAR: f32 = 1.0;
     let mut symbol = get_parsed_svg(turning)?;
-    let (cx, cy, _) = symbol
-        .shapes
-        .iter()
+    let tip = symbol.shapes.iter().find_map(|shape| match shape {
+        SvgShape::Polygon { points, .. } => points.first().copied(),
+        _ => None,
+    })?;
+    let (cx, cy, _) = (symbol.shapes.iter())
         .filter_map(|shape| match shape {
             SvgShape::Circle {
                 cx,
@@ -67,20 +115,27 @@ pub(super) fn with_turned_arrow(turning: &str, tenths: i32, dir: i32) -> Option<
             } => Some((*cx, *cy, *r)),
             _ => None,
         })
+        .filter(|&(cx, cy, r)| (tip.0 - cx).hypot(tip.1 - cy) < r)
         .min_by(|a, b| a.2.total_cmp(&b.2))?;
+    let away = |&(x, y): &(f32, f32)| (x - cx).hypot(y - cy);
+    let radius = away(&tip);
+    let on_arc = |points: &[(f32, f32)]| points.iter().all(|p| (away(p) - radius).abs() < NEAR);
     let (sin, cos) = (tenths as f32 / 10.0).to_radians().sin_cos();
     for shape in &mut symbol.shapes {
-        // Nestes desenhos só a seta é feita de um arco e de um triângulo.
-        if let SvgShape::Polyline { points } | SvgShape::Polygon { points, .. } = shape {
-            for (x, y) in points {
-                let (dx, dy) = (*x - cx, (*y - cy) * if dir < 0 { -1.0 } else { 1.0 });
-                (*x, *y) = (cx + dx * cos - dy * sin, cy + dx * sin + dy * cos);
-            }
+        let points = match shape {
+            SvgShape::Polyline { points } if on_arc(points) => points,
+            SvgShape::Polygon { points, .. } if points.first() == Some(&tip) => points,
+            _ => continue,
+        };
+        for (x, y) in points {
+            let (dx, dy) = (*x - cx, (*y - cy) * if dir < 0 { -1.0 } else { 1.0 });
+            (*x, *y) = (cx + dx * cos - dy * sin, cy + dx * sin + dy * cos);
         }
     }
     Some(symbol)
 }
 
+/// Separa o ficheiro de repouso dos semicondutores a conduzir. Ver [`with_conducting`].
 pub(crate) const CONDUCTING: &str = "#conduz=";
 
 /// Desenho de repouso com os semicondutores de `mask` cheios (bit 0 = primeiro triângulo).
@@ -94,6 +149,24 @@ pub(super) fn with_conducting(idle: &str, mask: u16) -> Option<ParsedSvgSymbol> 
         if mask & (1 << i) != 0 {
             *fill = SvgFill::Solid;
         }
+    }
+    Some(symbol)
+}
+
+/// Separa o ficheiro de um LED das luzes dele: em cada canal, a cor em `rrggbb` e o brilho.
+pub(crate) const LIGHTS: &str = "#luz=";
+
+/// O LED com a cor e o brilho de cada canal, por ordem.
+pub(super) fn with_lights(file: &str, lights: &str) -> Option<ParsedSvgSymbol> {
+    let mut symbol = get_parsed_svg(file)?;
+    for pen in symbol.pens.iter_mut() {
+        let Some(light) = &mut pen.light else {
+            continue;
+        };
+        let at = 7 * usize::from(light.channel.checked_sub(1)?);
+        let byte = |k: usize| u8::from_str_radix(lights.get(at + k..at + k + 2)?, 16).ok();
+        light.rgb = [byte(0)?, byte(2)?, byte(4)?];
+        light.glow = lights.get(at + 6..at + 7)?.parse().ok()?;
     }
     Some(symbol)
 }

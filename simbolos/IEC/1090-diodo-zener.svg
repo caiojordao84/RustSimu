@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6" width="64" height="128" viewBox="-32 -16 64 128">
+  <title>Diodo Zener</title>
+  <g fill="none" stroke="#111827" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="-17,33 17,33 0,62" fill="none"/>
+    <line x1="0" y1="4" x2="0" y2="33"/>
+    <line x1="0" y1="63" x2="0" y2="92"/>
+    <polyline points="-17,55 -17,63 17,63 17,71" stroke-width="2.2"/>
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-label="A"/>
+    <circle class="qet-terminal" cx="0" cy="96" r="4" fill="#dc2626" stroke="none" data-label="K"/>
+  </g>
+</svg>

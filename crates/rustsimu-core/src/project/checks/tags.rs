@@ -6,6 +6,9 @@ use super::sheet::Sheet;
 use super::{is_part, is_reference, Kind, Report};
 use crate::model::SchematicItem;
 use crate::project::wires::pin_name;
+use crate::sim::fluids::is_cylinder_class;
+use crate::symbols::config::parse_native_actuator_config;
+use crate::symbols::pneu::classe::fluidsim_class_of;
 use crate::symbols::{classify_item_role, ApparatusRole};
 
 /// Bornes por ligar, peças sem ligações e peças em curto.
@@ -25,7 +28,7 @@ pub(super) fn parts(page: usize, sheet: &Sheet, out: &mut Report) {
             let detail = out.lang.format("Por ligar: {}", &[&list(&open)]);
             out.add(Kind::OpenPins, page, item, detail);
         }
-        if crate::symbols::pneu::classe::fluidsim_class_of(item).is_some() {
+        if fluidsim_class_of(item).is_some() {
             continue;
         }
         let load = (part.nodes.len() == 2 && layout.needed.len() == 2).then_some((0, 1));
@@ -59,6 +62,24 @@ pub(super) fn stacked(page: usize, items: &[SchematicItem], out: &mut Report) {
     }
 }
 
+/// As TAGs dos contactos que o curso de um atuador aciona.
+fn limit_switches(item: &SchematicItem) -> Vec<String> {
+    let tags = if matches!(item.tipo, 10500..=10509 | 10550) {
+        let config = parse_native_actuator_config(item);
+        vec![
+            config.fc_retracted_tag,
+            config.fc_mid_tag,
+            config.fc_extended_tag,
+        ]
+    } else if fluidsim_class_of(item).is_some_and(|class| is_cylinder_class(&class)) {
+        item.fluid_links().map(str::to_string).into()
+    } else {
+        return Vec::new();
+    };
+    let tags = tags.iter().map(|tag| tag.trim().to_uppercase());
+    tags.filter(|tag| !tag.is_empty()).collect()
+}
+
 /// Peças sem TAG, contactos sem bobina e bobinas sem contactos.
 pub(super) fn tags(sheets: &[Sheet], out: &mut Report) {
     #[derive(Default)]
@@ -73,6 +94,9 @@ pub(super) fn tags(sheets: &[Sheet], out: &mut Report) {
         for (index, item) in sheet.items.iter().enumerate() {
             if !is_part(item) || item.tipo == 2009 {
                 continue;
+            }
+            for tag in limit_switches(item) {
+                devices.entry(tag).or_default().driven = true;
             }
             let role = classify_item_role(item);
             let tag = item.tag.trim();
@@ -155,7 +179,7 @@ pub(super) fn terminals(sheets: &[Sheet], out: &mut Report) {
     let mut numbers: BTreeMap<(String, String), Vec<(usize, &SchematicItem)>> = BTreeMap::new();
     for (s, sheet) in sheets.iter().enumerate() {
         for (index, item) in sheet.items.iter().enumerate() {
-            let supply = matches!(item.tipo, 3000..=3020);
+            let supply = matches!(item.tipo, 3000..=3037);
             if !is_part(item) || supply || classify_item_role(item) != ApparatusRole::Terminal {
                 continue;
             }

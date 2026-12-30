@@ -21,7 +21,7 @@ export component MenuWindow inherits Window {
             title: I18n.t("Arquivo");
             MenuItem {
                 title: I18n.t("Novo");
-                shortcut: @keys(Control + N);
+                shortcut: App.browser ? @keys(Alt + N) : @keys(Control + N);
                 enabled: App.menus-free;
                 activated => { App.new-project(); }
             }
@@ -32,10 +32,10 @@ export component MenuWindow inherits Window {
                 activated => { App.pick-file(); }
             }
             Menu {
-                title: I18n.t("Recentes");
+                title: App.browser ? I18n.t("Projetos salvos") : I18n.t("Recentes");
                 enabled: App.menus-free;
                 if App.projects.length == 0: MenuItem {
-                    title: I18n.t("Nenhum arquivo recente");
+                    title: App.browser ? I18n.t("Nenhum projeto salvo") : I18n.t("Nenhum arquivo recente");
                     enabled: false;
                 }
                 // Os recentes primeiro, depois os projetos da pasta dada ao abrir.
@@ -44,15 +44,16 @@ export component MenuWindow inherits Window {
                     activated => { App.open-project(i); }
                 }
                 MenuSeparator { }
+                // No navegador não há recentes: os projetos estão guardados nele, e apagam-se.
                 Menu {
-                    title: I18n.t("Remover dos recentes");
-                    enabled: App.recents.length > 0;
-                    for name[i] in App.recents: MenuItem {
+                    title: App.browser ? I18n.t("Apagar") : I18n.t("Remover dos recentes");
+                    enabled: (App.browser ? App.projects : App.recents).length > 0;
+                    for name[i] in App.browser ? App.projects : App.recents: MenuItem {
                         title: name;
-                        activated => { App.forget-recent(i); }
+                        activated => { if App.browser { App.delete-project(i); } else { App.forget-recent(i); } }
                     }
                 }
-                MenuItem {
+                if !App.browser: MenuItem {
                     title: I18n.t("Limpar a lista");
                     enabled: App.recents.length > 0;
                     activated => { App.clear-recents(); }
@@ -141,13 +142,13 @@ export component MenuWindow inherits Window {
                 enabled: App.menus-free;
                 MenuItem {
                     title: I18n.t("Próximo projeto");
-                    shortcut: @keys(Control + Tab);
+                    shortcut: App.browser ? @keys(Alt + Shift + PageDown) : @keys(Control + Tab);
                     enabled: App.menus-free && Projects.tabs.length > 1;
                     activated => { Projects.step(1); }
                 }
                 MenuItem {
                     title: I18n.t("Projeto anterior");
-                    shortcut: @keys(Control + Shift + Tab);
+                    shortcut: App.browser ? @keys(Alt + Shift + PageUp) : @keys(Control + Shift + Tab);
                     enabled: App.menus-free && Projects.tabs.length > 1;
                     activated => { Projects.step(-1); }
                 }
@@ -167,11 +168,12 @@ export component MenuWindow inherits Window {
                 // Fecha o projeto à vista (pergunta antes se há alterações); do último fica uma
                 // folha em branco.
                 title: I18n.t("Fechar");
-                shortcut: @keys(Control + W);
+                shortcut: App.browser ? @keys(Alt + W) : @keys(Control + W);
                 enabled: App.menus-free || App.menus-drawing || App.menus-block;
                 activated => { App.close-current(); }
             }
-            MenuItem {
+            // Uma página não se fecha a si própria.
+            if !App.browser: MenuItem {
                 title: I18n.t("Sair");
                 role: quit;
                 enabled: App.menus-free || App.menus-drawing || App.menus-block;
@@ -477,7 +479,7 @@ export component MenuWindow inherits Window {
             title: I18n.t("Folha");
             MenuItem {
                 title: I18n.t("Nova folha");
-                shortcut: @keys(Control + T);
+                shortcut: App.browser ? @keys(Alt + T) : @keys(Control + T);
                 enabled: App.menus-editing;
                 activated => { App.screen = 0; App.add-page(); }
             }
@@ -499,13 +501,13 @@ export component MenuWindow inherits Window {
             MenuSeparator { }
             MenuItem {
                 title: I18n.t("Folha anterior");
-                shortcut: @keys(Control + PageUp);
+                shortcut: App.browser ? @keys(Alt + PageUp) : @keys(Control + PageUp);
                 enabled: App.menus-free && App.active-page > 0;
                 activated => { App.screen = 0; App.show-page(App.active-page - 1); }
             }
             MenuItem {
                 title: I18n.t("Próxima folha");
-                shortcut: @keys(Control + PageDown);
+                shortcut: App.browser ? @keys(Alt + PageDown) : @keys(Control + PageDown);
                 enabled: App.menus-free && App.active-page + 1 < App.pages.length;
                 activated => { App.screen = 0; App.show-page(App.active-page + 1); }
             }

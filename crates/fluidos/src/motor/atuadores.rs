@@ -1,261 +1,328 @@
-//! O movimento dos cilindros e dos motores de ar.
+//! Os atuadores de ar: o que põem na rede e o que ela lhes faz.
+//!
+//! Todos acabam num ou dois êmbolos da [`crate::rede`]; os números de cada um estão em
+//! [`cilindro`], [`musculo`] e [`rotacao`].
 
-use std::collections::{BTreeMap, BTreeSet};
+mod cilindro;
+mod musculo;
+mod rotacao;
 
-use super::{Dispositivo, MotorFluidos, PRESSAO_PADRAO_KPA, VAZAO_PADRAO_LPM};
-use crate::contrato::{EstadoPistao, NoFluido};
+pub use cilindro::{Amortecimento, Atrito, Braco, Cilindro, Medidas, Posicoes, Vazamentos};
+pub use musculo::{Musculo, CONTRACAO_MAXIMA};
+pub use rotacao::MotorDeAr;
 
-/// Cursos por segundo à pressão e à vazão nominais (0,6 MPa e 1000 l/min), sem estrangulamentos.
-const V_NOMINAL_CURSO_S: f32 = 1.0;
-/// Parte da força que sobra a favor do avanço com as duas câmaras à mesma pressão (área da haste).
-const FORCA_DIFERENCIAL: f32 = 0.15;
-/// Amortecimento de 1ª ordem (1/s).
-const AMORTECIMENTO: f32 = 25.0;
+use super::passagens::Abre;
+use super::{Caudal, Dispositivo, MotorFluidos};
+use crate::contrato::EstadoPistao;
+use crate::rede::{Embolo, Rotor, ATMOSFERA_KPA};
 
-/// Abertura do caminho de cada câmara até uma fonte e até à atmosfera (`0` fechado, `1` livre).
-#[derive(Default)]
-struct Aberturas {
-    pub(super) alimentacao: BTreeMap<u32, f32>,
-    pub(super) escape: BTreeMap<u32, f32>,
-    /// Ver [`MotorFluidos::nos_ligados`]; um borne solto está aberto à atmosfera.
-    pub(super) ligados: BTreeSet<u32>,
+/// Abaixo desta velocidade, um motor está parado (rad/s): uma volta em vinte minutos.
+const PARADO_RAD_S: f64 = std::f64::consts::TAU / 1200.0;
+/// O passo mais curto a que obriga um amortecimento (s).
+const PASSO_NO_AMORTECIMENTO_S: f64 = 2e-4;
+
+/// Um atuador com um curso: tem uma posição, de recolhido a avançado.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Atuador {
+    /// Também os rotativos de dois batentes.
+    Cilindro(Cilindro),
+    Posicoes(Posicoes),
+    Musculo(Musculo),
+}
+
+type Travado<'a> = (&'a Amortecimento, Vec<[usize; 2]>, [f64; 2], f64);
+
+impl Atuador {
+    /// Os êmbolos dele, por ordem; a posição que se mostra é a do último. `volume` dá o de cada
+    /// câmara.
+    fn embolos(&self, volume: &dyn Fn(usize) -> Option<usize>, posicao: f64) -> Vec<Embolo> {
+        match self {
+            Self::Cilindro(c) => vec![c.embolo(volume, posicao)],
+            Self::Posicoes(c) => c.embolos(volume, posicao),
+            Self::Musculo(m) => vec![m.embolo(volume, posicao)],
+        }
+    }
+
+    /// O amortecimento, as câmaras de avanço e de retorno que ele fecha e as áreas delas, e o curso.
+    fn amortecimento(&self) -> Option<Travado<'_>> {
+        match self {
+            Self::Cilindro(c) => {
+                (c.amortecimento.as_ref()).map(|a| (a, vec![[0, 1]], a.areas, c.curso_cm))
+            }
+            Self::Musculo(m) => {
+                let a = m.cilindro.amortecimento.as_ref()?;
+                // A haste recolhe quando o músculo contrai: as câmaras trocam de papel.
+                let pares = (0..m.cilindros).map(|n| [2 + 2 * n, 1 + 2 * n]);
+                let [avanco, retorno] = a.areas;
+                Some((a, pares.collect(), [retorno, avanco], m.curso_cm()))
+            }
+            Self::Posicoes(_) => None,
+        }
+    }
+}
+
+impl Abre<'_> {
+    /// As passagens de um atuador: as fugas e, com amortecimento, as entradas das câmaras.
+    pub(super) fn atuador(
+        &mut self,
+        (atuador, vias): (&Atuador, &[Option<u32>]),
+        camaras: &[Option<u32>],
+        posicao: f64,
+    ) {
+        let camara = |i: usize| camara(vias, camaras, i);
+        let amortecimento = atuador.amortecimento();
+        // A agulha da câmara `i`, se o êmbolo já lhe tapou a saída larga.
+        let agulha = |i: usize| {
+            let (a, pares, areas, curso) = amortecimento.as_ref()?;
+            let lado = pares.iter().find_map(|p| p.iter().position(|&c| c == i))?;
+            // A câmara de avanço despeja-se a recolher: fecha no princípio do curso.
+            let falta = if lado == 0 { posicao } else { 1.0 - posicao };
+            let fechada = a.lados[lado] && falta * curso < a.comprimento_cm;
+            fechada.then(|| a.agulha(areas[lado]))
+        };
+        for (i, via) in vias.iter().enumerate() {
+            if let (Some(via), Some(dentro)) = (*via, camara(i)) {
+                if via != dentro {
+                    self.entrada(via, dentro, agulha(i));
+                }
+            }
+        }
+        if let Atuador::Cilindro(c) = atuador {
+            let [a, b] = [camara(0), camara(1)];
+            for (de, para, fuga) in [
+                (a.or(b), b.filter(|_| a.is_some()), c.vazamentos.interno),
+                (a, None, c.vazamentos.via_a),
+                (b, None, c.vazamentos.via_b),
+            ] {
+                if let Some(de) = de.filter(|_| fuga > 0.0) {
+                    // Uma fuga por bar é a condutância.
+                    self.com_condutancia(de, para, fuga / 100.0);
+                }
+            }
+        }
+    }
+}
+
+fn camara(vias: &[Option<u32>], camaras: &[Option<u32>], i: usize) -> Option<u32> {
+    let propria = camaras.get(i).copied().flatten();
+    propria.or(vias.get(i).copied().flatten())
 }
 
 impl MotorFluidos {
-    /// Nós com um tubo ou com mais de uma peça.
-    pub(super) fn nos_ligados(&self) -> BTreeSet<u32> {
-        let mut ligados: BTreeSet<u32> = self.tubos.iter().flat_map(|&(a, b)| [a, b]).collect();
-        let mut uma_peca = BTreeSet::new();
-        for n in self.dispositivos.iter().flat_map(Dispositivo::nos) {
-            if !uma_peca.insert(n) {
-                ligados.insert(n);
-            }
-        }
-        ligados
-    }
-
-    /// Abertura até às fontes e aos escapes. Para avaliar um motor, não se pode
-    /// passar por ele próprio e assim contar a mesma fonte nas duas vias.
-    fn aberturas(&self, motor_excluido: Option<u32>) -> Aberturas {
-        // `alimenta[n]`: para onde o ar segue a partir de `n`; `esvazia[n]`: de onde vem o que
-        // sai por `n`.
-        let mut alimenta: BTreeMap<u32, Vec<(u32, f32)>> = BTreeMap::new();
-        let mut esvazia: BTreeMap<u32, Vec<(u32, f32)>> = BTreeMap::new();
-        let mut sentido = |de: u32, para: u32, abertura: f32| {
-            alimenta.entry(de).or_default().push((para, abertura));
-            esvazia.entry(para).or_default().push((de, abertura));
-        };
-        for &(a, b) in &self.tubos {
-            sentido(a, b, 1.0);
-            sentido(b, a, 1.0);
-        }
-        let mut fontes = Vec::new();
-        let mut escapes = Vec::new();
-        let mut logicas = Vec::new();
+    /// Os êmbolos de todos os atuadores, pela ordem das peças.
+    pub(super) fn embolos(&self, volume: &dyn Fn(u32) -> usize) -> Vec<Embolo> {
+        let mut todos: Vec<Embolo> = Vec::new();
         for d in &self.dispositivos {
-            match d {
-                Dispositivo::Fonte { id, no } => {
-                    let (pressao, vazao) = self.fonte_config(*id);
-                    if motor_excluido.is_none() || (pressao > 0 && vazao > 0) {
-                        fontes.push(*no);
-                    }
-                }
-                Dispositivo::Escape { no, .. } | Dispositivo::BombaVacuo { no, .. } => {
-                    escapes.push(*no)
-                }
-                Dispositivo::Ejetor {
-                    alimentacao,
-                    succao,
-                    escape,
-                    ..
-                } => {
-                    escapes.push(*escape);
-                    sentido(*alimentacao, *escape, 1.0);
-                    sentido(*succao, *escape, 1.0);
-                }
-                Dispositivo::Direcional {
-                    valvula, portas, ..
-                }
-                | Dispositivo::FimDeCurso {
-                    valvula, portas, ..
-                }
-                | Dispositivo::Temporizador {
-                    valvula, portas, ..
-                } => {
-                    let no = |nome: &str| portas.iter().find(|p| p.nome == nome).map(|p| p.no);
-                    for par in valvula.pares_ligados() {
-                        if let (Some(a), Some(b)) = (no(&par.a), no(&par.b)) {
-                            sentido(a, b, 1.0);
-                            sentido(b, a, 1.0);
-                        }
-                    }
-                }
-                Dispositivo::Estrangulamento {
-                    a,
-                    b,
-                    abertura,
-                    retorno_livre,
-                    ..
-                } => {
-                    let regulado = f32::from((*abertura).clamp(1, 100)) / 100.0;
-                    sentido(*a, *b, regulado);
-                    sentido(*b, *a, if *retorno_livre { 1.0 } else { regulado });
-                }
-                Dispositivo::MotorPneumatico { id, a, b, .. } if Some(*id) != motor_excluido => {
-                    sentido(*a, *b, 1.0);
-                    sentido(*b, *a, 1.0);
-                }
-                Dispositivo::Retencao { entrada, saida, .. } => sentido(*entrada, *saida, 1.0),
-                Dispositivo::Alternancia { a, b, saida, .. }
-                | Dispositivo::DuasPressoes { a, b, saida, .. } => logicas.push((*a, *b, *saida)),
-                _ => {}
-            }
-        }
-        // As válvulas lógicas alimentam a saída e esvaziam-na pelas entradas.
-        for (a, b, saida) in logicas {
-            for entrada in [a, b] {
-                alimenta.entry(entrada).or_default().push((saida, 1.0));
-                esvazia.entry(entrada).or_default().push((saida, 1.0));
-            }
-        }
-        let alcanca = |origens: &[u32], vizinhos: &BTreeMap<u32, Vec<(u32, f32)>>| {
-            let mut melhor: BTreeMap<u32, f32> = origens.iter().map(|&n| (n, 1.0)).collect();
-            let mut fila = origens.to_vec();
-            while let Some(n) = fila.pop() {
-                let aqui = melhor[&n];
-                for &(v, abertura) in vizinhos.get(&n).into_iter().flatten() {
-                    let chega = aqui.min(abertura);
-                    if chega > melhor.get(&v).copied().unwrap_or(0.0) {
-                        melhor.insert(v, chega);
-                        fila.push(v);
-                    }
-                }
-            }
-            melhor
-        };
-        Aberturas {
-            alimentacao: alcanca(&fontes, &alimenta),
-            escape: alcanca(&escapes, &esvazia),
-            ligados: self.nos_ligados(),
-        }
-    }
-
-    pub(super) fn atualiza_cilindros(&mut self, dt: f32) {
-        if dt <= 0.0 {
-            return;
-        }
-        let vazao_fator =
-            (self.vazao_efetiva_lpm() as f32 / VAZAO_PADRAO_LPM as f32).clamp(0.0, 5.0);
-        let aberturas = self.aberturas(None);
-        // Pressão na câmara e aberturas por onde enche e esvazia.
-        let camara = |n: u32| {
-            if !aberturas.ligados.contains(&n) && self.no(n) != NoFluido::Suprimento {
-                return Camara {
-                    pressao: 0.0,
-                    enche: 0.0,
-                    esvazia: 1.0,
-                };
-            }
-            let abre = |de: &BTreeMap<u32, f32>, estado| {
-                if self.no(n) == estado {
-                    de.get(&n).copied().unwrap_or(0.0)
-                } else {
-                    0.0
-                }
-            };
-            Camara {
-                pressao: (self.pressao_kpa(n) as f32 / PRESSAO_PADRAO_KPA as f32).min(3.5),
-                enche: abre(&aberturas.alimentacao, NoFluido::Suprimento),
-                esvazia: abre(&aberturas.escape, NoFluido::Escape),
-            }
-        };
-        let velocidades: Vec<f32> = self
-            .dispositivos
-            .iter()
-            .map(|d| match d {
-                Dispositivo::CilindroDuplo {
-                    avanco, retorno, ..
-                } => {
-                    let (a, r) = (camara(*avanco), camara(*retorno));
-                    vazao_fator
-                        * if a.enche > 0.0 && r.enche > 0.0 {
-                            // Área maior do lado do êmbolo: com a mesma pressão avança devagar.
-                            let forca = a.pressao - r.pressao * (1.0 - FORCA_DIFERENCIAL);
-                            forca * if forca > 0.0 { a.enche } else { r.enche }
-                        } else {
-                            a.pressao * a.enche.min(r.esvazia) - r.pressao * r.enche.min(a.esvazia)
-                        }
-                }
-                Dispositivo::CilindroSimples { camara: no, .. } => {
-                    let c = camara(*no);
-                    // Sem pressão para vencer a mola, é ela que recua o êmbolo.
-                    if c.enche > 0.0 && c.pressao > 0.10 {
-                        vazao_fator * c.pressao * c.enche
-                    } else {
-                        -c.esvazia
-                    }
-                }
-                _ => 0.0,
-            })
-            .collect();
-        for (d, velocidade) in self.dispositivos.iter_mut().zip(velocidades) {
-            if let Dispositivo::CilindroDuplo { pistao, .. }
-            | Dispositivo::CilindroSimples { pistao, .. } = d
-            {
-                integra_pistao(pistao, velocidade, dt);
-            }
-        }
-    }
-
-    pub(super) fn atualiza_motores(&mut self) {
-        for i in 0..self.dispositivos.len() {
-            let Dispositivo::MotorPneumatico { id, a, b, .. } = self.dispositivos[i] else {
+            let Dispositivo::Atuador {
+                id,
+                vias,
+                camaras,
+                atuador,
+                pistao,
+            } = d
+            else {
                 continue;
             };
-            let vias = self.aberturas(Some(id));
-            // Pressão retida num centro fechado não sustenta rotação. Uma via
-            // livre descarrega na atmosfera, como nos cilindros de ar.
-            let alimentada = |n| self.pressao_kpa(n) > 0 && vias.alimentacao.contains_key(&n);
-            let descarga = |n| vias.escape.contains_key(&n) || !vias.ligados.contains(&n);
-            let roda = match (alimentada(a), alimentada(b)) {
-                (true, false) => descarga(b),
-                (false, true) => descarga(a),
-                _ => false,
+            let da_camara = |i: usize| camara(vias, camaras, i).map(volume);
+            let mut seus = atuador.embolos(&da_camara, self.posicao(*id, *pistao));
+            let ultimo = seus.len() - 1;
+            for (n, embolo) in seus.iter_mut().enumerate() {
+                let chave = (*id, n as u8);
+                if n < ultimo {
+                    if let Some(&posicao) = self.posicoes.get(&chave) {
+                        embolo.posicao = posicao;
+                    }
+                    embolo.empurra = Some(todos.len() + n + 1);
+                }
+                embolo.velocidade = self.velocidades.get(&chave).copied().unwrap_or(0.0);
+            }
+            todos.extend(seus);
+        }
+        todos
+    }
+
+    /// A posição exata, sem o arredondamento da que se mostra. Se alguém mexeu nessa, vale ela.
+    pub(super) fn posicao(&self, id: u32, pistao: EstadoPistao) -> f64 {
+        let vista = f64::from(pistao.pos_pm) / 1e3 + f64::from(pistao.resto_ppm) / 1e6;
+        let n = self.atuador(id).map_or(0, Atuador::ultimo);
+        (self.posicoes.get(&(id, n)).copied())
+            .filter(|exata| (exata - vista).abs() < 2e-6)
+            .unwrap_or(vista)
+    }
+
+    pub fn atuador(&self, id: u32) -> Option<&Atuador> {
+        self.dispositivos.iter().find_map(|d| match d {
+            Dispositivo::Atuador { id: i, atuador, .. } if *i == id => Some(&**atuador),
+            _ => None,
+        })
+    }
+
+    pub(super) fn move_atuadores(&mut self, embolos: &[Embolo], dt: f64) {
+        let mut embolos = embolos.iter();
+        for d in &mut self.dispositivos {
+            let Dispositivo::Atuador {
+                id,
+                atuador,
+                pistao,
+                ..
+            } = d
+            else {
+                continue;
             };
-            if let Dispositivo::MotorPneumatico { girando, .. } = &mut self.dispositivos[i] {
-                *girando = roda;
+            for n in 0..=atuador.ultimo() {
+                let Some(embolo) = embolos.next() else {
+                    return;
+                };
+                self.posicoes.insert((*id, n), embolo.posicao);
+                self.velocidades.insert((*id, n), embolo.velocidade);
+                if n == atuador.ultimo() {
+                    let antes = f64::from(pistao.pos_pm) / 1e3 + f64::from(pistao.resto_ppm) / 1e6;
+                    let ppm = (embolo.posicao * 1e6).round() as i32;
+                    pistao.pos_pm = (ppm / 1000) as u16;
+                    pistao.resto_ppm = ppm % 1000;
+                    pistao.vel_pm_s = ((embolo.posicao - antes) / dt * 1e3).round() as i32;
+                }
             }
         }
     }
+
+    /// O maior passo com que nenhum êmbolo salta por cima de um amortecimento (s).
+    pub(super) fn passo_dos_amortecimentos(&self) -> f64 {
+        let mut maior = f64::INFINITY;
+        for d in &self.dispositivos {
+            let Dispositivo::Atuador { id, atuador, .. } = d else {
+                continue;
+            };
+            let Some((a, _, _, curso)) = atuador.amortecimento() else {
+                continue;
+            };
+            let velocidade = self.velocidades.get(&(*id, 0)).copied().unwrap_or(0.0);
+            if velocidade == 0.0 || !a.lados[usize::from(velocidade > 0.0)] {
+                continue;
+            }
+            let posicao = self.posicoes.get(&(*id, 0)).copied().unwrap_or(0.0);
+            let andado = if velocidade > 0.0 {
+                1.0 - posicao
+            } else {
+                posicao
+            };
+            let falta = andado * curso;
+            // Até lá, e depois em quarenta passos.
+            let caminho = match falta > a.comprimento_cm {
+                true => falta - a.comprimento_cm,
+                false => a.comprimento_cm / 40.0,
+            };
+            maior = maior.min(caminho / velocidade.abs());
+        }
+        maior.max(PASSO_NO_AMORTECIMENTO_S)
+    }
+
+    /// Os motores de ar, pela ordem das peças.
+    pub(super) fn rotores(&self, volume: &dyn Fn(u32) -> usize) -> Vec<Rotor> {
+        (self.dispositivos.iter())
+            .filter_map(|d| match d {
+                Dispositivo::Motor {
+                    id,
+                    a,
+                    b,
+                    escape,
+                    motor,
+                } => {
+                    let lados = [volume(*a), volume(*b)];
+                    let velocidade = self.velocidades.get(&(*id, 0)).copied().unwrap_or(0.0);
+                    Some(motor.rotor(lados, escape.map(volume), velocidade))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    pub(super) fn roda_motores(&mut self, rotores: &[Rotor], dt: f64) {
+        let motores = self.dispositivos.iter().filter_map(|d| match d {
+            Dispositivo::Motor { id, .. } => Some(*id),
+            _ => None,
+        });
+        for (id, rotor) in motores.zip(rotores) {
+            self.velocidades.insert((id, 0), rotor.velocidade);
+            *self.voltas_dadas.entry(id).or_default() +=
+                rotor.velocidade * dt / std::f64::consts::TAU;
+        }
+    }
+
+    /// O ar que passa por cada motor, em l/min de ar livre.
+    pub(super) fn caudais_dos_motores(&self) -> Vec<Caudal> {
+        let mut out = Vec::new();
+        for d in &self.dispositivos {
+            let Dispositivo::Motor {
+                id,
+                a,
+                b,
+                escape,
+                motor,
+            } = d
+            else {
+                continue;
+            };
+            let velocidade = self.velocidades.get(&(*id, 0)).copied().unwrap_or(0.0);
+            let (de, para) = if velocidade >= 0.0 { (a, b) } else { (b, a) };
+            let kpa = self.pressoes.get(de).copied().unwrap_or(ATMOSFERA_KPA);
+            let lpm = motor.litros_volta * velocidade.abs() / std::f64::consts::TAU * 60.0 * kpa
+                / ATMOSFERA_KPA;
+            let pelo_meio = if escape.is_some() {
+                rotacao::PELO_MEIO
+            } else {
+                0.0
+            };
+            let mut passa = |para: Option<u32>, lpm: f64| {
+                out.push(Caudal {
+                    id: *id,
+                    de: Some(*de),
+                    para,
+                    lpm,
+                });
+            };
+            passa(Some(*para), lpm * (1.0 - pelo_meio));
+            if escape.is_some() {
+                passa(*escape, lpm * pelo_meio);
+            }
+        }
+        out
+    }
+
+    /// A velocidade de um motor de ar (rpm), positiva com o ar a entrar pela via 1.
+    pub fn motor_rpm(&self, id: u32) -> Option<f64> {
+        let e_motor = |d: &Dispositivo| matches!(d, Dispositivo::Motor { id: i, .. } if *i == id);
+        self.dispositivos.iter().any(e_motor).then(|| {
+            let velocidade = self.velocidades.get(&(id, 0)).copied().unwrap_or(0.0);
+            match velocidade.abs() < PARADO_RAD_S {
+                true => 0.0,
+                false => velocidade * 60.0 / std::f64::consts::TAU,
+            }
+        })
+    }
+
+    /// Se o motor de ar está a girar.
+    pub fn motor_girando(&self, id: u32) -> Option<bool> {
+        self.motor_rpm(id).map(|rpm| rpm != 0.0)
+    }
 }
 
-/// Câmara de um cilindro de ar.
-#[derive(Clone, Copy)]
-struct Camara {
-    /// Fração da pressão nominal.
-    pressao: f32,
-    enche: f32,
-    esvazia: f32,
+impl Atuador {
+    /// O número do último êmbolo.
+    fn ultimo(&self) -> u8 {
+        u8::from(matches!(self, Self::Posicoes(_)))
+    }
 }
 
-fn integra_pistao(p: &mut EstadoPistao, forca: f32, dt: f32) {
-    let vel_alvo = forca.clamp(-3.5, 3.5) * V_NOMINAL_CURSO_S;
-    let mut vel = p.vel_pm_s as f32 / 1000.0;
-    let alpha = (AMORTECIMENTO * dt).min(1.0);
-    vel += (vel_alvo - vel) * alpha;
-    if vel_alvo == 0.0 && vel.abs() < 0.005 {
-        vel = 0.0; // Senão o arredondamento deixava-o a deslizar para sempre.
+impl Dispositivo {
+    /// Um cilindro com as vias de avanço e de retorno; sem uma delas, é a mola que o leva.
+    pub fn cilindro(id: u32, vias: [Option<u32>; 2], cilindro: Cilindro) -> Self {
+        Self::Atuador {
+            id,
+            vias: vias.to_vec(),
+            camaras: Vec::new(),
+            atuador: Box::new(Atuador::Cilindro(cilindro)),
+            pistao: EstadoPistao::recolhido(),
+        }
     }
-    let mut pos = (f32::from(p.pos_pm) + p.resto_ppm as f32 / 1000.0) / 1000.0 + vel * dt;
-    if pos <= 0.0 {
-        pos = 0.0;
-        vel = 0.0;
-    } else if pos >= 1.0 {
-        pos = 1.0;
-        vel = 0.0;
-    }
-    let ppm = (pos * 1_000_000.0).round().clamp(0.0, 1_000_000.0) as i32;
-    p.pos_pm = (ppm / 1000) as u16;
-    p.resto_ppm = ppm % 1000;
-    p.vel_pm_s = (vel * 1000.0).round() as i32;
 }

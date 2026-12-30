@@ -288,7 +288,7 @@ fn image_data_uri(path: &str) -> Option<String> {
         return Some(trimmed.to_string());
     }
     let path = std::path::Path::new(trimmed);
-    let bytes = std::fs::read(path).ok()?;
+    let bytes = crate::base::disk::read(path).ok()?;
     let ext = path
         .extension()
         .and_then(|e| e.to_str())

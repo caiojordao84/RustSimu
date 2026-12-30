@@ -118,7 +118,7 @@ Vias de ar dos atuadores com eletroválvula (2026-12-22): os atuadores 10500–1
 - [x] Haste passante (`10505`)
 - [x] Garra paralela ou angular (`10506`)
 - [x] Ventosa com gerador de vácuo (`10507`). Ligue a via 2 do gerador `PAV1` ao borne superior 1 da ventosa. Com vácuo, a ventosa se comprime e segura a peça. Quando o vácuo cessa, a peça é liberada. Sem tubo, Y1+ e Y1− comandam o gerador integrado. Os SVGs `fontes-ar/vacuum_suction_cup_rest.svg` e `fontes-ar/vacuum_suction_cup_act.svg` são incorporados ao programa.
-- [x] Ventosa simples (`PAV1S`), na paleta de fluidos em Cilindros e motores: só a via 1, para ligar à via 2 do gerador `PAV1`, sem gerador integrado nem bornes elétricos. Com vácuo na via 1, agarra a peça. Os vacuostatos 7576/7588 vigiam a ventosa (10507 ou `PAV1S`) ou o gerador `PAV1` com a mesma TAG; com a TAG de origem `-P`, a única ventosa da folha. O pressostato de ar (`PSW1`, `PEW`) fecha a partir da pressão escrita no valor ("4 bar"); sem valor, com qualquer pressão; nunca com vácuo. SVG para rever em `fontes-ar/vacuum_suction_cup_simple_rest.svg` e `_act.svg`.
+- [x] Ventosa simples (`PAV1S`), na paleta de fluidos em Cilindros e motores: só a via 1, para ligar à via 2 do gerador `PAV1`, sem gerador integrado nem bornes elétricos. Com vácuo na via 1, agarra a peça. Os vacuostatos 7576/7588 vigiam a ventosa (10507 ou `PAV1S`) ou o gerador `PAV1` com a mesma TAG; com a TAG de origem `-P`, a única ventosa da folha. O pressostato de ar (`PSW1`, `PEW`) fecha a partir da pressão escrita no valor ("4 bar"); sem valor, com qualquer pressão; nunca com vácuo. Os SVG estão em `vacuo-blocos-ar/`, com um terceiro estado: a peça encostada, sem força que a segure.
 - [x] Atuador rotativo (`10508`)
 - [x] Motor pneumático reversível (`10509`), opção A. A seta externa à esquerda deixa o eixo livre. Com a válvula de fábrica 5/3C, Y1 gira no sentido horário e Y2 no anti-horário. Sem comando ou com os dois comandos ativos, o motor para, a seta desaparece e a marca mantém o último ângulo. A marca percorre uma órbita de 9 px em passos de 1% da volta. A paleta, a simulação e a exportação usam os SVGs incorporados `atuadores-eletrovalvula/reversible_air_motor_rest.svg` e `reversible_air_motor_act.svg`.
 
@@ -131,6 +131,9 @@ Vias de ar dos atuadores com eletroválvula (2026-12-22): os atuadores 10500–1
 - [x] Válvula de retenção (`HRETN`): fechada e aberta
 - [x] Reguladora de caudal (`HREGB`): só repouso
 - [x] Reguladora de caudal com retenção (`HREGU`): repouso e atuado
+
+- [x] Bloqueio e pressão (40 peças, `HCORT` a `HCARF`): aprovados em 28/12/2026. As vias e os estados de cada uma estão em `symbols/pneu/bloqueio_oleo/tabela.rs`
+- [x] Caudal, atuadores e medida (20 peças, `HBOC` a `HVAZM`): aprovados em 28/12/2026. As vias de cada uma estão em `symbols/pneu/caudal_oleo.rs`, `cilindro.rs`, `atuadores_oleo.rs` e `medida_oleo.rs`
 
 Opção A da revisão (2026-12-23), em `crates/rustsimu-core/desenhos/hidraulica/`. As peças de duas vias têm 9 u (72 px) entre a de cima e a de baixo, como as válvulas; os projetos antigos religam-se ao abrir (versão 6 da grelha). O código lê os SVG em `pneu/svg_editaveis.rs`: os bornes saem dos círculos `qet-terminal` e os nomes das vias do grupo `Port_Names`.
 

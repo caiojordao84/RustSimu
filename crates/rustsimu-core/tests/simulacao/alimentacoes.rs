@@ -148,7 +148,10 @@ fn transformador_so_trabalha_em_alternada_e_isola() {
         wire_between(12, 4000, pin(3012, 30, 60, 2), pin(9008, 30, 150, 0)),
         wire_between(13, 4009, pin(3012, 30, 60, 3), pin(9008, 30, 150, 1)),
     ]);
-    step_simulation(&mut doc_dc, 40);
+    // Ao ligar, o secundário dá um impulso; assente a corrente do primário, não dá nada.
+    for _ in 0..50 {
+        step_simulation(&mut doc_dc, 40);
+    }
     assert!(!doc_dc.sim.get(3).active, "Trafo NAO deve conduzir em CC");
 
     // Trafo 3~ (3017) com 3 fases primarias energizando motor 3~ (1000) no secundario isolado

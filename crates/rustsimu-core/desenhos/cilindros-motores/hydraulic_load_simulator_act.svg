@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HCAR" viewBox="-40 -120 368 136" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="368" height="136" color="#000000">
+  <title>Simulador de carga · Avançado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-28" y="-108" width="344" height="92" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Casing">
+      <rect x="-20" y="-100" width="152" height="64"/>
+      <rect x="-12" y="-92" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-36 4,-36 0,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-36 124,-36 120,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Casing">
+      <rect x="148" y="-100" width="152" height="64"/>
+      <rect x="156" y="-92" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="164,-36 172,-36 168,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="284,-36 292,-36 288,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rod">
+      <rect x="108" y="-76" width="152" height="16" fill="white"/>
+      <line x1="184" y1="-76" x2="184" y2="-60"/>
+    </g>
+    <g id="Piston">
+      <rect x="92" y="-92" width="16" height="48" fill="white"/>
+      <rect x="99" y="-92" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Piston">
+      <rect x="260" y="-92" width="16" height="48" fill="white"/>
+      <rect x="267" y="-92" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-28" x2="0" y2="-4"/>
+      <line x1="120" y1="-28" x2="120" y2="-4"/>
+      <line x1="168" y1="-28" x2="168" y2="-4"/>
+      <line x1="288" y1="-28" x2="288" y2="-4"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A1</text>
+    <text x="128" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B1</text>
+    <text x="176" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B2</text>
+    <text x="296" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A1"/>
+    <circle class="qet-terminal" cx="120" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B1"/>
+    <circle class="qet-terminal" cx="168" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="B2"/>
+    <circle class="qet-terminal" cx="288" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="s" data-kind="fluid" data-name="A2"/>
+  </g>
+</svg>

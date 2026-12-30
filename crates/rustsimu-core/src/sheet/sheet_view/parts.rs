@@ -1,13 +1,13 @@
 //! As formas de uma peça: o SVG dela ou os comandos do catálogo.
 
 use super::items::outline;
-use super::SheetView;
+use super::{SheetTokens, SheetView};
 use crate::base::scene::{
     Color, Frame, Horizontal, LineDash, Path, Point, Stroke, Text, Vector, Vertical,
 };
 use crate::model::{transform_offset_f32, SchematicItem};
 use crate::sheet::labels;
-use crate::symbols::svg_symbol::{SvgFill, SvgShape};
+use crate::symbols::svg_symbol::{SvgFill, SvgPen, SvgShape};
 use crate::symbols::{parse_vector_cmd, VectorPrimitive};
 
 /// Com que tinta se desenha o SVG de uma peça.
@@ -135,8 +135,7 @@ impl<'a> SheetView<'a> {
             self.world_to_screen(item.x1 as f32 + rx, item.y1 as f32 + ry)
         };
         for (shape, pen) in parsed.shapes_with_pens() {
-            // O vínculo mecânico é mais fino e o aviso é vermelho.
-            let color = if pen.alert { tok.danger } else { ink.color };
+            let (color, body) = pen_colours(tok, shape, pen, ink.color);
             let stroke = |width: f32, segments: &'static [f32]| Stroke {
                 line_dash: LineDash {
                     segments,
@@ -149,7 +148,7 @@ impl<'a> SheetView<'a> {
             let regular = stroke(ink.width, &[]);
             let dashes = stroke(ink.width, &[4.0, 3.0]);
             let fill_of = |fill: &SvgFill| match fill {
-                SvgFill::Solid => Some(color),
+                SvgFill::Solid => Some(body),
                 SvgFill::White => Some(ink.fill.unwrap_or(tok.sheet)),
                 SvgFill::Tint => Some(ink.fill.unwrap_or(Color { a: 0.08, ..tok.ink })),
                 SvgFill::None => ink.fill.filter(|_| !parsed.is_qet_native),
@@ -218,7 +217,10 @@ impl<'a> SheetView<'a> {
                         (true, false) => dashes,
                         (false, _) => regular,
                     };
-                    (outline(corners.into_iter(), true), fill_of(fill), stroke)
+                    // A caixa tracejada à volta de um conjunto não se enche: tapava o que lá está.
+                    let around = *dashed && *fill == SvgFill::None;
+                    let fill = fill_of(fill).filter(|_| !around);
+                    (outline(corners.into_iter(), true), fill, stroke)
                 }
                 SvgShape::Text {
                     x,
@@ -305,5 +307,24 @@ impl<'a> SheetView<'a> {
                 ..text
             });
         }
+    }
+}
+
+/// A cor do traço de uma forma e a de um corpo cheio. O vínculo mecânico é mais fino e o aviso é
+/// vermelho; num LED, as setas têm a cor da luz e o corpo tem-na por dentro.
+fn pen_colours(tok: SheetTokens, shape: &SvgShape, pen: SvgPen, ink: Color) -> (Color, Color) {
+    let line = if pen.alert { tok.danger } else { ink };
+    let Some(light) = pen.light else {
+        return (line, line);
+    };
+    let [r, g, b] = light.rgb;
+    let colour = Color::from_rgb8(r, g, b);
+    let body = Color {
+        a: light.opacity(),
+        ..colour
+    };
+    match shape {
+        SvgShape::Polygon { .. } => (line, body),
+        _ => (colour, colour),
     }
 }

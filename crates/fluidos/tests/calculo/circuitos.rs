@@ -2,11 +2,9 @@
 //!
 //! Montados à mão: o TP101_17 não tem exatamente fonte+5/2+cilindro+2 FC.
 
-use crate::Leituras;
+use crate::{acionada, cilindro_32, solenoide_e_mola, Leituras};
 use fluidos::contrato::{Acionamento, CursoCilindro, EstadoCarretel, NoFluido};
-use fluidos::motor::{
-    valvula_3_2_nc, valvula_5_2, ComandoEletrico, Dispositivo, MotorFluidos, Porta,
-};
+use fluidos::motor::{valvula_3_2_nc, valvula_5_2, Dispositivo, Haste, MotorFluidos, Porta};
 
 fn circuito_pneumatico() -> MotorFluidos {
     let mut m = MotorFluidos::novo();
@@ -26,42 +24,32 @@ fn circuito_pneumatico() -> MotorFluidos {
             Porta::nova("4", 40),
             Porta::nova("5", 50),
         ],
-        comando: ComandoEletrico::Nenhum,
+        carretel: None,
     });
-    m.dispositivos.push(Dispositivo::CilindroDuplo {
-        id: 5,
-        avanco: 40,
-        retorno: 20,
-        pistao: fluidos::contrato::EstadoPistao::recolhido(),
-    });
+    m.dispositivos.push(cilindro_32(5, 40, Some(20)));
     m.dispositivos.push(Dispositivo::Fonte { id: 20, no: 60 });
     m.dispositivos.push(Dispositivo::Escape { id: 21, no: 62 });
     m.dispositivos.push(Dispositivo::Fonte { id: 22, no: 70 });
     m.dispositivos.push(Dispositivo::Escape { id: 23, no: 72 });
-    m.dispositivos.push(Dispositivo::FimDeCurso {
-        id: 6,
-        cilindro: 5,
-        ativo_em: CursoCilindro::Avancado,
-        ativo: false,
-        valvula: valvula_3_2_nc(EstadoCarretel::Repouso, vec![Acionamento::Mecanico]),
-        portas: vec![
-            Porta::nova("1", 60),
-            Porta::nova("2", 61),
-            Porta::nova("3", 62),
-        ],
-    });
-    m.dispositivos.push(Dispositivo::FimDeCurso {
-        id: 7,
-        cilindro: 5,
-        ativo_em: CursoCilindro::Recolhido,
-        ativo: false,
-        valvula: valvula_3_2_nc(EstadoCarretel::Repouso, vec![Acionamento::Mecanico]),
-        portas: vec![
-            Porta::nova("1", 70),
-            Porta::nova("2", 71),
-            Porta::nova("3", 72),
-        ],
-    });
+    for (id, avancado, no) in [(6, true, 60), (7, false, 70)] {
+        let mut carretel = solenoide_e_mola();
+        carretel.esquerdo.haste = Some(Haste {
+            cilindro: 5,
+            avancado,
+            so_a_passar: false,
+            forca_n: 100.0,
+        });
+        m.dispositivos.push(Dispositivo::Direcional {
+            id,
+            valvula: valvula_3_2_nc(EstadoCarretel::Repouso, vec![Acionamento::Mecanico]),
+            portas: vec![
+                Porta::nova("1", no),
+                Porta::nova("2", no + 1),
+                Porta::nova("3", no + 2),
+            ],
+            carretel: Some(carretel),
+        });
+    }
     m
 }
 
@@ -78,24 +66,24 @@ fn prova_pneumatica_fonte_5_2_cilindro_fins_de_curso() {
     let mut m = circuito_pneumatico();
     m.passo();
     assert_eq!(m.curso_cilindro(5), Some(CursoCilindro::Recolhido));
-    assert_eq!(m.fim_de_curso_ativo(6), Some(false));
-    assert_eq!(m.fim_de_curso_ativo(7), Some(true));
+    assert!(!acionada(&m, 6));
+    assert!(acionada(&m, 7));
 
     set_manual(&mut m, EstadoCarretel::Acionado);
     m.passo();
     assert_eq!(m.curso_cilindro(5), Some(CursoCilindro::Avancado));
-    assert_eq!(m.fim_de_curso_ativo(6), Some(true));
-    assert_eq!(m.fim_de_curso_ativo(7), Some(false));
+    assert!(acionada(&m, 6));
+    assert!(!acionada(&m, 7));
 
     set_manual(&mut m, EstadoCarretel::Repouso);
     m.passo();
     assert_eq!(m.curso_cilindro(5), Some(CursoCilindro::Recolhido));
-    assert_eq!(m.fim_de_curso_ativo(7), Some(true));
+    assert!(acionada(&m, 7));
 }
 
 #[test]
 fn prova_eletropneumatica_solenoide_e_pressostato() {
-    // Mesma 5/2 com solenóide; “botão+bobina” = set_energizado(true).
+    // Mesma 5/2 com solenóide; “botão+bobina” = a força do solenoide.
     let mut m = MotorFluidos::novo();
     for n in [10u32, 20, 30, 40, 50] {
         m.garante_no(n);
@@ -113,17 +101,14 @@ fn prova_eletropneumatica_solenoide_e_pressostato() {
             Porta::nova("4", 40),
             Porta::nova("5", 50),
         ],
-        comando: ComandoEletrico::Monoestavel { energizado: false },
+        carretel: Some(solenoide_e_mola()),
     });
-    m.dispositivos.push(Dispositivo::CilindroDuplo {
-        id: 5,
-        avanco: 40,
-        retorno: 20,
-        pistao: fluidos::contrato::EstadoPistao::recolhido(),
-    });
+    m.dispositivos.push(cilindro_32(5, 40, Some(20)));
     m.dispositivos.push(Dispositivo::Pressostato {
         id: 8,
         no_ar: 40,
+        contra: None,
+        comuta: crate::QUALQUER_PRESSAO,
         contato_fechado: false,
     });
 
@@ -132,13 +117,13 @@ fn prova_eletropneumatica_solenoide_e_pressostato() {
     assert_eq!(m.contato_fechado(8), Some(false));
 
     // Botão energiza bobina → A1–A2 da válvula.
-    assert!(m.set_energizado(4, true));
+    m.comanda(4, 70.0, 0.0);
     m.passo();
     assert_eq!(m.no(40), NoFluido::Suprimento);
     assert_eq!(m.curso_cilindro(5), Some(CursoCilindro::Avancado));
     assert_eq!(m.contato_fechado(8), Some(true));
 
-    m.set_energizado(4, false);
+    m.comanda(4, 0.0, 0.0);
     m.passo();
     assert_eq!(m.curso_cilindro(5), Some(CursoCilindro::Recolhido));
     assert_eq!(m.contato_fechado(8), Some(false));

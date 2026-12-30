@@ -222,6 +222,7 @@ pub(crate) fn nudge(e: &mut Editor, op: EditOp, step: i32) {
 
 /// Desfazer ou refazer; a alteração pode ser noutra folha.
 pub(crate) fn travel(ui: &AppWindow, state: &mut State, back: bool) {
+    state.settle();
     let page = state.editor.active;
     let count = state.editor.pages.len();
     let open = state.props.as_ref().map(|p| p.id);

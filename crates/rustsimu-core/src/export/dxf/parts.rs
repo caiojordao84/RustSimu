@@ -50,10 +50,7 @@ pub(super) fn write(
         color,
     };
     if let Some(slug) = item.symbol_id_or_slug().filter(|slug| has_svg(slug)) {
-        let active = (item.symbol_state == Some('1'))
-            .then(|| get_parsed_svg(&format!("{slug}_active")))
-            .flatten();
-        if let Some(parsed) = active.or_else(|| get_parsed_svg(slug)) {
+        if let Some(parsed) = get_parsed_svg(&crate::symbols::pneu::chave_parada(item, slug)) {
             write_drawing(dxf, &parsed, &placed, options.show_terminals);
         }
     } else if let Some(sym) = symbol_of(item) {
@@ -93,7 +90,7 @@ fn write_ours(
         let color = if options.monochrome { 7 } else { 1 };
         dxf.text(Ink::new("TEXT", color), (x, y + 3.0), 2.8, &item.tag);
     }
-    if item.show_value == 1 && !item.value.is_empty() {
+    if item.show_value == 1 && crate::sheet::tag::has_value(item) {
         let (at, text) = labels::value(item);
         let (x, y) = at.top_left(text.chars().count(), 2.5);
         dxf.text(Ink::new("TEXT", 7), (x, y + 3.0), 2.5, &text);

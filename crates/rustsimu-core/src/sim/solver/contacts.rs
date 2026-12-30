@@ -71,6 +71,12 @@ pub(super) fn set_contacts(items: &[SchematicItem], sim: &mut SimState, commands
         let has = |tags: &HashSet<String>| !tag.is_empty() && tags.contains(&tag);
         let s = sim.get_mut(item.id);
         match item.tipo {
+            3021 | 3022 | 3033 | 3034 => s.active = super::sources::voltage(item) != 0.,
+            3025 | 3027..=3029 => {
+                s.active = crate::symbols::params::number(item, "rms") != Some(0.)
+            }
+            3023 => s.active = super::sources::connected(item),
+            3030 => s.active = s.manual_latched,
             // Fusíveis simples: conduzem até fundirem.
             5000..=5004 => s.active = !s.manual_latched,
             // Contactos auxiliares do relé térmico: à mão ou com o disparo do relé.

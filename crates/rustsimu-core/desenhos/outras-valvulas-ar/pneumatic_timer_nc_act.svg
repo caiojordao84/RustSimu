@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="PTNF" viewBox="-160 -16 272 104" data-generator="rustsimu-simbolos" data-standard="48px" width="272" height="104" color="#000000">
+  <title>Temporizador pneumático, NF · Tempo esgotado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Spool">
+      <rect x="-12" y="12" width="48" height="48"/>
+      <rect x="36" y="12" width="48" height="48"/>
+      <line x1="0" y1="49.65" x2="0" y2="34.35"/>
+      <polygon points="0,22.35 4,34.35 -4,34.35" fill="#000000" stroke="none"/>
+      <line x1="24" y1="60" x2="24" y2="52"/>
+      <line x1="20" y1="52" x2="28" y2="52"/>
+      <line x1="52.329" y1="20.658" x2="62.305" y2="40.609"/>
+      <polygon points="67.671,51.342 58.727,42.398 65.882,38.82" fill="#000000" stroke="none"/>
+      <line x1="48" y1="60" x2="48" y2="52"/>
+      <line x1="44" y1="52" x2="52" y2="52"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="0" y1="60" x2="0" y2="68"/>
+    </g>
+    <g id="Exhaust">
+      <line x1="24" y1="60" x2="24" y2="64"/>
+      <polygon points="20,64 28,64 24,72"/>
+    </g>
+    <g id="Spring">
+      <line x1="84" y1="30" x2="87.36" y2="42"/>
+      <line x1="87.36" y1="42" x2="89.12" y2="30"/>
+      <line x1="89.12" y1="30" x2="92.64" y2="42"/>
+      <line x1="92.64" y1="42" x2="94.4" y2="30"/>
+      <line x1="94.4" y1="30" x2="97.92" y2="42"/>
+      <line x1="97.92" y1="42" x2="100" y2="30"/>
+    </g>
+    <g id="Delay">
+      <rect x="-72" y="16" width="60" height="40"/>
+      <line x1="-72" y1="36" x2="-40" y2="36"/>
+      <path d="M-63 27.5 A10.6 10.6 0 0 0 -45 27.5"/>
+      <path d="M-63 44.5 A10.6 10.6 0 0 1 -45 44.5"/>
+      <line x1="-64" y1="49" x2="-47.783" y2="28.037"/>
+      <polygon points="-43.5,22.5 -45.806,29.566 -49.76,26.507" fill="#000000" stroke="none"/>
+      <path d="M-34 30 A6 6 0 0 0 -34 42"/>
+      <path d="M-24 30 A6 6 0 0 1 -24 42"/>
+      <line x1="-34" y1="30" x2="-24" y2="30"/>
+      <line x1="-34" y1="42" x2="-24" y2="42"/>
+      <line x1="-18" y1="36" x2="-12" y2="36"/>
+    </g>
+    <g id="Signal">
+      <line x1="0" y1="64" x2="-144" y2="64" stroke-dasharray="3 2"/>
+      <line x1="-144" y1="64" x2="-144" y2="36" stroke-dasharray="3 2"/>
+      <line x1="-144" y1="36" x2="-72" y2="36" stroke-dasharray="3 2"/>
+      <circle cx="0" cy="64" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="-9" y="5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+    <text x="-9" y="72" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="14" y="76" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">3</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="2"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="24" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="3"/>
+  </g>
+</svg>

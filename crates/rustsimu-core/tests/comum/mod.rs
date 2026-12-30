@@ -1,6 +1,9 @@
 //! Ajudas que mais de um programa de testes usa. Cada um usa só uma parte delas.
 #![allow(dead_code)]
 
+pub mod bancada;
+pub mod ct;
+
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -8,10 +11,11 @@ use rustsimu_core::base::cp1252::decode_cad_bytes;
 use rustsimu_core::export::ExportOptions;
 use rustsimu_core::files::cad::parse_cad_str;
 use rustsimu_core::files::io::load_project;
+use rustsimu_core::library::{fluid_entries, LibraryPart};
 use rustsimu_core::model::{SchematicDocument, SchematicItem};
 use rustsimu_core::symbols::canonical::global_dictionary;
-use rustsimu_core::symbols::find_symbol;
 use rustsimu_core::symbols::svg_symbol::{get_parsed_svg, ParsedSvgSymbol};
+use rustsimu_core::symbols::{find_symbol, symbol_catalog};
 use rustsimu_core::text::failure::Failure;
 
 /// Uma pasta só de um teste, que se apaga no fim.
@@ -105,6 +109,19 @@ pub fn library_item(id: i32, slug: &str, x: i32, y: i32) -> SchematicItem {
     let mut item = SchematicItem::new_symbol(id, 20000, x, y, "-X");
     item.qet_type = Some(slug.to_string());
     item
+}
+
+/// Todas as peças da nossa biblioteca, uma vez cada.
+pub fn every_part() -> Vec<LibraryPart> {
+    let native = symbol_catalog();
+    let native = native.iter().map(|s| LibraryPart::Native(s.tipo));
+    let fluids = (0..=4).flat_map(fluid_entries);
+    let fluids = fluids.map(|e| LibraryPart::Fluid(e.classe.to_string()));
+    let mut seen = std::collections::HashSet::new();
+    native
+        .chain(fluids)
+        .filter(|p| seen.insert(p.code()))
+        .collect()
 }
 
 /// Todas as peças do catálogo, com o desenho já lido.

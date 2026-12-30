@@ -33,6 +33,24 @@ pub const TOUCH: ShortcutSection = ShortcutSection {
     ],
 };
 
+/// Os atalhos que o navegador guarda para ele, e os que os trocam numa página.
+const IN_BROWSER: [(&str, &str); 5] = [
+    ("Ctrl + N / Ctrl + O", "Alt + N / Ctrl + O"),
+    ("Ctrl + T", "Alt + T"),
+    ("Ctrl + W", "Alt + W"),
+    ("Ctrl + PgDn / Ctrl + PgUp", "Alt + PgDn / Alt + PgUp"),
+    (
+        "Ctrl + Tab / Ctrl + Shift + Tab",
+        "Alt + Shift + PgDn / Alt + Shift + PgUp",
+    ),
+];
+
+/// As teclas de um atalho quando o programa está numa página.
+pub fn in_browser(keys: &'static str) -> &'static str {
+    let found = IN_BROWSER.iter().find(|(here, _)| *here == keys);
+    found.map_or(keys, |(_, there)| there)
+}
+
 pub const XREF_SEARCH: Shortcut = s("Ctrl + F", "Procurar referências cruzadas...");
 pub const PROJECT_CHECK: Shortcut = s("F8", "Verificar o projeto...");
 pub const SHEET_TREE: Shortcut = s("F9", "Árvore de folhas");

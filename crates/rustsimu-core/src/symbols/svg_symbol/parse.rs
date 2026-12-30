@@ -36,7 +36,7 @@ pub fn parse_svg_content(xml: &str) -> Result<ParsedSvgSymbol, String> {
     for node in root.descendants().filter(|n| n.is_element()) {
         let pen = shapes::pen_of(node, base_width);
         let mut fill = parse_svg_fill_attr(node.attribute("fill"));
-        if pen.alert && fill == SvgFill::Tint {
+        if (pen.alert || pen.light.is_some()) && fill == SvgFill::Tint {
             fill = SvgFill::Solid;
         }
         let Some(shape) = shapes::shape_of(node, fill) else {

@@ -297,7 +297,7 @@ fn fill(ui: &AppWindow, s: &mut State) {
             g.set_problems(problems.collect::<Vec<_>>().join("\n").into());
             let outdated = libraries::outdated(&s.editor.pages, library);
             g.set_outdated(outdated as i32);
-            g.set_has_folder(!s.folders.device);
+            g.set_has_folder(!s.folders.inside());
             g.set_page(1);
             s.symbols.last = Some(key);
         }

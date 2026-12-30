@@ -9,8 +9,9 @@ use crate::project::cables::CableChange;
 use crate::project::numbering::WireChange;
 use crate::sim::timers::{self, TimerScaleMultiplier};
 use crate::symbols::config::{
-    apply_native_actuator_config, parse_native_actuator_config, CoilPattern, NativeValveType,
+    apply_native_actuator_config, parse_native_actuator_config, CoilPattern,
 };
+use crate::symbols::params::{self, lamps, passives, semiconductors, supply::PRESSURE, Kind};
 use crate::symbols::pneu::valvula::ConfigValvula;
 use crate::symbols::{detect_contact_kind, symbol_of};
 use crate::text::i18n::AppLanguage;
@@ -50,7 +51,6 @@ pub enum Change {
     TimerOffAdjust(f64),
     /// 0 PNP, 1 NPN, 2 dois fios.
     Detector(i32),
-    ActuatorValve(NativeValveType),
     ActuatorTag(ActuatorTag, String),
     /// Soma às velocidades de avanço e de recuo, em percentagem.
     ActuatorSpeed(i32, i32),
@@ -70,6 +70,12 @@ pub enum Change {
     FlowUnit(PneuFlowUnit),
     Flow(String),
     FlowAdjust(f32),
+    /// Um ajuste declarado da peça ([`crate::symbols::params`]), pela chave.
+    Param(&'static str, String),
+    /// Uma faixa de uma resistência, e a cor dela: ver [`crate::symbols::bands`].
+    Band(usize, usize),
+    /// Uma falha declarada, ligada ou desligada.
+    Fault(&'static str, bool),
     /// Código de uma válvula configurável.
     Valve(String),
     Text(String),
@@ -249,12 +255,7 @@ fn change_actuator(item: &mut SchematicItem, change: Change) {
         return;
     }
     let mut cfg = parse_native_actuator_config(item);
-    let mut code = None;
     match change {
-        Change::ActuatorValve(valve) => {
-            cfg.valve_type = valve;
-            code = Some(valve.as_code().to_string());
-        }
         Change::ActuatorTag(which, tag) => {
             *match which {
                 ActuatorTag::CoilAdvance => &mut cfg.coil_advance_tag,
@@ -271,9 +272,6 @@ fn change_actuator(item: &mut SchematicItem, change: Change) {
         _ => return,
     }
     apply_native_actuator_config(item, &cfg);
-    if let Some(code) = code {
-        item.value = code;
-    }
 }
 
 /// Aplica a alteração. O que não faz sentido nesta peça não muda nada.
@@ -318,7 +316,7 @@ pub fn apply(item: &mut SchematicItem, change: Change) {
             }
             .to_string();
         }
-        Change::ActuatorValve(_) | Change::ActuatorTag(..) | Change::ActuatorSpeed(..) => {
+        Change::ActuatorTag(..) | Change::ActuatorSpeed(..) => {
             change_actuator(item, change);
         }
         Change::LampColor(rgb) | Change::Color(rgb) => item.color = rgb,
@@ -334,6 +332,29 @@ pub fn apply(item: &mut SchematicItem, change: Change) {
         | Change::FlowUnit(_)
         | Change::Flow(_)
         | Change::FlowAdjust(_) => change_air_supply(item, change),
+        Change::Param(key, text) => {
+            crate::symbols::params::set(item, key, &text);
+            if key == passives::BANDS {
+                crate::symbols::bands::settle(item);
+            }
+            // A curva de um fusível, o tipo de um díodo e a cor de um LED trazem os valores típicos.
+            for (other, value) in passives::typical(key, &text) {
+                crate::symbols::params::set(item, other, &value);
+            }
+            let part = item.tipo.to_string();
+            if let Some((by, value)) = lamps::typical(&part, key) {
+                crate::symbols::params::set(item, by, value);
+            }
+            for (other, value) in semiconductors::typical(&part, key, &text) {
+                crate::symbols::params::set(item, other, &value.to_string());
+            }
+        }
+        Change::Band(band, colour) => {
+            if let Some(new) = crate::symbols::bands::with(item, band, colour) {
+                *item = new;
+            }
+        }
+        Change::Fault(key, on) => crate::symbols::params::set_fault(item, key, on),
         Change::Valve(code) => set_valve(item, code),
         Change::Text(_)
         | Change::TextBold(_)
@@ -436,13 +457,23 @@ fn change_timer(item: &mut SchematicItem, change: Change) {
     }
 }
 
+/// A menor pressão que a peça aceita: só uma fonte pode aspirar.
+pub fn least(item: &SchematicItem, unit: PneuPressureUnit) -> f32 {
+    let source = params::of(item).and_then(|p| p.param(PRESSURE));
+    match source.map(|p| p.kind) {
+        Some(Kind::Number { min, .. }) => unit.from_mpa(min as f32),
+        _ => 0.0,
+    }
+}
+
 /// A pressão e a vazão de uma fonte de ar: a unidade e o valor, nos bornes 2 a 5.
 fn change_air_supply(item: &mut SchematicItem, change: Change) {
     match change {
         Change::PressureUnit(unit) => {
             let value = unit.from_mpa(item.pneu_pressure_mpa());
             item.pins[1] = unit.as_code().to_string();
-            item.pins[2] = unit.format_value(value.clamp(0.0, unit.max_value()));
+            let least = least(item, unit);
+            item.pins[2] = unit.format_value(value.clamp(least, unit.max_value()));
         }
         Change::Pressure(text) => {
             if item.pins[1].trim().is_empty() {
@@ -452,7 +483,8 @@ fn change_air_supply(item: &mut SchematicItem, change: Change) {
         }
         Change::PressureAdjust(delta) => {
             let unit = item.pneu_pressure_unit();
-            let value = (item.pneu_pressure_value() + delta).clamp(0.0, unit.max_value());
+            let value =
+                (item.pneu_pressure_value() + delta).clamp(least(item, unit), unit.max_value());
             item.pins[1] = unit.as_code().to_string();
             item.pins[2] = unit.format_value(value);
         }

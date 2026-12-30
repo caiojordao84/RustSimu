@@ -1,0 +1,2583 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vazão, atuadores e medida do óleo · RustSimu</title>
+<style>
+#rs-ar .rs-scene {container-type:size;display:grid;place-items:center;min-width:0}
+#rs-ar .rs-art {
+  position:relative;container-type:inline-size;
+  width:min(94cqw,calc(96cqh * var(--ratio)),calc(4px * var(--width)));
+  aspect-ratio:var(--ratio);
+}
+#rs-ar .rs-art>svg {display:block;width:100%;height:100%}
+#rs-ar .rs-art.is-active {color:var(--green)}
+#rs-ar .rs-art .qet-terminal {fill:var(--red);stroke:none}
+#rs-ar .rs-art span {
+  position:absolute;white-space:nowrap;font-family:Arial,sans-serif;font-weight:600;
+  font-variant-numeric:tabular-nums;line-height:1.1;
+}
+#rs-ar .rs-pin {font-size:clamp(11px,calc(700cqw / var(--width)),22px);transform:translateY(-50%)}
+#rs-ar .rs-art .rs-top {transform:translate(-50%,-50%);font-size:clamp(10px,calc(620cqw / var(--width)),22px)}
+#rs-ar .rs-reading {font-size:calc(15cqw * var(--diameter) / var(--width));transform:translate(-50%,-50%)}
+:root {
+  color-scheme:light dark;
+  --background:light-dark(#f5f7fa,#12171f);
+  --card:light-dark(#fff,#19212b);
+  --foreground:light-dark(#14263b,#e4ecf7);
+  --muted:light-dark(#55697e,#a3b6cd);
+  --border:light-dark(#dce3eb,#334351);
+  --soft:light-dark(#edf3f7,#243241);
+  --blue:light-dark(#135caa,#80bdff);
+  --tint:light-dark(#eaf3ff,#1d3650);
+  --red:light-dark(#dc2626,#ff7474);
+  --green:light-dark(#00815c,#57d6a5);
+  --mono:ui-monospace,'Cascadia Mono','Liberation Mono',monospace;
+  font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;
+  color:var(--foreground);
+  background:var(--background);
+}
+* {box-sizing:border-box}
+body,h1,h2,p,figure {margin:0}
+button,select,input {font:inherit;color:inherit}
+button,a {cursor:pointer;touch-action:manipulation}
+button {border:0;background:transparent;padding:0}
+input,select {accent-color:var(--blue)}
+select,.edit input {border:1px solid var(--border);border-radius:8px;background:var(--card);padding:8px 10px;max-width:100%}
+:focus-visible {outline:3px solid var(--blue);outline-offset:3px}
+[hidden] {display:none!important}
+.mast {border-bottom:1px solid var(--border);background:var(--card)}
+.bar,.layout {width:min(1260px,94%);margin:auto}
+.bar,.brand,.head,.mode,.labels,.sheet-top,.rs-caption,.setting,.edit,.ports,.meta,.subline,.download {display:flex;align-items:center}
+.bar {min-height:68px;gap:22px}
+.brand {gap:10px;font-size:20px;letter-spacing:-.7px;font-weight:720}
+.brand svg {color:var(--blue)}
+.subline {gap:12px;border-left:1px solid var(--border);padding-left:22px;color:var(--muted);font-size:14px}
+.edition {margin-left:auto;color:var(--blue);font-weight:600;white-space:nowrap}
+.layout {margin-block:28px;display:grid;grid-template-columns:310px minmax(0,1fr);gap:30px}
+#catalog h2 {font-size:14px;font-weight:650;line-height:1.4;margin:0 0 8px;padding:0 10px}
+#catalog section+section {margin-top:22px}
+.entry {display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;
+  text-align:left;padding:6px 10px;min-height:48px;width:100%;border-radius:8px;line-height:1.3;font-size:14px}
+.entry+.entry {margin-top:2px}
+.entry svg {width:34px;height:34px;display:block}
+.entry .rs-line {stroke-width:2.6}
+.entry .qet-terminal {fill:currentColor}
+.entry:hover,.mode button:hover {background:var(--soft)}
+.entry[aria-pressed=true] {background:var(--tint);box-shadow:inset 3px 0 0 var(--blue);color:var(--blue);font-weight:620}
+.entry code {font:12px var(--mono);color:var(--muted)}
+.entry[aria-pressed=true] code {color:inherit}
+main {min-width:0}
+.head {justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+.meta {color:var(--muted);font-size:13px;gap:10px;margin-bottom:4px}
+.meta code {color:var(--blue);font:600 14px var(--mono)}
+.meta span {padding-left:10px;border-left:1px solid var(--border)}
+h1 {font-size:clamp(22px,2.1vw,30px);line-height:1.22;font-weight:640;letter-spacing:-.035em;text-wrap:balance}
+.mode {border-radius:10px;padding:3px;background:var(--soft);border:1px solid var(--border)}
+.mode button {font-size:14px;min-height:34px;padding:4px 14px;border-radius:7px;color:var(--muted)}
+.mode button[aria-pressed=true] {color:var(--foreground);background:var(--card);box-shadow:0 1px 3px #162a4520;font-weight:600}
+.board {border:1px solid var(--border);background:var(--card);border-radius:16px;overflow:hidden}
+.sheet-top {justify-content:space-between;padding:14px 20px;gap:12px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.sheet-top strong {font-weight:620}
+.labels {gap:6px;font-size:14px;color:var(--muted);cursor:pointer}
+.labels input {width:16px;height:16px}
+.rs-stage {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rs-stage figure:only-child {grid-column:1/-1}
+.rs-stage figure+figure {border-inline-start:1px solid var(--border)}
+.rs-caption {justify-content:space-between;gap:8px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--border);min-height:64px;font-weight:580;font-size:14px}
+.rs-caption .on {color:var(--green)}
+.rs-scene {
+  height:clamp(294px,30vw,415px);
+  background-image:radial-gradient(circle,color-mix(in srgb,var(--foreground) 13%,transparent) 0.75px,transparent 1.1px);
+  background-size:18px 18px;background-position:center;
+}
+.download {color:var(--blue);gap:6px;text-decoration:none;font-size:13px;white-space:nowrap;border-radius:6px;padding:5px 8px}
+.download:hover {background:var(--tint)}
+.details {padding:20px;border-top:1px solid var(--border)}
+.details p {max-width:74ch;text-wrap:pretty}
+.ports {gap:12px 26px;flex-wrap:wrap;margin-top:16px}
+.ports span {display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.ports b {color:var(--foreground);font:600 14px var(--mono);border:1px solid var(--border);background:var(--background);min-width:28px;padding:5px 6px;border-radius:5px;text-align:center}
+.setting {padding:16px 20px;border-top:1px solid var(--border);gap:14px;flex-wrap:wrap;background:color-mix(in srgb,var(--tint) 42%,var(--card))}
+.setting label {font-size:14px}
+.setting output {font:600 15px var(--mono);min-width:8ch;text-align:right}
+.setting input[type=range] {flex:1;min-width:100px;margin:0}
+.edit {gap:8px}
+.edit input {width:7ch;font:600 16px var(--mono)}
+.foot {color:var(--muted);font-size:13px;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;margin:14px 4px 0}
+#select-label {display:none}
+#rs-ar.no-label .rs-pin {display:none}
+@media(min-width:1000px) and (max-width:1150px){
+  .layout {grid-template-columns:285px minmax(0,1fr);gap:22px}
+}
+@media(max-width:999px) {
+  #catalog {display:none}
+  .layout {display:block;width:min(94%,820px);margin-top:18px}
+  #select-label {display:grid;gap:5px;color:var(--muted);font-size:14px;margin-bottom:18px}
+  #part {width:100%;font-size:16px;color:var(--foreground);min-width:0}
+  .rs-scene {height:clamp(240px,42vw,340px)}
+}
+@media(max-width:610px) {
+  .rs-stage {grid-template-columns:minmax(0,1fr)}
+  .rs-stage figure+figure {border-inline-start:0;border-top:1px solid var(--border)}
+  .bar {min-height:58px}.subline {display:none}
+  .rs-caption,.details,.sheet-top,.setting {padding:12px 14px}
+  .rs-caption {min-height:50px}
+  .rs-scene {height:clamp(205px,65vw,275px)}
+  .head {gap:12px;margin-bottom:14px}
+}
+@media(pointer:coarse) {
+  .mode button,.download,.labels {min-height:44px}
+}
+
+#rs-ar .plate .qet-terminal,#rs-ar .entry .qet-terminal {fill:currentColor}
+#rs-ar .rs-art .qet-terminal {fill:var(--red)}
+.rs-stage.n3 {grid-template-columns:repeat(3,minmax(0,1fr))}
+.rs-stage.n1 {grid-template-columns:minmax(0,1fr)}
+.rs-stage.n1 figure {display:flex;flex-direction:column}
+.rs-stage.n1 .rs-caption {order:-1}
+.rs-stage.n1 figure+figure {border-inline-start:0;border-top:1px solid var(--border)}
+#rs-ar .fundo {fill:var(--card)}
+.plate {display:flex;flex-wrap:wrap;gap:10px;padding:16px}
+.plate button {display:grid;gap:8px;justify-items:center;align-content:end;padding:14px 10px 10px;border-radius:10px;
+  flex:1 1 auto;min-width:min(150px,100%);border:1px solid var(--border);font-size:13px;line-height:1.3;text-align:center}
+.plate button:hover {background:var(--soft)}
+.plate svg {max-width:100%;height:auto}
+.plate small {color:var(--muted);font:12px var(--mono)}
+.plate span {max-width:22ch}
+.plate-title {font-size:15px;font-weight:650;padding:18px 20px 0}
+.plate+.plate-title {border-top:1px solid var(--border)}
+.entry[value=""] {grid-template-columns:minmax(0,1fr);margin-bottom:14px}
+@media(max-width:760px) {.rs-stage figure {display:flex;flex-direction:column} .rs-stage .rs-caption {order:-1} .rs-stage.n3 {grid-template-columns:minmax(0,1fr)}
+  .rs-stage.n3 figure+figure {border-inline-start:0;border-top:1px solid var(--border)}}
+</style>
+</head>
+<body>
+<div id="rs-ar">
+  <header class="mast"><div class="bar"><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="16" cy="16" r="10"/><path d="M16 0V6M16 26V32M26 14H32M26 18H32"/>
+          <path d="M16 8L11 15H21Z" stroke="none" fill="currentColor"/>
+        </svg> RustSimu</div>
+    <span class="subline">Vazão, atuadores e medida do óleo</span><span class="edition">Opção A</span></div></header>
+  <div class="layout">
+    <nav id="catalog" aria-label="Componentes"></nav>
+    <main>
+      <label id="select-label">Componente<select id="part"></select></label>
+      <div class="head"><div><div class="meta"><code id="code"></code><span id="ficha"></span></div>
+        <h1 id="name" aria-live="polite"></h1></div>
+        <div class="mode" role="group" aria-label="Visualização" id="mode">
+          <button type="button" id="states">Estados</button><button type="button" id="compare">Comparar com o atual</button></div></div>
+      <div class="board">
+        <div class="sheet-top"><strong id="heading"></strong>
+          <label class="labels"><input type="checkbox" id="labels" checked>Nomes das vias</label></div>
+        <div id="stage" class="rs-stage"></div>
+        <div class="details"><p id="note"></p><div class="ports" id="ports"></div></div>
+      </div>
+      <div class="foot"><span id="scale"></span><span>Os bornes ficam no mesmo lugar em todos os estados.</span></div>
+    </main>
+  </div>
+<template id="rs-parts">
+<svg data-state="0" data-code="HBOC" xmlns="http://www.w3.org/2000/svg" data-code="HBOC" viewBox="-16 -16 40 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="40" height="104" color="#000000">
+  <title>Bocal · Único</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="68"/>
+    </g>
+    <g id="Throttle">
+      <path d="M-5 29.5 A8.54 8.54 0 0 1 -5 42.5"/>
+      <path d="M5 29.5 A8.54 8.54 0 0 0 5 42.5"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="2"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="1"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HREGB" xmlns="http://www.w3.org/2000/svg" data-code="HREGB" viewBox="-32 -16 64 104" data-generator="rustsimu-simbolos" data-standard="48px" width="64" height="104" color="#000000">
+  <title>Reguladora de vazão · Regulação nos dois sentidos</title>
+  
+  <g class="rs-line"  fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" id="Layer_1">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="68" id="Ports_line_1"/>
+    </g>
+    <g id="Throttle">
+      <path d="M-5 29.5 A8.54 8.54 0 0 1 -5 42.5" id="Throttle_path_1"/>
+      <path d="M5 29.5 A8.54 8.54 0 0 0 5 42.5" id="Throttle_path_2"/>
+      <line x1="-9" y1="49" x2="5.6" y2="27.9" id="Throttle_line_3"/>
+      <polygon points="9,23 7.6,29.3 3.65,26.57" fill="#000000" stroke="none" class="rs-solid"  id="Throttle_polygon_4"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="7" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato" id="Port_Names_Label_1">2</text>
+    <text x="8" y="74.5" font-size="7" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato" id="Port_Names_Label_2">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal"  cx="0" cy="0" r="4" data-pin="0" data-orientation="n" data-kind="fluid" data-name="2" id="Connectors_circle_1"/>
+    <circle class="qet-terminal"  cx="0" cy="72" r="4" data-pin="1" data-orientation="s" data-kind="fluid" data-name="1" id="Connectors_circle_2"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HORI" xmlns="http://www.w3.org/2000/svg" data-code="HORI" viewBox="-24 -16 48 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="48" height="104" color="#000000">
+  <title>Orifício · Único</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="68"/>
+    </g>
+    <g id="Orifice">
+      <line x1="-10" y1="29" x2="-3" y2="36"/>
+      <line x1="-3" y1="36" x2="-10" y2="43"/>
+      <line x1="10" y1="29" x2="3" y2="36"/>
+      <line x1="3" y1="36" x2="10" y2="43"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="2"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="1"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HORV" xmlns="http://www.w3.org/2000/svg" data-code="HORV" viewBox="-24 -16 48 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="48" height="104" color="#000000">
+  <title>Orifício variável · Único</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="68"/>
+    </g>
+    <g id="Orifice">
+      <line x1="-10" y1="29" x2="-3" y2="36"/>
+      <line x1="-3" y1="36" x2="-10" y2="43"/>
+      <line x1="10" y1="29" x2="3" y2="36"/>
+      <line x1="3" y1="36" x2="10" y2="43"/>
+    </g>
+    <g id="Adjustment">
+      <line x1="-9" y1="49" x2="5.3" y2="28.344"/>
+      <polygon points="9,23 7.273,29.71 3.327,26.978" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="2"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="1"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HREGU" xmlns="http://www.w3.org/2000/svg" data-code="HREGU" viewBox="-30 -16 72 104" data-generator="rustsimu-simbolos" data-standard="48px" width="72" height="104" color="#000000">
+  <title>Reguladora de vazão com retenção · Regulado · 1 → 2</title>
+  
+  <g class="rs-line"  fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" id="Layer_1">
+    <g id="Body">
+      <rect x="-14" y="8" width="40" height="56" stroke-width=".8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5" id="Body_rect_1"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="68" id="Ports_line_1"/>
+    </g>
+    <g id="Throttle">
+      <path d="M-5 29.5 A8.54 8.54 0 0 1 -5 42.5" id="Throttle_path_1"/>
+      <path d="M5 29.5 A8.54 8.54 0 0 0 5 42.5" id="Throttle_path_2"/>
+      <line x1="-9" y1="49" x2="5.6" y2="27.9" id="Throttle_line_3"/>
+      <polygon points="9,23 7.6,29.3 3.65,26.57" fill="#000000" stroke="none" class="rs-solid"  id="Throttle_polygon_4"/>
+    </g>
+    <g id="Check_Valve">
+      <polyline points="0,16 16,16 16,29" id="Check_Valve_polyline_1"/>
+      <polyline points="10,35 16,29 22,35" id="Check_Valve_polyline_2"/>
+      <circle cx="16" cy="34.657" r="4" id="Check_Valve_circle_3"/>
+      <polyline points="16,38.657 16,56 0,56" id="Check_Valve_polyline_4"/>
+      <circle cx="0" cy="16" r="1.5" fill="#000000" stroke="none" class="rs-solid"  id="Check_Valve_circle_5"/>
+      <circle cx="0" cy="56" r="1.5" fill="#000000" stroke="none" class="rs-solid"  id="Check_Valve_circle_6"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="7" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato" id="Port_Names_Label_1">2</text>
+    <text x="8" y="74.5" font-size="7" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato" id="Port_Names_Label_2">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal"  cx="0" cy="0" r="4" data-pin="0" data-orientation="n" data-kind="fluid" data-name="2" id="Connectors_circle_1"/>
+    <circle class="qet-terminal"  cx="0" cy="72" r="4" data-pin="1" data-orientation="s" data-kind="fluid" data-name="1" id="Connectors_circle_2"/>
+  </g>
+</svg>
+<svg data-state="1" data-code="HREGU" xmlns="http://www.w3.org/2000/svg" data-code="HREGU" viewBox="-30 -16 72 104" data-generator="rustsimu-simbolos" data-standard="48px" width="72" height="104" color="#000000">
+  <title>Reguladora de vazão com retenção · Livre · 2 → 1</title>
+  
+  <g class="rs-line"  fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" id="Layer_1">
+    <g id="Body">
+      <rect x="-14" y="8" width="40" height="56" stroke-width=".8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5" id="Body_rect_1"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="68" id="Ports_line_1"/>
+    </g>
+    <g id="Throttle">
+      <path d="M-5 29.5 A8.54 8.54 0 0 1 -5 42.5" id="Throttle_path_1"/>
+      <path d="M5 29.5 A8.54 8.54 0 0 0 5 42.5" id="Throttle_path_2"/>
+      <line x1="-9" y1="49" x2="5.6" y2="27.9" id="Throttle_line_3"/>
+      <polygon points="9,23 7.6,29.3 3.65,26.57" fill="#000000" stroke="none" class="rs-solid"  id="Throttle_polygon_4"/>
+    </g>
+    <g id="Check_Valve">
+      <polyline points="0,16 16,16 16,29" id="Check_Valve_polyline_1"/>
+      <polyline points="10,35 16,29 22,35" id="Check_Valve_polyline_2"/>
+      <circle cx="16" cy="41" r="4" id="Check_Valve_circle_3"/>
+      <polyline points="16,45 16,56 0,56" id="Check_Valve_polyline_4"/>
+      <circle cx="0" cy="16" r="1.5" fill="#000000" stroke="none" class="rs-solid"  id="Check_Valve_circle_5"/>
+      <circle cx="0" cy="56" r="1.5" fill="#000000" stroke="none" class="rs-solid"  id="Check_Valve_circle_6"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="7" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato" id="Port_Names_Label_1">2</text>
+    <text x="8" y="74.5" font-size="7" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato" id="Port_Names_Label_2">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal"  cx="0" cy="0" r="4" data-pin="0" data-orientation="n" data-kind="fluid" data-name="2" id="Connectors_circle_1"/>
+    <circle class="qet-terminal"  cx="0" cy="72" r="4" data-pin="1" data-orientation="s" data-kind="fluid" data-name="1" id="Connectors_circle_2"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HRV2" xmlns="http://www.w3.org/2000/svg" data-code="HRV2" viewBox="-40 -16 80 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="80" height="104" color="#000000">
+  <title>Reguladora de vazão de 2 vias · Único</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="60" x2="0" y2="68"/>
+      <line x1="0" y1="4" x2="0" y2="12"/>
+    </g>
+    <g id="Body">
+      <rect x="-24" y="12" width="48" height="48"/>
+    </g>
+    <g id="Flow">
+      <line x1="0" y1="60" x2="0" y2="22"/>
+      <polygon points="0,13 3,22 -3,22" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Throttle">
+      <path d="M-5 33.5 A8.54 8.54 0 0 1 -5 46.5"/>
+      <path d="M5 33.5 A8.54 8.54 0 0 0 5 46.5"/>
+    </g>
+    <g id="Adjustment">
+      <line x1="-9" y1="53" x2="5.3" y2="32.344"/>
+      <polygon points="9,27 7.273,33.71 3.327,30.978" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="P"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HRV2R" xmlns="http://www.w3.org/2000/svg" data-code="HRV2R" viewBox="-32 -16 96 128" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="96" height="128" color="#000000">
+  <title>Reguladora de vazão de 2 vias, com retenção · Regulando · A → B</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="22"/>
+      <line x1="0" y1="78" x2="0" y2="92"/>
+    </g>
+    <g id="Body">
+      <rect x="-20" y="12" width="68" height="72"/>
+    </g>
+    <g id="Flow">
+      <line x1="0" y1="78" x2="0" y2="32"/>
+      <polygon points="0,23 3,32 -3,32" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Throttle">
+      <path d="M-5 45.5 A8.54 8.54 0 0 1 -5 58.5"/>
+      <path d="M5 45.5 A8.54 8.54 0 0 0 5 58.5"/>
+    </g>
+    <g id="Adjustment">
+      <line x1="-9" y1="65" x2="5.3" y2="44.344"/>
+      <polygon points="9,39 7.273,45.71 3.327,42.978" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Bypass">
+      <line x1="0" y1="22" x2="30" y2="22"/>
+      <line x1="0" y1="76" x2="30" y2="76"/>
+      <circle cx="0" cy="22" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="0" cy="76" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Seat">
+      <line x1="23.333" y1="52.667" x2="30" y2="46"/>
+      <line x1="30" y1="46" x2="36.667" y2="52.667"/>
+    </g>
+    <g id="Ball">
+      <circle cx="30" cy="53.071" r="5"/>
+    </g>
+    <g id="Bypass">
+      <line x1="30" y1="22" x2="30" y2="46"/>
+      <line x1="30" y1="58.071" x2="30" y2="76"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="8" y="98.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="0" cy="96" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="A"/>
+  </g>
+</svg>
+<svg data-state="1" data-code="HRV2R" xmlns="http://www.w3.org/2000/svg" data-code="HRV2R" viewBox="-32 -16 96 128" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="96" height="128" color="#000000">
+  <title>Reguladora de vazão de 2 vias, com retenção · Livre · B → A</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="22"/>
+      <line x1="0" y1="78" x2="0" y2="92"/>
+    </g>
+    <g id="Body">
+      <rect x="-20" y="12" width="68" height="72"/>
+    </g>
+    <g id="Flow">
+      <line x1="0" y1="78" x2="0" y2="32"/>
+      <polygon points="0,23 3,32 -3,32" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Throttle">
+      <path d="M-5 45.5 A8.54 8.54 0 0 1 -5 58.5"/>
+      <path d="M5 45.5 A8.54 8.54 0 0 0 5 58.5"/>
+    </g>
+    <g id="Adjustment">
+      <line x1="-9" y1="65" x2="5.3" y2="44.344"/>
+      <polygon points="9,39 7.273,45.71 3.327,42.978" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Bypass">
+      <line x1="0" y1="22" x2="30" y2="22"/>
+      <line x1="0" y1="76" x2="30" y2="76"/>
+      <circle cx="0" cy="22" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="0" cy="76" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Seat">
+      <line x1="23.333" y1="52.667" x2="30" y2="46"/>
+      <line x1="30" y1="46" x2="36.667" y2="52.667"/>
+    </g>
+    <g id="Ball">
+      <circle cx="30" cy="57.071" r="5"/>
+    </g>
+    <g id="Bypass">
+      <line x1="30" y1="22" x2="30" y2="46"/>
+      <line x1="30" y1="62.071" x2="30" y2="76"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="8" y="98.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="0" cy="96" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="A"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HRV3" xmlns="http://www.w3.org/2000/svg" data-code="HRV3" viewBox="-32 -16 88 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="88" height="104" color="#000000">
+  <title>Reguladora de vazão de 3 vias · Único</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="0" y1="60" x2="0" y2="68"/>
+      <line x1="24" y1="4" x2="24" y2="12"/>
+    </g>
+    <g id="Body">
+      <rect x="-20" y="12" width="60" height="48"/>
+    </g>
+    <g id="Flow">
+      <line x1="0" y1="60" x2="0" y2="22"/>
+      <polygon points="0,13 3,22 -3,22" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Orifice">
+      <line x1="-9" y1="29.7" x2="-2.7" y2="36"/>
+      <line x1="-2.7" y1="36" x2="-9" y2="42.3"/>
+      <line x1="9" y1="29.7" x2="2.7" y2="36"/>
+      <line x1="2.7" y1="36" x2="9" y2="42.3"/>
+    </g>
+    <g id="Adjustment">
+      <line x1="-9" y1="49" x2="5.3" y2="28.344"/>
+      <polygon points="9,23 7.273,29.71 3.327,26.978" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Surplus">
+      <line x1="0" y1="54" x2="24" y2="54"/>
+      <line x1="24" y1="54" x2="24" y2="12"/>
+      <circle cx="0" cy="54" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="-13" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="32" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">T</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="24" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="T"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="A"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HDIV" xmlns="http://www.w3.org/2000/svg" data-code="HDIV" viewBox="-32 -16 112 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="112" height="104" color="#000000">
+  <title>Divisor de vazão · Único</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <rect x="-20" y="12" width="88" height="48"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="48" y1="4" x2="48" y2="12"/>
+      <line x1="24" y1="60" x2="24" y2="68"/>
+    </g>
+    <g id="Flow">
+      <line x1="0" y1="52" x2="0" y2="22"/>
+      <polygon points="0,13 3,22 -3,22" fill="#000000" stroke="none"/>
+      <line x1="48" y1="52" x2="48" y2="22"/>
+      <polygon points="48,13 51,22 45,22" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Junction">
+      <line x1="0" y1="52" x2="48" y2="52"/>
+      <line x1="24" y1="52" x2="24" y2="60"/>
+      <circle cx="24" cy="52" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Orifice">
+      <line x1="-9" y1="29.7" x2="-2.7" y2="36"/>
+      <line x1="-2.7" y1="36" x2="-9" y2="42.3"/>
+      <line x1="9" y1="29.7" x2="2.7" y2="36"/>
+      <line x1="2.7" y1="36" x2="9" y2="42.3"/>
+    </g>
+    <g id="Orifice">
+      <line x1="39" y1="29.7" x2="45.3" y2="36"/>
+      <line x1="45.3" y1="36" x2="39" y2="42.3"/>
+      <line x1="57" y1="29.7" x2="50.7" y2="36"/>
+      <line x1="50.7" y1="36" x2="57" y2="42.3"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="56" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="32" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="48" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="24" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="P"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HDIVJ" xmlns="http://www.w3.org/2000/svg" data-code="HDIVJ" viewBox="-32 -16 112 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="112" height="104" color="#000000">
+  <title>Divisor e somador de vazão · Único</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <rect x="-20" y="12" width="88" height="48"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="48" y1="4" x2="48" y2="12"/>
+      <line x1="24" y1="60" x2="24" y2="68"/>
+    </g>
+    <g id="Flow">
+      <line x1="0" y1="31.5" x2="0" y2="21"/>
+      <polygon points="0,13 3,21 -3,21" fill="#000000" stroke="none"/>
+      <line x1="0" y1="31.5" x2="0" y2="43.5"/>
+      <polygon points="0,51.5 -3,43.5 3,43.5" fill="#000000" stroke="none"/>
+      <line x1="48" y1="31.5" x2="48" y2="21"/>
+      <polygon points="48,13 51,21 45,21" fill="#000000" stroke="none"/>
+      <line x1="48" y1="31.5" x2="48" y2="43.5"/>
+      <polygon points="48,51.5 45,43.5 51,43.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Junction">
+      <line x1="0" y1="52" x2="48" y2="52"/>
+      <line x1="24" y1="52" x2="24" y2="60"/>
+      <circle cx="24" cy="52" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Throttle">
+      <path d="M-4.5 26.15 A7.686 7.686 0 0 1 -4.5 37.85"/>
+      <path d="M4.5 26.15 A7.686 7.686 0 0 0 4.5 37.85"/>
+    </g>
+    <g id="Throttle">
+      <path d="M43.5 26.15 A7.686 7.686 0 0 1 43.5 37.85"/>
+      <path d="M52.5 26.15 A7.686 7.686 0 0 0 52.5 37.85"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="56" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="32" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="48" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="24" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="P"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HDIVS" xmlns="http://www.w3.org/2000/svg" data-code="HDIVS" viewBox="-32 -16 112 128" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="112" height="128" color="#000000">
+  <title>Divisor e somador de vazão com sincronismo · Único</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <rect x="-20" y="12" width="88" height="72"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="48" y1="4" x2="48" y2="12"/>
+      <line x1="24" y1="84" x2="24" y2="92"/>
+    </g>
+    <g id="Flow">
+      <line x1="0" y1="12" x2="0" y2="26"/>
+      <line x1="0" y1="50" x2="0" y2="34"/>
+      <polygon points="0,26 3,34 -3,34" fill="#000000" stroke="none"/>
+      <line x1="0" y1="50" x2="0" y2="67.5"/>
+      <polygon points="0,75.5 -3,67.5 3,67.5" fill="#000000" stroke="none"/>
+      <line x1="48" y1="12" x2="48" y2="26"/>
+      <line x1="48" y1="50" x2="48" y2="34"/>
+      <polygon points="48,26 51,34 45,34" fill="#000000" stroke="none"/>
+      <line x1="48" y1="50" x2="48" y2="67.5"/>
+      <polygon points="48,75.5 45,67.5 51,67.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Junction">
+      <line x1="0" y1="76" x2="48" y2="76"/>
+      <line x1="24" y1="76" x2="24" y2="84"/>
+      <circle cx="24" cy="76" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Throttle">
+      <path d="M-4.5 45.15 A7.686 7.686 0 0 1 -4.5 56.85"/>
+      <path d="M4.5 45.15 A7.686 7.686 0 0 0 4.5 56.85"/>
+    </g>
+    <g id="Throttle">
+      <path d="M43.5 45.15 A7.686 7.686 0 0 1 43.5 56.85"/>
+      <path d="M52.5 45.15 A7.686 7.686 0 0 0 52.5 56.85"/>
+    </g>
+    <g id="Synchronizing">
+      <circle cx="0" cy="24" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="48" cy="24" r="1.5" fill="#000000" stroke="none"/>
+      <line x1="24" y1="24" x2="10" y2="24"/>
+      <polygon points="2,24 10,21 10,27" fill="#000000" stroke="none"/>
+      <line x1="24" y1="24" x2="38" y2="24"/>
+      <polygon points="46,24 38,27 38,21" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Throttle">
+      <path d="M29.2 20 A6.832 6.832 0 0 1 18.8 20"/>
+      <path d="M29.2 28 A6.832 6.832 0 0 0 18.8 28"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="56" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="32" y="98.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="48" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="24" cy="96" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="P"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HLAV" xmlns="http://www.w3.org/2000/svg" data-code="HLAV" viewBox="-128 -16 352 200" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="352" height="200" color="#000000">
+  <title>Válvula de lavagem com limitadora · Repouso</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-112" y="12" width="320" height="144" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Lines">
+      <line x1="0" y1="4" x2="0" y2="24"/>
+      <line x1="0" y1="24" x2="36" y2="24"/>
+      <line x1="36" y1="24" x2="36" y2="44"/>
+      <line x1="96" y1="4" x2="96" y2="24"/>
+      <line x1="96" y1="24" x2="60" y2="24"/>
+      <line x1="60" y1="24" x2="60" y2="44"/>
+      <line x1="48" y1="92" x2="48" y2="112"/>
+      <line x1="48" y1="144" x2="48" y2="164"/>
+    </g>
+    <g id="Spool">
+      <rect x="-24" y="44" width="48" height="48"/>
+      <rect x="24" y="44" width="48" height="48"/>
+      <rect x="72" y="44" width="48" height="48"/>
+      <line x1="36" y1="44" x2="36" y2="52"/>
+      <line x1="32" y1="52" x2="40" y2="52"/>
+      <line x1="60" y1="44" x2="60" y2="52"/>
+      <line x1="56" y1="52" x2="64" y2="52"/>
+      <line x1="48" y1="92" x2="48" y2="84"/>
+      <line x1="44" y1="84" x2="52" y2="84"/>
+      <line x1="-12" y1="44" x2="-12" y2="52"/>
+      <line x1="-16" y1="52" x2="-8" y2="52"/>
+      <line x1="108" y1="44" x2="108" y2="52"/>
+      <line x1="104" y1="52" x2="112" y2="52"/>
+      <line x1="11.03" y1="47.881" x2="3.881" y2="76.478"/>
+      <polygon points="0.97,88.119 0,75.508 7.761,77.448" fill="#000000" stroke="none"/>
+      <line x1="84.97" y1="47.881" x2="92.119" y2="76.478"/>
+      <polygon points="95.03,88.119 88.239,77.448 96,75.508" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Springs">
+      <line x1="-24" y1="74" x2="-26.667" y2="86"/>
+      <line x1="-26.667" y1="86" x2="-29.333" y2="74"/>
+      <line x1="-29.333" y1="74" x2="-32" y2="86"/>
+      <line x1="-32" y1="86" x2="-34.667" y2="74"/>
+      <line x1="-34.667" y1="74" x2="-37.333" y2="86"/>
+      <line x1="-37.333" y1="86" x2="-40" y2="74"/>
+      <line x1="120" y1="74" x2="122.667" y2="86"/>
+      <line x1="122.667" y1="86" x2="125.333" y2="74"/>
+      <line x1="125.333" y1="74" x2="128" y2="86"/>
+      <line x1="128" y1="86" x2="130.667" y2="74"/>
+      <line x1="130.667" y1="74" x2="133.333" y2="86"/>
+      <line x1="133.333" y1="86" x2="136" y2="74"/>
+    </g>
+    <g id="Pilots">
+      <line x1="0" y1="24" x2="-100" y2="24" stroke-dasharray="3 2"/>
+      <line x1="-100" y1="24" x2="-100" y2="56" stroke-dasharray="3 2"/>
+      <line x1="-100" y1="56" x2="-24" y2="56" stroke-dasharray="3 2"/>
+      <line x1="96" y1="24" x2="196" y2="24" stroke-dasharray="3 2"/>
+      <line x1="196" y1="24" x2="196" y2="56" stroke-dasharray="3 2"/>
+      <line x1="196" y1="56" x2="120" y2="56" stroke-dasharray="3 2"/>
+      <circle cx="0" cy="24" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="96" cy="24" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief">
+      <rect x="32" y="112" width="32" height="32"/>
+      <line x1="40" y1="115" x2="40" y2="132"/>
+      <polygon points="40,141 37,132 43,132" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Spring">
+      <line x1="64" y1="122" x2="66.667" y2="134"/>
+      <line x1="66.667" y1="134" x2="69.333" y2="122"/>
+      <line x1="69.333" y1="122" x2="72" y2="134"/>
+      <line x1="72" y1="134" x2="74.667" y2="122"/>
+      <line x1="74.667" y1="122" x2="77.333" y2="134"/>
+      <line x1="77.333" y1="134" x2="80" y2="122"/>
+      <line x1="66" y1="141" x2="80.154" y2="118.009"/>
+      <polygon points="83.3,112.9 82.198,119.268 78.111,116.751" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Pilot">
+      <line x1="48" y1="102" x2="20" y2="102" stroke-dasharray="3 2"/>
+      <line x1="20" y1="102" x2="20" y2="128" stroke-dasharray="3 2"/>
+      <line x1="20" y1="128" x2="32" y2="128" stroke-dasharray="3 2"/>
+      <circle cx="48" cy="102" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="104" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="56" y="170.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">T</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="48" cy="168" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="T"/>
+  </g>
+</svg>
+<svg data-state="1" data-code="HLAV" xmlns="http://www.w3.org/2000/svg" data-code="HLAV" viewBox="-128 -16 352 200" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="352" height="200" color="#000000">
+  <title>Válvula de lavagem com limitadora · Mais pressão em A · escoa B</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-112" y="12" width="320" height="144" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Lines">
+      <line x1="0" y1="4" x2="0" y2="24"/>
+      <line x1="0" y1="24" x2="36" y2="24"/>
+      <line x1="36" y1="24" x2="36" y2="44"/>
+      <line x1="96" y1="4" x2="96" y2="24"/>
+      <line x1="96" y1="24" x2="60" y2="24"/>
+      <line x1="60" y1="24" x2="60" y2="44"/>
+      <line x1="48" y1="92" x2="48" y2="112"/>
+      <line x1="48" y1="144" x2="48" y2="164"/>
+    </g>
+    <g id="Spool">
+      <rect x="24" y="44" width="48" height="48"/>
+      <rect x="72" y="44" width="48" height="48"/>
+      <rect x="120" y="44" width="48" height="48"/>
+      <line x1="84" y1="44" x2="84" y2="52"/>
+      <line x1="80" y1="52" x2="88" y2="52"/>
+      <line x1="108" y1="44" x2="108" y2="52"/>
+      <line x1="104" y1="52" x2="112" y2="52"/>
+      <line x1="96" y1="92" x2="96" y2="84"/>
+      <line x1="92" y1="84" x2="100" y2="84"/>
+      <line x1="36" y1="44" x2="36" y2="52"/>
+      <line x1="32" y1="52" x2="40" y2="52"/>
+      <line x1="156" y1="44" x2="156" y2="52"/>
+      <line x1="152" y1="52" x2="160" y2="52"/>
+      <line x1="59.03" y1="47.881" x2="51.881" y2="76.478"/>
+      <polygon points="48.97,88.119 48,75.508 55.761,77.448" fill="#000000" stroke="none"/>
+      <line x1="132.97" y1="47.881" x2="140.119" y2="76.478"/>
+      <polygon points="143.03,88.119 136.239,77.448 144,75.508" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Springs">
+      <line x1="24" y1="74" x2="21.333" y2="86"/>
+      <line x1="21.333" y1="86" x2="18.667" y2="74"/>
+      <line x1="18.667" y1="74" x2="16" y2="86"/>
+      <line x1="16" y1="86" x2="13.333" y2="74"/>
+      <line x1="13.333" y1="74" x2="10.667" y2="86"/>
+      <line x1="10.667" y1="86" x2="8" y2="74"/>
+      <line x1="168" y1="74" x2="170.667" y2="86"/>
+      <line x1="170.667" y1="86" x2="173.333" y2="74"/>
+      <line x1="173.333" y1="74" x2="176" y2="86"/>
+      <line x1="176" y1="86" x2="178.667" y2="74"/>
+      <line x1="178.667" y1="74" x2="181.333" y2="86"/>
+      <line x1="181.333" y1="86" x2="184" y2="74"/>
+    </g>
+    <g id="Pilots">
+      <line x1="0" y1="24" x2="-100" y2="24" stroke-dasharray="3 2"/>
+      <line x1="-100" y1="24" x2="-100" y2="56" stroke-dasharray="3 2"/>
+      <line x1="-100" y1="56" x2="24" y2="56" stroke-dasharray="3 2"/>
+      <line x1="96" y1="24" x2="196" y2="24" stroke-dasharray="3 2"/>
+      <line x1="196" y1="24" x2="196" y2="56" stroke-dasharray="3 2"/>
+      <line x1="196" y1="56" x2="168" y2="56" stroke-dasharray="3 2"/>
+      <circle cx="0" cy="24" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="96" cy="24" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief">
+      <rect x="32" y="112" width="32" height="32"/>
+      <line x1="48" y1="115" x2="48" y2="132"/>
+      <polygon points="48,141 45,132 51,132" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Spring">
+      <line x1="64" y1="122" x2="66.667" y2="134"/>
+      <line x1="66.667" y1="134" x2="69.333" y2="122"/>
+      <line x1="69.333" y1="122" x2="72" y2="134"/>
+      <line x1="72" y1="134" x2="74.667" y2="122"/>
+      <line x1="74.667" y1="122" x2="77.333" y2="134"/>
+      <line x1="77.333" y1="134" x2="80" y2="122"/>
+      <line x1="66" y1="141" x2="80.154" y2="118.009"/>
+      <polygon points="83.3,112.9 82.198,119.268 78.111,116.751" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Pilot">
+      <line x1="48" y1="102" x2="20" y2="102" stroke-dasharray="3 2"/>
+      <line x1="20" y1="102" x2="20" y2="128" stroke-dasharray="3 2"/>
+      <line x1="20" y1="128" x2="32" y2="128" stroke-dasharray="3 2"/>
+      <circle cx="48" cy="102" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="104" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="56" y="170.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">T</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="48" cy="168" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="T"/>
+  </g>
+</svg>
+<svg data-state="2" data-code="HLAV" xmlns="http://www.w3.org/2000/svg" data-code="HLAV" viewBox="-128 -16 352 200" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="352" height="200" color="#000000">
+  <title>Válvula de lavagem com limitadora · Mais pressão em B · escoa A</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-112" y="12" width="320" height="144" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Lines">
+      <line x1="0" y1="4" x2="0" y2="24"/>
+      <line x1="0" y1="24" x2="36" y2="24"/>
+      <line x1="36" y1="24" x2="36" y2="44"/>
+      <line x1="96" y1="4" x2="96" y2="24"/>
+      <line x1="96" y1="24" x2="60" y2="24"/>
+      <line x1="60" y1="24" x2="60" y2="44"/>
+      <line x1="48" y1="92" x2="48" y2="112"/>
+      <line x1="48" y1="144" x2="48" y2="164"/>
+    </g>
+    <g id="Spool">
+      <rect x="-72" y="44" width="48" height="48"/>
+      <rect x="-24" y="44" width="48" height="48"/>
+      <rect x="24" y="44" width="48" height="48"/>
+      <line x1="-12" y1="44" x2="-12" y2="52"/>
+      <line x1="-16" y1="52" x2="-8" y2="52"/>
+      <line x1="12" y1="44" x2="12" y2="52"/>
+      <line x1="8" y1="52" x2="16" y2="52"/>
+      <line x1="0" y1="92" x2="0" y2="84"/>
+      <line x1="-4" y1="84" x2="4" y2="84"/>
+      <line x1="-60" y1="44" x2="-60" y2="52"/>
+      <line x1="-64" y1="52" x2="-56" y2="52"/>
+      <line x1="60" y1="44" x2="60" y2="52"/>
+      <line x1="56" y1="52" x2="64" y2="52"/>
+      <line x1="-36.97" y1="47.881" x2="-44.119" y2="76.478"/>
+      <polygon points="-47.03,88.119 -48,75.508 -40.239,77.448" fill="#000000" stroke="none"/>
+      <line x1="36.97" y1="47.881" x2="44.119" y2="76.478"/>
+      <polygon points="47.03,88.119 40.239,77.448 48,75.508" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Springs">
+      <line x1="-72" y1="74" x2="-74.667" y2="86"/>
+      <line x1="-74.667" y1="86" x2="-77.333" y2="74"/>
+      <line x1="-77.333" y1="74" x2="-80" y2="86"/>
+      <line x1="-80" y1="86" x2="-82.667" y2="74"/>
+      <line x1="-82.667" y1="74" x2="-85.333" y2="86"/>
+      <line x1="-85.333" y1="86" x2="-88" y2="74"/>
+      <line x1="72" y1="74" x2="74.667" y2="86"/>
+      <line x1="74.667" y1="86" x2="77.333" y2="74"/>
+      <line x1="77.333" y1="74" x2="80" y2="86"/>
+      <line x1="80" y1="86" x2="82.667" y2="74"/>
+      <line x1="82.667" y1="74" x2="85.333" y2="86"/>
+      <line x1="85.333" y1="86" x2="88" y2="74"/>
+    </g>
+    <g id="Pilots">
+      <line x1="0" y1="24" x2="-100" y2="24" stroke-dasharray="3 2"/>
+      <line x1="-100" y1="24" x2="-100" y2="56" stroke-dasharray="3 2"/>
+      <line x1="-100" y1="56" x2="-72" y2="56" stroke-dasharray="3 2"/>
+      <line x1="96" y1="24" x2="196" y2="24" stroke-dasharray="3 2"/>
+      <line x1="196" y1="24" x2="196" y2="56" stroke-dasharray="3 2"/>
+      <line x1="196" y1="56" x2="72" y2="56" stroke-dasharray="3 2"/>
+      <circle cx="0" cy="24" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="96" cy="24" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief">
+      <rect x="32" y="112" width="32" height="32"/>
+      <line x1="48" y1="115" x2="48" y2="132"/>
+      <polygon points="48,141 45,132 51,132" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Spring">
+      <line x1="64" y1="122" x2="66.667" y2="134"/>
+      <line x1="66.667" y1="134" x2="69.333" y2="122"/>
+      <line x1="69.333" y1="122" x2="72" y2="134"/>
+      <line x1="72" y1="134" x2="74.667" y2="122"/>
+      <line x1="74.667" y1="122" x2="77.333" y2="134"/>
+      <line x1="77.333" y1="134" x2="80" y2="122"/>
+      <line x1="66" y1="141" x2="80.154" y2="118.009"/>
+      <polygon points="83.3,112.9 82.198,119.268 78.111,116.751" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Pilot">
+      <line x1="48" y1="102" x2="20" y2="102" stroke-dasharray="3 2"/>
+      <line x1="20" y1="102" x2="20" y2="128" stroke-dasharray="3 2"/>
+      <line x1="20" y1="128" x2="32" y2="128" stroke-dasharray="3 2"/>
+      <circle cx="48" cy="102" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="104" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="56" y="170.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">T</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="48" cy="168" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="T"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HCILC" xmlns="http://www.w3.org/2000/svg" data-code="HCILC" viewBox="-136 -112 304 128" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="304" height="128" color="#000000">
+  <title>Cilindro de óleo configurável · Dupla ação, amortecimento regulável</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Casing">
+      <rect x="-20" y="-76" width="152" height="64"/>
+      <rect x="-12" y="-68" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-12 4,-12 0,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-12 124,-12 120,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rod">
+      <rect x="28" y="-52" width="112" height="16" fill="white"/>
+      <rect x="140" y="-60" width="16" height="32" fill="white"/>
+    </g>
+    <g id="Cushion">
+      <rect x="2" y="-58" width="10" height="28" fill="white"/>
+      <rect x="28" y="-58" width="10" height="28" fill="white"/>
+    </g>
+    <g id="Piston">
+      <rect x="12" y="-68" width="16" height="48" fill="white"/>
+      <rect x="19" y="-68" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Cushion_Adjustment">
+      <line x1="3" y1="-24" x2="31.171" y2="-57.143"/>
+      <polygon points="37,-64 33.457,-55.2 28.885,-59.085" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-4" x2="0" y2="0"/>
+      <line x1="120" y1="-4" x2="120" y2="0"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="128" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="120" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+  </g>
+</svg>
+<svg data-state="1" data-code="HCILC" xmlns="http://www.w3.org/2000/svg" data-code="HCILC" viewBox="-136 -112 304 128" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="304" height="128" color="#000000">
+  <title>Cilindro de óleo configurável · Simples ação, retorno por mola</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Casing">
+      <rect x="-20" y="-76" width="152" height="64"/>
+      <rect x="-12" y="-68" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-12 4,-12 0,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-12 124,-12 120,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Spring">
+      <line x1="28" y1="-44" x2="30" y2="-44"/>
+      <line x1="30" y1="-44" x2="33.833" y2="-62"/>
+      <line x1="33.833" y1="-62" x2="41.5" y2="-26"/>
+      <line x1="41.5" y1="-26" x2="49.167" y2="-62"/>
+      <line x1="49.167" y1="-62" x2="56.833" y2="-26"/>
+      <line x1="56.833" y1="-26" x2="64.5" y2="-62"/>
+      <line x1="64.5" y1="-62" x2="72.167" y2="-26"/>
+      <line x1="72.167" y1="-26" x2="79.833" y2="-62"/>
+      <line x1="79.833" y1="-62" x2="87.5" y2="-26"/>
+      <line x1="87.5" y1="-26" x2="95.167" y2="-62"/>
+      <line x1="95.167" y1="-62" x2="102.833" y2="-26"/>
+      <line x1="102.833" y1="-26" x2="110.5" y2="-62"/>
+      <line x1="110.5" y1="-62" x2="118.167" y2="-26"/>
+      <line x1="118.167" y1="-26" x2="122" y2="-44"/>
+      <line x1="122" y1="-44" x2="124" y2="-44"/>
+    </g>
+    <g id="Rod">
+      <rect x="28" y="-52" width="112" height="16" fill="white"/>
+      <rect x="140" y="-60" width="16" height="32" fill="white"/>
+    </g>
+    <g id="Piston">
+      <rect x="12" y="-68" width="16" height="48" fill="white"/>
+      <rect x="19" y="-68" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-4" x2="0" y2="0"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A"/>
+  </g>
+</svg>
+<svg data-state="2" data-code="HCILC" xmlns="http://www.w3.org/2000/svg" data-code="HCILC" viewBox="-136 -112 304 128" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="304" height="128" color="#000000">
+  <title>Cilindro de óleo configurável · Haste passante</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Casing">
+      <rect x="-20" y="-76" width="152" height="64"/>
+      <rect x="-12" y="-68" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-12 4,-12 0,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-12 124,-12 120,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rod">
+      <rect x="-108" y="-52" width="120" height="16" fill="white"/>
+      <rect x="-124" y="-60" width="16" height="32" fill="white"/>
+    </g>
+    <g id="Rod">
+      <rect x="28" y="-52" width="112" height="16" fill="white"/>
+      <rect x="140" y="-60" width="16" height="32" fill="white"/>
+    </g>
+    <g id="Piston">
+      <rect x="12" y="-68" width="16" height="48" fill="white"/>
+      <rect x="19" y="-68" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-4" x2="0" y2="0"/>
+      <line x1="120" y1="-4" x2="120" y2="0"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="128" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="120" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+  </g>
+</svg>
+<svg data-state="3" data-code="HCILC" xmlns="http://www.w3.org/2000/svg" data-code="HCILC" viewBox="-136 -112 304 128" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="304" height="128" color="#000000">
+  <title>Cilindro de óleo configurável · Sem haste, acoplamento magnético</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Casing">
+      <rect x="-20" y="-76" width="152" height="64"/>
+      <rect x="-12" y="-68" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-12 4,-12 0,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-12 124,-12 120,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Piston">
+      <rect x="12" y="-68" width="16" height="48" fill="white"/>
+    </g>
+    <g id="Magnet">
+      <rect x="14" y="-64" width="3.5" height="40" fill="#000000" stroke="none"/>
+      <rect x="22.5" y="-64" width="3.5" height="40" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Carriage">
+      <rect x="0" y="-100" width="40" height="24" fill="white"/>
+      <rect x="14" y="-94" width="3.5" height="16" fill="#000000" stroke="none"/>
+      <rect x="22.5" y="-94" width="3.5" height="16" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Coupling">
+      <line x1="15.75" y1="-78" x2="15.75" y2="-64" stroke-dasharray="3 2"/>
+      <line x1="24.25" y1="-78" x2="24.25" y2="-64" stroke-dasharray="3 2"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-4" x2="0" y2="0"/>
+      <line x1="120" y1="-4" x2="120" y2="0"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="128" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="120" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HCILD" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200.5 104.5">
+  
+  <title>Cilindro de óleo de duplo efeito, recuado</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="Lines">
+      <rect id="Lines_Body_1" x="12.5" y="12.5" width="152.00" height="64.00" fill="none" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_2" x="20.5" y="20.5" width="136.00" height="48.00" fill="none" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_3" x="60.5" y="36.5" width="112.00" height="16.00" fill="#ffffff" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_4" x="172.5" y="28.5" width="16.00" height="32.00" fill="#ffffff" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_5" x="44.5" y="20.5" width="16.00" height="48.00" fill="#ffffff" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_6" x="51.5" y="20.5" width="2.00" height="48.00" fill="#000000"/>
+      <polygon id="Lines_Triangle_1" points="28.5,76.5 36.5,76.5 32.5,84.5" fill="#000000"/>
+      <polygon id="Lines_Triangle_2" points="148.5,76.5 156.5,76.5 152.5,84.5" fill="#000000"/>
+    </g>
+    <g id="Port_Names">
+      <text id="Port_Names_Label_A" x="40.5" y="91" font-family="Arial, sans-serif" font-size="6.5px" font-weight="bold" fill="#000000">A</text>
+      <text id="Port_Names_Label_B" x="160.5" y="91" font-family="Arial, sans-serif" font-size="6.5px" font-weight="bold" fill="#000000">B</text>
+    </g>
+    <g id="Connectors">
+      <circle id="Connector_A" class="qet-terminal" fill="#ff0000" cx="32.5" cy="88.5" r="4"/>
+      <circle id="Connector_B" class="qet-terminal" fill="#ff0000" cx="152.5" cy="88.5" r="4"/>
+    </g>
+  </g>
+</svg>
+<svg data-state="1" data-code="HCILD" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280.5 104.5">
+  
+  <title>Cilindro de óleo de duplo efeito, avançado</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="Lines">
+      <rect id="Lines_Body_1" x="12.5" y="12.5" width="152.00" height="64.00" fill="none" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_2" x="20.5" y="20.5" width="136.00" height="48.00" fill="none" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_3" x="140.5" y="36.5" width="112.00" height="16.00" fill="#ffffff" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_4" x="252.5" y="28.5" width="16.00" height="32.00" fill="#ffffff" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_5" x="124.5" y="20.5" width="16.00" height="48.00" fill="#ffffff" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_6" x="131.5" y="20.5" width="2.00" height="48.00" fill="#000000"/>
+      <polygon id="Lines_Triangle_1" points="28.5,76.5 36.5,76.5 32.5,84.5" fill="#000000"/>
+      <polygon id="Lines_Triangle_2" points="148.5,76.5 156.5,76.5 152.5,84.5" fill="#000000"/>
+    </g>
+    <g id="Port_Names">
+      <text id="Port_Names_Label_A" x="40.5" y="91" font-family="Arial, sans-serif" font-size="6.5px" font-weight="bold" fill="#000000">A</text>
+      <text id="Port_Names_Label_B" x="160.5" y="91" font-family="Arial, sans-serif" font-size="6.5px" font-weight="bold" fill="#000000">B</text>
+    </g>
+    <g id="Connectors">
+      <circle id="Connector_A" class="qet-terminal" fill="#ff0000" cx="32.5" cy="88.5" r="4"/>
+      <circle id="Connector_B" class="qet-terminal" fill="#ff0000" cx="152.5" cy="88.5" r="4"/>
+    </g>
+  </g>
+</svg>
+<svg data-state="0" data-code="HCILA" xmlns="http://www.w3.org/2000/svg" data-code="HCILA" viewBox="-32 -88 280 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="280" height="104" color="#000000">
+  <title>Cilindro de óleo de dupla ação, com amortecimento · Recuado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Casing">
+      <rect x="-20" y="-76" width="152" height="64"/>
+      <rect x="-12" y="-68" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-12 4,-12 0,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-12 124,-12 120,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rod">
+      <rect x="28" y="-52" width="112" height="16" fill="white"/>
+      <rect x="140" y="-60" width="16" height="32" fill="white"/>
+    </g>
+    <g id="Cushion">
+      <rect x="2" y="-58" width="10" height="28" fill="white"/>
+      <rect x="28" y="-58" width="10" height="28" fill="white"/>
+    </g>
+    <g id="Piston">
+      <rect x="12" y="-68" width="16" height="48" fill="white"/>
+      <rect x="19" y="-68" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Cushion_Adjustment">
+      <line x1="3" y1="-24" x2="31.171" y2="-57.143"/>
+      <polygon points="37,-64 33.457,-55.2 28.885,-59.085" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-4" x2="0" y2="0"/>
+      <line x1="120" y1="-4" x2="120" y2="0"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="128" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="120" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+  </g>
+</svg>
+<svg data-state="1" data-code="HCILA" xmlns="http://www.w3.org/2000/svg" data-code="HCILA" viewBox="-32 -88 280 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="280" height="104" color="#000000">
+  <title>Cilindro de óleo de dupla ação, com amortecimento · Avançado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Casing">
+      <rect x="-20" y="-76" width="152" height="64"/>
+      <rect x="-12" y="-68" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-12 4,-12 0,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-12 124,-12 120,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rod">
+      <rect x="108" y="-52" width="112" height="16" fill="white"/>
+      <rect x="220" y="-60" width="16" height="32" fill="white"/>
+    </g>
+    <g id="Cushion">
+      <rect x="82" y="-58" width="10" height="28" fill="white"/>
+      <rect x="108" y="-58" width="10" height="28" fill="white"/>
+    </g>
+    <g id="Piston">
+      <rect x="92" y="-68" width="16" height="48" fill="white"/>
+      <rect x="99" y="-68" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Cushion_Adjustment">
+      <line x1="83" y1="-24" x2="111.171" y2="-57.143"/>
+      <polygon points="117,-64 113.457,-55.2 108.885,-59.085" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-4" x2="0" y2="0"/>
+      <line x1="120" y1="-4" x2="120" y2="0"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="128" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="120" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HCILP" xmlns="http://www.w3.org/2000/svg" data-code="HCILP" viewBox="-136 -88 384 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="384" height="104" color="#000000">
+  <title>Cilindro de óleo de haste passante, com amortecimento · Recuado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Casing">
+      <rect x="-20" y="-76" width="152" height="64"/>
+      <rect x="-12" y="-68" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-12 4,-12 0,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-12 124,-12 120,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rod">
+      <rect x="-108" y="-52" width="120" height="16" fill="white"/>
+      <rect x="-124" y="-60" width="16" height="32" fill="white"/>
+    </g>
+    <g id="Rod">
+      <rect x="28" y="-52" width="112" height="16" fill="white"/>
+      <rect x="140" y="-60" width="16" height="32" fill="white"/>
+    </g>
+    <g id="Cushion">
+      <rect x="2" y="-58" width="10" height="28" fill="white"/>
+      <rect x="28" y="-58" width="10" height="28" fill="white"/>
+    </g>
+    <g id="Piston">
+      <rect x="12" y="-68" width="16" height="48" fill="white"/>
+      <rect x="19" y="-68" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Cushion_Adjustment">
+      <line x1="3" y1="-24" x2="31.171" y2="-57.143"/>
+      <polygon points="37,-64 33.457,-55.2 28.885,-59.085" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-4" x2="0" y2="0"/>
+      <line x1="120" y1="-4" x2="120" y2="0"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="128" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="120" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+  </g>
+</svg>
+<svg data-state="1" data-code="HCILP" xmlns="http://www.w3.org/2000/svg" data-code="HCILP" viewBox="-136 -88 384 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="384" height="104" color="#000000">
+  <title>Cilindro de óleo de haste passante, com amortecimento · Avançado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Casing">
+      <rect x="-20" y="-76" width="152" height="64"/>
+      <rect x="-12" y="-68" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-12 4,-12 0,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-12 124,-12 120,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rod">
+      <rect x="-28" y="-52" width="120" height="16" fill="white"/>
+      <rect x="-44" y="-60" width="16" height="32" fill="white"/>
+    </g>
+    <g id="Rod">
+      <rect x="108" y="-52" width="112" height="16" fill="white"/>
+      <rect x="220" y="-60" width="16" height="32" fill="white"/>
+    </g>
+    <g id="Cushion">
+      <rect x="82" y="-58" width="10" height="28" fill="white"/>
+      <rect x="108" y="-58" width="10" height="28" fill="white"/>
+    </g>
+    <g id="Piston">
+      <rect x="92" y="-68" width="16" height="48" fill="white"/>
+      <rect x="99" y="-68" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Cushion_Adjustment">
+      <line x1="83" y1="-24" x2="111.171" y2="-57.143"/>
+      <polygon points="117,-64 113.457,-55.2 108.885,-59.085" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-4" x2="0" y2="0"/>
+      <line x1="120" y1="-4" x2="120" y2="0"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="128" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="120" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HCILS" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200.5 104.5">
+  
+  <title>Cilindro de óleo de simples efeito, recuado</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="Lines">
+      <rect id="Lines_Body_1" x="12.5" y="12.5" width="152.00" height="64.00" fill="none" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_2" x="20.5" y="20.5" width="136.00" height="48.00" fill="none" stroke="#000000" stroke-linejoin="round"/>
+      <polyline id="Lines_Spring_1" points="60.5,44.5 62.5,44.5 66.33,26.5 74,62.5 81.67,26.5 89.33,62.5 97,26.5 104.67,62.5 112.33,26.5 120,62.5 127.67,26.5 135.33,62.5 143,26.5 150.67,62.5 154.5,44.5 156.5,44.5" fill="none" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_3" x="60.5" y="36.5" width="112.00" height="16.00" fill="#ffffff" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_4" x="172.5" y="28.5" width="16.00" height="32.00" fill="#ffffff" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_5" x="44.5" y="20.5" width="16.00" height="48.00" fill="#ffffff" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_6" x="51.5" y="20.5" width="2.00" height="48.00" fill="#000000"/>
+      <polygon id="Lines_Triangle_1" points="28.5,76.5 36.5,76.5 32.5,84.5" fill="#000000"/>
+      <polygon id="Lines_Triangle_2" points="148.5,76.5 156.5,76.5 152.5,84.5" fill="none" stroke="#000000" stroke-linejoin="round"/>
+    </g>
+    <g id="Port_Names">
+      <text id="Port_Names_Label_A" x="40.5" y="91" font-family="Arial, sans-serif" font-size="6.5px" font-weight="bold" fill="#000000">A</text>
+    </g>
+    <g id="Connectors">
+      <circle id="Connector_A" class="qet-terminal" fill="#ff0000" cx="32.5" cy="88.5" r="4"/>
+    </g>
+  </g>
+</svg>
+<svg data-state="1" data-code="HCILS" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280.5 104.5">
+  
+  <title>Cilindro de óleo de simples efeito, avançado</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="Lines">
+      <rect id="Lines_Body_1" x="12.5" y="12.5" width="152.00" height="64.00" fill="none" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_2" x="20.5" y="20.5" width="136.00" height="48.00" fill="none" stroke="#000000" stroke-linejoin="round"/>
+      <polyline id="Lines_Spring_1" points="140.5,44.5 142.5,44.5 144,26.5 147,62.5 150,26.5 153,62.5 154.5,44.5 156.5,44.5" fill="none" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_3" x="140.5" y="36.5" width="112.00" height="16.00" fill="#ffffff" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_4" x="252.5" y="28.5" width="16.00" height="32.00" fill="#ffffff" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_5" x="124.5" y="20.5" width="16.00" height="48.00" fill="#ffffff" stroke="#000000" stroke-linejoin="round"/>
+      <rect id="Lines_Body_6" x="131.5" y="20.5" width="2.00" height="48.00" fill="#000000"/>
+      <polygon id="Lines_Triangle_1" points="28.5,76.5 36.5,76.5 32.5,84.5" fill="#000000"/>
+      <polygon id="Lines_Triangle_2" points="148.5,76.5 156.5,76.5 152.5,84.5" fill="none" stroke="#000000" stroke-linejoin="round"/>
+    </g>
+    <g id="Port_Names">
+      <text id="Port_Names_Label_A" x="40.5" y="91" font-family="Arial, sans-serif" font-size="6.5px" font-weight="bold" fill="#000000">A</text>
+    </g>
+    <g id="Connectors">
+      <circle id="Connector_A" class="qet-terminal" fill="#ff0000" cx="32.5" cy="88.5" r="4"/>
+    </g>
+  </g>
+</svg>
+<svg data-state="0" data-code="HCARL" xmlns="http://www.w3.org/2000/svg" data-code="HCARL" viewBox="-40 -216 368 232" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="368" height="232" color="#000000">
+  <title>Simulador de carga com limitadoras · Recuado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-28" y="-204" width="344" height="192" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Casing">
+      <rect x="-20" y="-196" width="152" height="64"/>
+      <rect x="-12" y="-188" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-132 4,-132 0,-124" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-132 124,-132 120,-124" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Casing">
+      <rect x="148" y="-196" width="152" height="64"/>
+      <rect x="156" y="-188" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="164,-132 172,-132 168,-124" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="284,-132 292,-132 288,-124" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rod">
+      <rect x="28" y="-172" width="152" height="16" fill="white"/>
+      <line x1="104" y1="-172" x2="104" y2="-156"/>
+    </g>
+    <g id="Piston">
+      <rect x="12" y="-188" width="16" height="48" fill="white"/>
+      <rect x="19" y="-188" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Piston">
+      <rect x="180" y="-188" width="16" height="48" fill="white"/>
+      <rect x="187" y="-188" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Lines">
+      <line x1="0" y1="-124" x2="0" y2="-4"/>
+      <line x1="288" y1="-124" x2="288" y2="-4"/>
+    </g>
+    <g id="Lines">
+      <line x1="120" y1="-124" x2="120" y2="-104"/>
+      <line x1="120" y1="-104" x2="24" y2="-104"/>
+      <line x1="24" y1="-104" x2="24" y2="-4"/>
+      <line x1="72" y1="-104" x2="72" y2="-82"/>
+      <line x1="72" y1="-50" x2="72" y2="-24"/>
+      <circle cx="120" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="72" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief">
+      <rect x="56" y="-82" width="32" height="32"/>
+      <line x1="80" y1="-79" x2="80" y2="-62"/>
+      <polygon points="80,-53 77,-62 83,-62" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Spring">
+      <line x1="56" y1="-72" x2="53.333" y2="-60"/>
+      <line x1="53.333" y1="-60" x2="50.667" y2="-72"/>
+      <line x1="50.667" y1="-72" x2="48" y2="-60"/>
+      <line x1="48" y1="-60" x2="45.333" y2="-72"/>
+      <line x1="45.333" y1="-72" x2="42.667" y2="-60"/>
+      <line x1="42.667" y1="-60" x2="40" y2="-72"/>
+      <line x1="54" y1="-54" x2="40.374" y2="-74.038"/>
+      <polygon points="37,-79 42.358,-75.388 38.389,-72.689" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Pilot">
+      <line x1="72" y1="-94" x2="100" y2="-94" stroke-dasharray="3 2"/>
+      <line x1="100" y1="-94" x2="100" y2="-66" stroke-dasharray="3 2"/>
+      <line x1="100" y1="-66" x2="88" y2="-66" stroke-dasharray="3 2"/>
+      <circle cx="72" cy="-94" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Seat">
+      <line x1="113.333" y1="-64.667" x2="120" y2="-58"/>
+      <line x1="120" y1="-58" x2="126.667" y2="-64.667"/>
+    </g>
+    <g id="Ball">
+      <circle cx="120" cy="-65.071" r="5"/>
+    </g>
+    <g id="Lines">
+      <line x1="120" y1="-104" x2="120" y2="-70.071"/>
+      <line x1="120" y1="-58" x2="120" y2="-24"/>
+    </g>
+    <g id="Lines">
+      <line x1="168" y1="-124" x2="168" y2="-104"/>
+      <line x1="168" y1="-104" x2="264" y2="-104"/>
+      <line x1="264" y1="-104" x2="264" y2="-4"/>
+      <line x1="216" y1="-104" x2="216" y2="-82"/>
+      <line x1="216" y1="-50" x2="216" y2="-24"/>
+      <circle cx="168" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="216" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief">
+      <rect x="200" y="-82" width="32" height="32"/>
+      <line x1="208" y1="-79" x2="208" y2="-62"/>
+      <polygon points="208,-53 205,-62 211,-62" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Spring">
+      <line x1="232" y1="-72" x2="234.667" y2="-60"/>
+      <line x1="234.667" y1="-60" x2="237.333" y2="-72"/>
+      <line x1="237.333" y1="-72" x2="240" y2="-60"/>
+      <line x1="240" y1="-60" x2="242.667" y2="-72"/>
+      <line x1="242.667" y1="-72" x2="245.333" y2="-60"/>
+      <line x1="245.333" y1="-60" x2="248" y2="-72"/>
+      <line x1="234" y1="-54" x2="247.626" y2="-74.038"/>
+      <polygon points="251,-79 249.611,-72.689 245.642,-75.388" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Pilot">
+      <line x1="216" y1="-94" x2="188" y2="-94" stroke-dasharray="3 2"/>
+      <line x1="188" y1="-94" x2="188" y2="-66" stroke-dasharray="3 2"/>
+      <line x1="188" y1="-66" x2="200" y2="-66" stroke-dasharray="3 2"/>
+      <circle cx="216" cy="-94" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Seat">
+      <line x1="161.333" y1="-64.667" x2="168" y2="-58"/>
+      <line x1="168" y1="-58" x2="174.667" y2="-64.667"/>
+    </g>
+    <g id="Ball">
+      <circle cx="168" cy="-65.071" r="5"/>
+    </g>
+    <g id="Lines">
+      <line x1="168" y1="-104" x2="168" y2="-70.071"/>
+      <line x1="168" y1="-58" x2="168" y2="-24"/>
+    </g>
+    <g id="Manifold">
+      <line x1="72" y1="-24" x2="216" y2="-24"/>
+      <circle cx="120" cy="-24" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="168" cy="-24" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A1</text>
+    <text x="32" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B1</text>
+    <text x="272" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B2</text>
+    <text x="296" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A1"/>
+    <circle class="qet-terminal" cx="24" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B1"/>
+    <circle class="qet-terminal" cx="264" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="B2"/>
+    <circle class="qet-terminal" cx="288" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="s" data-kind="fluid" data-name="A2"/>
+  </g>
+</svg>
+<svg data-state="1" data-code="HCARL" xmlns="http://www.w3.org/2000/svg" data-code="HCARL" viewBox="-40 -216 368 232" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="368" height="232" color="#000000">
+  <title>Simulador de carga com limitadoras · Avançando contra a carga</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-28" y="-204" width="344" height="192" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Casing">
+      <rect x="-20" y="-196" width="152" height="64"/>
+      <rect x="-12" y="-188" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-132 4,-132 0,-124" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-132 124,-132 120,-124" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Casing">
+      <rect x="148" y="-196" width="152" height="64"/>
+      <rect x="156" y="-188" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="164,-132 172,-132 168,-124" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="284,-132 292,-132 288,-124" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rod">
+      <rect x="68" y="-172" width="152" height="16" fill="white"/>
+      <line x1="144" y1="-172" x2="144" y2="-156"/>
+    </g>
+    <g id="Piston">
+      <rect x="52" y="-188" width="16" height="48" fill="white"/>
+      <rect x="59" y="-188" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Piston">
+      <rect x="220" y="-188" width="16" height="48" fill="white"/>
+      <rect x="227" y="-188" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Lines">
+      <line x1="0" y1="-124" x2="0" y2="-4"/>
+      <line x1="288" y1="-124" x2="288" y2="-4"/>
+    </g>
+    <g id="Lines">
+      <line x1="120" y1="-124" x2="120" y2="-104"/>
+      <line x1="120" y1="-104" x2="24" y2="-104"/>
+      <line x1="24" y1="-104" x2="24" y2="-4"/>
+      <line x1="72" y1="-104" x2="72" y2="-82"/>
+      <line x1="72" y1="-50" x2="72" y2="-24"/>
+      <circle cx="120" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="72" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief">
+      <rect x="56" y="-82" width="32" height="32"/>
+      <line x1="72" y1="-79" x2="72" y2="-62"/>
+      <polygon points="72,-53 69,-62 75,-62" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Spring">
+      <line x1="56" y1="-72" x2="53.333" y2="-60"/>
+      <line x1="53.333" y1="-60" x2="50.667" y2="-72"/>
+      <line x1="50.667" y1="-72" x2="48" y2="-60"/>
+      <line x1="48" y1="-60" x2="45.333" y2="-72"/>
+      <line x1="45.333" y1="-72" x2="42.667" y2="-60"/>
+      <line x1="42.667" y1="-60" x2="40" y2="-72"/>
+      <line x1="54" y1="-54" x2="40.374" y2="-74.038"/>
+      <polygon points="37,-79 42.358,-75.388 38.389,-72.689" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Pilot">
+      <line x1="72" y1="-94" x2="100" y2="-94" stroke-dasharray="3 2"/>
+      <line x1="100" y1="-94" x2="100" y2="-66" stroke-dasharray="3 2"/>
+      <line x1="100" y1="-66" x2="88" y2="-66" stroke-dasharray="3 2"/>
+      <circle cx="72" cy="-94" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Seat">
+      <line x1="113.333" y1="-64.667" x2="120" y2="-58"/>
+      <line x1="120" y1="-58" x2="126.667" y2="-64.667"/>
+    </g>
+    <g id="Ball">
+      <circle cx="120" cy="-65.071" r="5"/>
+    </g>
+    <g id="Lines">
+      <line x1="120" y1="-104" x2="120" y2="-70.071"/>
+      <line x1="120" y1="-58" x2="120" y2="-24"/>
+    </g>
+    <g id="Lines">
+      <line x1="168" y1="-124" x2="168" y2="-104"/>
+      <line x1="168" y1="-104" x2="264" y2="-104"/>
+      <line x1="264" y1="-104" x2="264" y2="-4"/>
+      <line x1="216" y1="-104" x2="216" y2="-82"/>
+      <line x1="216" y1="-50" x2="216" y2="-24"/>
+      <circle cx="168" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="216" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief">
+      <rect x="200" y="-82" width="32" height="32"/>
+      <line x1="208" y1="-79" x2="208" y2="-62"/>
+      <polygon points="208,-53 205,-62 211,-62" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Spring">
+      <line x1="232" y1="-72" x2="234.667" y2="-60"/>
+      <line x1="234.667" y1="-60" x2="237.333" y2="-72"/>
+      <line x1="237.333" y1="-72" x2="240" y2="-60"/>
+      <line x1="240" y1="-60" x2="242.667" y2="-72"/>
+      <line x1="242.667" y1="-72" x2="245.333" y2="-60"/>
+      <line x1="245.333" y1="-60" x2="248" y2="-72"/>
+      <line x1="234" y1="-54" x2="247.626" y2="-74.038"/>
+      <polygon points="251,-79 249.611,-72.689 245.642,-75.388" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Pilot">
+      <line x1="216" y1="-94" x2="188" y2="-94" stroke-dasharray="3 2"/>
+      <line x1="188" y1="-94" x2="188" y2="-66" stroke-dasharray="3 2"/>
+      <line x1="188" y1="-66" x2="200" y2="-66" stroke-dasharray="3 2"/>
+      <circle cx="216" cy="-94" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Seat">
+      <line x1="161.333" y1="-64.667" x2="168" y2="-58"/>
+      <line x1="168" y1="-58" x2="174.667" y2="-64.667"/>
+    </g>
+    <g id="Ball">
+      <circle cx="168" cy="-69.071" r="5"/>
+    </g>
+    <g id="Lines">
+      <line x1="168" y1="-104" x2="168" y2="-74.071"/>
+      <line x1="168" y1="-58" x2="168" y2="-24"/>
+    </g>
+    <g id="Manifold">
+      <line x1="72" y1="-24" x2="216" y2="-24"/>
+      <circle cx="120" cy="-24" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="168" cy="-24" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A1</text>
+    <text x="32" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B1</text>
+    <text x="272" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B2</text>
+    <text x="296" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A1"/>
+    <circle class="qet-terminal" cx="24" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B1"/>
+    <circle class="qet-terminal" cx="264" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="B2"/>
+    <circle class="qet-terminal" cx="288" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="s" data-kind="fluid" data-name="A2"/>
+  </g>
+</svg>
+<svg data-state="2" data-code="HCARL" xmlns="http://www.w3.org/2000/svg" data-code="HCARL" viewBox="-40 -216 368 232" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="368" height="232" color="#000000">
+  <title>Simulador de carga com limitadoras · Avançado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-28" y="-204" width="344" height="192" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Casing">
+      <rect x="-20" y="-196" width="152" height="64"/>
+      <rect x="-12" y="-188" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-132 4,-132 0,-124" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-132 124,-132 120,-124" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Casing">
+      <rect x="148" y="-196" width="152" height="64"/>
+      <rect x="156" y="-188" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="164,-132 172,-132 168,-124" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="284,-132 292,-132 288,-124" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rod">
+      <rect x="108" y="-172" width="152" height="16" fill="white"/>
+      <line x1="184" y1="-172" x2="184" y2="-156"/>
+    </g>
+    <g id="Piston">
+      <rect x="92" y="-188" width="16" height="48" fill="white"/>
+      <rect x="99" y="-188" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Piston">
+      <rect x="260" y="-188" width="16" height="48" fill="white"/>
+      <rect x="267" y="-188" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Lines">
+      <line x1="0" y1="-124" x2="0" y2="-4"/>
+      <line x1="288" y1="-124" x2="288" y2="-4"/>
+    </g>
+    <g id="Lines">
+      <line x1="120" y1="-124" x2="120" y2="-104"/>
+      <line x1="120" y1="-104" x2="24" y2="-104"/>
+      <line x1="24" y1="-104" x2="24" y2="-4"/>
+      <line x1="72" y1="-104" x2="72" y2="-82"/>
+      <line x1="72" y1="-50" x2="72" y2="-24"/>
+      <circle cx="120" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="72" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief">
+      <rect x="56" y="-82" width="32" height="32"/>
+      <line x1="80" y1="-79" x2="80" y2="-62"/>
+      <polygon points="80,-53 77,-62 83,-62" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Spring">
+      <line x1="56" y1="-72" x2="53.333" y2="-60"/>
+      <line x1="53.333" y1="-60" x2="50.667" y2="-72"/>
+      <line x1="50.667" y1="-72" x2="48" y2="-60"/>
+      <line x1="48" y1="-60" x2="45.333" y2="-72"/>
+      <line x1="45.333" y1="-72" x2="42.667" y2="-60"/>
+      <line x1="42.667" y1="-60" x2="40" y2="-72"/>
+      <line x1="54" y1="-54" x2="40.374" y2="-74.038"/>
+      <polygon points="37,-79 42.358,-75.388 38.389,-72.689" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Pilot">
+      <line x1="72" y1="-94" x2="100" y2="-94" stroke-dasharray="3 2"/>
+      <line x1="100" y1="-94" x2="100" y2="-66" stroke-dasharray="3 2"/>
+      <line x1="100" y1="-66" x2="88" y2="-66" stroke-dasharray="3 2"/>
+      <circle cx="72" cy="-94" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Seat">
+      <line x1="113.333" y1="-64.667" x2="120" y2="-58"/>
+      <line x1="120" y1="-58" x2="126.667" y2="-64.667"/>
+    </g>
+    <g id="Ball">
+      <circle cx="120" cy="-65.071" r="5"/>
+    </g>
+    <g id="Lines">
+      <line x1="120" y1="-104" x2="120" y2="-70.071"/>
+      <line x1="120" y1="-58" x2="120" y2="-24"/>
+    </g>
+    <g id="Lines">
+      <line x1="168" y1="-124" x2="168" y2="-104"/>
+      <line x1="168" y1="-104" x2="264" y2="-104"/>
+      <line x1="264" y1="-104" x2="264" y2="-4"/>
+      <line x1="216" y1="-104" x2="216" y2="-82"/>
+      <line x1="216" y1="-50" x2="216" y2="-24"/>
+      <circle cx="168" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="216" cy="-104" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief">
+      <rect x="200" y="-82" width="32" height="32"/>
+      <line x1="208" y1="-79" x2="208" y2="-62"/>
+      <polygon points="208,-53 205,-62 211,-62" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Spring">
+      <line x1="232" y1="-72" x2="234.667" y2="-60"/>
+      <line x1="234.667" y1="-60" x2="237.333" y2="-72"/>
+      <line x1="237.333" y1="-72" x2="240" y2="-60"/>
+      <line x1="240" y1="-60" x2="242.667" y2="-72"/>
+      <line x1="242.667" y1="-72" x2="245.333" y2="-60"/>
+      <line x1="245.333" y1="-60" x2="248" y2="-72"/>
+      <line x1="234" y1="-54" x2="247.626" y2="-74.038"/>
+      <polygon points="251,-79 249.611,-72.689 245.642,-75.388" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief_Pilot">
+      <line x1="216" y1="-94" x2="188" y2="-94" stroke-dasharray="3 2"/>
+      <line x1="188" y1="-94" x2="188" y2="-66" stroke-dasharray="3 2"/>
+      <line x1="188" y1="-66" x2="200" y2="-66" stroke-dasharray="3 2"/>
+      <circle cx="216" cy="-94" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Seat">
+      <line x1="161.333" y1="-64.667" x2="168" y2="-58"/>
+      <line x1="168" y1="-58" x2="174.667" y2="-64.667"/>
+    </g>
+    <g id="Ball">
+      <circle cx="168" cy="-65.071" r="5"/>
+    </g>
+    <g id="Lines">
+      <line x1="168" y1="-104" x2="168" y2="-70.071"/>
+      <line x1="168" y1="-58" x2="168" y2="-24"/>
+    </g>
+    <g id="Manifold">
+      <line x1="72" y1="-24" x2="216" y2="-24"/>
+      <circle cx="120" cy="-24" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="168" cy="-24" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A1</text>
+    <text x="32" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B1</text>
+    <text x="272" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B2</text>
+    <text x="296" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A1"/>
+    <circle class="qet-terminal" cx="24" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B1"/>
+    <circle class="qet-terminal" cx="264" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="B2"/>
+    <circle class="qet-terminal" cx="288" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="s" data-kind="fluid" data-name="A2"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HCAR" xmlns="http://www.w3.org/2000/svg" data-code="HCAR" viewBox="-40 -120 368 136" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="368" height="136" color="#000000">
+  <title>Simulador de carga · Recuado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-28" y="-108" width="344" height="92" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Casing">
+      <rect x="-20" y="-100" width="152" height="64"/>
+      <rect x="-12" y="-92" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-36 4,-36 0,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-36 124,-36 120,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Casing">
+      <rect x="148" y="-100" width="152" height="64"/>
+      <rect x="156" y="-92" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="164,-36 172,-36 168,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="284,-36 292,-36 288,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rod">
+      <rect x="28" y="-76" width="152" height="16" fill="white"/>
+      <line x1="104" y1="-76" x2="104" y2="-60"/>
+    </g>
+    <g id="Piston">
+      <rect x="12" y="-92" width="16" height="48" fill="white"/>
+      <rect x="19" y="-92" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Piston">
+      <rect x="180" y="-92" width="16" height="48" fill="white"/>
+      <rect x="187" y="-92" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-28" x2="0" y2="-4"/>
+      <line x1="120" y1="-28" x2="120" y2="-4"/>
+      <line x1="168" y1="-28" x2="168" y2="-4"/>
+      <line x1="288" y1="-28" x2="288" y2="-4"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A1</text>
+    <text x="128" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B1</text>
+    <text x="176" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B2</text>
+    <text x="296" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A1"/>
+    <circle class="qet-terminal" cx="120" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B1"/>
+    <circle class="qet-terminal" cx="168" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="B2"/>
+    <circle class="qet-terminal" cx="288" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="s" data-kind="fluid" data-name="A2"/>
+  </g>
+</svg>
+<svg data-state="1" data-code="HCAR" xmlns="http://www.w3.org/2000/svg" data-code="HCAR" viewBox="-40 -120 368 136" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="368" height="136" color="#000000">
+  <title>Simulador de carga · A meio</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-28" y="-108" width="344" height="92" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Casing">
+      <rect x="-20" y="-100" width="152" height="64"/>
+      <rect x="-12" y="-92" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-36 4,-36 0,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-36 124,-36 120,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Casing">
+      <rect x="148" y="-100" width="152" height="64"/>
+      <rect x="156" y="-92" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="164,-36 172,-36 168,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="284,-36 292,-36 288,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rod">
+      <rect x="68" y="-76" width="152" height="16" fill="white"/>
+      <line x1="144" y1="-76" x2="144" y2="-60"/>
+    </g>
+    <g id="Piston">
+      <rect x="52" y="-92" width="16" height="48" fill="white"/>
+      <rect x="59" y="-92" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Piston">
+      <rect x="220" y="-92" width="16" height="48" fill="white"/>
+      <rect x="227" y="-92" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-28" x2="0" y2="-4"/>
+      <line x1="120" y1="-28" x2="120" y2="-4"/>
+      <line x1="168" y1="-28" x2="168" y2="-4"/>
+      <line x1="288" y1="-28" x2="288" y2="-4"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A1</text>
+    <text x="128" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B1</text>
+    <text x="176" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B2</text>
+    <text x="296" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A1"/>
+    <circle class="qet-terminal" cx="120" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B1"/>
+    <circle class="qet-terminal" cx="168" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="B2"/>
+    <circle class="qet-terminal" cx="288" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="s" data-kind="fluid" data-name="A2"/>
+  </g>
+</svg>
+<svg data-state="2" data-code="HCAR" xmlns="http://www.w3.org/2000/svg" data-code="HCAR" viewBox="-40 -120 368 136" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="368" height="136" color="#000000">
+  <title>Simulador de carga · Avançado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-28" y="-108" width="344" height="92" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Casing">
+      <rect x="-20" y="-100" width="152" height="64"/>
+      <rect x="-12" y="-92" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-36 4,-36 0,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="116,-36 124,-36 120,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Casing">
+      <rect x="148" y="-100" width="152" height="64"/>
+      <rect x="156" y="-92" width="136" height="48"/>
+    </g>
+    <g id="Port">
+      <polygon points="164,-36 172,-36 168,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="284,-36 292,-36 288,-28" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rod">
+      <rect x="108" y="-76" width="152" height="16" fill="white"/>
+      <line x1="184" y1="-76" x2="184" y2="-60"/>
+    </g>
+    <g id="Piston">
+      <rect x="92" y="-92" width="16" height="48" fill="white"/>
+      <rect x="99" y="-92" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Piston">
+      <rect x="260" y="-92" width="16" height="48" fill="white"/>
+      <rect x="267" y="-92" width="2" height="48" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-28" x2="0" y2="-4"/>
+      <line x1="120" y1="-28" x2="120" y2="-4"/>
+      <line x1="168" y1="-28" x2="168" y2="-4"/>
+      <line x1="288" y1="-28" x2="288" y2="-4"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A1</text>
+    <text x="128" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B1</text>
+    <text x="176" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B2</text>
+    <text x="296" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A1"/>
+    <circle class="qet-terminal" cx="120" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B1"/>
+    <circle class="qet-terminal" cx="168" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="B2"/>
+    <circle class="qet-terminal" cx="288" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="s" data-kind="fluid" data-name="A2"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HMOTO" xmlns="http://www.w3.org/2000/svg" viewBox="-40.5 -16.5 101 105" width="101" height="105" data-generator="rustsimu-simbolos" data-standard="48px" color="#000000">
+  
+  <title>Motor hidráulico, em repouso</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="Ports" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+      <line id="Ports_Line_1" x1="0" y1="4" x2="0" y2="12"/>
+      <line id="Ports_Line_2" x1="0" y1="60" x2="0" y2="68"/>
+    </g>
+    <g id="Body">
+      <circle id="Body_Circle_1" cx="0" cy="36" r="24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon id="Body_Triangle_1" points="-6.5,14 6.5,14 0,22.2" fill="#000000" stroke="none"/>
+      <polygon id="Body_Triangle_2" points="-6.5,58 6.5,58 0,49.8" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Shaft" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+      <line id="Shaft_Line_1" x1="23.81" y1="33" x2="44" y2="33"/>
+      <line id="Shaft_Line_2" x1="23.81" y1="39" x2="44" y2="39"/>
+    </g>
+    <g id="Rotation"/>
+    <g id="Port_Names" font-family="Arial, sans-serif" font-size="7px" font-weight="bold" fill="currentColor">
+      <text id="Port_Names_Label_A" x="8" y="2.5" font-size="7" data-texto="exato">A</text>
+      <text id="Port_Names_Label_B" x="8" y="74.5" font-size="7" data-texto="exato">B</text>
+    </g>
+    <g id="Connectors">
+      <circle id="Connector_A" class="qet-terminal" fill="#ff0000" data-name="A" data-orientation="n" cx="0" cy="0" r="4"/>
+      <circle id="Connector_B" class="qet-terminal" fill="#ff0000" data-name="B" data-orientation="s" cx="0" cy="72" r="4"/>
+    </g>
+  </g>
+</svg>
+<svg data-state="1" data-code="HMOTO" xmlns="http://www.w3.org/2000/svg" viewBox="-40.5 -16.5 101 105" width="101" height="105" data-generator="rustsimu-simbolos" data-standard="48px" color="#000000">
+  
+  <title>Motor hidráulico, em rotação</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="Ports" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+      <line id="Ports_Line_1" x1="0" y1="4" x2="0" y2="12"/>
+      <line id="Ports_Line_2" x1="0" y1="60" x2="0" y2="68"/>
+    </g>
+    <g id="Body">
+      <circle id="Body_Circle_1" cx="0" cy="36" r="24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon id="Body_Triangle_1" points="-6.5,14 6.5,14 0,22.2" fill="#000000" stroke="none"/>
+      <polygon id="Body_Triangle_2" points="-6.5,58 6.5,58 0,49.8" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Shaft" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+      <line id="Shaft_Line_1" x1="23.81" y1="33" x2="44" y2="33"/>
+      <line id="Shaft_Line_2" x1="23.81" y1="39" x2="44" y2="39"/>
+    </g>
+    <g id="Rotation">
+      <path id="Rotation_Arc_1" d="M-18.81 61.89 A32 32 0 0 1 -22.63 13.37" data-reverse="M-18.81 10.11 A32 32 0 0 0 -22.63 58.63" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon id="Rotation_Triangle_1" points="-18.81,10.11 -21.61,16.01 -25.02,12.14" data-reverse="-18.81,61.89 -21.61,55.99 -25.02,59.86" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port_Names" font-family="Arial, sans-serif" font-size="7px" font-weight="bold" fill="currentColor">
+      <text id="Port_Names_Label_A" x="8" y="2.5" font-size="7" data-texto="exato">A</text>
+      <text id="Port_Names_Label_B" x="8" y="74.5" font-size="7" data-texto="exato">B</text>
+    </g>
+    <g id="Connectors">
+      <circle id="Connector_A" class="qet-terminal" fill="#ff0000" data-name="A" data-orientation="n" cx="0" cy="0" r="4"/>
+      <circle id="Connector_B" class="qet-terminal" fill="#ff0000" data-name="B" data-orientation="s" cx="0" cy="72" r="4"/>
+    </g>
+  </g>
+</svg>
+<svg data-state="0" data-code="HGIR" xmlns="http://www.w3.org/2000/svg" data-code="HGIR" viewBox="-24 -96 112 112" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="112" height="112" color="#000000">
+  <title>Atuador rotativo de óleo · Início do curso</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Casing">
+      <path d="M-8 -40 A32 32 0 0 1 56 -40"/>
+      <line x1="-8" y1="-40" x2="-8" y2="-12"/>
+      <line x1="-8" y1="-12" x2="56" y2="-12"/>
+      <line x1="56" y1="-12" x2="56" y2="-40"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-12 4,-12 0,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="44,-12 52,-12 48,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Stops">
+      <line x1="-8" y1="-34" x2="0" y2="-34"/>
+      <line x1="48" y1="-34" x2="56" y2="-34"/>
+    </g>
+    <g id="Rotation">
+      <path d="M-12.252 -56.905 A40 40 0 0 1 60.252 -56.905"/>
+      <line x1="56.766" y1="-62.943" x2="56.752" y2="-62.967"/>
+      <polygon points="60.252,-56.905 54.327,-61.567 59.177,-64.367" fill="#000000" stroke="none"/>
+      <line x1="-8.766" y1="-62.943" x2="-8.752" y2="-62.967"/>
+      <polygon points="-12.252,-56.905 -11.177,-64.367 -6.327,-61.567" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Vane">
+      <line x1="24" y1="-40" x2="-2" y2="-40"/>
+      <circle cx="24" cy="-40" r="3" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Shaft">
+      <line x1="56" y1="-30" x2="76" y2="-30"/>
+      <line x1="56" y1="-24" x2="76" y2="-24"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-4" x2="0" y2="0"/>
+      <line x1="48" y1="-4" x2="48" y2="0"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="56" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="48" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+  </g>
+</svg>
+<svg data-state="1" data-code="HGIR" xmlns="http://www.w3.org/2000/svg" data-code="HGIR" viewBox="-24 -96 112 112" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="112" height="112" color="#000000">
+  <title>Atuador rotativo de óleo · A meio</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Casing">
+      <path d="M-8 -40 A32 32 0 0 1 56 -40"/>
+      <line x1="-8" y1="-40" x2="-8" y2="-12"/>
+      <line x1="-8" y1="-12" x2="56" y2="-12"/>
+      <line x1="56" y1="-12" x2="56" y2="-40"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-12 4,-12 0,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="44,-12 52,-12 48,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Stops">
+      <line x1="-8" y1="-34" x2="0" y2="-34"/>
+      <line x1="48" y1="-34" x2="56" y2="-34"/>
+    </g>
+    <g id="Rotation">
+      <path d="M-12.252 -56.905 A40 40 0 0 1 60.252 -56.905"/>
+      <line x1="56.766" y1="-62.943" x2="56.752" y2="-62.967"/>
+      <polygon points="60.252,-56.905 54.327,-61.567 59.177,-64.367" fill="#000000" stroke="none"/>
+      <line x1="-8.766" y1="-62.943" x2="-8.752" y2="-62.967"/>
+      <polygon points="-12.252,-56.905 -11.177,-64.367 -6.327,-61.567" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Vane">
+      <line x1="24" y1="-40" x2="12.196" y2="-63.166"/>
+      <circle cx="24" cy="-40" r="3" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Shaft">
+      <line x1="56" y1="-30" x2="76" y2="-30"/>
+      <line x1="56" y1="-24" x2="76" y2="-24"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-4" x2="0" y2="0"/>
+      <line x1="48" y1="-4" x2="48" y2="0"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="56" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="48" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+  </g>
+</svg>
+<svg data-state="2" data-code="HGIR" xmlns="http://www.w3.org/2000/svg" data-code="HGIR" viewBox="-24 -96 112 112" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="112" height="112" color="#000000">
+  <title>Atuador rotativo de óleo · Fim do curso</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Casing">
+      <path d="M-8 -40 A32 32 0 0 1 56 -40"/>
+      <line x1="-8" y1="-40" x2="-8" y2="-12"/>
+      <line x1="-8" y1="-12" x2="56" y2="-12"/>
+      <line x1="56" y1="-12" x2="56" y2="-40"/>
+    </g>
+    <g id="Port">
+      <polygon points="-4,-12 4,-12 0,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Port">
+      <polygon points="44,-12 52,-12 48,-4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Stops">
+      <line x1="-8" y1="-34" x2="0" y2="-34"/>
+      <line x1="48" y1="-34" x2="56" y2="-34"/>
+    </g>
+    <g id="Rotation">
+      <path d="M-12.252 -56.905 A40 40 0 0 1 60.252 -56.905"/>
+      <line x1="56.766" y1="-62.943" x2="56.752" y2="-62.967"/>
+      <polygon points="60.252,-56.905 54.327,-61.567 59.177,-64.367" fill="#000000" stroke="none"/>
+      <line x1="-8.766" y1="-62.943" x2="-8.752" y2="-62.967"/>
+      <polygon points="-12.252,-56.905 -11.177,-64.367 -6.327,-61.567" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Vane">
+      <line x1="24" y1="-40" x2="50" y2="-40"/>
+      <circle cx="24" cy="-40" r="3" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Shaft">
+      <line x1="56" y1="-30" x2="76" y2="-30"/>
+      <line x1="56" y1="-24" x2="76" y2="-24"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="-4" x2="0" y2="0"/>
+      <line x1="48" y1="-4" x2="48" y2="0"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="56" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="48" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HMANO" xmlns="http://www.w3.org/2000/svg" data-code="HMANO" viewBox="-40 -76 80 92" data-generator="rustsimu-simbolos" data-standard="48px" width="80" height="92" color="#000000">
+  <title>Manômetro de óleo · Repouso</title>
+  
+  <g class="rs-line"  fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" id="Layer_1">
+    <g id="Body">
+      <circle cx="0" cy="-36" r="24" id="Body_circle_1"/>
+      <line x1="0" y1="-12" x2="0" y2="-4" id="Body_line_2"/>
+    </g>
+    <g id="Pointer">
+      <line x1="12" y1="-24" x2="-9.75" y2="-45.75" id="Pointer_line_1"/>
+      <polygon points="-15,-51 -7.65,-47.87 -11.87,-43.65" fill="#000000" stroke="none" class="rs-solid"  id="Pointer_polygon_2"/>
+    </g>
+    <g id="Medium">
+      <polygon points="-4,-13 4,-13 0,-21" fill="#000000" stroke="none" class="rs-solid"  id="Medium_polygon_1"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="7" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato" id="Port_Names_Label_1">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal"  cx="0" cy="0" r="4" data-pin="0" data-orientation="s" data-kind="fluid" data-name="1" id="Connectors_circle_1"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HMAND" xmlns="http://www.w3.org/2000/svg" data-code="HMAND" viewBox="-16 -40 128 80" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="128" height="80" color="#000000">
+  <title>Manômetro diferencial de óleo · Repouso</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="4" y1="0" x2="24" y2="0"/>
+      <line x1="72" y1="0" x2="92" y2="0"/>
+    </g>
+    <g id="Body">
+      <circle cx="48" cy="0" r="24"/>
+    </g>
+    <g id="Medium">
+      <polygon points="25,-4 25,4 33,0" fill="#000000" stroke="none"/>
+      <polygon points="71,-4 71,4 63,0" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Pointer">
+      <line x1="48" y1="15.2" x2="48" y2="-11"/>
+      <polygon points="48,-19 51,-11 45,-11" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="-2" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="94" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="w" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="e" data-kind="fluid" data-name="2"/>
+  </g>
+</svg>
+<svg data-state="1" data-code="HMAND" xmlns="http://www.w3.org/2000/svg" data-code="HMAND" viewBox="-16 -40 128 80" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="128" height="80" color="#000000">
+  <title>Manômetro diferencial de óleo · Em simulação</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="4" y1="0" x2="24" y2="0"/>
+      <line x1="72" y1="0" x2="92" y2="0"/>
+    </g>
+    <g id="Body">
+      <circle cx="48" cy="0" r="24"/>
+    </g>
+    <g id="Medium">
+      <polygon points="25,-4 25,4 33,0" fill="#000000" stroke="none"/>
+      <polygon points="71,-4 71,4 63,0" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="40.6" y="2.4" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">12.5</text>
+    <text x="-2" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="94" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="w" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="e" data-kind="fluid" data-name="2"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HPIND" xmlns="http://www.w3.org/2000/svg" data-code="HPIND" viewBox="-32 -56 64 72" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="64" height="72" color="#000000">
+  <title>Indicador de pressão de óleo · Sem pressão</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <circle cx="0" cy="-28" r="16"/>
+      <line x1="0" y1="-12" x2="0" y2="-4"/>
+    </g>
+    <g id="Signal">
+      <line x1="-11.314" y1="-39.314" x2="11.314" y2="-16.686"/>
+      <line x1="-11.314" y1="-16.686" x2="11.314" y2="-39.314"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="1"/>
+  </g>
+</svg>
+<svg data-state="1" data-code="HPIND" xmlns="http://www.w3.org/2000/svg" data-code="HPIND" viewBox="-32 -56 64 72" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="64" height="72" color="#000000">
+  <title>Indicador de pressão de óleo · Com pressão</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <circle cx="0" cy="-28" r="16"/>
+      <line x1="0" y1="-12" x2="0" y2="-4"/>
+    </g>
+    <g id="Signal">
+      <circle cx="0" cy="-28" r="11" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="1"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HVAZ" xmlns="http://www.w3.org/2000/svg" data-code="HVAZ" viewBox="-16 -56 128 96" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="128" height="96" color="#000000">
+  <title>Medidor de vazão de óleo · Repouso</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="4" y1="0" x2="92" y2="0"/>
+    </g>
+    <g id="Body">
+      <circle cx="48" cy="0" r="24"/>
+    </g>
+    <g id="Flow">
+      <path d="M36 -15 A13.5 13.5 0 0 0 60 -15"/>
+      <path d="M36 15 A13.5 13.5 0 0 1 60 15"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="-2" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="94" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="w" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="e" data-kind="fluid" data-name="2"/>
+  </g>
+</svg>
+<svg data-state="1" data-code="HVAZ" xmlns="http://www.w3.org/2000/svg" data-code="HVAZ" viewBox="-16 -56 128 96" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="128" height="96" color="#000000">
+  <title>Medidor de vazão de óleo · Vazão</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="4" y1="0" x2="92" y2="0"/>
+    </g>
+    <g id="Body">
+      <circle cx="48" cy="0" r="24"/>
+    </g>
+    <g id="Flow">
+      <path d="M36 -15 A13.5 13.5 0 0 0 60 -15"/>
+      <path d="M36 15 A13.5 13.5 0 0 1 60 15"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="42.45" y="-38" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">6.2</text>
+    <text x="40" y="-29" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">l/min</text>
+    <text x="-2" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="94" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="w" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="e" data-kind="fluid" data-name="2"/>
+  </g>
+</svg>
+<svg data-state="2" data-code="HVAZ" xmlns="http://www.w3.org/2000/svg" data-code="HVAZ" viewBox="-16 -56 128 96" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="128" height="96" color="#000000">
+  <title>Medidor de vazão de óleo · Total</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="4" y1="0" x2="92" y2="0"/>
+    </g>
+    <g id="Body">
+      <circle cx="48" cy="0" r="24"/>
+    </g>
+    <g id="Flow">
+      <path d="M36 -15 A13.5 13.5 0 0 0 60 -15"/>
+      <path d="M36 15 A13.5 13.5 0 0 1 60 15"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="42.45" y="-38" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1.8</text>
+    <text x="46.4" y="-29" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">l</text>
+    <text x="-2" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="94" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="w" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="e" data-kind="fluid" data-name="2"/>
+  </g>
+</svg>
+<svg data-state="0" data-code="HVAZM" xmlns="http://www.w3.org/2000/svg" data-code="HVAZM" viewBox="-40 -16 144 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="144" height="104" color="#000000">
+  <title>Medidor de vazão com motor e tacômetro · Parado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="0" y1="60" x2="0" y2="68"/>
+    </g>
+    <g id="Body">
+      <circle cx="0" cy="36" r="24"/>
+      <polygon points="-6.5,14 6.5,14 0,22.2" fill="#000000" stroke="none"/>
+      <polygon points="-6.5,58 6.5,58 0,49.8" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Shaft">
+      <line x1="23.81" y1="33" x2="48.23" y2="33"/>
+      <line x1="23.81" y1="39" x2="48.23" y2="39"/>
+    </g>
+    <g id="Tachometer">
+      <circle cx="68" cy="36" r="20"/>
+      <circle cx="68" cy="36" r="11"/>
+      <line x1="61.849" y1="26.881" x2="64.467" y2="26.513"/>
+      <polygon points="71.399,25.538 64.857,29.285 64.078,23.74" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+  </g>
+</svg>
+<svg data-state="1" data-code="HVAZM" xmlns="http://www.w3.org/2000/svg" data-code="HVAZM" viewBox="-40 -16 144 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="144" height="104" color="#000000">
+  <title>Medidor de vazão com motor e tacômetro · Óleo de A para B</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="0" y1="60" x2="0" y2="68"/>
+    </g>
+    <g id="Body">
+      <circle cx="0" cy="36" r="24"/>
+      <polygon points="-6.5,14 6.5,14 0,22.2" fill="#000000" stroke="none"/>
+      <polygon points="-6.5,58 6.5,58 0,49.8" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Shaft">
+      <line x1="23.81" y1="33" x2="48.23" y2="33"/>
+      <line x1="23.81" y1="39" x2="48.23" y2="39"/>
+    </g>
+    <g id="Tachometer">
+      <circle cx="68" cy="36" r="20"/>
+      <circle cx="68" cy="36" r="11"/>
+      <line x1="61.849" y1="26.881" x2="64.467" y2="26.513"/>
+      <polygon points="71.399,25.538 64.857,29.285 64.078,23.74" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rotation">
+      <path d="M-15.023 64.254 A32 32 0 0 1 -15.023 7.746"/>
+      <line x1="-20.74" y1="11.631" x2="-19.986" y2="11.118"/>
+      <polygon points="-15.023,7.746 -18.524,13.269 -21.447,8.968" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="62.45" y="1" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">6.2</text>
+    <text x="60" y="10" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">l/min</text>
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+  </g>
+</svg>
+<svg data-state="2" data-code="HVAZM" xmlns="http://www.w3.org/2000/svg" data-code="HVAZM" viewBox="-40 -16 144 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="144" height="104" color="#000000">
+  <title>Medidor de vazão com motor e tacômetro · Óleo de B para A</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="0" y1="60" x2="0" y2="68"/>
+    </g>
+    <g id="Body">
+      <circle cx="0" cy="36" r="24"/>
+      <polygon points="-6.5,14 6.5,14 0,22.2" fill="#000000" stroke="none"/>
+      <polygon points="-6.5,58 6.5,58 0,49.8" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Shaft">
+      <line x1="23.81" y1="33" x2="48.23" y2="33"/>
+      <line x1="23.81" y1="39" x2="48.23" y2="39"/>
+    </g>
+    <g id="Tachometer">
+      <circle cx="68" cy="36" r="20"/>
+      <circle cx="68" cy="36" r="11"/>
+      <line x1="74.151" y1="26.881" x2="71.533" y2="26.513"/>
+      <polygon points="64.601,25.538 71.922,23.74 71.143,29.285" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Rotation">
+      <path d="M-15.023 7.746 A32 32 0 0 0 -15.023 64.254"/>
+      <line x1="-20.74" y1="60.369" x2="-19.986" y2="60.882"/>
+      <polygon points="-15.023,64.254 -21.447,63.032 -18.524,58.731" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="60.6" y="1" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">-6.2</text>
+    <text x="60" y="10" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">l/min</text>
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+  </g>
+</svg>
+</template>
+<script>
+(() => {
+"use strict";
+const catalog = [{"code": "HBOC", "ficha": "FS220", "name": "Bocal", "file": "nozzle", "group": "Vazão", "note": "Uma passagem estreita e comprida, sem ajuste. A queda de pressão cresce com o quadrado da vazão.", "ports": {"1": "Entrada", "2": "Saída"}, "box": [-16, -16, 40, 104], "states": ["Único"]}, {"code": "HREGB", "ficha": "FS221", "name": "Reguladora de vazão", "file": "hydraulic_flow_control", "group": "Vazão", "note": "O desenho não muda. Ganha a resistência hidráulica nas propriedades e continua a ter a abertura.", "ports": {"1": "Entrada", "2": "Saída"}, "box": [-32.0, -16.0, 64.0, 104.0], "states": ["Único"]}, {"code": "HORI", "ficha": "FS222", "name": "Orifício", "file": "orifice", "group": "Vazão", "note": "Uma passagem estreita e curta. As pontas distinguem-na do bocal: a viscosidade quase não conta.", "ports": {"1": "Entrada", "2": "Saída"}, "box": [-24, -16, 48, 104], "states": ["Único"]}, {"code": "HORV", "ficha": "FS223", "name": "Orifício variável", "file": "orifice_variable", "group": "Vazão", "note": "O orifício com a abertura regulável durante a simulação.", "ports": {"1": "Entrada", "2": "Saída"}, "box": [-24, -16, 48, 104], "states": ["Único"]}, {"code": "HREGU", "ficha": "FS224", "name": "Reguladora de vazão com retenção", "file": "hydraulic_flow_control_check", "group": "Vazão", "note": "O desenho não muda. Ganha as resistências da reguladora e da retenção, e as falhas da retenção: presa fechada ou presa aberta.", "ports": {"1": "Entrada", "2": "Saída"}, "box": [-30.0, -16.0, 72.0, 104.0], "states": ["Regulado · 1 → 2", "Livre · 2 → 1"]}, {"code": "HRV2", "ficha": "FS225", "name": "Reguladora de vazão de 2 vias", "file": "flow_regulator_2way", "group": "Vazão", "note": "Mantém a vazão ajustada, mesmo que a carga mude, desde que haja pressão bastante. O corpo fechado com a seta na linha é o que a distingue de uma reguladora simples. Falha: compensador sem função, e passa a ser uma reguladora comum.", "ports": {"P": "Entrada", "A": "Saída regulada"}, "box": [-40, -16, 80, 104], "states": ["Único"]}, {"code": "HRV2R", "ficha": "FS226", "name": "Reguladora de vazão de 2 vias, com retenção", "file": "flow_regulator_2way_check", "group": "Vazão", "note": "A mesma, com retorno livre pela retenção. Falhas: retenção presa fechada, retenção presa aberta e compensador sem função.", "ports": {"A": "Entrada", "B": "Saída regulada"}, "box": [-32, -16, 96, 128], "states": ["Regulando · A → B", "Livre · B → A"]}, {"code": "HRV3", "ficha": "FS227", "name": "Reguladora de vazão de 3 vias", "file": "flow_regulator_3way", "group": "Vazão", "note": "O que sobra vai para T, em vez de sair pela limitadora: a bomba só trabalha à pressão da carga. Não se ligam várias em paralelo.", "ports": {"A": "Entrada", "B": "Saída regulada", "T": "Excedente, para o reservatório"}, "box": [-32, -16, 88, 104], "states": ["Único"]}, {"code": "HDIV", "ficha": "FS228", "name": "Divisor de vazão", "file": "flow_divider", "group": "Vazão", "note": "Reparte a vazão de P em duas partes iguais, com cargas diferentes em A e em B. Só divide.", "ports": {"P": "Alimentação", "A": "Primeiro ramal", "B": "Segundo ramal"}, "box": [-32, -16, 112, 104], "states": ["Único"]}, {"code": "HDIVJ", "ficha": "FS229", "name": "Divisor e somador de vazão", "file": "flow_divider_combiner", "group": "Vazão", "note": "Divide na ida e junta na volta, na proporção escolhida. As setas nos dois sentidos mostram isso.", "ports": {"P": "Alimentação", "A": "Primeiro ramal", "B": "Segundo ramal"}, "box": [-32, -16, 112, 104], "states": ["Único"]}, {"code": "HDIVS", "ficha": "FS230", "name": "Divisor e somador de vazão com sincronismo", "file": "flow_divider_combiner_sync", "group": "Vazão", "note": "Quando um cilindro chega primeiro ao fim, um pouco de óleo passa entre A e B e o outro também chega. É a ligação de cima.", "ports": {"P": "Alimentação", "A": "Primeiro ramal", "B": "Segundo ramal"}, "box": [-32, -16, 112, 128], "states": ["Único"]}, {"code": "HLAV", "ficha": "FS231", "name": "Válvula de lavagem com limitadora", "file": "flush_valve", "group": "Vazão", "note": "Num circuito fechado, tira óleo quente do ramal de baixa pressão, para a bomba de alimentação o trocar por óleo frio. A limitadora impede que esse ramal fique sem pressão.", "ports": {"A": "Um ramal do circuito", "B": "O outro ramal", "T": "Reservatório"}, "box": [-128, -16, 352, 200], "states": ["Repouso", "Mais pressão em A · escoa B", "Mais pressão em B · escoa A"]}, {"code": "HCILC", "ficha": "FS242", "name": "Cilindro de óleo configurável", "file": "cylinder_configurable", "group": "Cilindros", "note": "Uma peça só, em que se escolhem a ação, a mola, a haste e o amortecimento, como no cilindro configurável de ar. O desenho muda com a escolha. Estes são quatro exemplos.", "ports": {"A": "Avanço", "B": "Recuo"}, "box": [-136, -112, 304, 128], "states": ["Dupla ação, amortecimento regulável", "Simples ação, retorno por mola", "Haste passante", "Sem haste, acoplamento magnético"]}, {"code": "HCILD", "ficha": "FS243", "name": "Cilindro de óleo de dupla ação", "file": "hydraulic_cylinder_double", "group": "Cilindros", "note": "O desenho não muda. Ganha os ajustes que o de ar já tem: êmbolo, haste, curso, posição inicial, ângulo, massa e atritos. Falhas: fuga interna e atrito excessivo.", "ports": {"A": "Avanço", "B": "Recuo"}, "box": [0.0, 0.0, 280.5, 104.5], "states": ["Recuado", "Avançado"]}, {"code": "HCILA", "ficha": "FS244", "name": "Cilindro de óleo de dupla ação, com amortecimento", "file": "cylinder_cushioned", "group": "Cilindros", "note": "Trava nos últimos milímetros dos dois lados. As mangas junto do êmbolo e a seta mostram o amortecimento regulável, como no cilindro de ar.", "ports": {"A": "Avanço", "B": "Recuo"}, "box": [-32, -88, 280, 104], "states": ["Recuado", "Avançado"]}, {"code": "HCILP", "ficha": "FS245", "name": "Cilindro de óleo de haste passante, com amortecimento", "file": "cylinder_through_rod_cushioned", "group": "Cilindros", "note": "As duas câmaras têm a mesma área útil: a força e a velocidade são iguais nos dois sentidos.", "ports": {"A": "Avanço", "B": "Recuo"}, "box": [-136, -88, 384, 104], "states": ["Recuado", "Avançado"]}, {"code": "HCILS", "ficha": "FS246", "name": "Cilindro de óleo de simples ação", "file": "hydraulic_cylinder_single", "group": "Cilindros", "note": "O desenho não muda. O triângulo vazio da direita é o respiro. Ganha os mesmos ajustes, e a força da mola no princípio e no fim do curso.", "ports": {"A": "Avanço"}, "box": [0.0, 0.0, 280.5, 104.5], "states": ["Recuado", "Avançado"]}, {"code": "HCARL", "ficha": "FS247", "name": "Simulador de carga com limitadoras", "file": "load_simulator_relief", "group": "Cilindros", "note": "Dois cilindros frente a frente, com a mesma haste. Um move, o outro faz de carga. O óleo do lado da haste só sai quando vence a limitadora, e entra no outro cilindro pela retenção.", "ports": {"A1 e A2": "Lado do êmbolo de cada cilindro", "B1 e B2": "Lado da haste de cada cilindro"}, "box": [-40, -216, 368, 232], "states": ["Recuado", "Avançando contra a carga", "Avançado"]}, {"code": "HCAR", "ficha": "FS248", "name": "Simulador de carga", "file": "load_simulator", "group": "Cilindros", "note": "Os mesmos dois cilindros, com as quatro vias livres. A carga faz-se com as válvulas que se ligarem por fora.", "ports": {"A1 e A2": "Lado do êmbolo de cada cilindro", "B1 e B2": "Lado da haste de cada cilindro"}, "box": [-40, -120, 368, 136], "states": ["Recuado", "A meio", "Avançado"]}, {"code": "HMOTO", "ficha": "FS249", "name": "Motor hidráulico", "file": "hydraulic_motor", "group": "Motores e atuadores rotativos", "note": "O desenho não muda. Ganha o torque externo, o deslocamento, o atrito, a inércia e a fuga.", "ports": {"A": "Um sentido de giro", "B": "O sentido contrário"}, "box": [-40.5, -16.5, 101.0, 105.0], "states": ["Parado", "Girando"]}, {"code": "HGIR", "ficha": "FS250", "name": "Atuador rotativo de óleo", "file": "semi_rotary_actuator", "group": "Motores e atuadores rotativos", "note": "Gira entre dois batentes, até 180 graus de fábrica. É o desenho do atuador de ar, com os triângulos cheios do óleo.", "ports": {"A": "Avanço", "B": "Recuo"}, "box": [-24, -96, 112, 112], "states": ["Início do curso", "A meio", "Fim do curso"]}, {"code": "HMANO", "ficha": "FS251", "name": "Manômetro de óleo", "file": "hydraulic_pressure_gauge", "group": "Medida", "note": "O desenho não muda. O número é escrito pelo programa durante a simulação.", "ports": {"1": "Tomada de pressão"}, "box": [-40.0, -76.0, 80.0, 92.0], "states": ["Repouso"]}, {"code": "HMAND", "ficha": "FS252", "name": "Manômetro diferencial de óleo", "file": "differential_pressure_gauge", "group": "Medida", "note": "Mostra a pressão da via 1 menos a da via 2, com sinal. O número é escrito pelo programa durante a simulação.", "ports": {"1": "Pressão mais alta", "2": "Pressão mais baixa"}, "box": [-16, -40, 128, 80], "states": ["Repouso", "Em simulação"]}, {"code": "HPIND", "ficha": "FS253", "name": "Indicador de pressão de óleo", "file": "pressure_indicator", "group": "Medida", "note": "Acende quando a pressão passa do ajuste, 30 bar de início.", "ports": {"1": "Tomada de pressão"}, "box": [-32, -56, 64, 72], "states": ["Sem pressão", "Com pressão"]}, {"code": "HVAZ", "ficha": "FS256", "name": "Medidor de vazão de óleo", "file": "flow_meter", "group": "Medida", "note": "Escolhe-se se mostra a vazão ou o total que passou. O número é escrito pelo programa durante a simulação.", "ports": {"1": "Entrada", "2": "Saída"}, "box": [-16, -56, 128, 96], "states": ["Repouso", "Vazão", "Total"]}, {"code": "HVAZM", "ficha": "FS257", "name": "Medidor de vazão com motor e tacômetro", "file": "flow_meter_motor", "group": "Medida", "note": "O óleo faz girar um motor pequeno e o tacômetro mede o giro. A tensão e os impulsos ficam calculados na peça; a parte elétrica que os leva a um comando é uma peça à parte, do lote dos sinais analógicos.", "ports": {"A": "Entrada", "B": "Saída"}, "box": [-40, -16, 144, 104], "states": ["Parado", "Óleo de A para B", "Óleo de B para A"]}];
+const root = document.getElementById('rs-ar'), q = s => root.querySelector(s), parts = q('#rs-parts').content;
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const source = (p, i, old) => parts.querySelector(old ? `[data-old="${p.code}"]` : `[data-code="${p.code}"][data-state="${i}"]`);
+let item = null, compare = false;
+// No ecrã a tinta segue o tema; o arquivo baixado continua preto.
+function drawing(p, i, old) {
+  const svg = source(p, i, old).cloneNode(true);
+  for (const a of ['fill', 'stroke']) for (const n of svg.querySelectorAll(`[${a}]:not(.qet-terminal)`))
+    if (/^(#000(000)?|#111827|black)$/.test(n.getAttribute(a))) n.setAttribute(a, 'currentColor');
+  svg.querySelectorAll('[fill="white"]').forEach(n => { n.removeAttribute('fill'); n.classList.add('fundo'); });
+  svg.querySelectorAll('[fill="#ffffff"]').forEach(n => n.setAttribute('fill', 'none'));
+  svg.removeAttribute('color'); svg.setAttribute('aria-hidden', 'true');
+  if (!q('#labels').checked) svg.querySelectorAll('text').forEach(n => n.remove());
+  svg.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+  return svg;
+}
+function figure(p, i, old, width) {
+  const fig = el('figure'), scene = el('div', 'rs-scene'), box = el('div', 'rs-art'), svg = drawing(p, i, old);
+  const [x, y, w, h] = svg.getAttribute('viewBox').split(/[ ,]+/).map(Number);
+  svg.removeAttribute('width'); svg.removeAttribute('height');
+  box.style.setProperty('--ratio', w / h); box.style.setProperty('--width', w);
+  // Na comparação os dois ficam à mesma escala.
+  if (width) box.style.width = `min(${94 * w / width}cqw, ${4 * w}px)`;
+  box.append(svg);
+  scene.append(box);
+  const cap = el('figcaption', 'rs-caption');
+  cap.append(el('span', '', compare ? (old ? 'Atual' : 'Opção A · ' + p.states[i]) : p.states[i]));
+  if (!old) {
+    const a = el('a', 'download', 'Baixar SVG');
+    const copy = source(p, i).cloneNode(true); copy.removeAttribute('data-state');
+    a.href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+    a.download = `${p.file}_${i}.svg`; cap.append(a);
+  }
+  fig.append(scene, cap); return fig;
+}
+function plate() {
+  const all = el('div'); let box, group;
+  for (const p of catalog) {
+    if (p.group !== group) { group = p.group; box = el('div', 'plate'); all.append(el('h2', 'plate-title', group), box); }
+    const b = el('button'); b.type = 'button'; b.append(drawing(p, 0), el('span', '', p.name), el('small', '', p.ficha));
+    const svg = b.firstChild; svg.setAttribute('width', p.box[2] * 1.1); svg.setAttribute('height', p.box[3] * 1.1);
+    b.addEventListener('click', () => select(p)); box.append(b);
+  }
+  return all;
+}
+function redraw() {
+  const stage = q('#stage'), old = item && parts.querySelector(`[data-old="${item.code}"]`);
+  q('#mode').hidden = !old;
+  q('#states').setAttribute('aria-pressed', !compare); q('#compare').setAttribute('aria-pressed', compare);
+  if (!item) { stage.className = ''; stage.replaceChildren(plate()); return; }
+  stage.className = 'rs-stage' + (compare || item.box[2] > 240 ? ' n1' : item.states.length === 3 ? ' n3' : '');
+  if (compare) {
+    const width = Math.max(item.box[2], +old.getAttribute('viewBox').split(/[ ,]+/)[2]);
+    stage.replaceChildren(figure(item, 0, true, width), figure(item, 0, false, width));
+  } else stage.replaceChildren(...item.states.map((_, i) => figure(item, i)));
+}
+function select(p) {
+  item = p; compare = false; q('#part').value = p ? p.code : '';
+  for (const b of q('#catalog').querySelectorAll('button')) b.setAttribute('aria-pressed', b.value === (p ? p.code : ''));
+  q('#code').textContent = p ? p.code : catalog.length + ' peças'; q('#ficha').textContent = p ? p.ficha : 'FS220 a FS257';
+  q('#name').textContent = p ? p.name : 'Vazão, atuadores e medida do óleo';
+  q('#heading').textContent = p ? 'Opção A' : 'Todas à mesma escala';
+  q('#note').textContent = p ? p.note : 'Escolha uma peça para ver os estados e o que ela faz.';
+  q('#ports').replaceChildren(...Object.entries(p ? p.ports : {}).map(([k, v]) => { const s = el('span'); s.append(el('b', '', k), v); return s; }));
+  q('#scale').textContent = (p ? `SVG de ${p.box[2]} × ${p.box[3]} px · ` : '') + 'Traço de 1 px · Bornes na grade de 24 px';
+  redraw();
+}
+const all = el('button', 'entry', 'Vista geral'); all.type = 'button'; all.value = ''; all.addEventListener('click', () => select(null));
+q('#catalog').append(all); q('#part').append(new Option('Vista geral', ''));
+let part, section, options;
+for (const p of catalog) {
+  if (p.group !== part) {
+    part = p.group; section = el('section'); section.append(el('h2', '', part)); q('#catalog').append(section);
+    options = el('optgroup'); options.label = part; q('#part').append(options);
+  }
+  const b = el('button', 'entry'); b.type = 'button'; b.value = p.code;
+  b.append(drawing(p, 0), el('span', '', p.name), el('code', '', p.ficha));
+  b.addEventListener('click', () => select(p)); section.append(b); options.append(new Option(p.ficha + ' · ' + p.name, p.code));
+}
+q('#part').addEventListener('change', e => select(catalog.find(p => p.code === e.target.value) || null));
+q('#states').addEventListener('click', () => { compare = false; redraw(); });
+q('#compare').addEventListener('click', () => { compare = true; redraw(); });
+q('#labels').addEventListener('change', redraw);
+select(null);
+})();
+</script>
+</div>
+</body>
+</html>

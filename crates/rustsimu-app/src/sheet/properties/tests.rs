@@ -93,6 +93,41 @@ fn cada_opcao_fica_escolhida() {
     assert!(checked > 500, "só experimentou {checked} opções");
 }
 
+/// Os ajustes declarados aparecem sozinhos, com as falhas contrárias a excluírem-se.
+#[test]
+fn o_botao_mostra_os_seus_ajustes_e_falhas() {
+    let mut e = Editor::new(Vec::new(), 0, PartsList::default());
+    e.edit(|doc| {
+        rustsimu_core::editing::place_native(doc, 8000, (60, 60), 0, false);
+    });
+    let mut item = e.doc().items[0].clone();
+    let checks = |item: &SchematicItem| -> Vec<(String, bool, Change)> {
+        let shown = rows(LANG, &e, &NONE, item);
+        let at = |t: &str| (shown.iter()).position(|r| *r == Row::Heading(t.into()));
+        let (settings, faults) = (at("Ajustes").unwrap(), at("Falhas").unwrap());
+        assert!(settings < faults);
+        let checks = shown[settings..].iter().filter_map(|r| match r {
+            Row::Check { label, on, change } => Some((label.clone(), *on, change.clone())),
+            _ => None,
+        });
+        checks.take(3).collect()
+    };
+    let on = |item: &SchematicItem| checks(item).iter().map(|c| c.1).collect::<Vec<_>>();
+    assert_eq!(checks(&item)[1].0, "Curto-circuito entre os bornes");
+    assert_eq!(on(&item), [false, false, false]);
+    for (row, expected) in [
+        (0, [true, false, false]),
+        (1, [true, true, false]),
+        (2, [true, false, true]),
+        (2, [true, false, false]),
+        (0, [false, false, false]),
+    ] {
+        let change = checks(&item)[row].2.clone();
+        apply(&mut item, change);
+        assert_eq!(on(&item), expected, "linha {row}");
+    }
+}
+
 #[test]
 fn o_painel_de_um_cabo_mostra_o_cabo_inteiro() {
     let mut e = Editor::new(Vec::new(), 0, PartsList::default());
@@ -310,4 +345,66 @@ fn uma_peca_escolhe_entre_o_nosso_desenho_e_os_das_bibliotecas() {
     own.put(&key, Some(&id), changed).unwrap();
     assert_eq!(shown(&own, &doc.items[0]), Some(vec![false, false]));
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Uma reguladora só tem a pressão para escolher; a vazão máxima é da fonte.
+#[test]
+fn uma_reguladora_nao_e_uma_fonte() {
+    let e = examples().remove(0);
+    for (class, supply) in [
+        ("PPE1", true),
+        ("PRV", false),
+        ("PVP1", false),
+        ("PPE2", false),
+    ] {
+        let mut item = SchematicItem::new_wire(1, 20000, 0, 0, 0, 0);
+        item.symbol_id = Some(class.into());
+        let all = rows(LANG, &e, &NONE, &item);
+        let has = |input: Input| {
+            all.iter()
+                .any(|r| matches!(r, Row::Text(field) if field.input == input))
+        };
+        let shown = (has(Input::Pressure), has(Input::Flow));
+        assert_eq!(shown, (true, supply), "{class}");
+    }
+}
+
+/// Uma resistência mostra as faixas do valor dela, e escolher uma cor muda o valor.
+#[test]
+fn as_faixas_de_uma_resistencia_mudam_o_valor() {
+    let e = examples().remove(0);
+    let mut item = SchematicItem::new_symbol(1, 1050, 0, 0, "-R1");
+    item.value = "4,7 kΩ".into();
+    let bands = |item: &SchematicItem| {
+        let all = rows(LANG, &e, &NONE, item).into_iter();
+        let mut found = all.filter_map(|r| match r {
+            Row::Bands(bands) => Some(bands),
+            _ => None,
+        });
+        found.next().expect("as faixas")
+    };
+    let colours = |item: &SchematicItem| {
+        let of = |b: &Band| b.choices.iter().find(|c| c.on).map(|c| c.text.clone());
+        bands(item).iter().map(of).collect::<Vec<_>>()
+    };
+    let named = |names: &[&'static str]| -> Vec<_> {
+        (names.iter())
+            .map(|&n| Some(LANG.tr(n).to_string()))
+            .collect()
+    };
+    let start = named(&["Amarelo", "Violeta", "Vermelho", "Dourado"]);
+    assert_eq!(colours(&item), start);
+    let orange = LANG.tr("Laranja");
+    let third = bands(&item).swap_remove(2);
+    let choice = third.choices.into_iter().find(|c| c.text == orange);
+    rustsimu_core::editing::properties::apply(&mut item, choice.unwrap().change);
+    assert_eq!(
+        rustsimu_core::symbols::params::number(&item, "ohms"),
+        Some(47e3)
+    );
+    // Um valor de três algarismos não cabe em quatro faixas: vê-se o mais próximo, e um aviso.
+    item.value = "4720".into();
+    assert_eq!(colours(&item), start);
+    let notes = rows(LANG, &e, &NONE, &item).into_iter();
+    assert!(notes.into_iter().any(|r| matches!(r, Row::Note(_))));
 }

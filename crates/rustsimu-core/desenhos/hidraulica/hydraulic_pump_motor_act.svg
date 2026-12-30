@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HBMOT" viewBox="-48 -16 120 104" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="120" height="104" color="#000000">
+  <title>Bomba-motor reversível de cilindrada variável · Giro horário</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="0" y1="60" x2="0" y2="68"/>
+    </g>
+    <g id="Body">
+      <circle cx="0" cy="36" r="24"/>
+    </g>
+    <g id="Pump">
+      <polygon points="0,14 -5.5,21 5.5,21" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Motor">
+      <polygon points="0,30 -5.5,23 5.5,23" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Pump">
+      <polygon points="0,58 -5.5,51 5.5,51" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Motor">
+      <polygon points="0,42 -5.5,49 5.5,49" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Adjustment">
+      <line x1="-24" y1="60" x2="21.343" y2="14.657"/>
+      <polygon points="27,9 23.323,16.637 19.363,12.677" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Shaft">
+      <line x1="23.81" y1="33" x2="44" y2="33"/>
+      <line x1="23.81" y1="39" x2="44" y2="39"/>
+    </g>
+    <g id="Drain">
+      <line x1="17" y1="53" x2="48" y2="53" stroke-dasharray="3 2"/>
+      <line x1="48" y1="53" x2="48" y2="68" stroke-dasharray="3 2"/>
+    </g>
+    <g id="Rotation">
+      <path d="M-27.713 52 A32 32 0 0 1 -27.713 20"/>
+      <line x1="-30.434" y1="26.111" x2="-30.153" y2="25.481"/>
+      <polygon points="-27.713,20 -27.778,26.539 -32.528,24.424" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="56" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">L</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="48" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="L"/>
+  </g>
+</svg>

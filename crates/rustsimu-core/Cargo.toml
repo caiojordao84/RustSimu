@@ -26,7 +26,12 @@ svg2pdf = "0.11"
 sys-locale = "0.3"
 tiny-skia = "0.11"
 toml = "0.8"
+# O relógio: o do sistema, ou o do navegador.
+web-time = "1.1"
 # As letras da folha, para medir e contornar um texto (a mesma versão que o `resvg` usa).
 ttf-parser = "0.21"
 ct-parser = { path = "../ct-parser" }
 fluidos = { path = "../fluidos" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+sys-locale = { version = "0.3", features = ["js"] }

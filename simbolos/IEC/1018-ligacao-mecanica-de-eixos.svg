@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="48" viewBox="-16 -24 128 48" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Ligação Mecânica de Eixos</title>
+  <g fill="none" stroke="#111827" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <line stroke-width="1.6" x1="46.4" y1="-3" x2="2.64" y2="-3"/>
+    <line stroke-width="1.6" x1="46.4" y1="3" x2="2.64" y2="3"/>
+    <circle stroke-width="1.6" class="eixo" cx="0" cy="0" r="4"/>
+    <line stroke-width="1.6" x1="49.6" y1="-3" x2="93.36" y2="-3"/>
+    <line stroke-width="1.6" x1="49.6" y1="3" x2="93.36" y2="3"/>
+    <circle stroke-width="1.6" class="eixo" cx="96" cy="0" r="4"/>
+    <line stroke-width="1.6" x1="46.4" y1="-12" x2="46.4" y2="12"/>
+    <line stroke-width="1.6" x1="49.6" y1="-12" x2="49.6" y2="12"/>
+  </g>
+</svg>

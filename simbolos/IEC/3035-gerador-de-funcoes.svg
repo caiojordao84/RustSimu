@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -104 96 232" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+<title>Gerador de funções</title>
+<g fill="none" stroke="#111827" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<line x1="0" y1="4" x2="0" y2="24"/>
+<circle cx="0" cy="48" r="24"/>
+<line x1="0" y1="72" x2="0" y2="92"/>
+<polyline points="-15,48.00 -14.0625,46.63 -13.125,45.32 -12.1875,44.11 -11.25,43.05 -10.3125,42.18 -9.375,41.53 -8.4375,41.13 -7.5,41.00 -6.5625,41.13 -5.625,41.53 -4.6875,42.18 -3.75,43.05 -2.8125,44.11 -1.875,45.32 -0.9375,46.63 0,48.00 0.9375,49.37 1.875,50.68 2.8125,51.89 3.75,52.95 4.6875,53.82 5.625,54.47 6.5625,54.87 7.5,55.00 8.4375,54.87 9.375,54.47 10.3125,53.82 11.25,52.95 12.1875,51.89 13.125,50.68 14.0625,49.37 15,48.00"/>
+<circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="OUT"/>
+<circle class="qet-terminal" cx="0" cy="96" r="4.0" fill="#dc2626" stroke="none" data-label="COM"/>
+</g>
+</svg>

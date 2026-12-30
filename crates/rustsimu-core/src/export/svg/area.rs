@@ -86,10 +86,7 @@ fn add_body(area: &mut Area, doc: &SchematicDocument, item: &SchematicItem) {
 }
 
 fn add_library_part(area: &mut Area, item: &SchematicItem, slug: &str) {
-    let active = (item.symbol_state == Some('1'))
-        .then(|| get_parsed_svg(&format!("{slug}_active")))
-        .flatten();
-    let Some(parsed) = active.or_else(|| get_parsed_svg(slug)) else {
+    let Some(parsed) = get_parsed_svg(&crate::symbols::pneu::chave_parada(item, slug)) else {
         return area.add_around(item, 4.0, 10.0);
     };
     let (x, y, w, h) = parsed.view_box;
@@ -128,7 +125,7 @@ fn add_catalog_part(
 fn add_texts(area: &mut Area, doc: &SchematicDocument, item: &SchematicItem) {
     if doc.settings.show_values_flag()
         && item.show_value == 1
-        && !item.value.is_empty()
+        && crate::sheet::tag::has_value(item)
         && symbol_of(item).is_some()
     {
         const SIZE: f32 = 2.7;

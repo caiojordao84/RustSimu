@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6" width="80" height="128" viewBox="-40 -16 80 128">
+  <title>Capacitor</title>
+  <g fill="none" stroke="#111827" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="4" x2="0" y2="42"/>
+    <line x1="-22" y1="42" x2="22" y2="42"/>
+    <line x1="0" y1="54" x2="0" y2="92"/>
+    <line x1="-22" y1="54" x2="22" y2="54"/>
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-label="1"/>
+    <circle class="qet-terminal" cx="0" cy="96" r="4" fill="#dc2626" stroke="none" data-label="2"/>
+    </g></svg>

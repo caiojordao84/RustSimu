@@ -31,7 +31,7 @@ impl Kept for Template {
 
 /// Lê um modelo de um ficheiro (`.toml` nosso ou `.titleblock`).
 pub fn read(path: &Path) -> Result<Template, Failure> {
-    let text = std::fs::read_to_string(path)?;
+    let text = crate::base::disk::read_to_string(path)?;
     let foreign = path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case(exchange::EXTENSION));
@@ -56,7 +56,7 @@ pub fn write(path: &Path, template: &Template) -> Result<(), Failure> {
     };
     // Por um ficheiro ao lado: uma falha a meio não estraga o que lá está.
     let aside = path.with_extension("parte");
-    std::fs::write(&aside, text)?;
-    std::fs::rename(&aside, path)?;
+    crate::base::disk::write(&aside, text)?;
+    crate::base::disk::rename(&aside, path)?;
     Ok(())
 }

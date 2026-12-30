@@ -4,7 +4,7 @@ use super::catalog::find_symbol_ref;
 use super::primitives::SVG_COMMAND;
 use super::state::{
     coil_drawn_as, conducting_mask, detector_detected, detector_in_drawing, fine_line,
-    first_fluid_port, latching_coil, shown_active,
+    first_fluid_port, latching_coil, semiconductor, shown_active,
 };
 use crate::model::symbol::SymbolDef;
 use crate::model::{transform_offset, SchematicItem};
@@ -69,6 +69,7 @@ impl SymbolDef {
             length_cm: None,
             article: None,
             library: None,
+            params: Default::default(),
         }
     }
 
@@ -117,6 +118,15 @@ impl SymbolDef {
         active: bool,
     ) -> Option<std::borrow::Cow<'static, str>> {
         use crate::symbols::config::DetectorWiringMode;
+        if !running {
+            if let Some(key) = crate::symbols::pneu::atuadores::chave_parada(item) {
+                return Some(key.into());
+            }
+        }
+        if let Some(key) = semiconductor(item, running, state).filter(|_| self.drawing().is_none())
+        {
+            return Some(key.into());
+        }
         if let Some(drawing) = self.drawing() {
             let on = running && shown_active(item, state, active);
             return Some(if on { drawing.active } else { drawing.idle }.into());
@@ -195,6 +205,15 @@ impl SymbolDef {
         if let Some(key) = crate::symbols::pneu::atuadores::chave(self.tipo, running, state) {
             return Some(key.into());
         }
+        // Num seccionador fechado, o segundo desenho, com os cartuchos fundidos a vermelho.
+        if crate::symbols::config::is_fuse_switch(self.tipo) {
+            let blown = crate::symbols::config::blown_poles(self.tipo, state);
+            return Some(match blown {
+                _ if !active => idle.into(),
+                0 => act.into(),
+                _ => format!("{act}{}{blown}", crate::symbols::svg_symbol::BLOWN_POLES).into(),
+            });
+        }
         // Um fusível conduz em repouso: o segundo desenho é o do elo fundido.
         if crate::symbols::config::fused_poles(self.tipo) > 0 {
             return Some(
@@ -245,9 +264,10 @@ impl SymbolDef {
             1050..=1063
             | 1065..=1067
             | 1070..=1076
+            | 1080..=1102
+            | 1105..=1123
             | 3012..=3014
-            | 3017
-            | 3018
+            | 3016..=3018
             | 3020
             | 5005..=5009
             | 6000..=6006
@@ -268,8 +288,8 @@ impl SymbolDef {
             | 8019
             | 9000..=9016
             | 9040..=9045
-                // A saída dos detetores está ao meio da altura e fica com o nome por cima.
-                if pin.conn_pos.1 != 6 && pin.conn_pos.1 > 0 =>
+                // A saída dos detetores e a porta de um transístor ficam com o nome por cima do fio.
+                if pin.conn_pos.1 != 6 && pin.conn_pos.1 != 9 && pin.conn_pos.1 > 0 =>
             {
                 (x, pin.conn_pos.1 - 1)
             }
@@ -312,6 +332,10 @@ impl SymbolDef {
             t => {
                 let files = crate::symbols::canonical::drawings_of(t);
                 let idle = files.first()?;
+                if t == 1085 {
+                    // O segundo desenho do IGBT é o que tem díodo, e não o de quem conduz.
+                    return Some((idle, idle));
+                }
                 // Um só desenho nas peças que conduzem sempre, como os bornes.
                 Some((idle, files.get(1).unwrap_or(idle)))
             }

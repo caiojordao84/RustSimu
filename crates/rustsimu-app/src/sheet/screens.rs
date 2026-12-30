@@ -56,6 +56,8 @@ pub use settings::{ask_project, ask_view};
 pub enum Form {
     /// Nome do ficheiro onde salvar.
     Name,
+    /// Apagar um projeto guardado dentro da aplicação: só pergunta.
+    Delete(PathBuf),
     /// Texto acabado de pôr na folha.
     Text(i32),
     /// Linha da lista gerada do esquema, pela chave.
@@ -162,6 +164,7 @@ pub(crate) fn open_form(
         Form::Line(_) if !s.running => ("Escolher no catálogo...", "Aceitar"),
         Form::Print => ("Salvar PDF...", "Imprimir"),
         Form::Project => ("", "Aplicar ao projeto"),
+        Form::Delete(_) => ("", "Apagar"),
         Form::Numbers => ("Remover", "Numerar"),
         Form::Circuit(_, None) => ("", "Salvar"),
         Form::Circuit(_, Some(_)) => ("", "Substituir"),
@@ -217,6 +220,13 @@ pub fn ask_name(ui: &AppWindow, s: &mut State) {
     let name = stem(&s.name).to_string();
     let fields = vec![field(s, "Nome do projeto", &name)];
     open_form(ui, s, Form::Name, "Salvar projeto", fields);
+}
+
+/// Pergunta antes de apagar o projeto `path`.
+pub fn ask_delete(ui: &AppWindow, s: &mut State, path: PathBuf) {
+    let name = crate::app::files::file_name(&path);
+    let title = (s.lang).format("Apagar “{}”? Não se pode desfazer.", &[&name]);
+    open_form(ui, s, Form::Delete(path), &title, Vec::new());
 }
 
 /// Pede o conteúdo de um texto novo.
@@ -319,6 +329,7 @@ pub fn accept(ui: &AppWindow, s: &mut State) {
             crate::windows::circuits::keep(ui, s, circuit, taken, &values);
         }
         Form::Name => save_as(ui, s, &values[0]),
+        Form::Delete(path) => crate::app::files::delete_project(ui, s, &path),
         Form::Currency => {
             s.editor.parts.currency = values[0].trim().to_string();
             list_changed(ui, s);

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6" width="164" height="128" viewBox="-40 -16 164 128">
+  <title>Optoacoplador</title>
+  <g fill="none" stroke="#111827" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="-28,20 112,20 112,76 -28,76 -28,20"/>
+    <line x1="0" y1="4" x2="0" y2="35"/>
+    <line x1="0" y1="61" x2="0" y2="92"/>
+    <polygon points="-15,35 15,35 0,60" fill="none"/>
+    <line x1="-15" y1="61" x2="15" y2="61" stroke-width="2.2"/>
+    <line x1="24" y1="43" x2="50" y2="43"/>
+    <polyline points="44.6,40.39 50,43 44.6,45.61"/>
+    <line x1="24" y1="53" x2="50" y2="53"/>
+    <polyline points="44.6,50.39 50,53 44.6,55.61"/>
+    <line x1="76" y1="33" x2="76" y2="63" stroke-width="2.6"/>
+    <polyline points="96,4 96,28 76,41"/>
+    <polyline points="76,55 96,68 96,92"/>
+    <polygon points="95,67.35 85.6,65.3 89.31,59.59" fill="#000"/>
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-label="A"/>
+    <circle class="qet-terminal" cx="0" cy="96" r="4" fill="#dc2626" stroke="none" data-label="K"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-label="C"/>
+    <circle class="qet-terminal" cx="96" cy="96" r="4" fill="#dc2626" stroke="none" data-label="E"/>
+  </g>
+</svg>

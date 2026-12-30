@@ -502,8 +502,8 @@ fn um_simbolo_externo_entra_com_bornes_tag_e_valor() {
     assert_eq!(coil.pins[..2], ["A1", "A2"]);
 
     for (slug, tag, value) in [
-        ("hydraulic_pump_2", "-P1", "10 l/min"),
-        ("hydraulic_accumulator", "-Z1", "1 l 30 bar"),
+        ("hydraulic_pump_2", "-P1", ""),
+        ("hydraulic_accumulator", "-Z1", ""),
         ("control_valve_4-2", "-V1", ""),
     ] {
         let id = dict.get(slug).unwrap().id.clone();
@@ -518,8 +518,19 @@ fn as_pecas_de_ar_e_oleo_entram_prontas_a_simular() {
     let mut e = editor();
     let pump = place(&mut e, LibraryPart::Fluid(h::BOMBA.into()), (60.0, 60.0));
     assert_eq!(pump.tipo, 20000);
-    let first = &h::peca_da_classe(h::BOMBA).unwrap().valor_inicial;
-    assert_eq!(&pump.value, first);
+    // Os números são ajustes, e uma peça nova tem-nos todos no valor inicial.
+    assert!(pump.value.is_empty() && pump.params.is_empty());
+    let relief = place(
+        &mut e,
+        LibraryPart::Fluid(h::LIMITADORA.into()),
+        (90.0, 60.0),
+    );
+    assert!(relief.value.is_empty() && relief.params.is_empty());
+    let opens = rustsimu_core::symbols::params::flow::CRACKING_PRESSURE;
+    assert_eq!(
+        rustsimu_core::symbols::params::number(&relief, opens),
+        Some(3.0)
+    );
 }
 
 #[test]
@@ -590,4 +601,30 @@ fn uma_forma_estica_se_pela_ponta_e_um_arco_roda() {
     assert_eq!(angles(&e), (270, 180));
     assert!(e.transform(Op::RotateCcw));
     assert_eq!(angles(&e), (0, 180));
+}
+
+/// Rodar um botão de um aparelho com a simulação a correr: fica na peça, conta como um só passo e,
+/// ao desfazer, a folha volta parada e com o valor que tinha.
+#[test]
+fn ajuste_a_correr_desfaz_se_num_so_passo() {
+    let mut e = editor();
+    let scope = put(&mut e, 1113, (60, 60));
+    let volts = |e: &Editor| {
+        let item = e.item(scope).unwrap();
+        rustsimu_core::symbols::params::choice(item, "volts_div").map(str::to_string)
+    };
+    let before = volts(&e);
+    e.doc_mut().sim.meters.insert(scope, Default::default());
+    for value in ["0.5", "0.1"] {
+        e.edit_running(0, "aparelho", |doc| {
+            let item = doc.items.iter_mut().find(|i| i.id == scope).unwrap();
+            apply(item, Change::Param("volts_div", value.into()));
+        });
+    }
+    assert_eq!(volts(&e).as_deref(), Some("0.1"));
+    assert!(e.doc().sim.meters.contains_key(&scope), "continua a medir");
+    assert!(e.undo());
+    assert_eq!(volts(&e), before);
+    assert!(e.doc().sim.meters.is_empty());
+    assert!(!e.can_undo());
 }

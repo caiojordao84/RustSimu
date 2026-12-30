@@ -82,6 +82,26 @@ pub enum EstadoCarretel {
     Quarta,
 }
 
+impl EstadoCarretel {
+    /// O estado que representa a posição `i` de `n`, da esquerda para a direita: a primeira é
+    /// `Acionado`, a última `Repouso` e a do meio `Centro`.
+    pub fn na_posicao(i: usize, n: usize) -> Self {
+        match i {
+            0 => Self::Acionado,
+            i if i + 1 >= n => Self::Repouso,
+            1 => Self::Centro,
+            _ => Self::Quarta,
+        }
+    }
+
+    /// A posição, de `n`; o inverso de [`Self::na_posicao`].
+    pub fn posicao(self, n: usize) -> usize {
+        (0..n)
+            .find(|&i| Self::na_posicao(i, n) == self)
+            .unwrap_or(n - 1)
+    }
+}
+
 /// Par de vias ligadas entre si. A ordem dos nomes não importa.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ParVias {

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6" width="94" height="128" viewBox="-32 -16 94 128">
+  <title>LED (Ativo)</title>
+  <g fill="none" stroke="#111827" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="-17,33 17,33 0,62" fill="#e64245" data-luz="1"/>
+    <line x1="0" y1="4" x2="0" y2="33"/>
+    <line x1="0" y1="63" x2="0" y2="92"/>
+    <line x1="-17" y1="63" x2="17" y2="63" stroke-width="2.2"/>
+    <line stroke="#e64245" data-luz="1" x1="19" y1="37" x2="41" y2="15"/>
+    <polyline stroke="#e64245" data-luz="1" points="34.30,17.04 41,15 38.96,21.70"/>
+    <line stroke="#e64245" data-luz="1" x1="28" y1="44" x2="50" y2="22"/>
+    <polyline stroke="#e64245" data-luz="1" points="43.30,24.04 50,22 47.96,28.70"/>
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-label="A"/>
+    <circle class="qet-terminal" cx="0" cy="96" r="4" fill="#dc2626" stroke="none" data-label="K"/>
+  </g>
+</svg>

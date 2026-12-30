@@ -31,10 +31,10 @@ impl Cursos {
                 .filter(|c| *c > 0.0)
                 .unwrap_or(100.0);
             let pontas = feitos.entry(cilindro.id).or_default();
-            for n in 0.. {
-                let Some(contacto) = regua.prop(&format!("label{n}")) else {
-                    break;
-                };
+            // Pode trazer só o segundo: `label1` sem haver `label0`.
+            let contactos = (regua.props.iter())
+                .filter_map(|p| Some((p.nome.strip_prefix("label")?, p.valor.as_str())));
+            for (n, contacto) in contactos.filter(|(n, _)| n.parse::<u32>().is_ok()) {
                 let Some(posicao) = numero(regua, &format!("pos{n}")) else {
                     continue;
                 };

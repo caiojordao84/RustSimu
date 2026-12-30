@@ -59,6 +59,9 @@ fn os_bornes_de_um_simbolo_tem_nomes_diferentes() {
     }
 }
 
+/// A bancada e a ligação de eixos só têm veio, e um desenho do utilizador não o leva.
+const ONLY_SHAFT: [i32; 2] = [crate::symbols::TEST_BENCH, crate::symbols::SHAFT_LINK];
+
 /// O que o ficheiro diz de cada peça nossa é o que o programa tem.
 #[test]
 fn a_biblioteca_iec_diz_o_mesmo_que_as_pecas() {
@@ -80,6 +83,7 @@ fn a_biblioteca_iec_diz_o_mesmo_que_as_pecas() {
         let (written, theirs) = (sorted(written.collect()), sorted(theirs.collect()));
         assert_eq!(written, theirs, "{}", e.name_pt);
     }
+    let bases: HashSet<i32> = bases.into_iter().chain(ONLY_SHAFT).collect();
     assert_eq!(seen, bases);
 }
 
@@ -96,7 +100,10 @@ fn a_pasta_iec_abre_como_biblioteca_do_utilizador() {
     let libraries = crate::library::libraries::Libraries::open(home.clone());
     let library = &libraries.list[0];
     assert_eq!(library.title(), IEC);
-    assert!(library.problems.is_empty(), "{:?}", library.problems);
+    let refused: Vec<_> = library.problems.iter().map(|p| p.name.as_str()).collect();
+    let mut only_shaft = ONLY_SHAFT.map(|t| crate::symbols::find_symbol_ref(t).unwrap().name);
+    only_shaft.sort_unstable();
+    assert_eq!(refused, only_shaft, "{:?}", library.problems);
     for symbol in &library.symbols {
         let def = crate::library::libraries::base(&symbol.like).expect(&symbol.name);
         let ours = crate::model::symbol::Symbol::from_ours(def, Default::default()).unwrap();

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -104 144 232" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+<title>Fonte de tensão constante</title>
+<g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="0" cy="-24" r="11" />
+<line x1="0" y1="-13" x2="0" y2="-4" />
+<circle cx="48" cy="-24" r="11" />
+<line x1="48" y1="-13" x2="48" y2="-4" />
+<circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="+" />
+<circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="-" />
+</g>
+</svg>

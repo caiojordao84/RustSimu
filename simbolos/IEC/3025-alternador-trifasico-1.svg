@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -104 192 232" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+<title>Alternador trifásico (Ativo)</title>
+<g fill="none" stroke="#dc2626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="48" cy="-54" r="28"/>
+<polyline points="30,-54.00 31.125,-55.76 32.25,-57.44 33.375,-59.00 34.5,-60.36 35.625,-61.48 36.75,-62.31 37.875,-62.83 39,-63.00 40.125,-62.83 41.25,-62.31 42.375,-61.48 43.5,-60.36 44.625,-59.00 45.75,-57.44 46.875,-55.76 48,-54.00 49.125,-52.24 50.25,-50.56 51.375,-49.00 52.5,-47.64 53.625,-46.52 54.75,-45.69 55.875,-45.17 57,-45.00 58.125,-45.17 59.25,-45.69 60.375,-46.52 61.5,-47.64 62.625,-49.00 63.75,-50.56 64.875,-52.24 66,-54.00"/>
+<polyline points="0,-4 0,-54 20,-54"/>
+<line x1="48" y1="-4" x2="48" y2="-26"/>
+<polyline points="96,-4 96,-54 76,-54"/>
+<circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L1"/>
+<circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L2"/>
+<circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="L3"/>
+</g>
+</svg>

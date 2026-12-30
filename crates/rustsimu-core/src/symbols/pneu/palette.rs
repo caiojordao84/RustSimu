@@ -5,6 +5,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use crate::symbols::dictionary::global_concept_dictionary;
 use crate::symbols::pneu::hidraulica;
 use crate::symbols::pneu::symbols::{chave_ativa, svg_v1_classe};
+use crate::symbols::pneu::valvulas_fixas::DIRECIONAIS_DE_AR;
 use crate::symbols::svg_symbol::{parse_svg_content, register_parsed_svg};
 
 /// Fica trancado durante o registro, para ninguém ver o cache a meio.
@@ -14,15 +15,14 @@ fn registrou() -> MutexGuard<'static, bool> {
     REGISTROU.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Classes do conjunto v1 (`simular: true` no catálogo FluidSIM).
+/// Classes do conjunto v1 (`simular: true` no catálogo FluidSIM), menos as direcionais.
 pub const V1_CLASSES: &[&str] = &[
-    "PPE1", "PRV", "PVP1", "PAL1", "PAL2", "PVWM1", "PVWM3", "PVWM8", "PSG1", "PVWP1", "PVWP3",
-    "PVWP4", "PVWE1", "PVWE3", "PVWE4", "PVS1", "PVS3", "PVS2", "E_Y001", "E_S011", "E_S031",
-    "PSW1", "PEW",
+    "PPE1", "PRV", "PVP1", "PSG1", "PVS1", "PVS3", "PVS2", "E_Y001", "E_S011", "E_S031", "PSW1",
+    "PEW",
 ];
 
 /// Classes P7.2 com comportamento mínimo no motor + SVG na paleta.
-pub const P72_CLASSES: &[&str] = &["PVG2", "PVG3", "PVS4", "PAV1", "PAV1S", "PAR2"];
+pub const P72_CLASSES: &[&str] = &["PVS4"];
 
 #[derive(Debug, Clone)]
 pub struct EntradaPaleta {
@@ -41,7 +41,21 @@ pub fn entradas_v1() -> Vec<EntradaPaleta> {
         .iter()
         .copied()
         .chain(P72_CLASSES.iter().copied())
-        .chain(crate::symbols::pneu::ar::VALVULAS_53.iter().copied())
+        .chain(DIRECIONAIS_DE_AR.iter().copied())
+        .chain(super::bloqueio::CLASSES.iter().copied())
+        .chain(super::vacuo::CLASSES.iter().copied())
+        .chain(super::blocos::CLASSES.iter().copied())
+        .chain(super::tratamento::CLASSES.iter().copied())
+        .chain(super::cilindro::CLASSES.iter().copied())
+        .chain(super::giratorios::CLASSES.iter().copied())
+        .chain(super::musculos::CLASSES.iter().copied())
+        .chain(super::medidores::CLASSES.iter().copied())
+        .chain(super::alimentacao_oleo::CLASSES.iter().copied())
+        .chain(super::bloqueio_oleo::CLASSES.iter().copied())
+        .chain(super::caudal_oleo::CLASSES.iter().copied())
+        .chain(super::cilindro::CLASSES_DE_OLEO.iter().copied())
+        .chain(super::atuadores_oleo::CLASSES.iter().copied())
+        .chain(super::medida_oleo::CLASSES.iter().copied())
         .chain(hidraulica::PECAS.iter().map(|p| p.classe))
         .chain(codigos_configuraveis().iter().map(|(c, _)| *c))
         .filter_map(|c| {
@@ -112,8 +126,22 @@ pub fn ensure_svg_registrados() {
     let mut classes: Vec<String> = V1_CLASSES
         .iter()
         .chain(P72_CLASSES.iter())
-        .chain(crate::symbols::pneu::ar::VALVULAS_53.iter())
+        .chain(DIRECIONAIS_DE_AR.iter())
         .chain(super::instrumentos::CLASSES.iter())
+        .chain(super::bloqueio::CLASSES.iter())
+        .chain(super::vacuo::CLASSES.iter())
+        .chain(super::blocos::CLASSES.iter())
+        .chain(super::tratamento::CLASSES.iter())
+        .chain(super::cilindro::CLASSES.iter())
+        .chain(super::giratorios::CLASSES.iter())
+        .chain(super::musculos::CLASSES.iter())
+        .chain(super::medidores::CLASSES.iter())
+        .chain(super::alimentacao_oleo::CLASSES.iter())
+        .chain(super::bloqueio_oleo::CLASSES.iter())
+        .chain(super::caudal_oleo::CLASSES.iter())
+        .chain(super::cilindro::CLASSES_DE_OLEO.iter())
+        .chain(super::atuadores_oleo::CLASSES.iter())
+        .chain(super::medida_oleo::CLASSES.iter())
         .copied()
         .chain(hidraulica::PECAS.iter().map(|p| p.classe))
         .map(str::to_string)
@@ -141,6 +169,19 @@ pub fn ensure_svg_registrados() {
     if let Some(svg) = super::motores::hidraulico_inverso() {
         if let Ok(parsed) = parse_svg_content(&svg) {
             register_parsed_svg(&chave_ativa(hidraulica::MOTOR, -1), parsed);
+        }
+    }
+    for motor in super::giratorios::CLASSES {
+        let inverso = super::giratorios::svg_do_motor(motor, -1);
+        if let Some(parsed) = inverso.and_then(|svg| parse_svg_content(&svg).ok()) {
+            register_parsed_svg(&chave_ativa(motor, -1), parsed);
+        }
+    }
+    // Os outros desenhos do cilindro configurável: a folha pergunta pela caixa e pelos bornes.
+    for variante in super::cilindro::desenhos_do_configuravel() {
+        let desenho = svg_v1_classe(&variante, false);
+        if let Some(parsed) = desenho.and_then(|(svg, _)| parse_svg_content(&svg).ok()) {
+            register_parsed_svg(&variante, parsed);
         }
     }
     *feito = true;

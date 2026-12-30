@@ -5,7 +5,7 @@ Uma decisão nova leva o número seguinte. Se mudar uma antiga, corrige-se a pá
 
 | | Decisão | Em resumo |
 |---|---|---|
-| 1 | [O que o programa faz, e o que deixou de fazer](01-ambito.md) | Comando e potência, ar e óleo, com lista de peças |
+| 1 | [O que o programa faz, e o que deixou de fazer](01-ambito.md) | Comando e potência, ar e óleo, com lista de peças; digital e GRAFCET voltam numa 0.0.x |
 | 2 | [O formato dos projetos é o `.toml`](02-formato-dos-projetos.md) | `.toml` por omissão; o `.cad` só se importa e exporta |
 | 3 | [O `.ct` do FluidSIM só se importa](03-ct-so-se-importa.md) | Abre-se, mas não se grava nesse formato |
 | 4 | [Todos os bornes na grelha](04-grelha.md) | Módulo de 48 px, bornes em múltiplos de 24 |
@@ -28,6 +28,35 @@ Uma decisão nova leva o número seguinte. Se mudar uma antiga, corrige-se a pá
 | 21 | [Quatro línguas, em todos os textos](21-linguas.md) | pt-BR, pt-PT, espanhol e inglês |
 | 22 | [O utilizador é que decide o que envia](22-pedir-uma-peca.md) | O relatório de conversão pode seguir por uma issue |
 | 23 | [As regras da casa, e quem as vigia](23-regras-da-casa.md) | Tamanhos, READMEs, retrato e um teste guardião |
+| 24 | [Todas as peças entram, provadas](24-todas-as-pecas.md) | As 598 fichas e as peças nossas, desenhadas, simuladas e provadas, por partes |
+| 25 | [Os ajustes e as falhas declaram-se uma só vez](25-ajustes-declarados.md) | Uma tabela por peça, de onde saem o painel, a gravação e a simulação |
+| 26 | [Uma reguladora não dá ar, e o tempo sai do depósito](26-reguladoras-e-temporizadores.md) | Só a fonte dá ar; os temporizadores demoram o que o depósito demora a encher |
+| 27 | [O ar enche volumes, e o estado lê-se da pressão](27-ar-em-volumes.md) | Cada troço tem uma pressão, e os cilindros andam ao ritmo do ar que entra e sai |
+| 28 | [O ar traz água, e o tratamento tira-a](28-tratamento-do-ar.md) | Compressores com ciclo, copos que enchem e se purgam, reguladoras que aliviam |
+| 29 | [Uma válvula muda quando a força chega](29-forcas-nas-valvulas.md) | Comando, mola e atrito decidem; uma eletroválvula precisa de ar na via 1; cada ficha tem a sua entrada |
+| 30 | [As pressões abrem e fecham estas válvulas](30-bloqueio-caudal-e-pressao.md) | Retenções, reguladoras e compensadores decidem em cada instante; pilotos com relação de áreas |
+| 31 | [Um bloco faz o que as peças dele fariam](31-vacuo-e-blocos.md) | Ejetores com curva, ventosas com peso, módulos que encostam, e blocos de segurança para ensinar |
+| 32 | [Um atuador anda com a força que lhe sobra](32-atuadores-e-medida.md) | Forças em vez de velocidades, amortecimento, músculos, motores com binário e medidores |
+| 33 | [Um atuador com eletroválvula é um circuito dentro de uma peça](33-atuadores-com-eletrovalvula.md) | Os 10500 a 10509 com válvula, reguladores e forças; fichas escritas por nós |
+| 34 | [O óleo anda na mesma rede do ar](34-oleo-na-mesma-rede.md) | Uma só conta para os dois fluidos; perdas, pilotos com relação de áreas, compensação e acumuladores com o tempo |
+| 35 | [A alimentação de óleo segue a ficha de cada peça](35-alimentacao-de-oleo.md) | Bombas, centrais com sensor de carga, direção, acumuladores, temperatura e multiplicador; o que fazem os projetos antigos |
+| 36 | [As direcionais de óleo têm o carretel das de ar](36-direcionais-de-oleo.md) | Forças, tempos e perda de pressão nas 25 válvulas; alavancas de entalhes; o que fazem os projetos antigos |
+| 37 | [Uma válvula de óleo é um conjunto de passagens que a pressão abre](37-bloqueio-e-pressao-do-oleo.md) | Como abrem e fecham as 43 de bloqueio e pressão; o que muda na conta; o que fazem os projetos antigos |
+| 38 | [Um atuador de óleo anda com as forças, e um divisor mede para repartir](38-caudal-atuadores-e-medida-do-oleo.md) | Como regulam, andam e medem as 26 de caudal, atuadores e medida; até onde um divisor acerta; o que fazem os projetos antigos |
+| 39 | [A tensão decide se uma carga trabalha](39-rede-com-valores.md) | Como a folha usa a tensão e a corrente de cada ramo; a partir de quando uma lâmpada acende e uma bobina atrai; onde ainda vale a cor dos fios |
+| 40 | [Só se segue no tempo a malha que o pede](40-rede-no-tempo.md) | Como se calculam um díodo em alternada, um PWM rápido, uma bobina ou um condensador; que valor decide se uma carga trabalha |
+| 41 | [Os semicondutores calculam-se pela curva](41-semicondutores-por-curvas.md) | Fonte de corrente, multímetro, IGBT e optoacoplador entram na 0.0.4; Schottky e TVS são tipos do díodo |
+| 42 | [As peças com memória guardam o modo entre passos](42-pecas-com-memoria.md) | Tirístor, TRIAC, DIAC, unijunção, operacional e filamento; o passo parte-se à volta de cada disparo |
+| 43 | [O calor conta-se no tempo, e um fusível funde pela curva dele](43-calor-luz-e-fusiveis.md) | A tolerância escolhe-se e não se sorteia; as faixas de cor escrevem o valor; cada polo de um fusível tem o seu elo |
+| 44 | [Os aparelhos de medida contam o tempo da simulação](44-aparelhos-de-medida.md) | Uma pausa ou outro ritmo não mudam a energia nem a média; o osciloscópio avisa quando as amostras não chegam |
+| 45 | [Um segundo simulado dura um segundo, e as imagens não esperam](45-um-segundo-dura-um-segundo.md) | O atraso do relógio recupera-se; um projeto pesado simula-se noutra thread, com as folhas em paralelo |
+| 46 | [O veio entra na mesma conta da corrente](46-veio-na-mesma-conta.md) | A velocidade é um nó da rede; o que segura uma carga parada; motores de contínua, série e universais; por agora na bancada |
+| 47 | [As máquinas de alternada calculam-se no tempo, em dois eixos](47-campo-girante-em-dois-eixos.md) | Indução, síncrona e monofásica na conta da rede e do veio; comparada com o Modelica; por agora na bancada |
+| 48 | [O comando e a proteção dizem quando vão mudar](48-comando-e-protecao-no-tempo.md) | Bobinas, contactos, temporizadores, curvas de disparo e relé de segurança com instantes certos; por agora na bancada |
+| 49 | [O que se manda e o que o motor faz são coisas separadas](49-acionamentos-e-automovel.md) | Variador, arrancador suave, motor de passo, relé de estado sólido, limpa-vidros e sensores; por agora na bancada |
+| 50 | [O eixo, o comando, o ar e o óleo andam no mesmo relógio](50-tudo-na-mesma-conta.md) | Conflitos com nome, bomba no eixo, pausa e ritmo, e a tabela das 179 peças do lote D; por agora na bancada |
+| 51 | [O veio na folha tem um encaixe próprio](51-o-veio-na-folha.md) | O encaixe não é um borne; a velocidade vem da conta; o motor calcula-se pela placa; o que muda nos projetos antigos |
+| 52 | [O que entra na 0.0.4A, e o que fica para a 0.0.x](52-o-que-entra-na-0-0-4a.md) | Ar, óleo, rede elétrica, nove máquinas, sinais analógicos e sete ferramentas da folha; o resto depois |
 
 ## As quinze de novembro
 

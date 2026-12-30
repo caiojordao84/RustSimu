@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="PPE2" viewBox="-16 -40 128 104" data-generator="rustsimu-simbolos" data-standard="48px" width="128" height="104" color="#000000">
+  <title>Unidade de conservação, representação simplificada · Dreno aberto</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="4" y1="0" x2="12" y2="0"/>
+      <line x1="84" y1="0" x2="92" y2="0"/>
+    </g>
+    <g id="Body">
+      <rect x="12" y="-24" width="72" height="48"/>
+    </g>
+    <g id="Filter">
+      <line x1="24" y1="-24" x2="24" y2="24" stroke-dasharray="3 2"/>
+    </g>
+    <g id="Gauge">
+      <circle cx="54" cy="0" r="15"/>
+      <line x1="45.75" y1="8.25" x2="57" y2="-3"/>
+      <polygon points="62.25,-8.25 59.026,-0.974 54.974,-5.026" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Drain">
+      <line x1="24" y1="24" x2="24" y2="26"/>
+      <line x1="24" y1="38" x2="24" y2="42"/>
+      <polygon points="20,42 28,42 24,50"/>
+    </g>
+    <g id="Drain_Valve">
+      <polygon points="20,26 28,26 24,32"/>
+      <polygon points="20,38 28,38 24,32"/>
+      <line x1="14" y1="32" x2="24" y2="32"/>
+      <line x1="14" y1="28" x2="14" y2="36"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="-2" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="94" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+    <text x="31" y="51" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">D</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="w" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="e" data-kind="fluid" data-name="2"/>
+  </g>
+</svg>

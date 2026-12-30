@@ -3,6 +3,8 @@
 //! Port de `analise/scripts/decifra_ct.py` + `decomprime_lz.py`.
 //! A tabela DEC (2 KiB) é embutida (gerada a partir de `ad_kb.dll`).
 
+mod ajustes;
+mod cilindros;
 mod cursos;
 mod desvios;
 mod folha;
@@ -13,7 +15,10 @@ mod valvulas;
 
 use crate::text::failure::Failure;
 
+pub use cilindros::cilindros_do_tipo;
 pub use import::{dropped_objects, schematic_from_ct_bytes};
+pub use pecas::tipos_da_classe;
+pub use valvulas::vias_do_tipo;
 
 /// Tabela DEC 8×256 (`DLLDecryptStr2`).
 pub static DEC: &[u8; 2048] = include_bytes!("fluidsim_dec.bin");

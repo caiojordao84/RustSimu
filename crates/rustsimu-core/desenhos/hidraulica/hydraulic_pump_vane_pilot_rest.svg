@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HBPAL" viewBox="-140 -16 232 176" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="232" height="176" color="#000000">
+  <title>Bomba de palhetas com regulagem por piloto · Vazão máxima</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-132" y="16" width="196" height="112" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Lines">
+      <line x1="0" y1="4" x2="0" y2="48"/>
+      <line x1="0" y1="96" x2="0" y2="140"/>
+    </g>
+    <g id="Pump">
+      <circle cx="0" cy="72" r="24"/>
+      <polygon points="0,50 -6.5,58.2 6.5,58.2" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Shaft">
+      <line x1="23.81" y1="69" x2="80" y2="69"/>
+      <line x1="23.81" y1="75" x2="80" y2="75"/>
+    </g>
+    <g id="Control_Cylinder">
+      <rect x="-104" y="96" width="48" height="24"/>
+      <rect x="-96" y="96" width="5" height="24"/>
+    </g>
+    <g id="Spring">
+      <line x1="-91" y1="100" x2="-85.167" y2="116"/>
+      <line x1="-85.167" y1="116" x2="-79.333" y2="100"/>
+      <line x1="-79.333" y1="100" x2="-73.5" y2="116"/>
+      <line x1="-73.5" y1="116" x2="-67.667" y2="100"/>
+      <line x1="-67.667" y1="100" x2="-61.833" y2="116"/>
+      <line x1="-61.833" y1="116" x2="-56" y2="100"/>
+    </g>
+    <g id="Control_Rod">
+      <line x1="-56" y1="108" x2="-40" y2="108"/>
+      <circle cx="-40" cy="108" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Adjustment">
+      <line x1="-40" y1="108" x2="22.299" y2="51.931"/>
+      <polygon points="28.245,46.579 24.172,54.012 20.426,49.85" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Pilot">
+      <line x1="0" y1="30" x2="-120" y2="30" stroke-dasharray="3 2"/>
+      <line x1="-120" y1="30" x2="-120" y2="108" stroke-dasharray="3 2"/>
+      <line x1="-120" y1="108" x2="-104" y2="108" stroke-dasharray="3 2"/>
+      <circle cx="0" cy="30" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Setting">
+      <line x1="-88" y1="126" x2="-65.645" y2="96.766"/>
+      <polygon points="-62,92 -63.738,98.224 -67.551,95.308" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Drain">
+      <line x1="17" y1="89" x2="48" y2="89" stroke-dasharray="3 2"/>
+      <line x1="48" y1="89" x2="48" y2="140" stroke-dasharray="3 2"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+    <text x="8" y="146.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">S</text>
+    <text x="56" y="146.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">L</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="P"/>
+    <circle class="qet-terminal" cx="0" cy="144" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="S"/>
+    <circle class="qet-terminal" cx="48" cy="144" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="L"/>
+  </g>
+</svg>

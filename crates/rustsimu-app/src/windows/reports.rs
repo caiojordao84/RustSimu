@@ -276,7 +276,7 @@ fn give(ui: &AppWindow, s: &State, ext: &str, made: Result<Vec<u8>, String>) {
     }
     ui.app().set_reports_open(false);
     hand_over(ui, s, &file_name(s, ext), |path| {
-        std::fs::write(path, made?).map_err(|e| e.to_string())
+        rustsimu_core::base::disk::write(path, made?).map_err(|e| e.to_string())
     });
 }
 

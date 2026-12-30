@@ -10,6 +10,7 @@ O que os botões fazem está em [`src/windows/`](../../src/windows/README.md).
 | `checks.slint` | Verificação do projeto: o que ficou por ligar ou por acabar |
 | `circuits.slint` | Blocos prontos: a lista de um lado, o bloco escolhido do outro, com as TAGs e os valores que vai ter na folha |
 | `dialogs.slint` | As janelas pequenas: formulários, alterações por guardar, recuperação, conversão, referências cruzadas, cores, ajuda e "Sobre" |
+| `meters.slint` | Durante a simulação: as leituras de um aparelho de medida, o gráfico dele e o ecrã de um osciloscópio |
 | `prices.slint` | A tabela de preços de um fornecedor, antes de entrar no catálogo de artigos: que coluna é cada coisa, e o que muda |
 | `reports.slint` | Relatórios do projeto: escolhem-se, veem-se as páginas e exportam-se |
 | `symbol-editor.slint` e [`symbol-editor/`](symbol-editor/README.md) | O editor de símbolos: a tela, as ferramentas e o que se pode mudar no que está escolhido |

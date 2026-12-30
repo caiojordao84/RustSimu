@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="PVAZD" viewBox="-16 -72 128 108" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="128" height="108" color="#000000">
+  <title>Medidor de vazão com visor · Vazão</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="4" y1="0" x2="92" y2="0"/>
+    </g>
+    <g id="Body">
+      <circle cx="48" cy="0" r="24"/>
+    </g>
+    <g id="Flow">
+      <path d="M36 -15 A13.5 13.5 0 0 0 60 -15"/>
+      <path d="M36 15 A13.5 13.5 0 0 1 60 15"/>
+    </g>
+    <g id="Display">
+      <rect x="20" y="-56" width="56" height="24"/>
+      <line x1="48" y1="-32" x2="48" y2="-24"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="40" y="-37" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">l/min</text>
+    <text x="-2" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="94" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="w" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="e" data-kind="fluid" data-name="2"/>
+  </g>
+</svg>

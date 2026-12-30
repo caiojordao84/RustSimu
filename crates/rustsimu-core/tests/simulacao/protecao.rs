@@ -123,7 +123,7 @@ fn o_disjuntor_de_um_polo_dispara_num_curto_ao_neutro() {
 }
 
 #[test]
-fn o_fusivel_seccionador_abre_num_curto() {
+fn o_fusivel_seccionador_funde_num_curto() {
     let sym_src3 = find_symbol(3004).unwrap();
     let mut doc = SchematicDocument::default();
     doc.items.clear();
@@ -148,15 +148,16 @@ fn o_fusivel_seccionador_abre_num_curto() {
         .push(wire_between(24, 4000, wp_f1[3].2, wp_f1[4].2));
 
     step_simulation(&mut doc, 50);
-    assert!(
-        !doc.sim.is_latched(21),
-        "Fusível seccionador deve desarmar (abrir) por curto-circuito!"
+    assert!(doc.sim.is_latched(21), "O seccionador continua fechado");
+    assert_eq!(
+        doc.sim.get(21).blown_poles,
+        0b011,
+        "Fundem os cartuchos das duas fases em curto"
     );
     assert!(
         doc.sim.get(21).fault,
         "Fusível queimado deve registrar estado de falha"
     );
-    assert!(!doc.sim_active(21));
 }
 
 #[test]

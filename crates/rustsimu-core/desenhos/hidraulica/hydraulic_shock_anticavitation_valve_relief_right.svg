@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HCHOQ" viewBox="-32 -16 256 200" data-generator="rustsimu-simbolos" data-standard="48px" width="256" height="200" color="#000000">
+  <title>Válvula antichoque e anticavitação · Aliviando o ramal B</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Enclosure">
+      <rect x="-20" y="14" width="232" height="138" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Lines">
+      <line x1="0" y1="4" x2="0" y2="164"/>
+      <line x1="192" y1="4" x2="192" y2="164"/>
+      <line x1="96" y1="132" x2="96" y2="164"/>
+      <circle cx="96" cy="132" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Lines">
+      <line x1="0" y1="28" x2="56" y2="28"/>
+      <line x1="56" y1="28" x2="56" y2="64"/>
+      <line x1="56" y1="96" x2="56" y2="132"/>
+      <circle cx="0" cy="28" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="56" cy="132" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="0" cy="132" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief">
+      <rect x="40" y="64" width="32" height="32"/>
+      <line x1="64" y1="67" x2="64" y2="84"/>
+      <polygon points="64,93 61,84 67,84" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Spring">
+      <line x1="40" y1="74" x2="37.333" y2="86"/>
+      <line x1="37.333" y1="86" x2="34.667" y2="74"/>
+      <line x1="34.667" y1="74" x2="32" y2="86"/>
+      <line x1="32" y1="86" x2="29.333" y2="74"/>
+      <line x1="29.333" y1="74" x2="26.667" y2="86"/>
+      <line x1="26.667" y1="86" x2="24" y2="74"/>
+      <line x1="39" y1="92" x2="24.506" y2="71.869"/>
+      <polygon points="21,67 26.454,70.467 22.558,73.272" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Pilot">
+      <line x1="56" y1="52" x2="80" y2="52" stroke-dasharray="3 2"/>
+      <line x1="80" y1="52" x2="80" y2="80" stroke-dasharray="3 2"/>
+      <line x1="80" y1="80" x2="72" y2="80" stroke-dasharray="3 2"/>
+      <circle cx="56" cy="52" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Check">
+      <line x1="22" y1="126" x2="28" y2="132"/>
+      <line x1="28" y1="132" x2="22" y2="138"/>
+      <circle cx="22.343" cy="132" r="4"/>
+    </g>
+    <g id="Lines">
+      <line x1="96" y1="132" x2="28" y2="132"/>
+      <line x1="18.343" y1="132" x2="0" y2="132"/>
+    </g>
+    <g id="Lines">
+      <line x1="192" y1="28" x2="136" y2="28"/>
+      <line x1="136" y1="28" x2="136" y2="64"/>
+      <line x1="136" y1="96" x2="136" y2="132"/>
+      <circle cx="192" cy="28" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="136" cy="132" r="1.5" fill="#000000" stroke="none"/>
+      <circle cx="192" cy="132" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Relief">
+      <rect x="120" y="64" width="32" height="32"/>
+      <line x1="136" y1="67" x2="136" y2="84"/>
+      <polygon points="136,93 133,84 139,84" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Spring">
+      <line x1="152" y1="74" x2="154.667" y2="86"/>
+      <line x1="154.667" y1="86" x2="157.333" y2="74"/>
+      <line x1="157.333" y1="74" x2="160" y2="86"/>
+      <line x1="160" y1="86" x2="162.667" y2="74"/>
+      <line x1="162.667" y1="74" x2="165.333" y2="86"/>
+      <line x1="165.333" y1="86" x2="168" y2="74"/>
+      <line x1="153" y1="92" x2="167.494" y2="71.869"/>
+      <polygon points="171,67 169.442,73.272 165.546,70.467" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Pilot">
+      <line x1="136" y1="52" x2="112" y2="52" stroke-dasharray="3 2"/>
+      <line x1="112" y1="52" x2="112" y2="80" stroke-dasharray="3 2"/>
+      <line x1="112" y1="80" x2="120" y2="80" stroke-dasharray="3 2"/>
+      <circle cx="136" cy="52" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Check">
+      <line x1="170" y1="126" x2="164" y2="132"/>
+      <line x1="164" y1="132" x2="170" y2="138"/>
+      <circle cx="169.657" cy="132" r="4"/>
+    </g>
+    <g id="Lines">
+      <line x1="96" y1="132" x2="164" y2="132"/>
+      <line x1="173.657" y1="132" x2="192" y2="132"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A2</text>
+    <text x="200" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B2</text>
+    <text x="8" y="170.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A1</text>
+    <text x="104" y="170.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">T</text>
+    <text x="200" y="170.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A2"/>
+    <circle class="qet-terminal" cx="192" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="B2"/>
+    <circle class="qet-terminal" cx="0" cy="168" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="A1"/>
+    <circle class="qet-terminal" cx="96" cy="168" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="s" data-kind="fluid" data-name="T"/>
+    <circle class="qet-terminal" cx="192" cy="168" r="4" fill="#dc2626" stroke="none" data-pin="4" data-orientation="s" data-kind="fluid" data-name="B1"/>
+  </g>
+</svg>

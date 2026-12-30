@@ -6,7 +6,7 @@ fn pic_embutido_e_cilindro_padrao_canvas() {
     crate::symbols::pneu::palette::ensure_svg_registrados();
     assert!(catalogo_pic().len() >= 300);
     let (svg, terms) = svg_v1_classe("PAL1", false).expect("PAL1");
-    assert!(svg.contains("data-generator=\"cade2svg\""));
+    assert!(svg.contains("data-generator=\"rustsimu-simbolos\""));
     assert!(svg.contains("qet-terminal"));
     assert_eq!(terms.len(), 1);
     let parsed = parse_svg_content(&svg).expect("parse PAL1");

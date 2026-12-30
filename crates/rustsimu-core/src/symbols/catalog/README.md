@@ -16,7 +16,11 @@ As de ar e de óleo estão em [`pneu/`](../pneu/README.md). São tabelas: podem 
 | `electronic_relays.rs` | Relés eletrónicos e de vigilância de fases |
 | `fuses.rs` | Fusíveis e seccionadores fusíveis |
 | `motors.rs` | Motores e freio |
+| `instruments.rs` | Os aparelhos de medida, o cronómetro e os sensores de força e Hall |
+| `lamps.rs` | A lâmpada com terra e a de dois filamentos |
+| `passives.rs` | Condensadores, bobina, termístores, varístor, LDR e potenciómetros |
 | `power_electronics.rs` | Resistências, autotransformador, arrancador suave, variadores e controladores |
 | `selectors.rs` | Comutadores, painel e botões de emergência |
-| `supplies.rs` | Alimentações: fases, neutro, terra, corrente contínua, transformadores e baterias |
+| `semiconductors.rs` | Díodos, LED, transístores e optoacoplador |
+| `supplies.rs` | Alimentações: a fonte de corrente, fases, neutro, terra, corrente contínua, transformadores e baterias |
 | `terminals.rs` | Bornes e réguas |

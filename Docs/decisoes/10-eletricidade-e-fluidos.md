@@ -14,7 +14,7 @@ O ar e o óleo são calculados em separado. Um tubo que junte os dois fica sem p
 
 ## O que ficou de fora
 
-Golpes de aríete e fugas: o óleo é calculado em regime permanente.
+Golpes de aríete. O óleo era calculado em regime permanente até à [decisão 34](34-oleo-na-mesma-rede.md).
 
 ## Onde se vê
 

@@ -1,19 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="176" height="136" viewBox="-36 -16 176 136" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="140" viewBox="-64 -16 176 140" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
   <title>Motor CC de Ímã Permanente</title>
-  <g stroke="#111827" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="0" y1="4" x2="0" y2="32" />
-    <line x1="48" y1="4" x2="48" y2="32" />
-    <line x1="96" y1="4" x2="96" y2="64" />
-    <line x1="96" y1="64" x2="64" y2="64" />
-    <circle cx="24" cy="64" r="40" />
-    <text x="13.84" y="64" font-size="24.4" data-texto="exato" fill="#111827" stroke="none">M</text>
-    <line x1="12" y1="75" x2="36" y2="75" />
-    <line x1="12" y1="80" x2="18" y2="80" />
-    <line x1="21" y1="80" x2="27" y2="80" />
-    <line x1="30" y1="80" x2="36" y2="80" />
-    <circle class="qet-terminal" cx="0" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="+" />
-    <circle class="qet-terminal" cx="48" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="-" />
-    <circle class="qet-terminal" cx="96" cy="0" r="4.0" fill="#dc2626" stroke="none" data-label="PE" />
+  <g fill="none" stroke="#111827" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <line stroke-width="1.6" x1="0" y1="4" x2="0" y2="40"/>
+    <line stroke-width="1.6" x1="48" y1="4" x2="48" y2="40"/>
+    <circle stroke-width="1.6" cx="24" cy="72" r="40"/>
+    <text x="13.837" y="72" font-size="24.4" data-texto="exato" fill="#111827" stroke="none">M</text>
+    <line stroke-width="1.6" x1="12" y1="83" x2="36" y2="83"/>
+    <line stroke-width="1.6" x1="12" y1="88" x2="18" y2="88"/>
+    <line stroke-width="1.6" x1="21" y1="88" x2="27" y2="88"/>
+    <line stroke-width="1.6" x1="30" y1="88" x2="36" y2="88"/>
+    <line stroke-width="1.6" x1="-16" y1="69" x2="-45.36" y2="69"/>
+    <line stroke-width="1.6" x1="-16" y1="75" x2="-45.36" y2="75"/>
+    <circle stroke-width="1.6" class="eixo" cx="-48" cy="72" r="4"/>
+    <line stroke-width="1.6" x1="96" y1="4" x2="96" y2="72"/>
+    <line stroke-width="1.6" x1="96" y1="72" x2="64" y2="72"/>
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-label="+"/>
+    <circle class="qet-terminal" cx="48" cy="0" r="4" fill="#dc2626" stroke="none" data-label="-"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-label="PE"/>
   </g>
 </svg>

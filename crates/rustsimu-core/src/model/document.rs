@@ -7,7 +7,7 @@ use super::settings::{DocumentSettings, TitleBlock};
 use super::state::{Potential, SimState};
 
 /// Página individual de um projeto esquemático multipáginas.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProjectPage {
     pub id: usize,
     pub name: String,
@@ -49,7 +49,7 @@ fn default_project_version() -> u32 {
 }
 
 /// Projeto esquemático completo (mono ou multipáginas), formato nativo RustSimu (.json / .toml).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(from = "StoredProject")]
 pub struct ProjectDocument {
     #[serde(default = "default_project_version")]
@@ -106,7 +106,7 @@ impl ProjectDocument {
 }
 
 /// Documento completo do CADe_SIMU (compatível com `.cad`, `.json` e `.toml`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SchematicDocument {
     /// Geometria dos bornes com que a folha foi desenhada. Ausente (`0`) em ficheiros antigos,
     /// cujos cabos são religados ao abrir (`grid_migration`).
@@ -140,8 +140,14 @@ pub struct SchematicDocument {
 /// 4 = válvulas direcionais a metade do tamanho;
 /// 5 = atuadores com eletroválvula embutida com as vias de ar;
 /// 6 = central hidráulica, válvulas de óleo, pressostatos e vacuostatos redesenhados;
-/// 7 = gerador, voltímetro e controladores de malha redesenhados (ver `grid_migration`).
-pub const CURRENT_PIN_GRID_VERSION: u32 = 7;
+/// 7 = gerador, voltímetro e controladores de malha redesenhados;
+/// 8 = unidade de conservação simplificada e blocos de válvulas redesenhados;
+/// 9 = cilindros de ar com medidas próprias, as de sempre nos que já existiam;
+/// 10 = direcionais de óleo com resistência e forças, as de sempre nas que já existiam;
+/// 11 = limitadora, retenção e pressostato de óleo com ajustes, os de sempre nos que já existiam;
+/// 12 = reguladoras de caudal, cilindros e motor de óleo com ajustes, os de sempre nos que já
+/// existiam (ver `grid_migration`).
+pub const CURRENT_PIN_GRID_VERSION: u32 = 12;
 
 impl Default for SchematicDocument {
     fn default() -> Self {

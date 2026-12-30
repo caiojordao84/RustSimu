@@ -2,10 +2,10 @@
 //!
 //! Ao contrário das classes FluidSIM, os símbolos são desenhados aqui. Os bornes caem sempre no
 //! módulo da grelha (48 px = 6 unidades) e `pos ∈ [0, 1]` anima a peça, com `0` em repouso.
-//! Os dados técnicos são escritos no campo "Valor" da peça (`10 l/min`, `50 bar`,
-//! `40/25x200 30 bar`), para servirem também à lista de peças.
+//! Os dados técnicos escreviam-se no campo "Valor" da peça (`10 l/min`, `50 bar`,
+//! `40/25x200 30 bar`): hoje são ajustes, e aqui só se leem os dos projetos antigos.
 
-use fluidos::oleo::{Caudal, Centro43, DadosCilindro};
+use fluidos::oleo::Caudal;
 
 use crate::model::{GRID_MODULE_UNITS, TERMINAL_RADIUS_PX_300DPI};
 use crate::symbols::canonical::CanonicalKind;
@@ -38,8 +38,6 @@ pub struct PecaHidraulica {
     bornes: &'static [&'static str],
     nome: &'static str,
     nome_en: &'static str,
-    /// Dados técnicos com que a peça é inserida; vazio se não tiver nenhum.
-    pub valor_inicial: &'static str,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -51,7 +49,6 @@ const fn peca(
     bornes: &'static [&'static str],
     nome: &'static str,
     nome_en: &'static str,
-    valor_inicial: &'static str,
 ) -> PecaHidraulica {
     PecaHidraulica {
         classe,
@@ -61,7 +58,6 @@ const fn peca(
         bornes,
         nome,
         nome_en,
-        valor_inicial,
     }
 }
 
@@ -70,22 +66,37 @@ const VIAS: &[&str] = &["A", "B", "P", "T"];
 /// Conjunto hidráulico, pela ordem da biblioteca.
 #[rustfmt::skip]
 pub const PECAS: &[PecaHidraulica] = &[
-    peca(RESERVATORIO, "hyd.sim.tank", CanonicalKind::PneumaticExhaust, "-T", &["T"], "Reservatório", "Reservoir", ""),
-    peca(BOMBA, "hyd.sim.pump", CanonicalKind::PneumaticSource, "-P", &["P", "S"], "Bomba de caudal constante", "Fixed displacement pump", "10 l/min"),
-    peca(LIMITADORA, "hyd.sim.valve.relief", CanonicalKind::DirectionalValve, "-V", &["P", "T"], "Limitadora de pressão", "Pressure relief valve", "50 bar"),
-    peca(VALVULA_42_SOLENOIDE, "hyd.sim.valve.4_2.solenoid", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/2 solenoide, retorno por mola", "4/2 solenoid valve, spring return", ""),
-    peca(VALVULA_42_ALAVANCA, "hyd.sim.valve.4_2.lever", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/2 de alavanca", "4/2 lever valve", ""),
-    peca(VALVULA_43_FECHADO, "hyd.sim.valve.4_3.closed", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 solenoide, centro fechado", "4/3 solenoid valve, closed centre", ""),
-    peca(VALVULA_43_CIRCULACAO, "hyd.sim.valve.4_3.tandem", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 solenoide, centro em circulação", "4/3 solenoid valve, tandem centre", ""),
-    peca(RETENCAO, "hyd.sim.valve.check", CanonicalKind::DirectionalValve, "-V", &["2", "1"], "Válvula de retenção", "Check valve", ""),
-    peca(REGULADORA, "hyd.sim.valve.flow", CanonicalKind::DirectionalValve, "-V", &["2", "1"], "Reguladora de caudal", "Flow control valve", "5 l/min"),
-    peca(REGULADORA_RETENCAO, "hyd.sim.valve.flow_check", CanonicalKind::DirectionalValve, "-V", &["2", "1"], "Reguladora de caudal com retenção", "One-way flow control valve", "5 l/min"),
-    peca(CILINDRO_DUPLO, "hyd.sim.cylinder.double", CanonicalKind::PneumaticCylinder, "-A", &["A", "B"], "Cilindro hidráulico de duplo efeito", "Double-acting hydraulic cylinder", "40/25x200 30 bar"),
-    peca(CILINDRO_SIMPLES, "hyd.sim.cylinder.single", CanonicalKind::PneumaticCylinder, "-A", &["A"], "Cilindro hidráulico de simples efeito", "Single-acting hydraulic cylinder", "40/25x200 30 bar"),
-    peca(MOTOR, "hyd.sim.motor", CanonicalKind::PneumaticCylinder, "-MH", &["A", "B"], "Motor hidráulico de dois sentidos", "Bidirectional hydraulic motor", "10 cm3 30 bar"),
-    peca(MANOMETRO, "hyd.sim.gauge", CanonicalKind::Passive, "-Z", &["1"], "Manómetro", "Pressure gauge", ""),
-    peca(PRESSOSTATO, "hyd.sim.switch.pressure", CanonicalKind::PressureSwitch, "-B", &["1"], "Pressostato hidráulico", "Hydraulic pressure switch", "40 bar"),
-    peca(ACUMULADOR, "hyd.sim.accumulator", CanonicalKind::Passive, "-Z", &["1"], "Acumulador de gás", "Gas-loaded accumulator", "1 l 30 bar"),
+    peca(RESERVATORIO, "hyd.sim.tank", CanonicalKind::PneumaticExhaust, "-T", &["T"], "Reservatório", "Reservoir"),
+    peca(BOMBA, "hyd.sim.pump", CanonicalKind::PneumaticSource, "-P", &["P", "S"], "Bomba de vazão constante", "Fixed displacement pump"),
+    peca(LIMITADORA, "hyd.sim.valve.relief", CanonicalKind::DirectionalValve, "-V", &["P", "T"], "Limitadora de pressão", "Pressure relief valve"),
+    peca("HV22F", "hyd.sim.valve.2_2.plunger_nc", CanonicalKind::DirectionalValve, "-V", &["A", "P"], "Válvula 2/2 de apalpador, NF", "2/2 plunger valve, NC"),
+    peca("HV22A", "hyd.sim.valve.2_2.plunger_no", CanonicalKind::DirectionalValve, "-V", &["A", "P"], "Válvula 2/2 de apalpador, NA", "2/2 plunger valve, NO"),
+    peca("HV32M", "hyd.sim.valve.3_2.lever", CanonicalKind::DirectionalValve, "-V", &["A", "P", "T"], "Válvula 3/2 de alavanca", "3/2 lever-operated valve"),
+    peca(VALVULA_42_ALAVANCA, "hyd.sim.valve.4_2.lever", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/2 de alavanca", "4/2 lever valve"),
+    peca("HV42MI", "hyd.sim.valve.4_2.lever_reversed", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/2 de alavanca, P para A em repouso", "4/2 lever-operated valve, P to A at rest"),
+    peca("HM43F", "hyd.sim.valve.4_3.lever_closed", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 de alavanca, centro fechado", "4/3 closed-center lever-operated valve"),
+    peca("HM43FI", "hyd.sim.valve.4_3.lever_closed_reversed", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 de alavanca, centro fechado, posições trocadas", "4/3 closed-center lever-operated valve, reversed positions"),
+    peca("HM43L", "hyd.sim.valve.4_3.lever_floating", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 de alavanca, centro flutuante", "4/3 float-center lever-operated valve"),
+    peca("HM43LI", "hyd.sim.valve.4_3.lever_floating_reversed", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 de alavanca, centro flutuante, posições trocadas", "4/3 float-center lever-operated valve, reversed positions"),
+    peca("HM43C", "hyd.sim.valve.4_3.lever_tandem", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 de alavanca, centro em circulação", "4/3 tandem-center lever-operated valve"),
+    peca("HM43CI", "hyd.sim.valve.4_3.lever_tandem_reversed", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 de alavanca, centro em circulação, posições trocadas", "4/3 tandem-center lever-operated valve, reversed positions"),
+    peca(VALVULA_42_SOLENOIDE, "hyd.sim.valve.4_2.solenoid", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/2 solenoide, retorno por mola", "4/2 solenoid valve, spring return"),
+    peca("HV42EI", "hyd.sim.valve.4_2.solenoid_reversed", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/2 solenoide, P para A em repouso", "4/2 solenoid valve, P to A at rest"),
+    peca(VALVULA_43_FECHADO, "hyd.sim.valve.4_3.closed", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 solenoide, centro fechado", "4/3 solenoid valve, closed centre"),
+    peca("HV43FI", "hyd.sim.valve.4_3.closed_reversed", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 solenoide, centro fechado, posições trocadas", "4/3 closed-center solenoid valve, reversed positions"),
+    peca("HV43L", "hyd.sim.valve.4_3.floating", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 solenoide, centro flutuante", "4/3 float-center solenoid valve"),
+    peca("HV43LI", "hyd.sim.valve.4_3.floating_reversed", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 solenoide, centro flutuante, posições trocadas", "4/3 float-center solenoid valve, reversed positions"),
+    peca(VALVULA_43_CIRCULACAO, "hyd.sim.valve.4_3.tandem", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 solenoide, centro em circulação", "4/3 solenoid valve, tandem centre"),
+    peca("HV43CI", "hyd.sim.valve.4_3.tandem_reversed", CanonicalKind::DirectionalValve, "-V", VIAS, "Válvula 4/3 solenoide, centro em circulação, posições trocadas", "4/3 tandem-center solenoid valve, reversed positions"),
+    peca(RETENCAO, "hyd.sim.valve.check", CanonicalKind::DirectionalValve, "-V", &["2", "1"], "Válvula de retenção", "Check valve"),
+    peca(REGULADORA, "hyd.sim.valve.flow", CanonicalKind::DirectionalValve, "-V", &["2", "1"], "Reguladora de caudal", "Flow control valve"),
+    peca(REGULADORA_RETENCAO, "hyd.sim.valve.flow_check", CanonicalKind::DirectionalValve, "-V", &["2", "1"], "Reguladora de caudal com retenção", "One-way flow control valve"),
+    peca(CILINDRO_DUPLO, "hyd.sim.cylinder.double", CanonicalKind::PneumaticCylinder, "-A", &["A", "B"], "Cilindro hidráulico de duplo efeito", "Double-acting hydraulic cylinder"),
+    peca(CILINDRO_SIMPLES, "hyd.sim.cylinder.single", CanonicalKind::PneumaticCylinder, "-A", &["A"], "Cilindro hidráulico de simples efeito", "Single-acting hydraulic cylinder"),
+    peca(MOTOR, "hyd.sim.motor", CanonicalKind::PneumaticCylinder, "-MH", &["A", "B"], "Motor hidráulico de dois sentidos", "Bidirectional hydraulic motor"),
+    peca(MANOMETRO, "hyd.sim.gauge", CanonicalKind::Passive, "-Z", &["1"], "Manómetro", "Pressure gauge"),
+    peca(PRESSOSTATO, "hyd.sim.switch.pressure", CanonicalKind::PressureSwitch, "-B", &["1"], "Pressostato hidráulico", "Hydraulic pressure switch"),
+    peca(ACUMULADOR, "hyd.sim.accumulator", CanonicalKind::Passive, "-Z", &["1"], "Acumulador de gás", "Gas-loaded accumulator"),
 ];
 
 pub fn peca_da_classe(classe: &str) -> Option<&'static PecaHidraulica> {
@@ -112,15 +123,6 @@ pub(crate) fn conceitos() -> impl Iterator<Item = CanonicalConcept> {
         fluidsim_class: Some(p.classe.to_string()),
         simular: true,
     })
-}
-
-/// Posição central de uma válvula 4/3; `None` para as outras classes.
-pub fn centro_43(classe: &str) -> Option<Centro43> {
-    match classe {
-        VALVULA_43_FECHADO => Some(Centro43::Fechado),
-        VALVULA_43_CIRCULACAO => Some(Centro43::Circulacao),
-        _ => None,
-    }
 }
 
 // --- Dados técnicos -------------------------------------------------------------------------
@@ -166,8 +168,9 @@ pub fn cilindrada_cm3(valor: &str) -> Option<u32> {
     numero_antes(&normaliza(valor), &["cm3", "cm³"]).map(|n| n.round().clamp(1.0, 10_000.0) as u32)
 }
 
-/// Volume em cm³ e pré-carga em kPa de um acumulador (`0,7 l 40 bar`).
-pub fn dados_acumulador(valor: &str) -> (u32, u32) {
+/// Volume em cm³ e pré-carga em kPa de um acumulador (`0,7 l 40 bar`). `None` se o valor não diz
+/// nenhum dos dois.
+pub fn dados_do_acumulador(valor: &str) -> Option<(u32, u32)> {
     let v = normaliza(valor);
     // Só conta um "l" isolado ou colado ao número, para não ler marcas nem caudais.
     let litros = v.match_indices('l').find_map(|(i, _)| {
@@ -177,21 +180,60 @@ pub fn dados_acumulador(valor: &str) -> (u32, u32) {
         }
         numero_final(&v[..i])
     });
-    let volume = litros
-        .map(|l| l * 1000.0)
-        .or_else(|| cilindrada_cm3(valor).map(f64::from))
-        .unwrap_or(1000.0);
-    let carga = numero_antes(&v, &["bar"]).map_or(3000.0, |n| n * 100.0);
-    (
-        volume.round().clamp(10.0, 1_000_000.0) as u32,
-        carga.round().clamp(0.0, 70_000.0) as u32,
-    )
+    let volume = (litros.map(|l| l * 1000.0)).or_else(|| cilindrada_cm3(valor).map(f64::from));
+    let carga = numero_antes(&v, &["bar"]).map(|n| n * 100.0);
+    volume.or(carga)?;
+    Some((
+        volume.unwrap_or(1000.0).round().clamp(10.0, 1_000_000.0) as u32,
+        carga.unwrap_or(3000.0).round().clamp(0.0, 70_000.0) as u32,
+    ))
+}
+
+/// As medidas e a carga que um valor como «40/25x200 30 bar» diz de um cilindro.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DadosCilindro {
+    pub embolo_mm: u32,
+    pub haste_mm: u32,
+    pub curso_mm: u32,
+    /// Pressão no êmbolo necessária para avançar contra a carga.
+    pub carga_kpa: u32,
+}
+
+impl Default for DadosCilindro {
+    fn default() -> Self {
+        Self {
+            embolo_mm: 40,
+            haste_mm: 25,
+            curso_mm: 200,
+            carga_kpa: 3000,
+        }
+    }
+}
+
+impl DadosCilindro {
+    fn area_cm2(mm: u32) -> f64 {
+        let cm = f64::from(mm.max(1)) / 10.0;
+        std::f64::consts::PI * cm * cm / 4.0
+    }
+
+    pub fn area_embolo(&self) -> f64 {
+        Self::area_cm2(self.embolo_mm)
+    }
+
+    fn area_haste(&self) -> f64 {
+        Self::area_cm2(self.haste_mm.min(self.embolo_mm.saturating_sub(1)))
+    }
+
+    pub fn area_anular(&self) -> f64 {
+        self.area_embolo() - self.area_haste()
+    }
 }
 
 /// Dimensões `êmbolo/hastexcurso` em milímetros (`40/25x200`) e carga em bar; o que faltar ou
-/// não fizer sentido fica com o valor inicial.
-pub fn dados_cilindro(valor: &str) -> DadosCilindro {
+/// não fizer sentido fica com o de origem. `None` se o valor não diz nenhuma das duas.
+pub fn dados_cilindro(valor: &str) -> Option<DadosCilindro> {
     let mut dados = DadosCilindro::default();
+    let mut diz = false;
     let v = normaliza(valor).replace('×', "x");
     for t in v.split_whitespace() {
         let medidas = t.split_once('/').and_then(|(embolo, resto)| {
@@ -207,82 +249,24 @@ pub fn dados_cilindro(valor: &str) -> DadosCilindro {
                 dados.embolo_mm = embolo;
                 dados.haste_mm = haste;
                 dados.curso_mm = curso.min(20_000);
+                diz = true;
             }
         }
     }
     if let Some(n) = numero_antes(&v, &["bar"]) {
         dados.carga_kpa = (n * 100.0).round().clamp(0.0, 70_000.0) as u32;
+        diz = true;
     }
-    dados
+    diz.then_some(dados)
 }
 
-pub(crate) fn descricao_valor_in(
-    lang: crate::text::i18n::AppLanguage,
-    classe: &str,
-    valor: &str,
-) -> Option<(&'static str, String)> {
-    let bar = |kpa: u32| f64::from(kpa) / 100.0;
-    let lpm = |c: Caudal| f64::from(c) / 100.0;
-    let inicial = peca_da_classe(classe)?.valor_inicial;
-    Some(match classe {
-        BOMBA => (
-            "Caudal da bomba:",
-            format!("{} l/min", lpm(caudal_ou(valor, inicial))),
-        ),
-        REGULADORA | REGULADORA_RETENCAO => (
-            "Caudal regulado:",
-            format!("{} l/min", lpm(caudal_ou(valor, inicial))),
-        ),
-        LIMITADORA | PRESSOSTATO => (
-            "Pressão de ajuste:",
-            format!("{} bar", bar(pressao_ou(valor, inicial))),
-        ),
-        CILINDRO_DUPLO | CILINDRO_SIMPLES => {
-            let d = dados_cilindro(valor);
-            (
-                "Êmbolo/haste x curso (mm) e carga:",
-                lang.format(
-                    "Ø{} mm, haste {} mm, curso {} mm, carga {} bar",
-                    &[&d.embolo_mm, &d.haste_mm, &d.curso_mm, &bar(d.carga_kpa)],
-                ),
-            )
-        }
-        ACUMULADOR => {
-            let (cm3, carga) = dados_acumulador(valor);
-            (
-                "Volume e pré-carga de gás:",
-                lang.format(
-                    "{} l, pré-carga {} bar",
-                    &[&(f64::from(cm3) / 1000.0), &bar(carga)],
-                ),
-            )
-        }
-        MOTOR => {
-            let (cm3, carga) = dados_motor(valor);
-            (
-                "Cilindrada e carga:",
-                lang.format("{} cm³/rot, carga {} bar", &[&cm3, &bar(carga)]),
-            )
-        }
-        _ => return None,
-    })
-}
-
-pub fn caudal_ou(valor: &str, inicial: &str) -> Caudal {
-    caudal(valor).or_else(|| caudal(inicial)).unwrap_or(0)
-}
-
-pub fn pressao_ou(valor: &str, inicial: &str) -> u32 {
-    pressao_kpa(valor)
-        .or_else(|| pressao_kpa(inicial))
-        .unwrap_or(0)
-}
-
-/// `(cilindrada em cm³, carga em kPa)`.
-pub fn dados_motor(valor: &str) -> (u32, u32) {
+/// `(cilindrada em cm³, carga em kPa)`. `None` se o valor não diz nenhuma das duas.
+pub fn dados_motor(valor: &str) -> Option<(u32, u32)> {
     let carga = numero_antes(&normaliza(valor), &["bar"])
-        .map_or(3000, |n| (n * 100.0).round().clamp(0.0, 70_000.0) as u32);
-    (cilindrada_cm3(valor).unwrap_or(10), carga)
+        .map(|n| (n * 100.0).round().clamp(0.0, 70_000.0) as u32);
+    let cilindrada = cilindrada_cm3(valor);
+    cilindrada.or(carga)?;
+    Some((cilindrada.unwrap_or(10), carga.unwrap_or(3000)))
 }
 
 // --- Símbolos -------------------------------------------------------------------------------
@@ -520,7 +504,7 @@ pub fn svg_hidraulico(classe: &str, pos: f64) -> Option<(String, Vec<TerminalSim
         CILINDRO_DUPLO | CILINDRO_SIMPLES => {
             crate::symbols::pneu::cilindro::svg_cilindro(classe, pos)
         }
-        MOTOR => crate::symbols::pneu::valvulas_ar::svg_motor(classe, pos >= 0.5),
+        MOTOR => Some(crate::symbols::pneu::motores::svg_motor(pos >= 0.5)),
         _ => None,
     }
 }

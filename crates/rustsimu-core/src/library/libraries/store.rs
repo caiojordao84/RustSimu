@@ -149,7 +149,7 @@ fn list_text(name: &str, description: &str, symbols: &[Symbol]) -> String {
 
 /// O ficheiro já diz o mesmo. Um desenho de outro programa conserva as camadas e os estilos dele.
 pub(super) fn already(path: &Path, bytes: &[u8]) -> bool {
-    let Ok(old) = std::fs::read(path) else {
+    let Ok(old) = crate::base::disk::read(path) else {
         return false;
     };
     let same_drawing = || {

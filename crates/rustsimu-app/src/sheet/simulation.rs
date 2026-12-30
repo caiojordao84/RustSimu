@@ -6,11 +6,12 @@ use std::rc::Rc;
 use slint::{ModelRc, VecModel};
 
 use crate::app::models::sync_model;
+use crate::app::pace;
 use crate::app::state::State;
 use crate::sheet::draw::redraw;
 use crate::sheet::edit::refresh_edit;
 use crate::sheet::editor::Tool;
-use crate::windows::drive;
+use crate::windows::{drive, meters};
 use crate::{AppWindow, Command, Reading};
 use rustsimu_core::sim::commands;
 
@@ -36,9 +37,10 @@ fn command_rows(state: &State) -> Vec<Command> {
         };
         let mut sheet_title = several.then(|| title.to_uppercase());
         let drives = commands::sheet_drives(&sheet.doc);
-        for (items, group) in [(controls, 0), (protections, 1), (drives, 2)] {
+        let meters = commands::sheet_meters(&sheet.doc);
+        for (items, group) in [(controls, 0), (protections, 1), (drives, 2), (meters, 3)] {
             for (i, item) in items.into_iter().enumerate() {
-                let name = ["Comandos", "Proteções", "Variadores"][group];
+                let name = ["Comandos", "Proteções", "Regulação", "Medição"][group];
                 let heading = match (i, group) {
                     (0, 0) => sheet_title.take().unwrap_or(lang.tr(name).to_uppercase()),
                     (0, _) => match sheet_title.take() {
@@ -63,7 +65,7 @@ fn command_rows(state: &State) -> Vec<Command> {
                     label: state.lang.tr(key).into(),
                     on: on && group < 2,
                     test: test.into(),
-                    drive: group == 2,
+                    drive: group >= 2,
                     alert: on && group == 1,
                 });
             }
@@ -92,6 +94,22 @@ impl PanelModels {
     }
 }
 
+/// O número e a unidade dele ficam na mesma linha.
+fn together(reading: &str) -> String {
+    let mut before = ' ';
+    let mut chars = reading.chars().peekable();
+    let mut text = String::with_capacity(reading.len());
+    while let Some(c) = chars.next() {
+        let unit = chars.peek().is_some_and(|next| *next != '·');
+        text.push(match c {
+            ' ' if before.is_ascii_digit() && unit => '\u{a0}',
+            c => c,
+        });
+        before = c;
+    }
+    text
+}
+
 /// Atualiza o painel dos comandos e o estado dos aparelhos da folha à vista.
 pub(crate) fn refresh_panel(ui: &AppWindow, state: &State) {
     ui.app().set_running(state.running);
@@ -101,12 +119,13 @@ pub(crate) fn refresh_panel(ui: &AppWindow, state: &State) {
     }
     sync_model(&state.panel.commands, command_rows(state));
     drive::show(ui, state);
+    meters::show(ui, state);
     let readings: Vec<Reading> = commands::readings(state.lang, state.doc(), 30)
         .into_iter()
         .map(|r| Reading {
             id: r.id,
             tag: r.tag.into(),
-            value: r.value.into(),
+            value: together(&r.value).into(),
             timer: r.timer,
             active: r.active,
         })
@@ -125,6 +144,7 @@ pub(crate) fn toggle_sim(ui: &AppWindow, state: &mut State) {
         state.stop();
         state.drive = None;
         ui.app().set_drive_open(false);
+        meters::close(ui, state);
     } else {
         state.editor.set_tool(Tool::Select);
         ui.app().set_screen(0);
@@ -144,8 +164,19 @@ pub(crate) fn toggle_sim(ui: &AppWindow, state: &mut State) {
     redraw(ui, state, false);
 }
 
+/// O que a thread da simulação chama quando acaba um passo.
+pub(crate) fn notify(ui: &AppWindow) -> Box<dyn Fn() + Send> {
+    let weak = slint::ComponentHandle::as_weak(ui);
+    Box::new(move || drop(weak.upgrade_in_event_loop(|ui| ui.app().invoke_sim_arrived())))
+}
+
 /// Liga os botões da simulação e os comandos do painel.
 pub(crate) fn connect(ui: &AppWindow, link: &Link) {
+    on!(ui.app(), link, on_sim_arrived, |ui, s| {
+        if s.arrived() {
+            pace::timed("painel", || after_sim_change(ui, s));
+        }
+    });
     // Simulação
     on!(ui.app(), link, on_toggle_sim, |ui, s| toggle_sim(ui, s));
     on!(ui.app(), link, on_pause_sim, |ui, s| {
@@ -160,11 +191,13 @@ pub(crate) fn connect(ui: &AppWindow, link: &Link) {
         after_sim_change(ui, s)
     });
     on!(ui.app(), link, on_command_pressed, |ui, s, page, id| {
-        if drive::open(ui, s, page as usize, id) {
+        if drive::open(ui, s, page as usize, id) || meters::open(ui, s, page as usize, id) {
             return;
         }
-        s.press(page as usize, id);
-        after_sim_change(ui, s)
+        pace::timed("comando", || {
+            s.press(page as usize, id);
+            after_sim_change(ui, s)
+        })
     });
     on!(ui.app(), link, on_sim_all_pages_toggled, |ui, s| {
         s.sim_all_pages = !s.sim_all_pages;

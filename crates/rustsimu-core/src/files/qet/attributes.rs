@@ -48,6 +48,9 @@ pub(super) fn own_attributes(all: &HashMap<String, String>) -> BTreeMap<String, 
 /// Pontos de letra por unidade da folha com que os textos foram gravados; sem ele, 2,2.
 pub(super) const TEXT_POINTS: &str = "cade_text_points";
 
+/// Início do nome de um ajuste ou de uma falha ([`crate::symbols::params`]).
+const PARAM: &str = "cade_param_";
+
 /// O que qualquer peça, figura ou fio pode ter, além do que cada um escreve à sua maneira.
 pub(super) fn common_attributes(item: &SchematicItem) -> HashMap<String, String> {
     let mut out = HashMap::new();
@@ -67,6 +70,8 @@ pub(super) fn common_attributes(item: &SchematicItem) -> HashMap<String, String>
         );
         let trailing = Some(item.trailing_str.clone()).filter(|t| !t.is_empty());
         put("cade_trailing", trailing);
+        let params = item.params.iter();
+        out.extend(params.map(|(key, value)| (format!("{PARAM}{key}"), value.clone())));
     }
     out
 }
@@ -82,6 +87,10 @@ pub(super) fn read_common(item: &mut SchematicItem, attributes: &HashMap<String,
         if let Some(text) = attributes.get("cade_trailing") {
             item.trailing_str.clone_from(text);
         }
+        let params = attributes.iter();
+        item.params = params
+            .filter_map(|(name, value)| Some((name.strip_prefix(PARAM)?.into(), value.clone())))
+            .collect();
     }
 }
 

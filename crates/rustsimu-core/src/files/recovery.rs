@@ -4,10 +4,11 @@
 //! bloqueado um arquivo `.lock` ao lado. Uma cópia cujo `.lock` está livre pertence a uma sessão
 //! que terminou sem salvar e é oferecida ao usuário na abertura seguinte.
 
-use std::fs::{self, File};
+use crate::base::disk::OnDisk as _;
+use crate::base::disk::{self as fs, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use web_time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
@@ -209,7 +210,7 @@ fn reserve(dir: &Path, extension: &str) -> Result<(PathBuf, File), Failure> {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or_default();
-    let path = dir.join(format!("{}-{nanos}.{extension}", std::process::id()));
+    let path = dir.join(format!("{}-{nanos}.{extension}", window_id()));
     let lock = lock_for(&path).ok_or_else(|| {
         crate::failure!(
             "Falha ao reservar a cópia de recuperação '{}'",
@@ -246,7 +247,7 @@ fn collect_abandoned(dir: &Path) -> Vec<PendingRecovery> {
     for path in entries.flatten().map(|e| e.path()) {
         match path.extension().and_then(|e| e.to_str()) {
             Some("json") => {}
-            Some("lock") if !path.with_extension("json").exists() => {
+            Some("lock") if !path.with_extension("json").on_disk() => {
                 if lock_for(&path).is_some() {
                     let _ = fs::remove_file(&path);
                 }
@@ -301,7 +302,26 @@ pub fn state_dir() -> PathBuf {
     let base = var("XDG_STATE_HOME")
         .or_else(|| var("HOME").map(|d| d.join(".local/state")))
         .map(|d| d.join("rustsimu"));
-    base.unwrap_or_else(|| std::env::temp_dir().join("rustsimu"))
+    base.unwrap_or_else(fallback_dir)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn fallback_dir() -> PathBuf {
+    "/estado".into()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn fallback_dir() -> PathBuf {
+    std::env::temp_dir().join("rustsimu")
+}
+
+/// Distingue as cópias de duas janelas. No navegador cada separador tem o seu disco, e a página só lhe
+/// dá as cópias dos separadores que já fecharam.
+fn window_id() -> u32 {
+    #[cfg(target_arch = "wasm32")]
+    return 1;
+    #[cfg(not(target_arch = "wasm32"))]
+    std::process::id()
 }
 
 pub fn log_path() -> PathBuf {

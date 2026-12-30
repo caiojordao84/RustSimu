@@ -7,19 +7,32 @@
 //! explícita nos campos de [`SchematicItem::fluid_links`] ou, na falta deles, deduzida do nome
 //! (`1V1` ↔ `1Y1`, `1A1` ↔ `1S1`/`1S2`). Ver [`collect_triggers`].
 
+mod actuators;
 mod air;
+mod blocks;
 mod commands;
 mod cylinders;
+mod flow;
 mod links;
+mod meters;
 mod motor;
+mod native;
 mod oil;
+mod oil_actuators;
+mod oil_flow;
+mod oil_meters;
+mod oil_regulators;
+mod oil_supply;
 mod readback;
 mod reading;
+mod treatment;
 mod tubes;
+mod vacuum;
+mod valves;
 
 use std::collections::HashSet;
 
-use commands::Commands;
+use commands::{alternate_hands, coil_volts, Commands};
 
 use crate::model::network::NetworkGraph;
 use crate::model::{Potential, SchematicItem, SimState};
@@ -27,11 +40,17 @@ use crate::sim::solver::ExternalSimContext;
 
 pub use cylinders::{
     closed_pressure_switches, collect_triggers, cylinder_position, cylinder_states,
-    has_drawn_pressure_contact, running_electric_motors, CylinderState,
+    has_drawn_pressure_contact, is_cylinder_class, running_electric_motors, CylinderState,
 };
+pub use flow::{openings_as_one, pair_of_openings};
 pub use links::{deduced_links, expected_coil, solenoid_count, solenoid_on};
-pub use motor::rebuild_motor;
+pub use motor::{rebuild_motor, takes_part};
+pub use native::{cup_kpa, native_reading};
+pub use oil_flow::{pair_kept as oil_pair, set_key as oil_setting};
+pub use oil_meters::flow_meter_volts;
+pub use oil_regulators::setting as oil_flow_setting;
 pub use reading::live_reading_in;
+pub use treatment::{empty_bowl, treatment_reading};
 
 /// Um passo do ar e do óleo após o cascade elétrico.
 pub fn step_fluids(
@@ -43,6 +62,9 @@ pub fn step_fluids(
     ext: Option<&ExternalSimContext>,
     dt_ms: u64,
 ) {
+    alternate_hands(items, sim);
+    oil_supply::move_levers(items, sim);
+    sim.coil_volts = coil_volts(items, network, potentials, coils, sim);
     let previous = std::mem::take(&mut sim.fluids);
     let mut motor = rebuild_motor(items, network, &previous);
     let commands = Commands {

@@ -3,8 +3,10 @@
 use super::TITLE_BLOCK_WIDTHS;
 use crate::model::{DocumentSettings, SchematicDocument, SchematicItem};
 use crate::sheet::title_block::{own_number, value};
+use crate::sim::graph::item_pin_points;
 use crate::symbols::dictionary::global_concept_dictionary;
 use crate::symbols::find_symbol;
+use crate::symbols::params::number;
 
 /// Serializa um `SchematicDocument` para o formato legado exato `.cad` do `CADe_SIMU.exe`
 /// (`OnFileSave` em `0x00431600 - 0x00432343`).
@@ -31,8 +33,32 @@ pub fn serialize_cad_str(doc: &SchematicDocument) -> String {
     out
 }
 
+/// As conexões de 0 V e de 24 V são, lá, os polos da alimentação CC. Com outra tensão não há igual.
+fn pole_of(item: &SchematicItem) -> Option<SchematicItem> {
+    let tipo = match (item.tipo, number(item, "volts")?) {
+        (3033 | 3034, 0.0) => 3009,
+        (3033 | 3034, 24.0) => 3008,
+        _ => return None,
+    };
+    let mut pole = item.clone();
+    pole.tipo = tipo;
+    let at = |item| item_pin_points(item).first().copied();
+    let ((x, y), (px, py)) = (at(item)?, at(&pole)?);
+    for (value, by) in [
+        (&mut pole.x1, x - px),
+        (&mut pole.x2, x - px),
+        (&mut pole.y1, y - py),
+        (&mut pole.y2, y - py),
+    ] {
+        *value += by;
+    }
+    Some(pole)
+}
+
 /// Um item: `*id*tipo#tag#valor#bornes*visíveis*números#texto`.
 fn write_item(out: &mut String, item: &SchematicItem) {
+    let pole = pole_of(item);
+    let item = pole.as_ref().unwrap_or(item);
     let export_tipo = global_concept_dictionary()
         .resolve_for_cade_export(item)
         .unwrap_or(item.tipo);

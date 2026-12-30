@@ -12,9 +12,10 @@
 use std::collections::HashSet;
 
 use super::contacts::{set_contacts, switched_by_hand, Commands};
+use super::grid::{is_resistive, Done};
 use super::interlocks::{tripped_contactors, Interlocks};
 use super::loads::energize_loads;
-use super::paths::closed_paths;
+use super::paths::{has_fuses, paths_except, with_resistors, without_fuses};
 use super::supply::{Diodes, Supply};
 use super::ExternalSimContext;
 use crate::model::network::NetworkGraph;
@@ -43,10 +44,11 @@ pub(super) fn resolve_cascade_inner(
         network.base_adj.clone(),
     );
     let interlocks = Interlocks::of(items, sim);
-    let mut sensors = actuators::collect_native_actuator_sensor_triggers(items, sim);
+    let mut sensors = actuators::collect_linear_actuator_triggers(items, sim);
     let fluid = fluids::collect_triggers(items, sim, ext);
     sensors.extend(fluid.iter().cloned());
     let diodes = Diodes::of(items, network);
+    let done = Done::default();
 
     for pass in 0..MOST_PASSES {
         let mut commands = Commands {
@@ -65,24 +67,34 @@ pub(super) fn resolve_cascade_inner(
 
         detectors::refresh_detector_triggers(items, sim, &sensors);
         set_contacts(items, sim, &commands);
-        let adj = closed_paths(items, sim, network);
+        let resistive = |item: &SchematicItem| is_resistive(item);
+        let adj = paths_except(items, sim, network, resistive);
+
+        let cut = has_fuses(items).then(|| without_fuses(&adj, items, sim, network));
+        let wired = cut.as_ref().unwrap_or(&adj);
 
         let mut supply = Supply::new(network.num_nodes());
         supply.feed_sources(items, sim, network);
         if let Some(e) = ext {
-            supply.feed_from_other_sheets(items, network, &e.cross_sheet_potentials);
+            let (pots, volts) = (&e.cross_sheet_potentials, &e.cross_sheet_volts);
+            supply.feed_from_other_sheets(items, network, pots, volts);
         }
+        let mut grid = None;
         for _ in 0..MOST_ROUNDS {
+            supply.restart(&adj);
             supply.spread(&adj, &diodes);
-            supply.feed_converters(items, sim, network, &adj);
+            let solved = grid.insert(supply.solve(items, sim, network, wired, &done));
+            supply.feed_converters(items, sim, network, &adj, solved);
             detectors::update_detectors_in_cascade(items, sim, network, &mut supply, &sensors);
             if supply.is_settled() {
                 break;
             }
         }
+        let grid = grid.expect("há pelo menos uma volta");
+        let mut next_coils = energize_loads(items, sim, network, &supply.potentials, &grid);
+        sim.electric = supply.reading(grid);
+        sim.electric.untested = supply.untested(items, sim, network, wired);
         let potentials = supply.potentials;
-
-        let mut next_coils = energize_loads(items, sim, network, &potentials);
         let relays_changed = drives::update_electronic_and_phase_relays(
             items,
             sim,
@@ -93,7 +105,7 @@ pub(super) fn resolve_cascade_inner(
         if let Some(e) = ext {
             next_coils.extend(e.coils.iter().cloned());
         }
-        last = (potentials, adj);
+        last = (potentials, with_resistors(adj, items, sim, network));
         if next_coils == *coils && !relays_changed && pass >= 1 {
             break;
         }

@@ -4,6 +4,7 @@
 //! abrir a janela e outra vez quando o utilizador escolheu.
 
 use crate::app::link::Link;
+use rustsimu_core::base::disk::OnDisk as _;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::{Rc, Weak};
@@ -19,7 +20,7 @@ fn start_dir(s: &State) -> PathBuf {
     s.file
         .as_deref()
         .and_then(Path::parent)
-        .filter(|d| d.is_dir())
+        .filter(|d| d.is_folder())
         .map(Path::to_path_buf)
         .unwrap_or_else(|| s.folders.projects.clone())
 }
@@ -142,7 +143,7 @@ pub fn hand_over(
             return;
         };
         let to = file.path().to_path_buf();
-        let status = match std::fs::copy(&made, &to) {
+        let status = match rustsimu_core::base::disk::copy(&made, &to) {
             Ok(_) => {
                 if let Some(url) = &then {
                     let _ = open_address(url);

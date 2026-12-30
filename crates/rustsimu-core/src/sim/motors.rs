@@ -1,8 +1,10 @@
-//! Os motores elétricos (1000–1012) e o travão que os segura (1009).
+//! Os motores elétricos (1000–1016), o travão que os segura (1009) e a bancada (1017).
 //!
 //! Cada motor diz se roda, para que lado e como, só com a tensão nos bornes e as pontes entre
-//! eles. Os de corrente alternada e contínua estão em [`windings`], os de passo em [`stepper`].
+//! eles. Os de corrente alternada estão em [`windings`], os de passo em [`stepper`] e os de escovas em
+//! [`brushed`].
 
+mod brushed;
 mod stepper;
 mod windings;
 
@@ -12,6 +14,7 @@ use crate::model::network::NetworkGraph;
 use crate::model::{ItemSimState, MotorMode, Potential, SchematicItem, SimState};
 use crate::sim::solver::has_voltage_diff;
 use crate::symbols::config::turns;
+use crate::symbols::TEST_BENCH;
 
 /// O que a tensão nos bornes manda um motor fazer.
 enum Running {
@@ -107,7 +110,6 @@ fn all_together(groups: &[usize], nodes: &[usize]) -> bool {
 struct DriveOutputs {
     inverters: HashMap<usize, i32>,
     soft_starters: HashMap<usize, i32>,
-    direct_current: HashMap<usize, i32>,
 }
 
 impl DriveOutputs {
@@ -130,9 +132,6 @@ impl DriveOutputs {
                 }
                 1054 | 1055 if p.len() >= 6 && st.active && level > 0 => {
                     outputs.inverters.insert(groups[p[3]], level);
-                }
-                1057..=1060 if p.len() >= 4 && st.active && level != 0 => {
-                    outputs.direct_current.insert(groups[p[2]], level);
                 }
                 _ => {}
             }
@@ -169,6 +168,9 @@ pub(super) fn run_motors(
     let outputs = DriveOutputs::of(items, sim, network, &groups);
 
     for (idx, item) in items.iter().enumerate() {
+        if item.tipo == TEST_BENCH {
+            brushed::show_bench(items, idx, sim, network);
+        }
         let Some(pins) = network.item_pin_nodes.get(&idx) else {
             continue;
         };
@@ -190,7 +192,11 @@ pub(super) fn run_motors(
         }
         // O travão segura o motor com a mesma TAG enquanto não tem tensão.
         let held = brakes.get(&item.tag.trim().to_uppercase()) == Some(&false);
-        let running = windings::running(item.tipo, &t, &outputs);
+        if brushed::is_brushed(item.tipo) {
+            brushed::show(item, sim, held);
+            continue;
+        }
+        let running = windings::running(item.tipo, &t);
         match item.tipo {
             1000 | 1001 => {
                 if let Some(running) = running {
@@ -320,6 +326,8 @@ pub(super) fn turn_motor_shafts(items: &[SchematicItem], sim: &mut SimState, dt_
         let degrees_per_second = match state.motor_mode {
             MotorMode::LowSpeed => 120,
             MotorMode::HighSpeed => 240,
+            // Um motor muito lento mostra-se à velocidade dele.
+            MotorMode::DcDrive => (6 * state.drive_level_tenths).min(180),
             _ => 180,
         };
         let step = (dt_ms.min(1000) as i32 * degrees_per_second / 100).min(LARGEST_STEP);

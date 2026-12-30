@@ -8,6 +8,7 @@
 | [`historico/`](historico/README.md) | Os planos e as especificações antigas. Já não mandam em nada |
 | [`ROADMAP.md`](ROADMAP.md) | O que vem a seguir, por versão |
 | [`Plano-Higienizacao.md`](Plano-Higienizacao.md) | A arrumação do projeto, na versão 0.0.3 |
+| [`Component-Library-RustSimu/`](Component-Library-RustSimu/README.md) | Todas as peças, com a ficha, o estado e a versão de cada uma |
 | [`Pecas-CT-Em-Falta.md`](Pecas-CT-Em-Falta.md) | As peças que ainda não vêm de um `.ct` |
 | [`imagens/`](imagens/) | As imagens dos README, uma pasta por língua. Tiram-se com `crates/rustsimu-app/examples/retrato/imagens.py` |
 | [`Estilo-Valvulas-SVG/`](Estilo-Valvulas-SVG/) | Os comparadores com que se aprovam os desenhos novos |

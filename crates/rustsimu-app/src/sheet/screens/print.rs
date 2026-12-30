@@ -28,9 +28,9 @@ pub(super) fn print_ready(ui: &AppWindow, s: &State, path: PathBuf) {
         let text = match crate::app::desktop::open_document(&path) {
             Ok(()) => s.lang.format(
                 "PDF de impressão gerado em '{}' e enviado ao visualizador do sistema.",
-                &[&path.display()],
+                &[&s.shown(&path)],
             ),
-            Err(_) => s.lang.format("Salvo em {}", &[&path.display()]),
+            Err(_) => s.lang.format("Salvo em {}", &[&s.shown(&path)]),
         };
         ui.app().set_status(text.into());
     }

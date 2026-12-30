@@ -12,7 +12,7 @@ As contas de pressão e caudal têm os seus testes na crate `fluidos`.
 |---|---|
 | `ar.rs` | Válvulas de ar, tubos e pressostatos |
 | `atuadores.rs` | Atuadores com eletroválvula embutida e atuador linear elétrico, dos solenoides ao movimento |
-| `bancada.rs` | A bancada de ensaio dos circuitos de ar e de óleo |
+| `bancada.rs` | Circuitos de óleo já montados, sobre a bancada de `comum/` |
 | `exemplos.rs` | Os exemplos com ar e com óleo fazem o ciclo completo e não perdem nada ao gravar |
 | `main.rs` | Ar e óleo: válvulas, atuadores, vácuo, pressões e caudais |
 | `oleo.rs` | Circuitos de óleo: bombas, válvulas, atuadores, acumuladores e pressostatos |

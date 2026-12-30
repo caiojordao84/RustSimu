@@ -13,9 +13,13 @@ mod contacts;
 mod detectors;
 mod electronic_relays;
 mod fuses;
+mod instruments;
+mod lamps;
 mod motors;
+mod passives;
 mod power_electronics;
 mod selectors;
+mod semiconductors;
 mod supplies;
 mod terminals;
 
@@ -58,6 +62,10 @@ fn all_families() -> Vec<SymbolDef> {
         terminals::symbols(),
         motors::symbols(),
         power_electronics::symbols(),
+        passives::symbols(),
+        instruments::symbols(),
+        lamps::symbols(),
+        semiconductors::symbols(),
         electronic_relays::symbols(),
         detectors::symbols(),
         actuators::symbols(),

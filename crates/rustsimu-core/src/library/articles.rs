@@ -6,10 +6,11 @@
 //! ([`SchematicItem::article`]) e o projeto leva uma cópia dos dados na lista de peças, para se
 //! ver igual noutro computador. Só as fotografias ficam apenas no catálogo.
 
+use crate::base::disk::OnDisk as _;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::SystemTime;
+use web_time::SystemTime;
 
 use serde::{Deserialize, Serialize};
 
@@ -240,7 +241,9 @@ pub struct Catalog {
 }
 
 fn modified(path: &Path) -> Option<SystemTime> {
-    std::fs::metadata(path).and_then(|m| m.modified()).ok()
+    crate::base::disk::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
 }
 
 impl Catalog {
@@ -253,7 +256,7 @@ impl Catalog {
             next: 1,
             ..Default::default()
         };
-        let text = match std::fs::read_to_string(&path) {
+        let text = match crate::base::disk::read_to_string(&path) {
             Ok(text) => text,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (empty(Some(dir)), None),
             Err(e) => {
@@ -266,9 +269,9 @@ impl Catalog {
             Err(_) => {
                 let aside = (1..)
                     .map(|n| dir.join(format!("artigos-ilegivel-{n}.toml")))
-                    .find(|p| !p.exists())
+                    .find(|p| !p.on_disk())
                     .unwrap_or_else(|| dir.join("artigos-ilegivel.toml"));
-                return match std::fs::rename(&path, &aside) {
+                return match crate::base::disk::rename(&path, &aside) {
                     Ok(()) => {
                         let error = crate::failure!(
                             "O catálogo de artigos estava danificado e começou de novo. O antigo ficou em {}.",
@@ -320,7 +323,7 @@ impl Catalog {
             return true;
         }
         // O ficheiro estragou-se e foi posto de lado: volta a escrever-se o que aqui está.
-        self.dirty = !path.exists();
+        self.dirty = !path.on_disk();
         false
     }
 
@@ -332,7 +335,7 @@ impl Catalog {
         let Some(dir) = &self.dir else {
             return Ok(());
         };
-        std::fs::create_dir_all(dir)?;
+        crate::base::disk::create_dir_all(dir)?;
         let kept = self.articles.iter().filter(|a| !a.is_blank());
         let stored = Stored {
             version: 1,
@@ -434,7 +437,7 @@ impl Catalog {
 
     fn delete_photo(&self, name: &str) {
         if let Some(path) = self.photo_path(name) {
-            let _ = std::fs::remove_file(path);
+            let _ = crate::base::disk::remove_file(path);
         }
     }
 
@@ -458,7 +461,7 @@ impl Catalog {
             crate::failure!("O catálogo não tem pasta onde guardar a fotografia.")
         })?;
         if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
+            crate::base::disk::create_dir_all(dir)?;
         }
         crate::base::paths::atomic_write(&path, small)?;
         self.edit(id, |a| a.photo = name);
@@ -474,7 +477,7 @@ impl Catalog {
 
     /// A fotografia de um artigo, em JPEG.
     pub fn photo(&self, article: &Article) -> Option<Vec<u8>> {
-        std::fs::read(self.photo_path(&article.photo)?).ok()
+        crate::base::disk::read(self.photo_path(&article.photo)?).ok()
     }
 
     /// A fotografia para o ecrã, com `side` pontos no lado maior: largura, altura e os pontos

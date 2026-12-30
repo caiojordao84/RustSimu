@@ -72,7 +72,7 @@ pub fn schematic_from_ct_bytes(bruto: &[u8]) -> Result<SchematicDocument, Failur
 
     // Ordem no desenho: aparelhos, depois fontes e textos, e por fim os tubos e os fios.
     doc.items.sort_by_key(|item| {
-        let apoio = matches!(item.tipo, 8 | 3008 | 3009);
+        let apoio = matches!(item.tipo, 8 | 3033 | 3034);
         if item.is_wire() {
             3
         } else if apoio || item.symbol_id.as_deref() == Some("PPE1") {
@@ -237,7 +237,10 @@ pub fn simplify_wire_segments(raw: Vec<Troco>) -> Vec<Troco> {
     out
 }
 
-/// Objetos do `.ct` que a importação não traz, agrupados por tipo FluidSIM.
+const PERFIL_DE_FORA: &str = "Pontos do perfil de tensão do gerador de funções";
+
+/// Objetos do `.ct` que a importação não traz, agrupados por tipo FluidSIM. Um `group` só diz que
+/// várias peças se escolhem juntas: não é nada que falte.
 pub fn dropped_objects(lang: crate::text::i18n::AppLanguage, bruto: &[u8]) -> Vec<String> {
     let Ok(dec) = decifra_ct_bytes(bruto) else {
         return Vec::new();
@@ -245,12 +248,15 @@ pub fn dropped_objects(lang: crate::text::i18n::AppLanguage, bruto: &[u8]) -> Ve
     let Ok(pagina) = Pagina::parse(&dec.corpo) else {
         return Vec::new();
     };
-    crate::files::conversion::grouped(
-        adaptar(&pagina)
-            .ignorados
-            .into_iter()
-            .map(|(_, tipo)| lang.format("Objeto do FluidSIM '{}'", &[&tipo])),
-    )
+    let ad = adaptar(&pagina);
+    let fora = (ad.ignorados.into_iter())
+        .filter(|(_, tipo)| tipo != "group")
+        .map(|(_, tipo)| lang.format("Objeto do FluidSIM '{}'", &[&tipo]));
+    // O gerador entra com o perfil de ensaio do programa, e não com o que se desenhou no ficheiro.
+    let perfis = (ad.esquema.itens.iter())
+        .filter(|i| i.classe == "Generator" && pagina.objetos[&i.id].prop("PROFILE").is_some())
+        .map(|_| lang.tr(PERFIL_DE_FORA).to_string());
+    crate::files::conversion::grouped(fora.chain(perfis))
 }
 
 #[cfg(test)]

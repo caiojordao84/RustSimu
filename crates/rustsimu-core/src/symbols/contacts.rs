@@ -78,14 +78,15 @@ pub fn detect_contact_kind(tipo: i32, default_pins: &[SymbolPin]) -> Option<Cont
         9000..=9007 | 9014..=9016 // Bobinas, eletroválvulas, temporizadores, relógio e contador: sempre A1-A2
         | 9008..=9013 // Sinaleiros luminosos e sirenes/timbres/zumbadores: sempre X1-X2
         | 9040..=9045 // Relés supervisores de fase e proteções IGA+POP
-        | 1000..=1012 // Motores e freio eletromagnético
+        | 1000..=1018 // Motores, freio, bancada e ligação de eixos
         | 1050..=1067 // Resistências, autotrafo, soft-starter, VFDs, variadores CC e drivers
+        | 1080..=1123 // Passivos, semicondutores, instrumentos e lâmpadas
         | 1070..=1076 // SSR e relés eletrônicos
         | 2000..=2009 // Contatores e interruptores de força: sempre 1-2, 3-4, 5-6, 7-8
         | 5000..=5009 // Fusíveis: 1-2, 3-4, 5-6, N
         | 6000..=6014 // Disjuntores, DR, DPS e relé térmico de força
         | 8020 | 8021 | 8022 // Chaves comutadoras multiseletoras de polos fixos
-        | 3000..=3020 // Linhas de alimentação, fontes, trafos, diodos, baterias
+        | 3000..=3037 // Linhas de alimentação, fontes, trafos, diodos, baterias
         | 4011 | 4012 | 4015 | 4016 | 4017 // Bornes de régua -X
         | 7500..=7600 // Detectores industriais (Barra 9): pinos +, -, Q ou 1, 2
         | 10500..=10550 // Atuadores pneumáticos nativos (Barra 16) e linear elétrico 10550

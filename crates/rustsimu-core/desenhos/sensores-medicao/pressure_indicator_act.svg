@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="PIND" viewBox="-32 -60 64 76" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="64" height="76" color="#000000">
+  <title>Indicador de pressão · Com pressão</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <circle cx="0" cy="-28" r="16"/>
+      <line x1="0" y1="-12" x2="0" y2="-4"/>
+    </g>
+    <g id="Signal">
+      <circle cx="0" cy="-28" r="11" fill="#000000" stroke="none"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="s" data-kind="fluid" data-name="1"/>
+  </g>
+</svg>

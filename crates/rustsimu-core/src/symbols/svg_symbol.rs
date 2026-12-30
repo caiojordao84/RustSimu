@@ -9,13 +9,13 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
 use states::{
-    with_blown_poles, with_conducting, with_latching_band, with_npn_output, with_turned_arrow,
-    with_two_wire_output,
+    with_blown_poles, with_conducting, with_latching_band, with_lights, with_npn_output,
+    with_turned_arrow, with_two_wire_output,
 };
 
 pub use parse::{parse_svg_content, parse_svg_fill_attr, qet_arc_to_polyline};
 pub(crate) use states::{
-    BLOWN_POLES, CONDUCTING, LATCHING_COIL, NPN_OUTPUT, TURNING, TWO_WIRE_OUTPUT,
+    BLOWN_POLES, CONDUCTING, LATCHING_COIL, LIGHTS, NPN_OUTPUT, TURNING, TWO_WIRE_OUTPUT,
 };
 pub use terminals::calculate_normalized_scale;
 pub(crate) use terminals::{distance, inward, terminal_coords, terminal_stubs, STUB_REACH};
@@ -92,6 +92,31 @@ pub struct SvgPen {
     /// `data-aviso`: fica a vermelho (fusível fundido, relé disparado, descarga), seja qual for
     /// a cor da peça.
     pub alert: bool,
+    /// `data-luz`: tem a cor da luz de um LED.
+    pub light: Option<SvgLight>,
+}
+
+/// A luz de um canal de um LED.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SvgLight {
+    /// 1 ou 2.
+    pub channel: u8,
+    pub rgb: [u8; 3],
+    /// De 1 a 4: a parte da luz que se vê no corpo aceso.
+    pub glow: u8,
+}
+
+impl SvgLight {
+    /// Quanto a luz tapa o que está por baixo.
+    pub fn opacity(&self) -> f32 {
+        f32::from(self.glow.clamp(1, 4)) / 4.0
+    }
+
+    /// A cor sobre papel branco.
+    pub fn on_paper(&self, opacity: f32) -> String {
+        let [r, g, b] = (self.rgb).map(|c| 255.0 + (f32::from(c) - 255.0) * opacity);
+        format!("#{:02x}{:02x}{:02x}", r as u8, g as u8, b as u8)
+    }
 }
 
 impl Default for SvgPen {
@@ -99,6 +124,7 @@ impl Default for SvgPen {
         Self {
             width: 1.0,
             alert: false,
+            light: None,
         }
     }
 }
@@ -256,7 +282,7 @@ pub(crate) fn embedded_svg(path: &str) -> Option<&'static str> {
 pub(crate) fn source(path: &str) -> Option<String> {
     match embedded_svg(path) {
         Some(text) => Some(text.to_string()),
-        None => std::fs::read_to_string(resolve_svg_path(path)).ok(),
+        None => crate::base::disk::read_to_string(resolve_svg_path(path)).ok(),
     }
 }
 
@@ -322,6 +348,13 @@ pub fn get_parsed_svg(path_str: &str) -> Option<ParsedSvgSymbol> {
         return Some(parsed);
     }
 
+    // LED: a cor e o brilho de cada canal.
+    if let Some((file, lights)) = path_str.split_once(LIGHTS) {
+        let parsed = with_lights(file, lights)?;
+        register_parsed_svg(path_str, parsed.clone());
+        return Some(parsed);
+    }
+
     // Detetores com saída NPN ou de dois fios.
     let output = (path_str.strip_suffix(NPN_OUTPUT).map(with_npn_output)).or_else(|| {
         path_str
@@ -360,7 +393,7 @@ pub fn get_parsed_svg(path_str: &str) -> Option<ParsedSvgSymbol> {
         }
     }
 
-    let content = std::fs::read_to_string(&path).ok()?;
+    let content = crate::base::disk::read_to_string(&path).ok()?;
     let parsed = parse_svg_content(&content).ok()?;
 
     if let Ok(mut guard) = cache.lock() {

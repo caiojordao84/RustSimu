@@ -43,8 +43,8 @@ fn detector_circuit(tipo: i32, output: &str) -> SchematicDocument {
     put(&mut doc, 1, 3010, 30, 0, "-X1");
     put(&mut doc, 2, tipo, 30, 40, "-B1");
     doc.items[1].value = output.into();
-    wire(&mut doc, 100, (1, 0), (2, 0));
-    wire(&mut doc, 101, (1, 1), (2, 1));
+    wire(&mut doc, 200, (1, 0), (2, 0));
+    wire(&mut doc, 201, (1, 1), (2, 1));
     for (id, polo) in [(10, 1), (11, 0)] {
         put(&mut doc, id, 9008, 30 + 30 * (id - 10), 80, "-H");
         wire(&mut doc, id * 10, (2, 2), (id, 0));
@@ -227,10 +227,18 @@ fn exportacao_mostra_o_semicondutor_que_conduz() {
 fn detetor_desenha_a_saida_que_a_simulacao_liga() {
     for tipo in [7500, 7506, 7512, 7520, 7526, 7532, 7550, 7559, 7570, 7582] {
         for (output, lamp, pin) in [("PNP", 10, 0), ("NPN", 11, 1)] {
-            let mut doc = detector_circuit(tipo, output);
             for detected in [false, true] {
+                let mut doc = detector_circuit(tipo, output);
                 doc.sim.get_mut(2).manual_latched = detected;
                 step_simulation(&mut doc, 40);
+                if !doc.sim_active(2) {
+                    // Com a saída aberta, as duas cargas ficam em série e acendem as duas.
+                    let other = 21 - lamp;
+                    let gone = [other, other * 10, other * 10 + 1];
+                    doc.items.retain(|i| !gone.contains(&i.id));
+                    doc.sim.get_mut(other).active = false;
+                    step_simulation(&mut doc, 40);
+                }
                 let case = format!("{tipo} {output}, detetou: {detected}");
                 assert_eq!(conducting(&doc, 2).len(), usize::from(detected), "{case}");
                 assert_eq!(
@@ -250,7 +258,7 @@ fn detetor_desenha_a_saida_que_a_simulacao_liga() {
 #[test]
 fn detetor_sem_alimentacao_fica_em_repouso() {
     let mut doc = detector_circuit(7500, "PNP");
-    doc.items.retain(|i| i.id != 101);
+    doc.items.retain(|i| i.id != 201);
     doc.sim.get_mut(2).manual_latched = true;
     step_simulation(&mut doc, 40);
     assert!(conducting(&doc, 2).is_empty());

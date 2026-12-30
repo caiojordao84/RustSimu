@@ -108,7 +108,8 @@ fn test_multidomain_semantic_parser_and_export_compat() {
             .filter(|c| c.domain != SimulationDomain::Hydraulic)
             .filter(|c| c.simular && pneumatic(c.kind) && c.cade_tipo.is_none())
             .count(),
-        27 // v1 pneumáticos (20) + 5/3 (3) + P7.2 (PVG2/PVG3/PVS4/PAV1); PAR2=Motor fora da família
+        102 // v1 pneumáticos (20) + direcionais que vieram depois (14) + P7.2 (PVG2/PVG3/PVS4/PAV1) + PPE2 + tratamento do ar (14)
+            // + bloqueio, caudal e pressão (24) + vácuo e blocos (11) + atuadores (14); PAR2=Motor fora da família
     );
     assert_eq!(
         dict.concepts()
@@ -116,6 +117,6 @@ fn test_multidomain_semantic_parser_and_export_compat() {
             .filter(|c| c.domain != SimulationDomain::Hydraulic)
             .filter(|c| c.simular && pneumatic(c.kind))
             .count(),
-        38 // 27 FluidSIM + 11 nativos Fase 3 (7576/7588 vacuostatos + 10500..=10508 atuadores)
+        113 // 102 FluidSIM + 11 nativos Fase 3 (7576/7588 vacuostatos + 10500..=10508 atuadores)
     );
 }

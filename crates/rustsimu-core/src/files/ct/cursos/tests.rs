@@ -39,13 +39,13 @@ fn cada_regua_da_os_contactos_das_pontas_ao_cilindro_mais_perto() {
             4,
             "R_SCHALT",
             (900, 60),
-            &[("label0", "2B2"), ("pos0", "100")],
+            &[("label1", "2B2"), ("pos1", "100")],
         ),
     ] {
         pagina.objetos.insert(o.id, o);
     }
     let cursos = Cursos::de(&pagina);
-    // O do meio do curso não é de ponta nenhuma.
+    // O do meio do curso não é de ponta nenhuma, e uma régua pode trazer só o segundo.
     assert_eq!(cursos.do_cilindro(1), Some(["1B1", "1B2"]));
     assert_eq!(cursos.do_cilindro(2), Some(["", "2B2"]));
     assert_eq!(cursos.do_cilindro(3), None);

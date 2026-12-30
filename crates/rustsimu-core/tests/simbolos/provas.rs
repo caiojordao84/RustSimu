@@ -117,7 +117,12 @@ fn prova_da_biblioteca() {
 fn prova_dos_estados() {
     let dir = std::path::PathBuf::from(std::env::var("RUSTSIMU_PROVA").expect("RUSTSIMU_PROVA"));
     for (nome, faixa) in [
+        ("motores", 1000..=1018),
         ("potencia", 1050..=1067),
+        ("passivos", 1080..=1082),
+        ("semicondutores", 1083..=1104),
+        ("termistores_e_potenciometros", 1105..=1111),
+        ("aparelhos_e_lampadas", 1112..=1123),
         ("reles", 1070..=1076),
         ("supervisores", 9040..=9045),
         ("detetores", 7500..=7600),

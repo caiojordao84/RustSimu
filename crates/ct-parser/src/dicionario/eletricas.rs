@@ -1,6 +1,6 @@
 //! O resto das peças elétricas.
 
-use super::bornes::{B1, BA, BNONE, BPEW, BSW, BSWC};
+use super::bornes::{B1, BA, BD3, BNONE, BPEW, BSW, BSWC};
 use super::Dominio::{ElectricCommand, Electropneumatic};
 use super::{seed, Conceito};
 
@@ -128,7 +128,7 @@ pub(super) static ELETRICAS: &[Conceito] = &[
     seed(
         "E_S003",
         "RelaisWechsler",
-        "el.contact.co",
+        "el.aux.contact.co",
         ElectricCommand,
         BSWC,
         "-K",
@@ -178,9 +178,9 @@ pub(super) static ELETRICAS: &[Conceito] = &[
     seed(
         "E_B002",
         "Sensor_ind",
-        "el.sensor.inductive",
+        "el.det.inductive.no",
         ElectricCommand,
-        BSW,
+        BD3,
         "-B",
         false,
         "Sensor indutivo",
@@ -188,9 +188,9 @@ pub(super) static ELETRICAS: &[Conceito] = &[
     seed(
         "E_B003",
         "Sensor_kap",
-        "el.sensor.capacitive",
+        "el.det.capacitive.no",
         ElectricCommand,
-        BSW,
+        BD3,
         "-B",
         false,
         "Sensor capacitivo",
@@ -198,9 +198,9 @@ pub(super) static ELETRICAS: &[Conceito] = &[
     seed(
         "E_B008",
         "Sensor_opt",
-        "el.sensor.optical",
+        "el.det.photo.diffuse",
         ElectricCommand,
-        BSW,
+        BD3,
         "-B",
         false,
         "Sensor óptico",
@@ -208,9 +208,9 @@ pub(super) static ELETRICAS: &[Conceito] = &[
     seed(
         "E_B001",
         "Sensor_mag",
-        "el.sensor.magnetic",
+        "el.det.magnetic.no",
         ElectricCommand,
-        BSW,
+        BD3,
         "-B",
         false,
         "Sensor magnético",

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="PAVS" viewBox="-16 -120 176 180" data-generator="rustsimu-simbolos" data-standard="48px" width="176" height="180" color="#000000">
+  <title>Gerador de vácuo com sopro · Parado</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <rect x="12" y="-108" width="120" height="142" stroke-width="0.8" stroke-dasharray="11 2 1 2" stroke-dashoffset="1.5"/>
+    </g>
+    <g id="Lines">
+      <line x1="4" y1="0" x2="132" y2="0"/>
+      <circle cx="24" cy="0" r="1.5" fill="#000000" stroke="none"/>
+      <line x1="24" y1="0" x2="24" y2="-48"/>
+      <line x1="24" y1="-48" x2="36" y2="-48"/>
+      <line x1="108" y1="-48" x2="120" y2="-48"/>
+      <line x1="120" y1="-48" x2="120" y2="24"/>
+      <line x1="120" y1="24" x2="72" y2="24"/>
+      <circle cx="72" cy="24" r="1.5" fill="#000000" stroke="none"/>
+      <line x1="72" y1="-64" x2="72" y2="-76"/>
+      <line x1="72" y1="24" x2="72" y2="44"/>
+    </g>
+    <g id="Ejector">
+      <path d="M63 -8.5 A10.6 10.6 0 0 0 81 -8.5"/>
+      <path d="M63 8.5 A10.6 10.6 0 0 1 81 8.5"/>
+      <line x1="72" y1="5.8" x2="72" y2="16"/>
+      <line x1="72" y1="16" x2="72" y2="24"/>
+    </g>
+    <g id="Exhaust">
+      <polygon points="132,-4 132,4 140,0"/>
+      <line x1="140" y1="0" x2="144" y2="0"/>
+    </g>
+    <g id="Quick_Exhaust">
+      <rect x="36" y="-64" width="72" height="32"/>
+      <line x1="51" y1="-55" x2="44" y2="-48"/>
+      <line x1="44" y1="-48" x2="51" y2="-41"/>
+      <line x1="93" y1="-55" x2="100" y2="-48"/>
+      <line x1="100" y1="-48" x2="93" y2="-41"/>
+      <circle cx="92.93" cy="-48" r="5"/>
+      <line x1="36" y1="-48" x2="44" y2="-48"/>
+      <line x1="100" y1="-48" x2="108" y2="-48"/>
+      <line x1="44" y1="-48" x2="87.93" y2="-48"/>
+      <line x1="72" y1="-64" x2="72" y2="-48"/>
+      <circle cx="72" cy="-48" r="1.5" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Reservoir">
+      <path d="M60 -76 A12 12 0 0 1 60 -100"/>
+      <path d="M84 -100 A12 12 0 0 1 84 -76"/>
+      <line x1="60" y1="-100" x2="84" y2="-100"/>
+      <line x1="60" y1="-76" x2="84" y2="-76"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="-2" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="79" y="51" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+    <text x="142" y="-6" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">3</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="w" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="72" cy="48" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="2"/>
+    <circle class="qet-terminal" cx="144" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="e" data-kind="fluid" data-name="3"/>
+  </g>
+</svg>

@@ -2,8 +2,8 @@
 
 mod diagram;
 
+use crate::base::disk as fs;
 use std::collections::HashMap;
-use std::fs;
 use std::path::Path;
 
 use super::attributes::{

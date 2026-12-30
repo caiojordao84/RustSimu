@@ -45,17 +45,35 @@ pub const FLUID_GROUPS: &[&str] = &[
 
 /// Grupo de uma peça de fluidos, pela função (uma eletroválvula é uma válvula).
 pub fn fluid_group(classe: &str) -> &'static str {
+    use crate::symbols::pneu::{
+        alimentacao_oleo, bloqueio, cilindro, giratorios, medida_oleo, medidores, vacuo,
+    };
     match classe {
-        "PPE1" | "PRV" | "PVP1" | "PAV1" => "Ar comprimido",
+        "PPE1" | "PRV" => "Ar comprimido",
+        c if bloqueio::e_reguladora_de_pressao(c) || vacuo::e_gerador(c) => "Ar comprimido",
+        c if crate::symbols::pneu::tratamento::CLASSES.contains(&c) => "Ar comprimido",
+        c if crate::symbols::pneu::valvulas_fixas::DIRECIONAIS_DE_AR.contains(&c) => {
+            "Válvulas direcionais"
+        }
         "HTANQ" | "HBOMB" | "HACUM" => "Bombas e reservatório",
-        c if c.starts_with("PVW")
-            || c.starts_with("HV4")
+        c if alimentacao_oleo::CLASSES.contains(&c) => "Bombas e reservatório",
+        c if crate::symbols::pneu::valvulas_fixas::DIRECIONAIS_DE_OLEO.contains(&c)
             || crate::symbols::pneu::valvula::e_configuravel(c) =>
         {
             "Válvulas direcionais"
         }
-        "PAL1" | "PAL2" | "PAR2" | "PAV1S" | "HCILD" | "HCILS" | "HMOTO" => "Cilindros e motores",
-        "PSG1" | "PSW1" | "PEW" | "HMANO" | "HPRES" => "Sensores e medição",
+        c if cilindro::tem_curso(c) || giratorios::e_motor(c) => "Cilindros e motores",
+        vacuo::VENTOSA | "HMOTO" => "Cilindros e motores",
+        c if medidores::CLASSES.contains(&c) || medida_oleo::CLASSES.contains(&c) => {
+            "Sensores e medição"
+        }
+        "PSG1"
+        | "PSW1"
+        | "PEW"
+        | bloqueio::VACUOSTATO
+        | bloqueio::SENSOR_DE_ANEL
+        | "HMANO"
+        | "HPRES" => "Sensores e medição",
         _ => "Outras válvulas",
     }
 }
@@ -89,7 +107,7 @@ pub fn part_svg(part: &LibraryPart, dark: bool) -> Option<String> {
         LibraryPart::Qet(id) => {
             let raw = cached_svg(format!("qet:{id}"), || {
                 let dict = crate::symbols::canonical::global_dictionary()?;
-                std::fs::read_to_string(dict.resolve_svg_path(id, None)?).ok()
+                crate::base::disk::read_to_string(dict.resolve_svg_path(id, None)?).ok()
             })?;
             Some(crate::symbols::adapt_svg_colors(&raw, dark))
         }
@@ -326,7 +344,14 @@ pub fn matches_fluid(
     if let Some(codes) = contact_codes(query) {
         return has_contact_code(lang.tr(&entry.name_pt), codes);
     }
-    matches_part(&entry.name_pt, query) || entry.classe.to_lowercase().contains(query)
+    // Uma válvula configurável também se procura pelo que ela é: vias, posições e acionamentos.
+    let valve = crate::symbols::pneu::valvula::ConfigValvula::de_codigo(entry.classe);
+    matches_part(&entry.name_pt, query)
+        || entry.classe.to_lowercase().contains(query)
+        || valve.is_some_and(|valve| {
+            let mut names = AppLanguage::ALL.iter().map(|l| valve.descricao_in(*l));
+            names.any(|name| name.to_lowercase().contains(query))
+        })
 }
 
 /// Peças de fluidos de um domínio, sem as que são as nossas peças elétricas.

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HRPAY" viewBox="-24 -16 72 104" data-generator="rustsimu-simbolos" data-standard="48px" width="72" height="104" color="#000000">
+  <title>Válvula de retenção pilotada para abrir, com dreno · Fechada</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Body">
+      <rect x="-12" y="12" width="48" height="48"/>
+    </g>
+    <g id="Seat">
+      <line x1="-8" y1="34" x2="0" y2="42"/>
+      <line x1="0" y1="42" x2="8" y2="34"/>
+    </g>
+    <g id="Ball">
+      <circle cx="0" cy="33.515" r="6"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="42" x2="0" y2="68"/>
+    </g>
+    <g id="Spring">
+      <line x1="0" y1="27.515" x2="6" y2="25.096"/>
+      <line x1="6" y1="25.096" x2="-6" y2="22.676"/>
+      <line x1="-6" y1="22.676" x2="6" y2="20.257"/>
+      <line x1="6" y1="20.257" x2="-6" y2="17.838"/>
+      <line x1="-6" y1="17.838" x2="6" y2="15.419"/>
+      <line x1="6" y1="15.419" x2="0" y2="13"/>
+    </g>
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="13"/>
+    </g>
+    <g id="Pilot">
+      <line x1="24" y1="68" x2="24" y2="50" stroke-dasharray="3 2"/>
+      <line x1="24" y1="50" x2="4.6" y2="38.4" stroke-dasharray="3 2"/>
+    </g>
+    <g id="Vent">
+      <line x1="24" y1="4" x2="24" y2="18" stroke-dasharray="3 2"/>
+      <line x1="24" y1="18" x2="7" y2="18" stroke-dasharray="3 2"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="-13" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="-13" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="32" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">X</text>
+    <text x="32" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">Y</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="24" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="X"/>
+    <circle class="qet-terminal" cx="24" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="n" data-kind="fluid" data-name="Y"/>
+  </g>
+</svg>

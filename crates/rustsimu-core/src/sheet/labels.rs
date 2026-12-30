@@ -14,7 +14,7 @@ use crate::base::scene::{Horizontal, Place, Vertical, CHAR_WIDTH};
 use crate::model::symbol::SymbolDef;
 use crate::model::{transform_offset_f32, ItemSimState, SchematicItem};
 use crate::symbols::svg_symbol::{get_parsed_svg, ParsedSvgSymbol, SvgShape};
-use crate::symbols::{symbol_of, VectorPrimitive};
+use crate::symbols::{pneu, shaft_ports, symbol_of, VectorPrimitive};
 
 /// Altura das letras dos nomes dos bornes, em unidades da folha.
 pub const PIN_TEXT: f32 = 2.4;
@@ -23,7 +23,22 @@ pub const TAG_TEXT: f32 = 3.0;
 /// Altura das letras do valor de uma peça e do que ela mostra durante a simulação.
 pub const VALUE_TEXT: f32 = 2.7;
 /// Altura das letras da leitura, dentro de um manómetro.
-pub const READING_TEXT: f32 = 2.6;
+const READING_TEXT: f32 = 2.6;
+
+/// A letra de uma leitura de pressão: num reservatório tem de caber na largura do corpo, e com o
+/// sinal menos do vácuo tem de caber no mostrador.
+pub fn reading_text(class: &str, reading: &str) -> f32 {
+    let size = match crate::symbols::pneu::tratamento::e_reservatorio(class) {
+        true => 2.0,
+        false => (pneu::medidores::letra_da_leitura(class))
+            .or_else(|| pneu::medida_oleo::letra_da_leitura(class))
+            .unwrap_or(READING_TEXT),
+    };
+    match reading.starts_with('-') {
+        true => size * 0.8,
+        false => size,
+    }
+}
 
 /// Meia altura de uma maiúscula em relação à altura da letra.
 const HALF_CAP: f32 = 0.36;
@@ -287,6 +302,7 @@ fn drawing(item: &SchematicItem) -> (Area, Vec<(f32, f32)>) {
         return (area, Vec::new());
     };
     crate::symbols::pneu::palette::ensure_svg_registrados();
+    let class = &*crate::symbols::pneu::valvulas_fixas::desenho_da_peca(item, class);
     area.join(svg_outline(class, 1.0).area);
     for end in [0, 1000] {
         if let Some(key) = crate::symbols::pneu::symbols::chave_animada(class, end) {
@@ -302,12 +318,7 @@ fn drawing(item: &SchematicItem) -> (Area, Vec<(f32, f32)>) {
             .area,
         );
     }
-    let pins = get_parsed_svg(class).map_or(Vec::new(), |svg| {
-        svg.terminals()
-            .into_iter()
-            .map(|(x, y)| svg.map_point(x, y, 1.0))
-            .collect()
-    });
+    let pins = get_parsed_svg(class).map_or(Vec::new(), |svg| svg.terminals());
     (area, pins)
 }
 
@@ -371,7 +382,11 @@ fn turned_pin_label(
     };
     let half_h = HALF_CAP * PIN_TEXT;
     let width = chars as f32 * PIN_TEXT * CHAR_WIDTH;
-    let side = area.side_of(pin);
+    let side = match item.tipo {
+        // O contacto do termóstato: o condutor desce, mas o borne fica mais perto do lado direito.
+        1014 if pin.1 > 0.0 => Side::Down,
+        _ => area.side_of(pin),
+    };
     let mut corner = corner;
     let mut beside_pin = false;
     if matches!(side, Side::Up | Side::Down) {
@@ -631,12 +646,23 @@ pub fn tag(item: &SchematicItem, text: &str) -> Place {
         };
         return Place::corner(x, y);
     }
-    let side = if sideways(item.orientation) {
-        Side::Up
-    } else {
-        Side::Left
+    let side = match sideways(item.orientation) {
+        true => off_shaft(item, [Side::Up, Side::Left]),
+        false => off_shaft(item, [Side::Left, Side::Up]),
     };
     beside(item, side, text.chars().count())
+}
+
+/// O primeiro destes lados por onde não sai o veio da peça, onde está outra encostada.
+fn off_shaft(item: &SchematicItem, sides: [Side; 2]) -> Side {
+    let taken = |side: Side| {
+        let area = drawing(item).0.turned(item.orientation);
+        shaft_ports(item).iter().any(|&(x, y)| {
+            let (x, y) = transform_offset_f32(x as f32, y as f32, item.orientation);
+            area.side_of((x, y)) == side
+        })
+    };
+    sides[usize::from(taken(sides[0]))]
 }
 
 /// Valor da peça, e o sítio onde se escreve.
@@ -651,10 +677,9 @@ pub fn status(item: &SchematicItem, corner: (f32, f32), text: &str) -> Place {
     if upright(item) {
         return Place::corner(corner.0, corner.1);
     }
-    let side = if sideways(item.orientation) {
-        Side::Down
-    } else {
-        Side::Right
+    let side = match sideways(item.orientation) {
+        true => off_shaft(item, [Side::Down, Side::Right]),
+        false => off_shaft(item, [Side::Right, Side::Down]),
     };
     beside(item, side, text.chars().count())
 }

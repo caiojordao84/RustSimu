@@ -5,16 +5,22 @@
 //! ficam como ignorados, e correm com a pasta onde estiverem:
 //! `RUSTSIMU_CT=<pasta> cargo test --test ficheiros fluidsim -- --include-ignored`.
 
+mod exemplos;
+mod pecas;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Bound;
 use std::path::{Path, PathBuf};
 
+use crate::comum::ct::ct_com;
 use ct_parser::esquema::Porta;
-use rustsimu_core::files::ct::{decifra_ct_bytes, schematic_from_ct_bytes, DEC};
+use rustsimu_core::files::ct::{decifra_ct_bytes, schematic_from_ct_bytes};
 use rustsimu_core::model::{SchematicDocument, SchematicItem, GRID_MODULE_UNITS, SUB_GRID_UNITS};
 use rustsimu_core::project::xref::compute_connected_components;
 use rustsimu_core::sim::graph::{build_network_graph, item_pin_points};
 use rustsimu_core::sim::{press_component_on_sim, release_component_on_sim, step_simulation};
+use rustsimu_core::symbols::dictionary::global_concept_dictionary;
+use rustsimu_core::symbols::pneu::cilindro::inicio_pm;
 use rustsimu_core::symbols::pneu::valvula::{ConfigValvula, LadoId};
 use rustsimu_core::symbols::svg_symbol::{parse_svg_content, SvgShape};
 
@@ -22,28 +28,6 @@ const TP101_17: &[u8] = include_bytes!("../../../ct-parser/tests/fixtures/TP101_
 
 /// Passos de 40 ms que dão para um cilindro fazer o curso todo.
 const CURSO: usize = 50;
-
-/// Um `.ct` com este texto: o cabeçalho cifrado linha a linha e o corpo em blocos por comprimir.
-fn ct_com(corpo: &[u8]) -> Vec<u8> {
-    let cifra = |linha: &[u8]| -> Vec<u8> {
-        let tabela = &DEC[linha.len() % 8 * 256..][..256];
-        let volta = |b: &u8| tabela.iter().position(|d| d == b).unwrap() as u8;
-        linha.iter().map(volta).collect()
-    };
-    // Assinatura, modo, onde começam os dados, janela, repetição máxima e bits do tamanho.
-    let mut dados: Vec<u8> = [1u16, 0, 12, 0x800, 0x80, 11]
-        .iter()
-        .flat_map(|v| v.to_le_bytes())
-        .collect();
-    for bloco in corpo.chunks(127) {
-        dados.push(0x80 + bloco.len() as u8);
-        dados.extend_from_slice(bloco);
-    }
-    let mut ct = [cifra(b"Ensaio"), cifra(b"COMPRESS")].join(&b'\n');
-    ct.push(b'\n');
-    ct.extend(dados.iter().map(|b| b ^ 0x9a));
-    ct
-}
 
 fn tp101_17() -> Vec<u8> {
     ct_com(TP101_17)
@@ -97,9 +81,27 @@ type Pares = BTreeSet<(Borne, Borne)>;
 fn borne_da_porta(peca: &SchematicItem, tipo: &str, porta: u32) -> Option<usize> {
     let vias: &[&str] = match tipo {
         "WV_2" => &["2", "1"],
-        "WV_3" => &["2", "1", "3"],
+        "WV_3" | "PVWM_DXF" => &["2", "1", "3"],
         "WV_4" => &["4", "2", "1", "3"],
         "WV_5" => &["4", "2", "5", "1", "3"],
+        "CheckValvePilotOperatedP"
+        | "PAZ1"
+        | "PVG1"
+        | "PVG1V"
+        | "PVG2"
+        | "PVG3"
+        | "PG1"
+        | "PG2"
+        | "QuickStepper" => {
+            let nomes = ct_parser::dicionario::por_classe(tipo)?.bornes;
+            // A peça só guarda nove nomes; os do símbolo são todos.
+            return global_concept_dictionary()
+                .get_by_fluidsim_class(peca.symbol_id_or_slug()?)?
+                .canonical_pins
+                .iter()
+                .position(|b| *b == nomes[porta as usize - 1]);
+        }
+        "TimerClosedP" => return Some([1, 0, 2][porta as usize - 1]),
         _ => return Some(porta as usize - 1),
     };
     let k = porta as usize - 1;
@@ -293,9 +295,10 @@ fn tp101_17_bornes_na_grelha_e_tubos_nos_bornes() {
 }
 
 /// O rolete `1B1` está carregado pela haste recolhida; com o botão `1S1` a simultaneidade dá ar ao
-/// piloto 14 da `1V4`, e o cilindro avança. O temporizador que o fazia voltar não veio.
+/// piloto 14 da `1V4`, e o cilindro avança. No fim do curso, o `1B2` dá ar ao temporizador `1V3`,
+/// que o manda voltar 10 s depois.
 #[test]
-fn tp101_17_avanca_pelo_rolete_e_pelo_botao() {
+fn tp101_17_avanca_pelo_botao_e_volta_pelo_temporizador() {
     let mut doc = importa(&tp101_17());
     let peca = |doc: &SchematicDocument, tag: &str| {
         let com_a_tag = |i: &&SchematicItem| i.tipo == 20000 && i.tag == tag;
@@ -313,17 +316,30 @@ fn tp101_17_avanca_pelo_rolete_e_pelo_botao() {
 
     let curso = |doc: &SchematicDocument| doc.sim.get(cilindro.id).timer_elapsed_ms;
     // O ar tem de passar por três válvulas antes de o cilindro começar a andar.
+    // A reguladora de caudal traz 30 % de abertura, e a de pressão 5 bar: o curso leva uns 4 s.
     let espera =
-        |doc: &mut SchematicDocument| (0..CURSO + 10).for_each(|_| step_simulation(doc, 40));
+        |doc: &mut SchematicDocument| (0..CURSO * 3).for_each(|_| step_simulation(doc, 40));
     espera(&mut doc);
     assert_eq!(curso(&doc), 0, "sem o botão não anda");
     let botao = peca(&doc, "1S1").id;
     press_component_on_sim(&mut doc, botao);
-    espera(&mut doc);
-    assert_eq!(curso(&doc), 1000, "com o botão avança");
+    let ate = |doc: &mut SchematicDocument, chegou: &dyn Fn(u64) -> bool| {
+        (1..600)
+            .find(|_| {
+                step_simulation(doc, 40);
+                chegou(curso(doc))
+            })
+            .expect("mexer-se em 24 s")
+            * 40
+    };
+    ate(&mut doc, &|c| c == 1000);
     release_component_on_sim(&mut doc, botao);
+    // Aos 10 s junta-se o tempo de encher a pilotagem e de a haste sair do fim do curso.
+    let ms = ate(&mut doc, &|c| c < 1000);
+    assert!((10_000..11_500).contains(&ms), "voltou ao fim de {ms} ms");
+    ate(&mut doc, &|c| c == 0);
     espera(&mut doc);
-    assert_eq!(curso(&doc), 1000, "a 1V4 fica onde o piloto a deixou");
+    assert_eq!(curso(&doc), 0, "e fica recolhido");
 }
 
 #[test]
@@ -373,14 +389,14 @@ fn demo_09_traz_o_comando_a_valvula_e_os_cilindros() {
     );
     assert!(y_sol.symbol_id.is_none());
 
-    // 2. Cilindros simples ação: 1A1 (avançado/S=50, symbol_state='1') e 1A2 (recuado/S=0, symbol_state='0')
+    // 2. Cilindros simples ação: 1A1 (S_RESET=50 de HUB=50) e 1A2 (S_RESET=0)
     let c1 = doc.items.iter().find(|i| i.tag == "1A1").unwrap();
     assert_eq!(c1.symbol_id.as_deref(), Some("PAL1"));
-    assert_eq!(c1.symbol_state, Some('1'));
+    assert_eq!(inicio_pm(c1), 1000);
 
     let c2 = doc.items.iter().find(|i| i.tag == "1A2").unwrap();
     assert_eq!(c2.symbol_id.as_deref(), Some("PAL1"));
-    assert_eq!(c2.symbol_state, Some('0'));
+    assert_eq!(inicio_pm(c2), 0);
 
     // 3. Válvula 5/2 com o solenoide servopilotado à esquerda, a mola à direita e a tag 1V
     let valve = doc.items.iter().find(|i| i.tag == "1V").unwrap();
@@ -562,7 +578,7 @@ fn demo_01_tubos_fontes_e_manometro() {
     let air_src = doc
         .items
         .iter()
-        .find(|i| i.is_pneumatic_air_source())
+        .find(|i| i.sets_air_pressure())
         .expect("fonte de ar presente");
     assert_eq!(air_src.show_tag, 0, "Tag sintetizada -Z0 deve ficar oculta");
     assert!(
@@ -574,11 +590,11 @@ fn demo_01_tubos_fontes_e_manometro() {
         "Flow rate padrao deve ser 1000 l/min"
     );
 
-    let p24 = doc.items.iter().find(|i| i.tipo == 3008).expect("+24V");
+    let p24 = doc.items.iter().find(|i| i.tipo == 3034).expect("+24V");
     assert_eq!(p24.tag, "+24V");
     assert_eq!(p24.show_tag, 1);
 
-    let p0 = doc.items.iter().find(|i| i.tipo == 3009).expect("0V");
+    let p0 = doc.items.iter().find(|i| i.tipo == 3033).expect("0V");
     assert_eq!(p0.tag, "0V");
     assert_eq!(p0.show_tag, 1);
 
@@ -722,23 +738,4 @@ fn todos_os_tp_abrem_e_simulam() {
             step_simulation(&mut doc, 80);
         }
     }
-}
-
-#[test]
-fn pecas_eletricas_do_fluidsim_viram_as_nossas_ao_abrir() {
-    // Projeto antigo com uma bobina do FluidSIM guardada como peça externa.
-    let dict = rustsimu_core::symbols::dictionary::global_concept_dictionary();
-    let concept = dict.get_by_fluidsim_class("E_S011").unwrap();
-    let mut doc = SchematicDocument::default();
-    let mut item = SchematicItem::new_wire(1, 20000, 90, 90, 90, 90);
-    item.symbol_id = Some("E_S011".into());
-    item.qet_type = Some("E_S011".into());
-    for (i, p) in concept.canonical_pins.iter().enumerate() {
-        item.pins[i] = p.clone();
-    }
-    item.tag = "S1".into();
-    doc.items.push(item);
-    assert_eq!(rustsimu_core::files::sovereign::normalize(&mut doc), 1);
-    assert_eq!(doc.items[0].tipo, 8000);
-    assert_eq!(doc.items[0].tag, "S1");
 }

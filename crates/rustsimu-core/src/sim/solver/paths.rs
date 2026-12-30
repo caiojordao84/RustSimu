@@ -1,5 +1,6 @@
 //! Que bornes cada peça liga entre si, com os contactos no estado em que estão.
 
+use super::grid::{is_resistive, resistive_pairs};
 use crate::model::network::NetworkGraph;
 use crate::model::{ItemSimState, SchematicItem, SimState};
 use crate::sim::rules::{
@@ -7,7 +8,11 @@ use crate::sim::rules::{
     protective_device_poles,
 };
 use crate::symbols::canonical::{kind_of, CanonicalKind};
-use crate::symbols::config::{blown_poles, is_detector_two_wire, selector_position};
+use crate::symbols::config::{
+    blown_poles, fused_poles, is_detector_two_wire, is_fuse_switch, selector_position,
+};
+use crate::symbols::params::commands::{BROKEN, SHORTED};
+use crate::symbols::params::has_fault;
 
 /// Pares de bornes ligados.
 type Pairs = &'static [(usize, usize)];
@@ -25,14 +30,19 @@ enum Paths {
     All,
 }
 
-/// A rede de fios mais os contactos fechados: a que nós cada nó está ligado.
-pub(super) fn closed_paths(
+/// A rede de fios mais os contactos fechados: a que nós cada nó está ligado. O que tem queda de
+/// tensão fica de fora (`exclude`), porque não é um fio.
+pub(super) fn paths_except(
     items: &[SchematicItem],
     sim: &SimState,
     network: &NetworkGraph,
+    exclude: impl Fn(&SchematicItem) -> bool,
 ) -> Vec<Vec<usize>> {
     let mut adj = network.base_adj.clone();
     for (idx, item) in items.iter().enumerate() {
+        if exclude(item) {
+            continue;
+        }
         let Some(p) = network.item_pin_nodes.get(&idx) else {
             continue;
         };
@@ -43,13 +53,28 @@ pub(super) fn closed_paths(
             }
         };
         let s = sim.get(item.id);
-        // Fusíveis simples: abrem só as fases fundidas; o neutro é contínuo.
-        if let 5000..=5004 = item.tipo {
-            let blown = blown_poles(item.tipo, &s);
+        // Fusíveis: abrem só as fases fundidas; o neutro não tem elo.
+        if fused_poles(item.tipo) > 0 {
+            if is_fuse_switch(item.tipo) && !s.manual_latched {
+                continue;
+            }
+            let blown = open_poles(item, &s);
             for (pole, &(a, b)) in protective_device_poles(item.tipo).iter().enumerate() {
                 if blown & (1 << pole) == 0 {
                     connect(a, b);
                 }
+            }
+            continue;
+        }
+        if has_fault(item, BROKEN) {
+            continue;
+        }
+        if has_fault(item, SHORTED) {
+            // Os bornes ligados em repouso e os ligados com a peça atuada: todos de uma vez.
+            for active in [false, true] {
+                let state = ItemSimState { active, ..s };
+                let pairs = native_paths(item, &state).unwrap_or(NONE);
+                pairs.iter().for_each(|&(a, b)| connect(a, b));
             }
             continue;
         }
@@ -71,6 +96,76 @@ pub(super) fn closed_paths(
     adj
 }
 
+/// Os polos de um fusível que não conduzem: os fundidos e, com o elo partido ou o seccionador
+/// aberto, todas as fases.
+pub(super) fn open_poles(item: &SchematicItem, state: &ItemSimState) -> u8 {
+    let lifted = is_fuse_switch(item.tipo) && !state.manual_latched;
+    if lifted || has_fault(item, "open") {
+        (1 << fused_poles(item.tipo)) - 1
+    } else {
+        blown_poles(item.tipo, state)
+    }
+}
+
+/// Se há algum fusível na folha: só então a conta precisa de uma rede sem eles.
+pub(super) fn has_fuses(items: &[SchematicItem]) -> bool {
+    items.iter().any(|item| fused_poles(item.tipo) > 0)
+}
+
+/// A mesma rede sem os elos dos fusíveis: para a cor dos fios e para um curto-circuito são um fio,
+/// para a conta são uma resistência.
+pub(super) fn without_fuses(
+    adj: &[Vec<usize>],
+    items: &[SchematicItem],
+    sim: &SimState,
+    network: &NetworkGraph,
+) -> Vec<Vec<usize>> {
+    let mut adj = adj.to_vec();
+    let mut cut = |a: usize, b: usize| {
+        // Só uma ligação: pode haver um fio em paralelo.
+        if let Some(at) = adj[a].iter().rposition(|&n| n == b) {
+            adj[a].remove(at);
+        }
+    };
+    for (idx, item) in items.iter().enumerate() {
+        let fused = fused_poles(item.tipo);
+        let Some(p) = network.item_pin_nodes.get(&idx).filter(|_| fused > 0) else {
+            continue;
+        };
+        let open = open_poles(item, &sim.get(item.id));
+        let poles = protective_device_poles(item.tipo).iter().take(fused);
+        for (pole, &(a, b)) in poles.enumerate() {
+            if let (0, Some(&a), Some(&b)) = (open & 1 << pole, p.get(a), p.get(b)) {
+                cut(a, b);
+                cut(b, a);
+            }
+        }
+    }
+    adj
+}
+
+/// Junta os polos das resistências, para quem só quer saber por onde passa corrente.
+pub(super) fn with_resistors(
+    mut adj: Vec<Vec<usize>>,
+    items: &[SchematicItem],
+    sim: &SimState,
+    network: &NetworkGraph,
+) -> Vec<Vec<usize>> {
+    for (idx, item) in items.iter().enumerate() {
+        let pins = network.item_pin_nodes.get(&idx);
+        let Some(p) = pins.filter(|_| is_resistive(item)) else {
+            continue;
+        };
+        for &(a, b) in resistive_pairs(item, &sim.get(item.id)) {
+            if a < p.len() && b < p.len() {
+                adj[p[a]].push(p[b]);
+                adj[p[b]].push(p[a]);
+            }
+        }
+    }
+    adj
+}
+
 /// Os bornes que uma peça nossa liga. `None` se o programa não a conhece pelo número.
 fn native_paths(item: &SchematicItem, s: &ItemSimState) -> Option<Pairs> {
     // Fechado quando atuado, e fechado em repouso.
@@ -78,13 +173,24 @@ fn native_paths(item: &SchematicItem, s: &ItemSimState) -> Option<Pairs> {
     let nc = |pairs: Pairs| if s.active { NONE } else { pairs };
     let either = |rest: Pairs, active: Pairs| if s.active { active } else { rest };
     Some(match item.tipo {
-        // Ligam sempre: bornes e réguas, tomada, relé térmico e resistências.
-        4011 | 4012 | 1050 => ONE,
+        // Ligam sempre: bornes e réguas, tomada e relé térmico.
+        4011 | 4012 => ONE,
         4015 => TWO,
-        3020 | 4016 | 6007 | 1051 => THREE,
-        4017 => FOUR,
-        5005 | 6000 | 6010 | 2006 | 2007 | 7000 | 7004 | 7008 | 7012 | 8000 | 8004 | 8008
-        | 8012 | 8016 | 8031 | 7594 => no(ONE),
+        3020 | 4016 | 6007 => THREE,
+        3023 => ONE,
+        3026 | 4017 => FOUR,
+        3030 if has_fault(item, "open") => NONE,
+        3030 => no(THREE),
+        1050
+        | 1051
+        | 1084
+        | 1105..=1123
+        | 3021..=3022
+        | 3024..=3025
+        | 3027..=3029
+        | 3031..=3037 => NONE,
+        6000 | 6010 | 2006 | 2007 | 7000 | 7004 | 7008 | 7012 | 8000 | 8004 | 8008 | 8012
+        | 8016 | 8031 | 7594 => no(ONE),
         7001 | 7005 | 7009 | 7013 | 8001 | 8005 | 8009 | 8013 | 8017 | 8030 | 8033 | 8034
         | 7600 => nc(ONE),
         // Contacto duplo, NF 11-12 e NA 13-14.
@@ -108,13 +214,16 @@ fn native_paths(item: &SchematicItem, s: &ItemSimState) -> Option<Pairs> {
         },
         // Inversora: direta em repouso, cruzada quando atuada.
         8022 => either(TWO, &[(0, 3), (1, 2)]),
-        2000 | 2003 | 5006 | 5007 | 6001 | 6002 | 6005 | 6008 | 6011 | 9044 => no(TWO),
-        5008 | 6003 | 6009 | 2001 | 2004 | 2008 => no(THREE),
-        2002 | 2005 | 5009 | 6004 | 6006 | 6012 | 9045 => no(FOUR),
+        2000 | 2003 | 6001 | 6002 | 6005 | 6008 | 6011 | 9044 => no(TWO),
+        6003 | 6009 | 2001 | 2004 | 2008 => no(THREE),
+        2002 | 2005 | 6004 | 6006 | 6012 | 9045 => no(FOUR),
         // Limitadores de sobretensão: descarregam a fase para a terra.
         6013 if s.manual_latched => &[(0, 2)],
         6014 if s.manual_latched => &[(0, 4)],
         6013 | 6014 => NONE,
+        // O termóstato de um motor, fechado enquanto ele não aquece.
+        1014 if s.fault => NONE,
+        1014 => &[(5, 6)],
         // Relés de estado sólido e eletrónicos.
         1070 | 1071 | 1074 => no(&[(2, 3)]),
         1072 => no(&[(2, 5), (3, 6), (4, 7)]),

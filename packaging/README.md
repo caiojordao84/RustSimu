@@ -17,13 +17,15 @@ levam também os [`Projetos/`](../Projetos/README.md). A versão é a do `Cargo.
 | `windows/LEIA-ME-PORTATIL.txt` | Vai no `.zip` portátil |
 | `android/build-apk.sh` e `android/AndroidManifest.xml` | O APK arm64, sem Gradle |
 | `android/java/…/RustSimuActivity.java` | O seletor de ficheiros e o que só existe em Java |
+| `web/build-web.sh` e `web/dados.py` | A página do navegador, em `dist/web`: o programa em WebAssembly, e os símbolos e exemplos num só ficheiro |
+| `web/index.html`, `web/pagina.js` e `web/guarda.js` | O que a página mostra enquanto abre, o que faz pelo programa (escolher e descarregar ficheiros) e o que guarda entre visitas |
 | `icons/` | O ícone em cada tamanho: `*.svg`, `*.png` e `*.ico`. Vem de `logos/icon.svg` |
 
 ## O que corre no GitHub
 
 | Ficheiro | Quando | O que faz |
 |---|---|---|
-| `../.github/workflows/ci.yml` | A cada push e pull request para `main` | Formatação, avisos e testes em Linux, Windows e macOS, e o APK |
+| `../.github/workflows/ci.yml` | A cada push e pull request para `main` | Formatação, avisos e testes em Linux, Windows e macOS, o APK e a página do navegador (sem a publicar) |
 | `../.github/workflows/release.yml` | Numa tag `v*`, ou à mão | Todos os pacotes, com as notas tiradas do `CHANGELOG.md` |
 | `../.github/workflows/android.yml` | Chamado pelos dois | O APK |
 

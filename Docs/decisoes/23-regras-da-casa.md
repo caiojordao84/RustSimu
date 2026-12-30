@@ -7,6 +7,7 @@
 - Um ficheiro tem até 800 linhas e uma função até 150. As tabelas de dados podem passar.
 - Os testes de um módulo estão em `<nome>/tests.rs`; os que juntam partes, em `tests/<assunto>/`.
 - Cada pasta de código tem um `README.md` que diz o que ela faz e fala de cada ficheiro.
+- O código que também corre no navegador não usa o disco, o relógio nem as threads do sistema diretamente.
 - Limpar o código e mudar o que o programa faz são passos separados. Numa limpeza, o **retrato do programa** tem de dar zero diferenças.
 
 ## Porquê

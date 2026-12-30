@@ -3,10 +3,11 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 use slint::ComponentHandle;
 
+use crate::app::pace;
 use crate::app::state::State;
 use crate::sheet::draw::{redraw, view_moved};
 use crate::sheet::edit::{edited, refresh_edit, show_wire};
@@ -81,10 +82,14 @@ fn down(ui: &AppWindow, s: &mut State, x: f32, y: f32, pointer: Pointer, middle:
         let (wx, wy) = s.view.to_world(x, y);
         if let Some(id) = commands::command_at(s.doc(), wx, wy) {
             s.gesture = Gesture::Command(id);
-            s.press(s.editor.active, id);
-            after_sim_change(ui, s);
+            pace::timed("comando", || {
+                s.press(s.editor.active, id);
+                after_sim_change(ui, s);
+            });
         } else if let Some(id) = commands::drive_at(s.doc(), wx, wy) {
             crate::windows::drive::open(ui, s, s.editor.active, id);
+        } else if let Some(id) = commands::meter_at(s.doc(), wx, wy) {
+            crate::windows::meters::open(ui, s, s.editor.active, id);
         }
     }
 }

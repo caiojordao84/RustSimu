@@ -15,6 +15,10 @@ use ct_parser::escala::{nome_pic, por_nome, terminais};
 use ct_parser::pic::{parse_pic_bin, Registro, PIC_BIN, UN_POR_GRADE};
 
 use crate::model::{GRID_MODULE_PX_300DPI, GRID_MODULE_UNITS, TERMINAL_RADIUS_PX_300DPI};
+use crate::symbols::pneu::{
+    alimentacao_oleo, atuadores_oleo, blocos, bloqueio_oleo, caudal_oleo, cilindro, giratorios,
+    medida_oleo, medidores, musculos, vacuo,
+};
 
 pub use pic::svg_pic_cade_com_terminais;
 
@@ -78,70 +82,151 @@ pub fn svg_v1_classe_pos(classe: &str, pos: f64) -> Option<(String, Vec<Terminal
     if let Some(svg) = crate::symbols::pneu::svg_editaveis::svg(classe, pos) {
         return Some(svg);
     }
-    if let Some(svg) = crate::symbols::pneu::cilindro::svg_cilindro(classe, pos) {
+    if let Some(svg) = crate::symbols::pneu::tratamento::svg(classe, pos) {
+        return Some(svg);
+    }
+    if let Some(svg) = crate::symbols::pneu::bloqueio::svg(classe, pos) {
+        return Some(svg);
+    }
+    if let Some(svg) = vacuo::svg(classe, pos).or_else(|| blocos::svg(classe, pos)) {
+        return Some(svg);
+    }
+    if let Some(svg) = cilindro::svg_cilindro(classe, pos)
+        .or_else(|| giratorios::svg(classe, pos))
+        .or_else(|| musculos::svg(classe, pos))
+        .or_else(|| medidores::svg(classe, pos))
+        .or_else(|| alimentacao_oleo::svg(classe, pos))
+        .or_else(|| bloqueio_oleo::svg(classe, pos))
+        .or_else(|| caudal_oleo::svg(classe, pos))
+        .or_else(|| atuadores_oleo::svg(classe, pos))
+        .or_else(|| medida_oleo::svg(classe, pos))
+    {
         return Some(svg);
     }
     if let Some(svg) = crate::symbols::pneu::instrumentos::svg(classe).or_else(|| svg_polo(classe))
     {
         return Some(svg);
     }
-    if let Some(svg) = crate::symbols::pneu::valvulas_ar::svg_valvula_ar(classe, pos) {
+    if let Some(svg) = crate::symbols::pneu::valvulas_ar::svg_valvula_ar(classe) {
         return Some(svg);
     }
     let cat = catalogo_pic();
     let rec = por_nome(cat, &nome_pic(classe))?;
     let terms = terminais_para_conceito(classe, rec);
-    let haste = (classe == "152841").then_some(pos);
-    let svg = svg_pic_cade_com_terminais(rec, haste, &terms);
+    let svg = svg_pic_cade_com_terminais(rec, None, &terms);
     Some((svg, terms))
 }
 
 /// Classe desenhada com uma posição contínua (cilindros e válvulas) durante a simulação.
 fn classe_animada(classe: &str) -> bool {
-    use crate::symbols::pneu::hidraulica as h;
-    matches!(
-        classe,
-        "PAL1" | "PAL2" | h::CILINDRO_DUPLO | h::CILINDRO_SIMPLES | h::ACUMULADOR
-    ) || classe.starts_with("PVW")
-        || classe.starts_with("HV4")
+    use crate::symbols::pneu::{hidraulica as h, valvulas_fixas};
+    cilindro::tem_curso(classe)
+        || classe == h::ACUMULADOR
+        || classe == crate::symbols::pneu::tratamento::VALVULA_DE_PARTIDA
+        || classe.starts_with("PVW")
+        || matches!(
+            classe,
+            valvulas_fixas::IMAN | valvulas_fixas::AMPLIFICADOR | "PSG1"
+        )
+        || valvulas_fixas::DIRECIONAIS_DE_OLEO.contains(&classe)
         || crate::symbols::pneu::valvula::e_configuravel(classe)
-        || crate::symbols::pneu::valvulas_ar::animada(classe)
 }
 
-/// Manómetros: durante a simulação mostram a leitura no lugar do ponteiro.
+/// Manómetros, reservatórios e medidores de vazão: durante a simulação mostram a leitura.
 pub fn classe_manometro(classe: &str) -> bool {
     matches!(
         classe,
-        "152841" | crate::symbols::pneu::hidraulica::MANOMETRO
-    )
+        medidores::MANOMETRO | medidores::DIFERENCIAL | crate::symbols::pneu::hidraulica::MANOMETRO
+    ) || medidores::e_de_vazao(classe)
+        || medida_oleo::tem_leitura(classe)
+        || classe == alimentacao_oleo::DISTRIBUIDOR_COM_MANOMETRO
+        || crate::symbols::pneu::tratamento::e_reservatorio(classe)
+        || classe == crate::symbols::pneu::bloqueio::COM_MANOMETRO
 }
 
-/// Leitura de um manómetro: ar em MPa, óleo em bar.
+/// O estado de um manómetro de ar com esta pressão (kPa), que abaixo da atmosfera é negativa.
+pub fn estado_do_manometro(kpa: f64) -> u64 {
+    (kpa.round() as i64).cast_unsigned()
+}
+
+/// Leitura de um manómetro (ar em MPa, óleo em bar) ou de um medidor de vazão.
 pub fn leitura_manometro(classe: &str, kpa: u64) -> String {
-    if classe == crate::symbols::pneu::hidraulica::MANOMETRO {
-        format!("{:.0}", kpa as f64 / 100.0)
-    } else {
-        format!("{:.2}", kpa as f32 / 1000.0)
+    use crate::symbols::pneu::bloqueio;
+    match classe {
+        crate::symbols::pneu::hidraulica::MANOMETRO
+        | alimentacao_oleo::DISTRIBUIDOR_COM_MANOMETRO => format!("{:.0}", kpa as f64 / 100.0),
+        c if medidores::e_de_vazao(c) => medidores::texto_da_vazao(kpa),
+        c if medida_oleo::tem_leitura(c) => medida_oleo::texto_da_leitura(c, kpa),
+        bloqueio::COM_MANOMETRO => format!("{:.2}", bloqueio::kpa_do_estado(kpa) as f32 / 1000.0),
+        // Aos centésimos, para um vácuo muito pequeno não sair «-0.00».
+        _ => format!(
+            "{:.2}",
+            (kpa.cast_signed() as f64 / 10.0).round() / 100.0 + 0.0
+        ),
     }
 }
 
-/// A folha e a exportação usam a mesma seta para o sentido calculado pelo motor de óleo.
+/// A folha e a exportação usam a mesma seta para o sentido em que um motor gira.
 pub fn chave_ativa(classe: &str, sentido: i8) -> String {
-    if classe == crate::symbols::pneu::hidraulica::MOTOR && sentido < 0 {
+    let motor = classe == crate::symbols::pneu::hidraulica::MOTOR || giratorios::e_motor(classe);
+    if motor && sentido < 0 {
         format!("{classe}_reverse")
     } else {
         format!("{classe}_active")
     }
 }
 
+/// A chave, depois de guardar o desenho dela se ainda lá não estiver.
+fn do_cache(chave: String, desenho: impl FnOnce() -> String) -> Option<String> {
+    use crate::symbols::svg_symbol::{get_parsed_svg, parse_svg_content, register_parsed_svg};
+    if get_parsed_svg(&chave).is_none() {
+        register_parsed_svg(&chave, parse_svg_content(&desenho()).ok()?);
+    }
+    Some(chave)
+}
+
 /// Chave no cache de SVG do desenho de uma peça na posição `pos_permille`, gerado se faltar.
 /// `None` se a classe não tiver posição contínua.
 pub fn chave_animada(classe: &str, pos_permille: u64) -> Option<String> {
+    use crate::symbols::pneu::valvulas_fixas;
+    if let Some((chave, desenho)) = crate::symbols::pneu::tratamento::estado(classe, pos_permille) {
+        return do_cache(chave, desenho);
+    }
+    if let Some((chave, desenho)) = crate::symbols::pneu::bloqueio::estado(classe, pos_permille) {
+        return do_cache(chave, desenho);
+    }
+    if let Some((chave, desenho)) = vacuo::estado(classe, pos_permille) {
+        return do_cache(chave, desenho);
+    }
+    if let Some((chave, desenho)) = blocos::estado(classe, pos_permille) {
+        return do_cache(chave, desenho);
+    }
+    if let Some((chave, desenho)) = medidores::estado(classe, pos_permille) {
+        return do_cache(chave, desenho);
+    }
+    if let Some((chave, desenho)) = bloqueio_oleo::estado(classe, pos_permille) {
+        return do_cache(chave, desenho);
+    }
+    if let Some((chave, desenho)) = caudal_oleo::estado(classe, pos_permille) {
+        return do_cache(chave, desenho);
+    }
+    if let Some((chave, desenho)) = atuadores_oleo::estado(classe, pos_permille) {
+        return do_cache(chave, desenho);
+    }
+    if let Some((chave, desenho)) = medida_oleo::estado(classe, pos_permille) {
+        return do_cache(chave, desenho);
+    }
+    if let Some((chave, desenho)) = alimentacao_oleo::estado(classe, pos_permille) {
+        return do_cache(chave, desenho);
+    }
     if !classe_animada(classe) {
         return None;
     }
-    let pos = if crate::symbols::pneu::cilindro::e_cilindro(classe) {
-        crate::symbols::pneu::cilindro::posicao_desenhada(pos_permille)
+    let pos = if cilindro::tem_curso(classe) {
+        cilindro::posicao_desenhada(pos_permille)
+    } else if classe == valvulas_fixas::AMPLIFICADOR {
+        // Leva a posição dos dois canais.
+        pos_permille.min(1000)
     } else {
         (pos_permille.min(1000) / 20) * 20
     };
@@ -159,9 +244,46 @@ pub fn chave_animada(classe: &str, pos_permille: u64) -> Option<String> {
     Some(chave)
 }
 
+/// Chave do desenho de uma peça com a simulação parada: o cilindro com o êmbolo onde vai começar,
+/// e as outras em repouso ou atuadas, como a peça diz.
+pub fn chave_parada(item: &crate::model::SchematicItem, slug: &str) -> String {
+    use crate::symbols::pneu::valvulas_fixas;
+    let variante = valvulas_fixas::desenho_da_peca(item, slug);
+    if variante != slug && !cilindro::e_cilindro(slug) {
+        let pos = if item.symbol_state == Some('1') {
+            1000
+        } else {
+            0
+        };
+        return chave_animada(&variante, pos).unwrap_or_else(|| slug.to_string());
+    }
+    let parado = crate::symbols::pneu::bloqueio::estado_parado(item, slug)
+        .or_else(|| vacuo::estado_parado(item, slug))
+        .or_else(|| blocos::estado_parado(item, slug))
+        .or_else(|| bloqueio_oleo::estado_parado(item, slug));
+    if let Some(chave) = parado.and_then(|n| chave_animada(slug, n)) {
+        return chave;
+    }
+    if cilindro::tem_curso(slug) {
+        let inicio = u64::from(cilindro::inicio_pm(item));
+        let outro = inicio > 0 || variante != slug;
+        if let Some(chave) = outro.then(|| chave_animada(&variante, inicio)).flatten() {
+            return chave;
+        }
+    }
+    let ativa = chave_ativa(slug, 0);
+    let usa = item.symbol_state == Some('1')
+        && crate::symbols::svg_symbol::get_parsed_svg(&ativa).is_some();
+    if usa {
+        ativa
+    } else {
+        slug.to_string()
+    }
+}
+
 /// Canto da TAG em relação à âncora, em unidades de folha, ao lado do símbolo e fora dos tubos.
 pub fn posicao_rotulo(item: &crate::model::SchematicItem) -> (i32, i32) {
-    use crate::symbols::pneu::hidraulica as h;
+    use crate::symbols::pneu::{bloqueio as b, hidraulica as h, tratamento as t};
     let slug = item.symbol_id_or_slug().unwrap_or_default();
     // Válvulas: por baixo, à esquerda dos bornes de baixo, fora dos tubos.
     if crate::symbols::pneu::valvula::ConfigValvula::de_codigo(slug).is_some() {
@@ -171,9 +293,18 @@ pub fn posicao_rotulo(item: &crate::model::SchematicItem) -> (i32, i32) {
         return crate::model::transform_offset(x - 9, 12, item.orientation);
     }
     let (x, y) = match slug {
-        "PVS4" => (1, -5),
-        h::CILINDRO_DUPLO | h::CILINDRO_SIMPLES | "PAL1" | "PAL2" => (-2, -14),
-        h::MOTOR | "PAR2" => (4, 1),
+        c if cilindro::e_cilindro(c) => cilindro::canto_da_tag(item, c),
+        h::CILINDRO_DUPLO | h::CILINDRO_SIMPLES => (-2, -14),
+        h::MOTOR => (4, 1),
+        c if giratorios::e_motor(c) => (4, 1),
+        // Por cima do corpo e da seta do giro.
+        giratorios::ROTATIVO => (-4, -15),
+        giratorios::ROTATIVO_COM_CARGA => (-7, -18),
+        c if musculos::e_musculo(c) => musculos::canto_da_tag(c),
+        medidores::DIFERENCIAL => (3, -7),
+        medidores::INDICADOR => (4, -6),
+        medidores::DE_VAZAO => (2, -11),
+        medidores::DE_VAZAO_COM_VISOR => (2, -12),
         // Desenhos de `svg_editaveis`: à direita do corpo, fora da mola e dos bornes elétricos.
         h::BOMBA => (4, 6),
         h::LIMITADORA => (7, 3),
@@ -181,10 +312,38 @@ pub fn posicao_rotulo(item: &crate::model::SchematicItem) -> (i32, i32) {
         h::REGULADORA => (3, 3),
         h::RETENCAO => (2, 3),
         h::RESERVATORIO => (5, 2),
-        h::MANOMETRO | "152841" => (4, -7),
-        h::PRESSOSTATO | "PSW1" | "PEW" => (6, -7),
+        h::MANOMETRO | medidores::MANOMETRO => (4, -7),
+        h::PRESSOSTATO | "PSW1" | "PEW" | b::VACUOSTATO => (6, -7),
+        // Por cima do corpo, ou ao lado dele nas que têm vias por cima.
+        c if c.starts_with(b::REGULADORA) || c.starts_with(b::RETENCAO) => (1, -6),
+        b::BOCAL | b::ESTRANGULADORA | b::ORIFICIO | b::ORIFICIO_VARIAVEL => (1, -5),
+        b::CONTADOR | b::TEMPORIZADOR_NF | b::TEMPORIZADOR_NA => (-14, -2),
+        c if b::e_reguladora_de_pressao(c) || b::e_compensador(c) => (8, 1),
+        b::SENSOR_DE_ANEL => (5, 3),
+        // Por cima do corpo, longe dos tubos.
+        vacuo::GERADOR_COM_SOPRO => (2, -19),
+        c if vacuo::e_gerador(c) => (2, -7),
+        vacuo::VENTOSA => (7, 5),
+        vacuo::ECONOMIZADORA => (8, 5),
+        c if blocos::e_comutada(c) => (-19, -3),
+        c if blocos::e_temporizador(c) => (-28, -4),
+        c if blocos::e_modulo_de_passo(c) => (2, -4),
+        blocos::SEQUENCIADOR => (1, -9),
+        blocos::BIMANUAL => (1, -4),
+        blocos::SEGURANCA_5_2 => (-18, -4),
+        blocos::SEGURANCA_3_2 => (-42, -4),
         h::ACUMULADOR => (3, -8),
-        _ => return (-6, -6),
+        // Ao lado do corpo, ou por cima dele.
+        t::COMPRESSOR | t::COMPRESSOR_VARIAVEL => (6, 7),
+        t::RESERVATORIO => (4, -9),
+        t::DISTRIBUIDOR => (28, -4),
+        t::VALVULA_DE_PARTIDA => (1, -15),
+        c => alimentacao_oleo::canto_da_tag(c)
+            .or_else(|| bloqueio_oleo::canto_da_tag(c))
+            .or_else(|| caudal_oleo::canto_da_tag(c))
+            .or_else(|| atuadores_oleo::canto_da_tag(c))
+            .or_else(|| medida_oleo::canto_da_tag(c))
+            .unwrap_or((-6, -6)),
     };
     crate::model::transform_offset(x, y, item.orientation)
 }
@@ -239,7 +398,7 @@ fn svg_polo(classe: &str) -> Option<(String, Vec<TerminalSimbolo>)> {
 fn borne_iso(classe: &str, gate: u32) -> Option<&'static str> {
     let nomes: &[&str] = match classe {
         "PVWP3" | "PVWP4" | "PVWE3" => &["4", "2", "1", "14", "12"],
-        "PVG2" | "PVG3" | "PSG1" => &["2", "1", "12"],
+        "PSG1" => &["2", "1", "12"],
         c if c.starts_with("PVW") => &["2", "1", "12"],
         _ => return None,
     };

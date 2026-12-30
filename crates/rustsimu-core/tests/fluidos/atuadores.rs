@@ -123,9 +123,12 @@ fn atuadores_com_eletrovalvula_reed_e_vacuo() {
         "Sinaleiro -H1 deve acender pelo reed -B1"
     );
 
-    // Pulso em Y2 (-PR) -> recua cilindro e apaga -H1
+    // Pulso em Y2 (-PR) -> recua cilindro e apaga -H1. Cheia de um lado, a câmara tem de se
+    // esvaziar antes de a haste arrancar.
     doc.sim.get_mut(4).manual_latched = true;
-    step_simulation(&mut doc, 600);
+    for _ in 0..10 {
+        step_simulation(&mut doc, 100);
+    }
     assert_eq!(doc.sim.get(5).actuator_pos_permille, 0);
     assert!(!doc.sim.get(7).active, "Sinaleiro apaga ao recuar");
 
@@ -136,13 +139,19 @@ fn atuadores_com_eletrovalvula_reed_e_vacuo() {
     apply_native_actuator_config(&mut doc.items[4], &cfg53);
     doc.sim.get_mut(4).manual_latched = false;
     doc.sim.get_mut(3).manual_latched = true;
-    step_simulation(&mut doc, 400); // ~400 permille
+    for _ in 0..4 {
+        step_simulation(&mut doc, 100);
+    }
+    // Fechada, ainda anda até o ar preso se equilibrar.
+    doc.sim.get_mut(3).manual_latched = false;
+    for _ in 0..20 {
+        step_simulation(&mut doc, 100);
+    }
     let mid = doc.sim.get(5).actuator_pos_permille;
     assert!(
         mid > 200 && mid < 800,
         "Posicao intermediaria esperada, obtido {mid}"
     );
-    doc.sim.get_mut(3).manual_latched = false;
     step_simulation(&mut doc, 400);
     assert_eq!(
         doc.sim.get(5).actuator_pos_permille,
@@ -219,8 +228,9 @@ fn motor_pneumatico_10509_inverte_a_seta_e_conserva_o_angulo_no_centro() {
         motor,
     ]);
 
-    // Válvula 5/3C e velocidades de fábrica. Cada comando de 360 ms gira 90°.
-    for (y1, y2, sentido, angulo, marca) in [
+    // Válvula 5/3C e velocidades de fábrica. O desenho vê-se em quartos de volta, onde a marca do
+    // eixo tem coordenadas certas.
+    for (y1, y2, sentido, quarto, marca) in [
         (false, false, 0, 0, (81.0, 16.0)),
         (true, false, 1, 900, (72.0, 25.0)),
         (false, false, 0, 900, (72.0, 25.0)),
@@ -231,11 +241,24 @@ fn motor_pneumatico_10509_inverte_a_seta_e_conserva_o_angulo_no_centro() {
     ] {
         doc.sim.get_mut(3).manual_latched = y1;
         doc.sim.get_mut(4).manual_latched = y2;
+        let antes = doc.sim.get(5).stepper_angle_tenths;
         step_simulation(&mut doc, 360);
-        let st = doc.sim.get(5);
+        let mut st = doc.sim.get(5);
         assert_eq!(st.active, sentido != 0);
         assert_eq!(st.motor_dir, sentido);
-        assert_eq!(st.stepper_angle_tenths, angulo);
+        // O que andou, pelo lado mais curto: menos de meia volta em 360 ms.
+        let andou = (st.stepper_angle_tenths - antes + 1800).rem_euclid(3600) - 1800;
+        if sentido == 0 {
+            let ficou = st.stepper_angle_tenths;
+            step_simulation(&mut doc, 360);
+            let agora = doc.sim.get(5).stepper_angle_tenths;
+            assert_eq!(agora, ficou, "o ar preso trava-o");
+        } else {
+            let certo = andou * i32::from(sentido) > 300;
+            assert!(certo, "andou {andou} para {sentido}");
+        }
+        st.stepper_angle_tenths = quarto;
+        st.actuator_pos_permille = quarto * 1000 / 3600;
 
         let chave = atuadores::chave(10509, true, &st).unwrap();
         let svg = get_parsed_svg(&chave).unwrap();

@@ -1,3 +1,5 @@
+mod fluids;
+
 use super::*;
 use crate::model::SchematicDocument;
 use crate::project::wires::pin_name;
@@ -41,7 +43,8 @@ impl Drawing {
         let item = self.item(id).clone();
         let points = crate::sim::graph::item_pin_points(&item);
         let mut names = (0..points.len()).map(|p| pin_name(&item, p));
-        points[names.position(|n| n == name).unwrap()]
+        let found = names.position(|n| n == name);
+        points[found.unwrap_or_else(|| panic!("{}: borne {name}", item.tag))]
     }
 
     fn wire(&mut self, a: (i32, i32), b: (i32, i32)) -> i32 {
@@ -187,6 +190,29 @@ fn contactos_e_bobinas_encontram_se_pela_tag_em_todas_as_folhas() {
     assert_eq!(d.found(), [(Kind::OrphanContact, contact, missing)]);
     let q = d.put(6003, (200, 60), "-F1");
     assert_eq!(d.found(), [(Kind::Unlinked, q, String::new())]);
+}
+
+/// O curso de um atuador fecha contactos sem nenhuma bobina.
+#[test]
+fn um_fim_de_curso_de_um_atuador_tem_quem_o_acione() {
+    use crate::symbols::config::{apply_native_actuator_config, parse_native_actuator_config};
+    let (mut d, [_, contact, _, _]) = command();
+    d.item(contact).tag = "-1S3".into();
+    let missing = |d: &Drawing| d.found().iter().any(|f| f.0 == Kind::OrphanContact);
+    assert!(missing(&d));
+    let part = d.put(10506, (300, 90), "-1A1");
+    assert!(missing(&d), "a garra não diz que contacto fecha");
+    let mut config = parse_native_actuator_config(d.item(part));
+    config.fc_mid_tag = "-1s3".into();
+    apply_native_actuator_config(d.item(part), &config);
+    assert!(!missing(&d));
+
+    let (mut d, [_, contact, _, _]) = command();
+    d.item(contact).tag = "-1S1".into();
+    let cylinder = d.fluid("PAL2", (300, 90), "-1A1");
+    assert!(missing(&d));
+    d.item(cylinder).set_fluid_links("-1S1", "");
+    assert!(!missing(&d));
 }
 
 #[test]
@@ -364,243 +390,6 @@ fn coils(tags: &[&str]) -> Drawing {
         d.join((coil, "A2"), (minus, "-"));
     }
     d
-}
-
-#[test]
-fn as_vias_de_ar_contam_menos_os_escapes() {
-    let mut d = Drawing::default();
-    let source = d.fluid("PPE1", (60, 140), "");
-    let valve = d.fluid("PVWE4", (60, 100), "-1V1");
-    let cylinder = d.fluid("PAL2", (60, 40), "-1A1");
-    d.join((source, "1"), (valve, "1"));
-    d.join((valve, "4"), (cylinder, "1"));
-    let electric = coils(&["-1Y1"]);
-    let open = "Por ligar: 2".to_string();
-    assert_eq!(
-        found(&[&d, &electric]),
-        [
-            (Kind::OpenPins, cylinder, open.clone()),
-            (Kind::OpenPins, valve, open),
-        ]
-    );
-    d.join((valve, "2"), (cylinder, "2"));
-    assert_eq!(found(&[&d, &electric]), []);
-}
-
-#[test]
-fn um_solenoide_precisa_de_uma_bobina_em_alguma_folha() {
-    let mut d = Drawing::default();
-    let source = d.fluid("PPE1", (60, 140), "");
-    let valve = d.fluid("PVWE5", (60, 100), "-1V1");
-    let cylinder = d.fluid("PAL2", (60, 40), "-1A1");
-    d.join((source, "1"), (valve, "1"));
-    d.join((valve, "4"), (cylinder, "1"));
-    d.join((valve, "2"), (cylinder, "2"));
-    let idle = |names: &str| {
-        let text = format!("Nenhuma bobina com a TAG {names}");
-        vec![(Kind::IdleSolenoid, valve, text)]
-    };
-    assert_eq!(d.found(), idle("-1Y1A, -1Y1B"));
-    assert_eq!(found(&[&d, &coils(&["-1Y1A"])]), idle("-1Y1B"));
-    assert_eq!(found(&[&d, &coils(&["-1Y1A", "-1Y1B"])]), []);
-    // A bobina escrita nas propriedades vale mais do que o nome do costume.
-    d.item(valve).set_fluid_links("-Y7", "");
-    assert_eq!(found(&[&d, &coils(&["-1Y1A", "-1Y1B"])]), idle("-Y7"));
-    assert_eq!(found(&[&d, &coils(&["-Y7", "-1Y1B"])]), []);
-    d.item(valve).set_fluid_links("", "");
-    d.item(valve).tag = "-X9".into();
-    let none = "Sem bobina escolhida".to_string();
-    assert_eq!(d.found(), [(Kind::IdleSolenoid, valve, none)]);
-}
-
-#[test]
-fn um_atuador_com_eletrovalvula_precisa_de_ar_e_de_comando() {
-    let mut d = Drawing::default();
-    let source = d.fluid("PPE1", (60, 140), "");
-    let actuator = d.put(10500, (60, 60), "-A1");
-    d.join((source, "1"), (actuator, "1"));
-    let idle = "Por ligar: Y1+, Y1-".to_string();
-    assert_eq!(d.found(), [(Kind::IdleSolenoid, actuator, idle)]);
-    // Um solenoide ligado por fios é uma carga como as outras.
-    let plus = d.put(PLUS, (20, 20), "-X");
-    d.join((plus, "+"), (actuator, "Y1+"));
-    let minus = d.put(MINUS, (120, 20), "-X");
-    d.join((minus, "-"), (actuator, "Y1-"));
-    assert_eq!(d.found(), []);
-    d.item(minus).tipo = PLUS;
-    d.item(minus).pins[0] = "+".into();
-    let half = "Só chega: +".to_string();
-    assert_eq!(d.found(), [(Kind::Unfed, actuator, half)]);
-}
-
-#[test]
-fn um_ramal_sem_fonte_da_um_so_aviso() {
-    let mut d = Drawing::default();
-    // Duas válvulas de mão com a alimentação em comum, cada uma com o seu cilindro.
-    let mut valves = [0; 2];
-    for (k, valve) in valves.iter_mut().enumerate() {
-        let x = 60 + 90 * k as i32;
-        *valve = d.fluid("PVWM8", (x, 100), "-1V1");
-        let cylinder = d.fluid("PAL2", (x, 40), "-1A1");
-        d.join((*valve, "4"), (cylinder, "1"));
-        d.join((*valve, "2"), (cylinder, "2"));
-        d.name(*valve, "1", "AR");
-    }
-    let cut = "Não chega ar à via 1 · 4 peças".to_string();
-    assert_eq!(d.found(), [(Kind::Unfed, valves[0], cut)]);
-    // O ar pode vir de outra folha, e através de uma válvula fechada em repouso.
-    let mut other = Drawing::default();
-    let source = other.fluid("PPE1", (60, 140), "");
-    let gate = other.fluid("PVWM1", (60, 100), "-0V1");
-    other.join((source, "1"), (gate, "1"));
-    other.name(gate, "2", "ar");
-    assert_eq!(found(&[&d, &other]), []);
-    // Um tubo que falta já tem o aviso dele.
-    other.0.items.retain(|i| i.id != source);
-    let found = found(&[&d, &other]);
-    assert_eq!(found.len(), 1, "{found:?}");
-    assert_eq!(found[0].0, Kind::LooseWire);
-}
-
-/// Uma bomba com o reservatório e uma válvula 4/3 de óleo: `[bomba, reservatório, válvula]`.
-fn oil_unit(d: &mut Drawing) -> [i32; 3] {
-    let pump = d.fluid("HBOMB", (60, 180), "-P1");
-    let tank = d.fluid("HTANQ", (60, 220), "-T1");
-    let valve = d.fluid("HV43C", (60, 120), "-1V1");
-    d.item(valve).set_fluid_links("-Y1", "-Y2");
-    d.join((pump, "S"), (tank, "T"));
-    d.join((pump, "P"), (valve, "P"));
-    let back = d.fluid("HTANQ", (120, 220), "-T2");
-    d.join((valve, "T"), (back, "T"));
-    [pump, tank, valve]
-}
-
-#[test]
-fn uma_retencao_ao_contrario_corta_um_lado_do_cilindro() {
-    let electric = coils(&["-Y1", "-Y2"]);
-    let circuit = |from: &str, to: &str| {
-        let mut d = Drawing::default();
-        let [.., valve] = oil_unit(&mut d);
-        let check = d.fluid("HRETN", (20, 80), "-1V2");
-        let cylinder = d.fluid("HCILD", (60, 20), "-1A1");
-        d.join((valve, "A"), (check, from));
-        d.join((check, to), (cylinder, "A"));
-        d.join((valve, "B"), (cylinder, "B"));
-        (found(&[&d, &electric]), cylinder)
-    };
-    assert_eq!(circuit("1", "2").0, []);
-    let (wrong, cylinder) = circuit("2", "1");
-    let blocked = "Não chega óleo à via A".to_string();
-    assert_eq!(wrong, [(Kind::Unfed, cylinder, blocked)]);
-}
-
-#[test]
-fn o_retorno_de_um_cilindro_nao_precisa_de_receber_nada() {
-    let electric = coils(&["-Y1", "-Y2"]);
-    let mut d = Drawing::default();
-    let [pump, tank, valve] = oil_unit(&mut d);
-    let cylinder = d.fluid("HCILD", (60, 20), "-1A1");
-    d.join((valve, "A"), (cylinder, "A"));
-    d.join((valve, "B"), (valve, "A"));
-    // Desce pelo peso: o outro lado vai sempre ao reservatório, por uma válvula de mão.
-    let gate = d.fluid(
-        "VALV:M=OL;V=2;C=1-2/;I=1;E=MAN:ALV;D=MOLA;Q=360",
-        (150, 100),
-        "-1V2",
-    );
-    let back = d.fluid("HTANQ", (180, 220), "-T3");
-    d.join((cylinder, "B"), (gate, "2"));
-    d.join((gate, "1"), (back, "T"));
-    assert_eq!(found(&[&d, &electric]), []);
-
-    // A bomba que não aspira do reservatório também é um ramal sem óleo.
-    d.item(tank).symbol_id = Some("HMANO".into());
-    let dry = "Não chega óleo à via S".to_string();
-    assert_eq!(found(&[&d, &electric]), [(Kind::Unfed, pump, dry)]);
-}
-
-#[test]
-fn a_pressao_nao_pode_ir_direta_ao_escape() {
-    let mut d = Drawing::default();
-    let source = d.fluid("PPE1", (60, 140), "-0Z1");
-    let valve = d.fluid("PVWM8", (60, 100), "-1V1");
-    let cylinder = d.fluid("PAL2", (60, 40), "-1A1");
-    d.join((source, "1"), (valve, "1"));
-    d.join((valve, "4"), (cylinder, "1"));
-    d.join((valve, "2"), (cylinder, "2"));
-    assert_eq!(d.found(), []);
-    d.join((source, "1"), (valve, "3"));
-    let direct = "No mesmo tubo: -0Z1 1, -1V1 3".to_string();
-    assert_eq!(d.found(), [(Kind::Vented, source, direct)]);
-    d.0.items.pop();
-    // Só quando a válvula está atuada, mas é o mesmo erro.
-    d.join((valve, "4"), (valve, "5"));
-    let through = "No mesmo tubo: -1V1 4, -1V1 5".to_string();
-    assert_eq!(d.found(), [(Kind::Vented, valve, through)]);
-
-    // No óleo, a válvula de centro aberto manda a bomba para o reservatório de propósito.
-    let electric = coils(&["-Y1", "-Y2"]);
-    let mut d = Drawing::default();
-    let [pump, _, valve] = oil_unit(&mut d);
-    let motor = d.fluid("HMOTO", (60, 20), "-1M1");
-    d.join((valve, "A"), (motor, "A"));
-    d.join((valve, "B"), (motor, "B"));
-    assert_eq!(found(&[&d, &electric]), []);
-    let near = d.fluid("HTANQ", (150, 180), "-T9");
-    d.join((pump, "P"), (near, "T"));
-    let direct = "No mesmo tubo: -P1 P, -T9 T".to_string();
-    assert_eq!(found(&[&d, &electric]), [(Kind::Vented, pump, direct)]);
-}
-
-#[test]
-fn o_rolete_de_uma_valvula_nao_e_uma_via() {
-    let circuit = |class: &str| {
-        let mut d = Drawing::default();
-        let source = d.fluid("PPE1", (60, 140), "");
-        let valve = d.fluid(class, (60, 100), "-1S1");
-        let cylinder = d.fluid("PAL1", (60, 40), "-1A1");
-        d.join((source, "1"), (valve, "1"));
-        d.join((valve, "2"), (cylinder, "1"));
-        (d, valve)
-    };
-    assert_eq!(circuit("PVWM3").0.found(), []);
-    // O piloto, sim.
-    let (mut d, valve) = circuit("PVWP1");
-    let open = "Por ligar: 12".to_string();
-    assert_eq!(d.found(), [(Kind::OpenPins, valve, open)]);
-    let gauge = d.fluid("152841", (20, 160), "-1P1");
-    d.join((valve, "12"), (gauge, "1"));
-    let dry = "Não chega ar à via 12".to_string();
-    assert_eq!(d.found(), [(Kind::Unfed, valve, dry)]);
-}
-
-#[test]
-fn ar_e_oleo_no_mesmo_tubo() {
-    let mut d = Drawing::default();
-    let source = d.fluid("PPE1", (60, 140), "-0Z1");
-    let cylinder = d.fluid("HCILS", (60, 40), "-1A1");
-    d.join((source, "1"), (cylinder, "A"));
-    let both = "No mesmo tubo: -0Z1 1, -1A1 A".to_string();
-    assert_eq!(d.found(), [(Kind::Mixed, source, both)]);
-}
-
-#[test]
-fn uma_ventosa_precisa_de_um_gerador_de_vacuo() {
-    let mut d = Drawing::default();
-    let source = d.fluid("PPE1", (60, 140), "-0Z1");
-    let ejector = d.fluid("PAV1", (60, 80), "-1Z1");
-    let cup = d.fluid("PAV1S", (120, 80), "-1U1");
-    d.join((source, "1"), (ejector, "1"));
-    d.join((ejector, "2"), (cup, "1"));
-    assert_eq!(d.found(), []);
-    d.item(ejector).symbol_id = Some("PVS1".into());
-    d.0.items.pop();
-    d.join((cup, "1"), (cup, "1"));
-    let gauge = d.fluid("152841", (120, 120), "-1P1");
-    d.join((cup, "1"), (gauge, "1"));
-    let found = d.found();
-    let dry = "Não chega vácuo à via 1".to_string();
-    assert!(found.contains(&(Kind::Unfed, cup, dry)), "{found:?}");
 }
 
 #[test]

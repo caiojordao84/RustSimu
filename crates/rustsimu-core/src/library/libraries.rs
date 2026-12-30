@@ -18,9 +18,10 @@ mod symbol;
 mod tests;
 mod transfer;
 
+use crate::base::disk::OnDisk as _;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use web_time::SystemTime;
 
 use known::{lock, KNOWN};
 use store::{already, file_names, read_library, write_library};
@@ -56,6 +57,8 @@ fn can_be_redrawn(s: &SymbolDef) -> bool {
     s.category != SymbolCategory::PneumaticActuators
         && crate::symbols::first_fluid_port(s.tipo).is_none()
         && !crate::symbols::symbols_retired::is_retired_tipo(s.tipo)
+        // Só têm veio, e um desenho do utilizador não o leva.
+        && !matches!(s.tipo, crate::symbols::TEST_BENCH | crate::symbols::SHAFT_LINK)
         && s.pins.len() <= MOST_TERMINALS
 }
 
@@ -202,14 +205,17 @@ impl Libraries {
     /// Todos os ficheiros das bibliotecas e a hora de cada um.
     fn files(&self) -> Vec<(PathBuf, Option<SystemTime>)> {
         let inside = |dir: &Path| {
-            let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
+            let entries = crate::base::disk::read_dir(dir)
+                .into_iter()
+                .flatten()
+                .flatten();
             entries.map(|e| e.path()).collect::<Vec<_>>()
         };
         let folders = self
             .dir
             .iter()
             .flat_map(|d| inside(d))
-            .filter(|p| p.is_dir());
+            .filter(|p| p.is_folder());
         let files = folders.flat_map(|folder| inside(&folder));
         let known = |p: &PathBuf| {
             let ext = p.extension().and_then(|e| e.to_str()).unwrap_or_default();
@@ -217,7 +223,9 @@ impl Libraries {
         };
         let mut out: Vec<_> = (files.filter(known))
             .map(|p| {
-                let time = std::fs::metadata(&p).and_then(|m| m.modified()).ok();
+                let time = crate::base::disk::metadata(&p)
+                    .and_then(|m| m.modified())
+                    .ok();
                 (p, time)
             })
             .collect();
@@ -235,8 +243,8 @@ impl Libraries {
                 continue;
             };
             let key = folder.file_name().unwrap_or_default().to_string_lossy();
-            let file = |name: &str| Ok(std::fs::read_to_string(folder.join(name))?);
-            let read = std::fs::read_to_string(&path).map_err(Failure::from);
+            let file = |name: &str| Ok(crate::base::disk::read_to_string(folder.join(name))?);
+            let read = crate::base::disk::read_to_string(&path).map_err(Failure::from);
             let library = read.and_then(|text| read_library(&key, &text, file));
             // Uma biblioteca que não se lê aparece com o motivo, e os ficheiros ficam como estão.
             self.list.push(library.unwrap_or_else(|reason| Library {
@@ -270,7 +278,7 @@ impl Libraries {
         let Some(folder) = self.folder(&library.key) else {
             return Err(crate::failure!("Não há pasta para guardar as bibliotecas."));
         };
-        std::fs::create_dir_all(&folder)?;
+        crate::base::disk::create_dir_all(&folder)?;
         // Os desenhos primeiro: o ficheiro da lista nunca aponta para um que não existe.
         for (name, bytes) in write_library(&library).into_iter().rev() {
             let path = folder.join(name);
@@ -298,7 +306,7 @@ impl Libraries {
         // Maiúsculas e minúsculas são a mesma pasta no Windows e no macOS.
         let taken = |key: &str| {
             self.list.iter().any(|l| l.key.eq_ignore_ascii_case(key))
-                || self.folder(key).is_some_and(|f| f.exists())
+                || self.folder(key).is_some_and(|f| f.on_disk())
         };
         let key = std::iter::once(wanted.clone())
             .chain((2..).map(|n| format!("{wanted}-{n}")))
@@ -365,7 +373,7 @@ impl Libraries {
         self.change(key, |library| library.symbols.retain(|s| s.id != id))?;
         let folder = self.folder(key).unwrap_or_default();
         for name in names.iter().filter(|n| !n.is_empty()) {
-            let _ = std::fs::remove_file(folder.join(name));
+            let _ = crate::base::disk::remove_file(folder.join(name));
         }
         self.seen = self.files();
         Ok(())
@@ -376,14 +384,14 @@ impl Libraries {
         let (Some(library), Some(folder)) = (self.get(key).cloned(), self.folder(key)) else {
             return Ok(());
         };
-        std::fs::remove_file(folder.join(FILE))?;
+        crate::base::disk::remove_file(folder.join(FILE))?;
         for name in (library.symbols.iter()).flat_map(|s| file_names(&library, s)) {
             if !name.is_empty() {
-                let _ = std::fs::remove_file(folder.join(name));
+                let _ = crate::base::disk::remove_file(folder.join(name));
             }
         }
         // Só sai se ficou vazia.
-        let _ = std::fs::remove_dir(&folder);
+        let _ = crate::base::disk::remove_dir(&folder);
         self.read();
         Ok(())
     }

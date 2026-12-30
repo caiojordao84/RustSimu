@@ -5,7 +5,9 @@ use std::collections::{HashMap, HashSet};
 use super::kinds::{is_circuit_breaker, is_contactor_breaker, is_fuse};
 use super::set_contactor_trip;
 use crate::model::{Potential, SchematicDocument, SchematicItem, SimState};
-use crate::symbols::config::{blown_poles, fused_poles};
+use crate::sim::solver::mains::earth_pin;
+use crate::symbols::config::{blown_poles, fused_poles, is_fuse_switch};
+use crate::symbols::params::{has_fault, lamps::LEAK};
 
 /// Retorna os pares de índices de pinos correspondentes aos polos de condução de disjuntores e fusíveis.
 pub fn protective_device_poles(tipo: i32) -> &'static [(usize, usize)] {
@@ -115,17 +117,19 @@ pub fn detect_and_trip_rcd_earth_leakage(
 
     let mut pe_reachable = vec![false; num_nodes];
     let mut queue = std::collections::VecDeque::new();
+    let mut leaks = Vec::new();
     for (idx, item) in items.iter().enumerate() {
         let Some(p) = network.item_pin_nodes.get(&idx) else {
             continue;
         };
         let pe_pin = match item.tipo {
-            3002 | 3015 if !p.is_empty() => Some(p[0]),
-            3005 if p.len() >= 4 => Some(p[3]),
-            3007 if p.len() >= 5 => Some(p[4]),
-            3011 if p.len() >= 3 => Some(p[2]),
+            3000..=3015 => earth_pin(item).and_then(|pin| p.get(pin).copied()),
             _ => None,
         };
+        // Uma lâmpada com fuga leva a terra até ao borne da fase.
+        if item.tipo == 1122 && has_fault(item, LEAK) && p.len() >= 3 {
+            leaks.push((p[0], p[2]));
+        }
         if let Some(node) = pe_pin {
             if !pe_reachable[node] {
                 pe_reachable[node] = true;
@@ -148,6 +152,12 @@ pub fn detect_and_trip_rcd_earth_leakage(
             if !pe_reachable[v] {
                 pe_reachable[v] = true;
                 queue.push_back(v);
+            }
+        }
+        for &(phase, _) in leaks.iter().filter(|(_, earth)| *earth == u) {
+            if !pe_reachable[phase] {
+                pe_reachable[phase] = true;
+                queue.push_back(phase);
             }
         }
     }
@@ -244,7 +254,9 @@ pub fn detect_and_trip_protective_devices(
             if s.active && shorted {
                 tripped_contactors.push(item.id);
             }
-        } else if is_cb && s.manual_latched {
+        } else if fused_poles(item.tipo) > 0 && is_fuse_switch(item.tipo) && !s.manual_latched {
+            // Aberto, não passa corrente nenhuma.
+        } else if is_cb && s.manual_latched && !is_fuse_switch(item.tipo) {
             let poles = protective_device_poles(item.tipo);
             let has_sc = if !poles.is_empty() {
                 poles.iter().any(|&(a, b)| {
@@ -275,7 +287,8 @@ pub fn detect_and_trip_protective_devices(
                             .is_some_and(|&n| node_potentials[n] == Potential::ShortCircuit)
                     })
                 })
-                .fold(0u8, |mask, (pole, _)| mask | 1 << pole);
+                .fold(0u8, |mask, (pole, _)| mask | 1 << pole)
+                | super::fuses::melted(item, sim) & !blown;
             if shorted != 0 {
                 sim.get_mut(item.id).blown_poles = blown | shorted;
                 tripped_indices.insert(idx);
@@ -324,7 +337,11 @@ pub fn detect_and_trip_protective_devices(
 
         if is_match {
             let s = sim.get_mut(item.id);
-            if is_circuit_breaker(item) {
+            if is_fuse_switch(item.tipo) {
+                // Fundem os cartuchos; o seccionador continua fechado.
+                s.blown_poles |= blown_by_tag.get(&tag).copied().unwrap_or(0);
+                s.fault = s.blown_poles != 0;
+            } else if is_circuit_breaker(item) {
                 s.manual_latched = false; // Desarma o disjuntor (abre os contatos principais)
                 s.fault = true; // Sinaliza visualmente TRIP / FALHA
                 s.active = false;

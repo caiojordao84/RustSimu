@@ -1,6 +1,7 @@
 //! Os blocos que vêm com o programa, desenhados aqui. O nome, o grupo e a descrição são textos do
 //! catálogo de traduções: mostram-se com [`crate::text::i18n::AppLanguage::tr`].
 
+use crate::symbols::params;
 use std::sync::{Arc, LazyLock};
 
 use super::{ends, joins, Card, Circuit, Point, Ready};
@@ -362,9 +363,13 @@ fn automatic_cycle() -> Circuit {
 
 fn hydraulic_cylinder() -> Circuit {
     let mut s = Sketch::default();
-    s.fluid("HCILD", "1A1", (36, 36), ["", ""]);
+    let cylinder = s.fluid("HCILD", "1A1", (36, 36), ["", ""]);
+    params::set(cylinder, params::actuators::BORE, "40");
+    params::set(cylinder, params::actuators::ROD_DIAMETER, "25");
     s.fluid("HV43C", "1V1", (36, 69), ["1Y1", "1Y2"]);
-    s.fluid("HBOMB", "0P1", (36, 126), ["", ""]);
+    let pump = s.fluid("HBOMB", "0P1", (36, 126), ["", ""]);
+    // 10 l/min.
+    params::set(pump, params::actuators::DISPLACEMENT, "7.6");
     s.fluid("HLIMP", "0V1", (78, 117), ["", ""]);
     s.fluid("HMANO", "0Z2", (102, 108), ["", ""]);
     // O mesmo reservatório, desenhado em cada retorno.

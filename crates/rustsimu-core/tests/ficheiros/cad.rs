@@ -12,6 +12,7 @@ use rustsimu_core::files::starter::build_dol_starter_preset;
 use rustsimu_core::model::symbol::SymbolCategory;
 use rustsimu_core::model::{SchematicDocument, SchematicItem, TitleBlock, SUB_GRID_UNITS};
 use rustsimu_core::sheet::title_block::own_number;
+use rustsimu_core::sim::graph::item_pin_points;
 use rustsimu_core::sim::step_simulation;
 use rustsimu_core::symbols::config::{
     apply_native_actuator_config, parse_native_actuator_config, NativeActuatorConfig,
@@ -426,6 +427,25 @@ fn exportar_para_cad_diz_o_que_se_perde() {
     assert!(place_by_id(&mut doc, "PAL1", (60, 60), 0).is_some());
     let report = for_cad_export_in(Default::default(), &doc, 1, false);
     assert_eq!(report.dropped.len(), 1, "{report:?}");
+}
+
+/// As conexões de 0 V e de 24 V passam a ser os polos que o `.cad` conhece, no mesmo sítio.
+#[test]
+fn as_conexoes_de_0_e_24_v_vao_para_o_cad_como_polos() {
+    use rustsimu_core::symbols::params::set;
+    let mut doc = SchematicDocument::default();
+    for (id, tipo, volts) in [(1, 3033, "0"), (2, 3034, "24"), (3, 3034, "12")] {
+        let mut item = sym(id, tipo, 60 * id, 60, "V");
+        item.orientation = 2;
+        set(&mut item, "volts", volts);
+        doc.items.push(item);
+    }
+    let back = parse_cad_str(&serialize_cad_str(&doc)).unwrap();
+    let kinds: Vec<i32> = back.items.iter().map(|i| i.tipo).collect();
+    assert_eq!(kinds, [3009, 3008, 3034]);
+    for (before, after) in doc.items.iter().zip(&back.items) {
+        assert_eq!(item_pin_points(before), item_pin_points(after));
+    }
 }
 
 #[test]

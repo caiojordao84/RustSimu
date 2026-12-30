@@ -4,6 +4,7 @@
 //! são os dele.
 
 use crate::app::link::{on, Link};
+use rustsimu_core::base::disk::OnDisk as _;
 use std::path::Path;
 use std::rc::Rc;
 
@@ -26,7 +27,7 @@ enum About {
     TitleBlock,
 }
 
-fn rows(lang: AppLanguage, desktop: bool, about: About) -> Vec<HelpRow> {
+fn rows(lang: AppLanguage, desktop: bool, browser: bool, about: About) -> Vec<HelpRow> {
     let (touch, keys): (_, &[ShortcutSection]) = match about {
         About::Sheet => (&TOUCH, &SHORTCUTS),
         About::Symbol => (&DRAWING_TOUCH, &DRAWING),
@@ -48,9 +49,13 @@ fn rows(lang: AppLanguage, desktop: bool, about: About) -> Vec<HelpRow> {
         let extra = (about == About::Sheet && sec.title == "Arquivo e área de transferência")
             .then_some([&help::XREF_SEARCH, &help::PROJECT_CHECK, &help::SHEET_TREE]);
         for item in sec.items.iter().chain(extra.into_iter().flatten()) {
+            let keys = match browser {
+                true => help::in_browser(item.keys),
+                false => item.keys,
+            };
             rows.push(HelpRow {
                 heading: false,
-                keys: lang.tr(item.keys).into(),
+                keys: lang.tr(keys).into(),
                 text: lang.tr(item.action).into(),
             });
         }
@@ -75,7 +80,12 @@ pub fn open_help(ui: &AppWindow, s: &State) {
         false if ui.global::<Blocks>().get_editing() => About::TitleBlock,
         false => About::Sheet,
     };
-    let (first, second) = columns(rows(s.lang, ui.app().get_desktop(), about));
+    let (first, second) = columns(rows(
+        s.lang,
+        ui.app().get_desktop(),
+        s.folders.browser,
+        about,
+    ));
     let model = |rows| ModelRc::from(Rc::new(VecModel::from(rows)));
     ui.app().set_help_rows(model(first));
     ui.app().set_help_more_rows(model(second));
@@ -106,16 +116,16 @@ pub fn open_guide(ui: &AppWindow, s: &mut State) {
     let path = screens::export_dir(s).join(format!("{name}.pdf"));
     say(ui, s, lang.tr("Preparando o guia…").to_string());
     let weak = ui.as_weak();
-    std::thread::spawn(move || {
+    crate::app::background(move || {
         let write = |bytes: Vec<u8>| {
             if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir)?;
+                rustsimu_core::base::disk::create_dir_all(dir)?;
             }
             rustsimu_core::base::paths::atomic_write(&path, bytes)
         };
         let error = match guide::pdf(lang).and_then(write) {
             // Aberto num leitor que não o larga, serve o que lá está.
-            Err(e) if !path.is_file() => e.text_in(lang),
+            Err(e) if !path.is_document() => e.text_in(lang),
             _ => String::new(),
         };
         let path = path.to_string_lossy().into_owned();
@@ -137,9 +147,10 @@ pub fn guide_ready(ui: &AppWindow, s: &mut State, path: &str, error: &str) {
         say(ui, s, String::new());
         return screens::delivered(ui, s, path.into(), Ok(()));
     }
+    let shown = s.shown(Path::new(path));
     let text = match read(Path::new(path)) {
-        true => lang.format("Guia aberto no leitor de PDF: {}", &[&path]),
-        false => lang.format("Salvo em {}", &[&path]),
+        true => lang.format("Guia aberto no leitor de PDF: {}", &[&shown]),
+        false => lang.format("Salvo em {}", &[&shown]),
     };
     say(ui, s, text);
 }

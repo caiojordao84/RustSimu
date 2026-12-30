@@ -1,9 +1,11 @@
 //! Circuito de óleo: os valores esperados são calculados à mão a partir de áreas e caudais.
 
+use crate::cilindros_oleo::DadosCilindro;
 use crate::Leituras;
 use fluidos::contrato::{EstadoCarretel, NoFluido};
 use fluidos::motor::{Dispositivo, Meio, MotorFluidos, Porta};
-use fluidos::oleo::{valvula_4_2, valvula_4_3, Centro43, DadosCilindro, PecaOleo, PistaoOleo};
+use fluidos::oleo::{valvula_4_2, valvula_4_3, Centro43, PassagemOleo, PecaOleo, RESISTENCIA};
+use fluidos::rede::{Comando, Regra};
 
 const T: u32 = 1;
 const P: u32 = 2;
@@ -24,31 +26,20 @@ fn bomba() -> PecaOleo {
         id: 11,
         succao: T,
         pressao: P,
-        caudal: 1000,
-        maxima_kpa: 25_000,
+        lpm: 10.0,
+        maxima_kpa: 25_000.0,
         ligada: true,
         sobrepressao: false,
+        regulacao: None,
     }
 }
 
 fn limitadora() -> PecaOleo {
-    PecaOleo::Limitadora {
-        id: 12,
-        p: P,
-        t: T,
-        ajuste_kpa: 5000,
-        aberta: false,
-    }
+    limitadora_em(12, P, 5000)
 }
 
 fn cilindro(a: u32, b: u32) -> PecaOleo {
-    PecaOleo::CilindroDuplo {
-        id: 20,
-        a,
-        b,
-        dados: DadosCilindro::default(),
-        pistao: PistaoOleo::default(),
-    }
+    DadosCilindro::default().duplo(20, a, b)
 }
 
 fn circuito(valvula: fluidos::contrato::Valvula, resto: Vec<PecaOleo>) -> MotorFluidos {
@@ -61,6 +52,8 @@ fn circuito(valvula: fluidos::contrato::Valvula, resto: Vec<PecaOleo>) -> MotorF
             id: 13,
             valvula,
             portas: portas(),
+            resistencia: RESISTENCIA,
+            carretel: None,
         },
     ];
     m.oleo.extend(resto);
@@ -87,10 +80,7 @@ fn tempo_ate(m: &mut MotorFluidos, alvo: u16) -> f32 {
 }
 
 fn limitadora_aberta(m: &MotorFluidos) -> bool {
-    matches!(
-        m.peca_oleo(12),
-        Some(PecaOleo::Limitadora { aberta: true, .. })
-    )
+    aberta(m, 12)
 }
 
 #[test]
@@ -109,14 +99,14 @@ fn velocidade_vem_do_caudal_e_das_areas() {
 fn pressao_e_a_da_carga_em_movimento_e_a_da_limitadora_no_fim() {
     let mut m = circuito(valvula_4_2(EstadoCarretel::Acionado), vec![cilindro(A, B)]);
     m.passo_dt(0.1);
-    assert_eq!(m.pressao_kpa(P), 3000);
-    assert_eq!(m.pressao_kpa(A), 3000);
+    perto(m.pressao_kpa(P) as f32, 3000.0);
+    perto(m.pressao_kpa(A) as f32, 3000.0);
     assert_eq!(m.no(B), NoFluido::Escape);
     assert!(!limitadora_aberta(&m));
 
     tempo_ate(&mut m, 1000);
     m.passo_dt(0.1);
-    assert_eq!(m.pressao_kpa(P), 5000);
+    perto(m.pressao_kpa(P) as f32, 5000.0);
     assert!(limitadora_aberta(&m));
 }
 
@@ -161,8 +151,8 @@ fn reguladora_abranda_o_avanco_e_deixa_livre_o_recuo() {
     m.passo_dt(0.01);
     // O que não passa na reguladora sai pela limitadora.
     assert!(limitadora_aberta(&m));
-    assert_eq!(m.pressao_kpa(A), 5000);
-    assert_eq!(m.pressao_kpa(A2), 3000);
+    perto(m.pressao_kpa(A) as f32, 5000.0);
+    perto(m.pressao_kpa(A2) as f32, 3000.0);
     let avanco = tempo_ate(&mut m, 1000);
     assert!((avanco - 6.02).abs() < 0.03, "avanço em {avanco} s");
     comuta(&mut m, EstadoCarretel::Repouso);
@@ -186,9 +176,9 @@ fn reguladora_no_retorno_cria_contrapressao() {
         ],
     );
     m.passo_dt(0.01);
-    assert_eq!(m.pressao_kpa(A), 5000);
+    perto(m.pressao_kpa(A) as f32, 5000.0);
     // (5000 − 3000) × 12,566 / 7,658 = 3282 kPa na câmara da haste.
-    assert_eq!(m.pressao_kpa(B2), 3282);
+    perto(m.pressao_kpa(B2) as f32, 3282.0);
     // 2,5 l/min a sair da câmara anular: 153,2 cm³ / 41,67 cm³/s = 3,68 s.
     let avanco = tempo_ate(&mut m, 1000);
     assert!((avanco - 3.67).abs() < 0.03, "avanço em {avanco} s");
@@ -210,7 +200,7 @@ fn centro_fechado_prende_o_cilindro_a_meio() {
         m.passo_dt(0.1);
     }
     assert_eq!(m.pistao(20).unwrap().pos_pm, meio);
-    assert_eq!(m.pressao_kpa(P), 5000, "a bomba descarrega pela limitadora");
+    perto(m.pressao_kpa(P) as f32, 5000.0);
     assert!(limitadora_aberta(&m));
     comuta(&mut m, EstadoCarretel::Repouso);
     tempo_ate(&mut m, 0);
@@ -234,29 +224,30 @@ fn sem_retorno_ao_reservatorio_o_cilindro_nao_anda() {
     for _ in 0..20 {
         m.passo_dt(0.1);
     }
-    assert_eq!(m.pistao(20).unwrap().pos_pm, 0);
-    assert_eq!(m.pressao_kpa(A), 5000);
+    // Só anda o que o óleo preso cede.
+    assert!(m.pistao(20).unwrap().pos_pm <= 3);
+    perto(m.pressao_kpa(A) as f32, 5000.0);
 }
 
 #[test]
 fn limitadora_abaixo_da_carga_impede_o_avanco() {
     let mut m = circuito(valvula_4_2(EstadoCarretel::Acionado), vec![cilindro(A, B)]);
     for p in &mut m.oleo {
-        if let PecaOleo::Limitadora { ajuste_kpa, .. } = p {
-            *ajuste_kpa = 2000;
+        if p.id() == 12 {
+            *p = limitadora_em(12, P, 2000);
         }
     }
     for _ in 0..20 {
         m.passo_dt(0.1);
     }
     assert_eq!(m.pistao(20).unwrap().pos_pm, 0);
-    assert_eq!(m.pressao_kpa(A), 2000);
+    perto(m.pressao_kpa(A) as f32, 2000.0);
 }
 
 #[test]
 fn bomba_sem_succao_ou_sem_limitadora() {
     let mut m = circuito(valvula_4_2(EstadoCarretel::Acionado), vec![cilindro(A, B)]);
-    m.oleo.retain(|p| !matches!(p, PecaOleo::Limitadora { .. }));
+    m.oleo.retain(|p| p.id() != 12);
     tempo_ate(&mut m, 1000);
     m.passo_dt(0.1);
     assert!(matches!(
@@ -266,7 +257,7 @@ fn bomba_sem_succao_ou_sem_limitadora() {
             ..
         })
     ));
-    assert_eq!(m.pressao_kpa(P), 25_000);
+    perto(m.pressao_kpa(P) as f32, 25_000.0);
 
     let mut seca = circuito(valvula_4_2(EstadoCarretel::Acionado), vec![cilindro(A, B)]);
     for p in &mut seca.oleo {
@@ -288,7 +279,8 @@ fn pressostato_fecha_no_ajuste_e_abre_com_histerese() {
             PecaOleo::Pressostato {
                 id: 30,
                 no: A,
-                ajuste_kpa: 4000,
+                ajuste_kpa: 4000.0,
+                histerese_kpa: 600.0,
                 fechado: false,
             },
         ],
@@ -311,31 +303,34 @@ fn pressostato_fecha_no_ajuste_e_abre_com_histerese() {
 
 #[test]
 fn motor_roda_nos_dois_sentidos() {
-    let motor = PecaOleo::Motor {
+    let motor = PecaOleo::Rotativa {
         id: 40,
-        a: A,
-        b: B,
-        cilindrada_cm3: 10,
-        carga_kpa: 3000,
-        sentido: 0,
-        rpm: 0,
+        lados: [A, B],
+        cilindrada_cm3: 10.0,
+        atrito: 0.001,
+        inercia: 0.0001,
+        externo: 0.0,
+        // 30 bar em 10 cm³ por volta.
+        freio: 3000.0 * 0.01 / std::f64::consts::TAU,
+        acoplada: None,
+        velocidade: 0.0,
     };
     let mut m = circuito(
         valvula_4_3(EstadoCarretel::Acionado, Centro43::Fechado),
         vec![motor],
     );
     let le = |m: &MotorFluidos| match m.peca_oleo(40) {
-        Some(PecaOleo::Motor { sentido, rpm, .. }) => (*sentido, *rpm),
+        Some(PecaOleo::Rotativa { velocidade, .. }) => velocidade * 60.0 / std::f64::consts::TAU,
         _ => unreachable!(),
     };
     m.passo_dt(0.1);
-    assert_eq!(le(&m), (1, 1000));
+    perto(le(&m) as f32, 1000.0);
     comuta(&mut m, EstadoCarretel::Repouso);
     m.passo_dt(0.1);
-    assert_eq!(le(&m), (-1, 1000));
+    perto(-le(&m) as f32, 1000.0);
     comuta(&mut m, EstadoCarretel::Centro);
     m.passo_dt(0.1);
-    assert_eq!(le(&m), (0, 0));
+    assert_eq!(le(&m).round(), 0.0);
 }
 
 #[test]
@@ -343,14 +338,7 @@ fn retencao_so_deixa_passar_num_sentido() {
     for (entrada, saida, esperado) in [(A, A2, 1000), (A2, A, 0)] {
         let mut m = circuito(
             valvula_4_2(EstadoCarretel::Acionado),
-            vec![
-                PecaOleo::Retencao {
-                    id: 15,
-                    entrada,
-                    saida,
-                },
-                cilindro(A2, B),
-            ],
+            vec![retencao(15, entrada, saida), cilindro(A2, B)],
         );
         for _ in 0..30 {
             m.passo_dt(0.1);
@@ -363,12 +351,7 @@ fn retencao_so_deixa_passar_num_sentido() {
 fn cilindro_de_simples_efeito_volta_pela_mola() {
     let mut m = circuito(
         valvula_4_2(EstadoCarretel::Acionado),
-        vec![PecaOleo::CilindroSimples {
-            id: 20,
-            a: A,
-            dados: DadosCilindro::default(),
-            pistao: PistaoOleo::default(),
-        }],
+        vec![DadosCilindro::default().simples(20, A)],
     );
     tempo_ate(&mut m, 1000);
     comuta(&mut m, EstadoCarretel::Repouso);
@@ -377,13 +360,7 @@ fn cilindro_de_simples_efeito_volta_pela_mola() {
 
 #[test]
 fn dois_cilindros_repartem_o_caudal() {
-    let segundo = PecaOleo::CilindroDuplo {
-        id: 21,
-        a: A,
-        b: B,
-        dados: DadosCilindro::default(),
-        pistao: PistaoOleo::default(),
-    };
+    let segundo = DadosCilindro::default().duplo(21, A, B);
     let mut m = circuito(
         valvula_4_2(EstadoCarretel::Acionado),
         vec![cilindro(A, B), segundo],
@@ -422,45 +399,63 @@ fn bomba_em(id: u32, no: u32, caudal: u32) -> PecaOleo {
         id,
         succao: T,
         pressao: no,
-        caudal,
-        maxima_kpa: 25_000,
+        lpm: f64::from(caudal) / 100.0,
+        maxima_kpa: 25_000.0,
         ligada: true,
         sobrepressao: false,
+        regulacao: None,
     }
 }
 
 fn limitadora_em(id: u32, no: u32, ajuste_kpa: u32) -> PecaOleo {
-    PecaOleo::Limitadora {
+    limitadora_entre(id, [no, T], f64::from(ajuste_kpa))
+}
+
+/// Uma limitadora que mede a pressão em relação à saída dela.
+pub fn limitadora_entre(id: u32, [p, t]: [u32; 2], ajuste_kpa: f64) -> PecaOleo {
+    passagem(
         id,
-        p: no,
-        t: T,
-        ajuste_kpa,
-        aberta: false,
-    }
+        [p, t],
+        Regra::Livre,
+        Some(Comando {
+            pesos: vec![(p, 1.0), (t, -1.0)],
+            limiar_kpa: ajuste_kpa,
+            faixa_kpa: 50.0,
+        }),
+    )
+}
+
+fn passagem(
+    id: u32,
+    [de, para]: [u32; 2],
+    regra: Regra,
+    comando: Option<Comando<u32>>,
+) -> PecaOleo {
+    let passagens = vec![PassagemOleo {
+        de,
+        para,
+        resistencia: RESISTENCIA,
+        regra,
+        comando,
+    }];
+    PecaOleo::Passagens { id, passagens }
 }
 
 fn retencao(id: u32, entrada: u32, saida: u32) -> PecaOleo {
-    PecaOleo::Retencao { id, entrada, saida }
+    let regra = Regra::Retencao { abre_kpa: 0.0 };
+    passagem(id, [entrada, saida], regra, None)
 }
 
 fn com_carga(carga_kpa: u32) -> PecaOleo {
-    PecaOleo::CilindroDuplo {
-        id: 20,
-        a: A,
-        b: B,
-        dados: DadosCilindro {
-            carga_kpa,
-            ..DadosCilindro::default()
-        },
-        pistao: PistaoOleo::default(),
-    }
+    let dados = DadosCilindro {
+        carga_kpa,
+        ..DadosCilindro::default()
+    };
+    dados.duplo(20, A, B)
 }
 
 fn aberta(m: &MotorFluidos, id: u32) -> bool {
-    matches!(
-        m.peca_oleo(id),
-        Some(PecaOleo::Limitadora { aberta: true, .. })
-    )
+    m.caudais.iter().any(|c| c.id == id && c.lpm > 0.001)
 }
 
 fn para_bombas(m: &mut MotorFluidos) {
@@ -526,6 +521,8 @@ fn alta_e_baixa(carga_kpa: u32) -> MotorFluidos {
             id: 13,
             valvula: valvula_4_2(EstadoCarretel::Acionado),
             portas: portas(),
+            resistencia: RESISTENCIA,
+            carretel: None,
         },
         com_carga(carga_kpa),
     ];
@@ -541,11 +538,11 @@ fn bomba_de_baixa_pressao_so_ajuda_enquanto_a_carga_e_leve() {
     let mut m = alta_e_baixa(3000);
     m.passo_dt(0.1);
     assert!(aberta(&m, 32) && !aberta(&m, 35));
-    assert_eq!(m.pressao_kpa(7), 2000);
-    assert_eq!(m.pressao_kpa(P), 3000);
+    perto(m.pressao_kpa(7) as f32, 2000.0);
+    perto(m.pressao_kpa(P) as f32, 3000.0);
     perto(tempo_ate(&mut m, 1000), 2.916);
     m.passo_dt(0.1);
-    assert_eq!(m.pressao_kpa(P), 10_000);
+    perto(m.pressao_kpa(P) as f32, 10_000.0);
 }
 
 /// Bomba com retenção, acumulador de 1 l com 30 bar de pré-carga e válvula fechada.
@@ -562,12 +559,15 @@ fn com_acumulador(carga_kpa: u32) -> MotorFluidos {
             no: P,
             volume_cm3: 1000,
             precarga_kpa: 3000,
-            oleo_mm3: 0,
+            expoente: 1.0,
+            oleo_mm3: 0.0,
         },
         PecaOleo::Direcional {
             id: 13,
             valvula: valvula_4_3(EstadoCarretel::Centro, Centro43::Fechado),
             portas: portas(),
+            resistencia: RESISTENCIA,
+            carretel: None,
         },
         com_carga(carga_kpa),
     ];
@@ -576,7 +576,7 @@ fn com_acumulador(carga_kpa: u32) -> MotorFluidos {
 
 fn oleo_guardado_cm3(m: &MotorFluidos) -> f32 {
     match m.peca_oleo(40) {
-        Some(PecaOleo::Acumulador { oleo_mm3, .. }) => *oleo_mm3 as f32 / 1000.0,
+        Some(PecaOleo::Acumulador { oleo_mm3, .. }) => (*oleo_mm3 / 1000.0) as f32,
         _ => panic!("sem acumulador"),
     }
 }
@@ -585,13 +585,18 @@ fn oleo_guardado_cm3(m: &MotorFluidos) -> f32 {
 fn acumulador_enche_ate_a_limitadora_e_segura_a_pressao() {
     // Óleo a 50 bar: 1000 · (1 − 31/51) = 392,2 cm³, que a bomba dá em 2,353 s.
     let mut m = com_acumulador(3000);
-    m.passo_dt(0.001);
-    assert_eq!(m.pressao_kpa(P), 3000, "começa na pré-carga");
-    for _ in 0..2300 {
+    // O primeiro milésimo ainda é a encher o tubo.
+    for _ in 0..5 {
+        m.passo_dt(0.001);
+    }
+    // A pré-carga, e os 1,1 bar que os 10 l/min perdem na boca.
+    perto(m.pressao_kpa(P) as f32, 3110.0);
+    // A limitadora abre um pouco antes, com o que a boca do acumulador gasta.
+    for _ in 0..2195 {
         m.passo_dt(0.001);
     }
     assert!(!limitadora_aberta(&m));
-    for _ in 0..100 {
+    for _ in 0..400 {
         m.passo_dt(0.001);
     }
     assert!(limitadora_aberta(&m));
@@ -607,14 +612,15 @@ fn acumulador_enche_ate_a_limitadora_e_segura_a_pressao() {
 
 #[test]
 fn acumulador_move_o_cilindro_com_a_bomba_parada() {
-    // O avanço gasta 251,3 cm³ a 30 l/min; restam 140,9 cm³, a 35,1 bar.
+    // O avanço gasta 251,3 cm³; restam 140,9 cm³, a 35,1 bar. O tempo vem de integrar à parte a
+    // queda na boca do acumulador e na válvula, em passos de 10 µs.
     let mut m = com_acumulador(3000);
     for _ in 0..300 {
         m.passo_dt(0.01);
     }
     para_bombas(&mut m);
     comuta(&mut m, EstadoCarretel::Acionado);
-    perto(tempo_ate(&mut m, 1000), 0.503);
+    perto(tempo_ate(&mut m, 1000), 0.510);
     m.passo_dt(0.01);
     perto(oleo_guardado_cm3(&m), 140.9);
     perto(m.pressao_kpa(P) as f32, 3508.0);
@@ -663,7 +669,7 @@ fn centro_fechado_conserva_a_pressao_da_camara() {
     for _ in 0..100 {
         m.passo_dt(0.1);
     }
-    assert_eq!(m.pressao_kpa(A), 5000);
+    perto(m.pressao_kpa(A) as f32, 5000.0);
     assert_eq!(m.pressao_kpa(P), 0);
     comuta(&mut m, EstadoCarretel::Repouso);
     m.passo_dt(0.1);
@@ -678,23 +684,19 @@ fn retencao_mantem_o_aperto_enquanto_outro_cilindro_anda() {
         valvula_4_2(EstadoCarretel::Repouso),
         vec![
             retencao(21, P, APERTO),
-            PecaOleo::CilindroSimples {
-                id: 22,
-                a: APERTO,
-                dados: DadosCilindro::default(),
-                pistao: PistaoOleo::default(),
-            },
+            DadosCilindro::default().simples(22, APERTO),
             com_carga(1000),
         ],
     );
     for _ in 0..300 {
         m.passo_dt(0.01);
     }
-    assert_eq!(m.pressao_kpa(APERTO), 5000);
+    perto(m.pressao_kpa(APERTO) as f32, 5000.0);
     comuta(&mut m, EstadoCarretel::Acionado);
     m.passo_dt(0.1);
-    assert_eq!(m.pressao_kpa(P), 1000);
-    assert_eq!(m.pressao_kpa(APERTO), 5000);
+    // A carga, e 0,2 bar de perdas e de atrito.
+    perto(m.pressao_kpa(P) as f32, 1020.0);
+    perto(m.pressao_kpa(APERTO) as f32, 5000.0);
     assert_eq!(m.pistao(22).unwrap().pos_pm, 1000);
 }
 
@@ -708,7 +710,8 @@ fn camara_sem_saida_multiplica_a_pressao() {
     for _ in 0..50 {
         m.passo_dt(0.01);
     }
-    assert_eq!(m.pistao(20).unwrap().pos_pm, 0);
-    assert_eq!(m.pressao_kpa(A), 5000);
+    // Só anda o que o óleo preso cede.
+    assert!(m.pistao(20).unwrap().pos_pm <= 3);
+    perto(m.pressao_kpa(A) as f32, 5000.0);
     perto(m.pressao_kpa(B2) as f32, 3282.0);
 }

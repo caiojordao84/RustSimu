@@ -1,7 +1,9 @@
 //! Circuitos de óleo: bombas, válvulas, atuadores, acumuladores e pressostatos.
 
 use crate::bancada::{bancada_de_oleo, press, Bench, CONTACT_NO, LAMP, SOLENOID, SWITCH};
+use rustsimu_core::editing::properties::Change;
 use rustsimu_core::model::SchematicItem;
+use rustsimu_core::symbols::params::oil_supply::RESISTANCE;
 use rustsimu_core::symbols::pneu::hidraulica as h;
 
 const LIMIT_NO: i32 = 8012;
@@ -26,7 +28,8 @@ fn par2_roda_nos_dois_lados_e_para_ao_fechar_o_centro() {
     ] {
         b.switch("SA", a);
         b.switch("SB", b_ativo);
-        b.run(3);
+        // No centro fechado, o motor ainda gasta o ar que ficou nos tubos.
+        b.run(25);
         assert_eq!(b.active("M1"), a || b_ativo, "YA={a} YB={b_ativo}");
     }
 }
@@ -42,6 +45,9 @@ fn hmoto_inverte_com_a_4_3_e_para_sem_vazao() {
         h::MOTOR,
         ["", ""],
     );
+    // Com a resistência da ficha, a carga e as duas passagens pediam mais do que a limitadora dá.
+    let little = Change::Param(RESISTANCE, "0.01".into());
+    b.change("1V1", little);
     b.branch_on(0, 300, (SWITCH, "SA"), (SOLENOID, "YA"));
     b.branch_on(0, 340, (SWITCH, "SB"), (SOLENOID, "YB"));
     let (_, id) = b.id_of("1A1");
@@ -52,10 +58,13 @@ fn hmoto_inverte_com_a_4_3_e_para_sem_vazao() {
         let sim = &b.pages[0].doc.sim;
         assert_eq!(sim.get(id).motor_dir, sentido);
         assert_eq!(sim.is_active(id), sentido != 0);
-        let Some(PecaOleo::Motor { rpm, .. }) = sim.fluids.peca_oleo(id as u32) else {
+        let Some(PecaOleo::Rotativa { velocidade, .. }) = sim.fluids.peca_oleo(id as u32) else {
             panic!("motor de óleo ausente");
         };
-        assert_eq!(*rpm, if sentido == 0 { 0 } else { 1000 });
+        let rpm = (velocidade * 60.0 / std::f64::consts::TAU).abs().round() as i32;
+        // 10 l/min num motor de 10 cm³ dão 1000 rpm; a 30 bar o óleo ocupa 0,2 % menos.
+        let certo = if sentido == 0 { 0..=0 } else { 995..=1000 };
+        assert!(certo.contains(&rpm), "{rpm} rpm");
     }
 }
 

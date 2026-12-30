@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="164" viewBox="-64 -16 140 164" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6">
+  <title>Motor CC Série (Ativo)</title>
+  <g fill="none" stroke="#111827" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <line stroke-width="1.6" x1="48" y1="4" x2="48" y2="64"/>
+    <circle stroke-width="1.6" cx="24" cy="96" r="40"/>
+    <text x="13.837" y="96" font-size="24.4" data-texto="exato" fill="#111827" stroke="none">M</text>
+    <line stroke-width="1.6" x1="12" y1="107" x2="36" y2="107"/>
+    <line stroke-width="1.6" x1="12" y1="112" x2="18" y2="112"/>
+    <line stroke-width="1.6" x1="21" y1="112" x2="27" y2="112"/>
+    <line stroke-width="1.6" x1="30" y1="112" x2="36" y2="112"/>
+    <path stroke-width="1.6" d="M 5.646 122.213 A 32 32 0 0 1 1.249 73.497"/>
+    <polygon stroke-width="1.6" points="5.646,69.787 -1.984,72.516 2.503,76.571" fill="#000"/>
+    <line stroke-width="1.6" x1="-16" y1="93" x2="-45.36" y2="93"/>
+    <line stroke-width="1.6" x1="-16" y1="99" x2="-45.36" y2="99"/>
+    <circle stroke-width="1.6" class="eixo" cx="-48" cy="96" r="4"/>
+    <line stroke-width="1.6" x1="0" y1="4" x2="0" y2="18"/>
+    <path stroke-width="1.6" d="M 0 18 A 6 6 0 0 1 0 30"/>
+    <path stroke-width="1.6" d="M 0 30 A 6 6 0 0 1 0 42"/>
+    <path stroke-width="1.6" d="M 0 42 A 6 6 0 0 1 0 54"/>
+    <line stroke-width="1.6" x1="0" y1="54" x2="0" y2="64"/>
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-label="+"/>
+    <circle class="qet-terminal" cx="48" cy="0" r="4" fill="#dc2626" stroke="none" data-label="-"/>
+  </g>
+</svg>

@@ -226,11 +226,11 @@ Os links abrem os arquivos originais. A coluna de repouso identifica o sufixo do
 
 | Nome-base | Repouso | Atuado | Único ou centro |
 |---|---|---|---|
-| `air_service_unit` | — | — | [abrir](../../../../crates/rustsimu-core/desenhos/fontes-ar/air_service_unit.svg) |
+| `air_service_unit` | [rest](../../../../crates/rustsimu-core/desenhos/fontes-ar/air_service_unit_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/fontes-ar/air_service_unit_act.svg) | — |
 | `compressed_air_source` | — | — | [abrir](../../../../crates/rustsimu-core/desenhos/fontes-ar/compressed_air_source.svg) |
-| `vacuum_generator` | — | — | [abrir](../../../../crates/rustsimu-core/desenhos/fontes-ar/vacuum_generator.svg) |
+| `vacuum_generator` | [rest](../../../../crates/rustsimu-core/desenhos/vacuo-blocos-ar/vacuum_generator_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/vacuo-blocos-ar/vacuum_generator_act.svg) | — |
 | `vacuum_suction_cup` | [rest](../../../../crates/rustsimu-core/desenhos/fontes-ar/vacuum_suction_cup_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/fontes-ar/vacuum_suction_cup_act.svg) | — |
-| `vacuum_suction_cup_simple` | [rest](../../../../crates/rustsimu-core/desenhos/fontes-ar/vacuum_suction_cup_simple_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/fontes-ar/vacuum_suction_cup_simple_act.svg) | — |
+| `vacuum_suction_cup_simple` | [rest](../../../../crates/rustsimu-core/desenhos/vacuo-blocos-ar/vacuum_suction_cup_simple_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/vacuo-blocos-ar/vacuum_suction_cup_simple_act.svg) | — |
 
 ### hidraulica
 
@@ -254,13 +254,13 @@ Os links abrem os arquivos originais. A coluna de repouso identifica o sufixo do
 
 | Nome-base | Repouso | Atuado | Único ou centro |
 |---|---|---|---|
-| `flow_control_check` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/flow_control_check_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/flow_control_check_act.svg) | — |
-| `pressure_regulator` | — | — | [abrir](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/pressure_regulator.svg) |
-| `quick_exhaust` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/quick_exhaust_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/quick_exhaust_act.svg) | — |
-| `shuttle_valve_or` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/shuttle_valve_or_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/shuttle_valve_or_act.svg) | — |
+| `throttle_check_valve` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/throttle_check_valve_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/throttle_check_valve_act.svg) | — |
+| `pressure_regulator_2way` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/pressure_regulator_2way_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/pressure_regulator_2way_act.svg) | — |
+| `quick_exhaust_valve` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/quick_exhaust_valve_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/quick_exhaust_valve_act.svg) | — |
+| `shuttle_valve` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/shuttle_valve_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/shuttle_valve_act.svg) | — |
 | `time_delay_nc` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/time_delay_nc_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/time_delay_nc_act.svg) | — |
 | `time_delay_no` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/time_delay_no_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/time_delay_no_act.svg) | — |
-| `two_pressure_valve_and` | — | — | [abrir](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/two_pressure_valve_and.svg) |
+| `two_pressure_valve` | [rest](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/two_pressure_valve_rest.svg) | [act](../../../../crates/rustsimu-core/desenhos/outras-valvulas-ar/two_pressure_valve_left.svg) | — |
 
 ### sensores-medicao
 
