@@ -19,6 +19,8 @@ Não usam peças da folha: esses testes estão em `crates/rustsimu-core/tests/fl
 | `main.rs` | O cálculo do ar e do óleo: vias, pressões, caudais e movimento |
 | `motor.rs` | O cálculo do ar: válvulas, cilindros, portas lógicas e fins de curso |
 | `pressao.rs` | Reguladoras, compensadores e pressostatos, contra contas feitas à parte |
+| `proporcionais.rs` | O carretel que abre aos poucos, o orifício, o bocal, a redutora, a reguladora de caudal e a bomba comandada: E41 a E50 e E56 a E58, com os valores de `Lote-E-criterios.md` |
+| `proporcionais_no_circuito.rs` | O carretel que abre aos poucos ligado a outras peças: a queda, o caudal, o tempo e o centro fechado, contra contas feitas à mão |
 | `rede.rs` | O ar em volumes: encher, esvaziar, regular e mover, contra contas feitas à parte |
 | `rotacao.rs` | Motores de ar e atuadores rotativos: rotação, consumo e batentes, contra contas feitas à mão |
 | `tratamento.rs` | Compressores, depósitos, filtros e a água que o ar leva, contra contas feitas à parte |

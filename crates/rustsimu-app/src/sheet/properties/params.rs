@@ -1,6 +1,6 @@
 //! Os ajustes e as falhas que a peça declara (`rustsimu_core::symbols::params`).
 
-use super::{choice, swatch, text_field, Band, Input, Row, TextField};
+use super::{choice, field, swatch, text_field, Band, Input, Row, TextField};
 use rustsimu_core::editing::properties::Change;
 use rustsimu_core::model::SchematicItem;
 use rustsimu_core::symbols::bands;
@@ -70,7 +70,7 @@ fn band_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
     }
 }
 
-fn param_row(lang: AppLanguage, item: &SchematicItem, param: &'static Param) -> Row {
+pub(super) fn param_row(lang: AppLanguage, item: &SchematicItem, param: &'static Param) -> Row {
     let name = lang.tr(param.name);
     let now = params::text(item, param);
     match param.kind {
@@ -99,6 +99,7 @@ fn param_row(lang: AppLanguage, item: &SchematicItem, param: &'static Param) -> 
                 ..text_field(label, &shown(now), &hint, Input::Param(param.key))
             })
         }
+        Kind::Text(_) => field(name.to_string(), &now, "", Input::Param(param.key)),
         Kind::Choice { options, .. } => Row::Choices {
             label: name.to_string(),
             choices: (options.iter())

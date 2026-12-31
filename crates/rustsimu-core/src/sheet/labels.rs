@@ -11,13 +11,16 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::base::scene::{Horizontal, Place, Vertical, CHAR_WIDTH};
-use crate::model::symbol::SymbolDef;
+use crate::model::symbol::{SymbolDef, SymbolPin};
 use crate::model::{transform_offset_f32, ItemSimState, SchematicItem};
 use crate::symbols::svg_symbol::{get_parsed_svg, ParsedSvgSymbol, SvgShape};
 use crate::symbols::{pneu, shaft_ports, symbol_of, VectorPrimitive};
 
 /// Altura das letras dos nomes dos bornes, em unidades da folha.
 pub const PIN_TEXT: f32 = 2.4;
+/// A dos nomes de bornes a 3 u uns dos outros, quando os condutores ficam na vertical: cada nome tem
+/// de caber entre dois condutores.
+const NARROW_PIN_TEXT: f32 = 1.7;
 /// Altura das letras da etiqueta.
 pub const TAG_TEXT: f32 = 3.0;
 /// Altura das letras do valor de uma peça e do que ela mostra durante a simulação.
@@ -32,6 +35,7 @@ pub fn reading_text(class: &str, reading: &str) -> f32 {
         true => 2.0,
         false => (pneu::medidores::letra_da_leitura(class))
             .or_else(|| pneu::medida_oleo::letra_da_leitura(class))
+            .or_else(|| pneu::sensores::letra_da_leitura(class))
             .unwrap_or(READING_TEXT),
     };
     match reading.starts_with('-') {
@@ -344,11 +348,13 @@ pub(crate) fn pin_directions(item: &SchematicItem) -> Vec<((i32, i32), (i32, i32
 /// Indica se o ponto `at` é de um dos bornes `range` da peça.
 fn is_pin(item: &SchematicItem, range: std::ops::Range<usize>, at: (f32, f32)) -> bool {
     symbol_of(item).is_some_and(|s| {
-        s.pins
-            .iter()
-            .enumerate()
-            .any(|(i, p)| range.contains(&i) && (p.conn_pos.0 as f32, p.conn_pos.1 as f32) == at)
+        let mut pins = s.pins.iter().enumerate();
+        pins.any(|(i, p)| range.contains(&i) && at_pin(p, at))
     })
+}
+
+fn at_pin(pin: &SymbolPin, at: (f32, f32)) -> bool {
+    (pin.conn_pos.0 as f32, pin.conn_pos.1 as f32) == at
 }
 
 /// Indica se há outro borne ao lado do que está em `at`, a menos de um módulo.
@@ -359,6 +365,25 @@ fn tight(item: &SchematicItem, at: (f32, f32)) -> bool {
             p.conn_pos.1 as f32 == at.1 && dx > 0.0 && dx < 6.0
         })
     })
+}
+
+/// Se há um borne por cima ou por baixo deste, com a peça em pé, a menos de um módulo. Só nas partes
+/// elétricas dos sensores: as outras peças assim já não estão na biblioteca, e ficam como eram.
+fn stacked(sym: &SymbolDef, idx: usize) -> bool {
+    if !(1124..=1160).contains(&sym.tipo) {
+        return false;
+    }
+    let (x, y) = sym.pins[idx].conn_pos;
+    let near = |p: &SymbolPin| p.conn_pos.0 == x && (1..6).contains(&(p.conn_pos.1 - y).abs());
+    sym.pins.iter().any(near)
+}
+
+/// Altura das letras do nome do borne `idx`.
+pub fn pin_text(sym: &SymbolDef, item: &SchematicItem, idx: usize) -> f32 {
+    match sideways(item.orientation) && stacked(sym, idx) {
+        true => NARROW_PIN_TEXT,
+        false => PIN_TEXT,
+    }
 }
 
 /// Nome de um borne em `pin` cujo canto, com a peça em pé, é `corner`.
@@ -451,7 +476,11 @@ fn turned_pin_label(
         // O condutor fica vertical: o nome ao lado, junto do borne.
         side => {
             let inwards = if side == Side::Left { 1.0 } else { -1.0 };
-            let (x, y) = turn(pin.0 + inwards * half_h, pin.1 + below * (GAP + 0.2));
+            let narrow = symbol_of(item)
+                .and_then(|s| Some((s, s.pins.iter().position(|p| at_pin(p, pin))?)))
+                .is_some_and(|(s, idx)| stacked(s, idx));
+            let gap = if narrow { 0.45 } else { GAP + 0.2 };
+            let (x, y) = turn(pin.0 + inwards * half_h, pin.1 + below * gap);
             let (line, _) = turn(pin.0, pin.1);
             Place::level(x, y, towards(line, x))
         }

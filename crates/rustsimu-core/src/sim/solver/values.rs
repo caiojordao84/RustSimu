@@ -25,10 +25,10 @@ pub use windings::{
 };
 
 use super::{paths::paths_except, supply::Supply};
+use crate::base::tables::{HashMap, HashSet};
 use crate::model::{Potential, SchematicDocument};
 use crate::sim::NetworkCache;
 use crate::symbols::params::{has_fault, number};
-use std::collections::{HashMap, HashSet};
 use std::f64::consts::{SQRT_2, TAU};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -218,7 +218,7 @@ impl Meter {
             }
             Ok(index)
         };
-        let mut pins = HashMap::new();
+        let mut pins = HashMap::default();
         for (i, item) in doc.items.iter().enumerate() {
             if ids.contains(&item.id) {
                 pins.insert(
@@ -238,7 +238,7 @@ impl Meter {
         for (a, b, r) in series {
             contact_nodes.push((node(a)?, node(b)?, r));
         }
-        let mut unique = HashSet::new();
+        let mut unique = HashSet::default();
         for (&(key, element), (a, b)) in loads.iter().zip(pairs) {
             if !unique.insert(key) {
                 return Err(Error::Conflict);

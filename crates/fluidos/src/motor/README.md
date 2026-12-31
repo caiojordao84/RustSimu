@@ -13,6 +13,7 @@ O óleo está em [`oleo/`](../oleo/README.md).
 | `carretel.rs` | O carretel de uma válvula direcional: as forças que o empurram, para onde vai, quanto demora e as avarias |
 | `comandos.rs` | Os contactos dos pressostatos, o tempo dos temporizadores e os impulsos dos contadores |
 | `passagens.rs` | Por onde passa o ar em cada peça, conforme a posição dela e as pressões de agora |
+| `proporcional.rs` | O carretel que abre aos poucos dentro do circuito: onde está em cada instante e o que deixa passar |
 | `qualidade.rs` | O que o ar leva consigo: o calor da compressão, a água e o óleo |
 | `retencao.rs` | O que segura a esfera de uma retenção: a mola e o piloto dela |
 | `tratamento.rs` | O compressor, que para e arranca com a pressão, e a água dos copos, que os drenos deitam fora |

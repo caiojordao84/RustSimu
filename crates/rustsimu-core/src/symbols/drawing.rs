@@ -69,6 +69,7 @@ impl SymbolDef {
             length_cm: None,
             article: None,
             library: None,
+            picture: None,
             params: Default::default(),
         }
     }
@@ -278,6 +279,7 @@ impl SymbolDef {
             | 7011
             | 7015
             | 7500..=7570
+            | 7577
             | 7582
             | 7594
             | 7600

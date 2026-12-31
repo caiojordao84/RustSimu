@@ -5,5 +5,6 @@ pub mod cables;
 pub mod checks;
 pub mod numbering;
 pub mod parts;
+pub mod rulers;
 pub mod wires;
 pub mod xref;

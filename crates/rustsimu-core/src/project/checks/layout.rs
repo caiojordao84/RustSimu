@@ -5,11 +5,13 @@ use std::collections::BTreeSet;
 use super::fluids;
 use crate::model::SchematicItem;
 use crate::project::wires;
+use crate::symbols::params::choice;
+use crate::symbols::params::proportional::{BY_INPUTS, CARD_MODE};
 use crate::symbols::pneu::{
     alimentacao_oleo, atuadores_oleo, blocos, bloqueio, bloqueio_oleo, giratorios, medida_oleo,
-    medidores, tratamento, vacuo,
+    medidores, proporcionais, sensores, tratamento, vacuo,
 };
-use crate::symbols::ApparatusRole;
+use crate::symbols::{proportional, ApparatusRole};
 
 /// Os bornes de uma peça que trabalham juntos.
 pub(super) struct Layout {
@@ -44,6 +46,15 @@ impl Layout {
     }
 }
 
+fn optional_in_control(tipo: i32, name: &str) -> bool {
+    use crate::symbols::control::COMPARATOR;
+    match name {
+        "y" => tipo == COMPARATOR,
+        "x1" | "x2" | "x3" | "A2" => true,
+        _ => false,
+    }
+}
+
 pub(super) fn layout(item: &SchematicItem, role: ApparatusRole, names: &[String]) -> Layout {
     let mut out = Layout {
         pairs: Vec::new(),
@@ -75,12 +86,19 @@ pub(super) fn layout(item: &SchematicItem, role: ApparatusRole, names: &[String]
                 || bloqueio_oleo::via_opcional(&class, n)
                 || atuadores_oleo::via_opcional(&class, n)
                 || medida_oleo::via_opcional(&class, n)
+                || sensores::via_opcional(&class, n)
+                || proporcionais::via_opcional(&class, n)
         };
         let port = |n: &str| !vent(n) && !spare(n) && !fluids::is_roller(&class, n);
         let ports = (0..names.len()).filter(|i| !electric.contains(i) && port(&names[*i]));
         // Um motor de ar com um só sentido deixa a outra via a descarregar.
         if !giratorios::e_motor(&class) {
             out.needed.extend(ports);
+        }
+        // Sem o sinal, uma reguladora proporcional fica fechada.
+        if class == proporcionais::REGULADORA_DE_AR {
+            let signal = names.iter().position(|n| n.trim() == proporcionais::SINAL);
+            out.needed.extend(signal);
         }
         return out;
     }
@@ -150,7 +168,19 @@ pub(super) fn layout(item: &SchematicItem, role: ApparatusRole, names: &[String]
         "1TB1" | "1TB2" => true,
         // Um aparelho de medida usa-se pelos bornes que fazem falta.
         "N" => item.tipo == 1116,
+        // De um sensor usam-se as saídas que fazem falta; a alimentação é precisa sempre.
+        n if (1124..=1133).contains(&item.tipo) => !matches!(n, "+" | "-"),
+        n if item.tipo == 1134 => n.starts_with('Q'),
+        // Uma entrada por ligar conta como zero. O comparador pode só atuar contactos, e um bloco com
+        // um só lado da alimentação usa esse.
+        // As entradas de um cartão só fazem falta se forem elas a escolher o valor.
+        "I1" | "I2" | "I3" if item.tipo == proportional::CARD => {
+            choice(item, CARD_MODE) != Some(BY_INPUTS)
+        }
+        n if crate::symbols::control::is_one(item.tipo) => optional_in_control(item.tipo, n),
         _ if matches!(item.tipo, 1084 | 1113 | 1121) => true,
+        // Um detetor ligado a dois fios não usa a saída.
+        "Q" => crate::symbols::config::is_detector_two_wire(item),
         _ => false,
     };
     if !spare {

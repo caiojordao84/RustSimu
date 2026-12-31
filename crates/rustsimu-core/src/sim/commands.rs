@@ -3,7 +3,9 @@
 //!
 //! É a mesma lógica para qualquer interface (o painel do computador e o telemóvel).
 
-use super::fluids::{oil_flow_setting, oil_pair, oil_setting, openings_as_one, pair_of_openings};
+use super::fluids::{
+    lever_of, levers_of, oil_flow_setting, oil_pair, oil_setting, openings_as_one, pair_of_openings,
+};
 use super::rules::{is_item_manual, is_item_momentary};
 use crate::model::symbol::SymbolCategory;
 use crate::model::{ItemSimState, SchematicDocument, SchematicItem};
@@ -17,13 +19,15 @@ use crate::symbols::params::oil_supply::FLOW_RATIO;
 use crate::symbols::params::{self, air, flow, supply};
 use crate::symbols::pneu::classe::fluidsim_class_of;
 use crate::symbols::pneu::tratamento::{COMPRESSOR_VARIAVEL, VALVULA_DE_PARTIDA};
-use crate::symbols::pneu::{alimentacao_oleo, blocos, bloqueio, bloqueio_oleo, caudal_oleo};
+use crate::symbols::pneu::{
+    alimentacao_oleo, blocos, bloqueio, bloqueio_oleo, caudal_oleo, proporcionais,
+};
 use crate::symbols::symbol_of;
 use crate::text::i18n::AppLanguage;
 
 /// Um item por TAG, pela ordem da folha.
 pub fn one_per_tag<'a>(items: impl Iterator<Item = &'a SchematicItem>) -> Vec<&'a SchematicItem> {
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = crate::base::tables::HashSet::default();
     items
         .filter(|i| {
             let tag = i.tag.trim();
@@ -139,6 +143,15 @@ fn with_measures(
     use super::measures::{
         capacitor_warning, conflict, load_reading, load_warning, passive_state, source_amps,
     };
+    if let Some(sensor) = super::measures::sensors::reading(lang, item, &doc.sim) {
+        return Some(sensor);
+    }
+    if let Some(control) = super::measures::control::reading(lang, item, &doc.sim) {
+        return Some(control);
+    }
+    if let Some(shown) = super::measures::proportional::reading(lang, item, &doc.sim) {
+        return Some(shown);
+    }
     if let Some(problem) = conflict(lang, item, &doc.items, &doc.sim) {
         return Some(problem);
     }
@@ -166,14 +179,17 @@ fn with_measures(
 /// Leituras de uma folha, no máximo `limit`.
 pub fn readings(lang: AppLanguage, doc: &SchematicDocument, limit: usize) -> Vec<Reading> {
     // Um por TAG, mas o que tem leitura: a bobina de um temporizador, e não os contactos.
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = crate::base::tables::HashSet::default();
     doc.items
         .iter()
         .filter(|i| !i.tag.trim().is_empty())
         .filter_map(|i| {
             let state = doc.sim.get(i.id);
             let native = super::fluids::native_reading(lang, i, &doc.sim);
-            let air = || super::fluids::treatment_reading(lang, i, &doc.sim);
+            let air = || {
+                super::fluids::treatment_reading(lang, i, &doc.sim)
+                    .or_else(|| super::fluids::proportional_reading(lang, i, &doc.sim))
+            };
             // Num atuador lê-se o que ele faz, e não o solenoide da válvula dele.
             let value = native.or_else(|| {
                 let state = reading(lang, i, &state).or_else(air);
@@ -287,6 +303,7 @@ fn is_oil_drive(item: &SchematicItem) -> bool {
         alimentacao_oleo::e_regulavel(&c)
             || bloqueio_oleo::e_regulavel(&c)
             || caudal_oleo::e_regulavel(&c)
+            || proporcionais::e_de_alavanca(&c)
     })
 }
 
@@ -333,7 +350,7 @@ pub fn drive_at(doc: &SchematicDocument, wx: f32, wy: f32) -> Option<i32> {
 
 /// Os variadores de uma folha, um por TAG.
 pub fn sheet_drives(doc: &SchematicDocument) -> Vec<&SchematicItem> {
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = crate::base::tables::HashSet::default();
     doc.items
         .iter()
         .filter(|i| is_main_drive(i))
@@ -400,6 +417,7 @@ const HALVES: &[(&str, u8)] = &[("1.1–2.1", 0), ("1.2–2.2", 1)];
 /// O mesmo numa válvula de óleo com uma mola em cada ramal, e num comando manual.
 const LINES: &[(&str, u8)] = &[("Ramal A", 0), ("Ramal B", 1)];
 const CHANNELS: &[(&str, u8)] = &[("Canal 1", 0), ("Canal 2", 1)];
+const SECTIONS: &[(&str, u8)] = &[("Seção 1", 0), ("Seção 2", 1)];
 
 impl DriveView {
     pub fn of(item: &SchematicItem, state: &ItemSimState) -> Self {
@@ -412,6 +430,10 @@ impl DriveView {
         }
         if let Some(class) = fluidsim_class_of(item).filter(|c| caudal_oleo::e_regulavel(c)) {
             return Self::of_oil_regulator(item, &class, state);
+        }
+        let class = fluidsim_class_of(item);
+        if let Some(class) = class.filter(|c| proporcionais::e_de_alavanca(c)) {
+            return Self::of_lever(item, &class, state);
         }
         if let Some(class) = fluidsim_class_of(item).filter(|_| is_oil_drive(item)) {
             return Self::of_oil_part(item, &class, state);
@@ -590,6 +612,34 @@ impl DriveView {
             },
             scale,
             pair: both.map(|pair| pair.map(|v| ((v as f32 - min) * scale).round() as i32)),
+        }
+    }
+
+    /// A alavanca de uma válvula proporcional, ou as duas de um bloco.
+    fn of_lever(item: &SchematicItem, class: &str, state: &ItemSimState) -> Self {
+        let title = global_concept_dictionary().get_by_fluidsim_class(class);
+        let two = class == proporcionais::BLOCO;
+        let mode = state.switch_pos.min(1);
+        let both = levers_of(state);
+        let level = state.drive_level_tenths as f32 / 10.0;
+        Self {
+            title: title.map_or("", |c| c.name_pt.as_str()),
+            unit: "%",
+            min: -100.0,
+            max: 100.0,
+            setpoint: match two {
+                true => both[usize::from(mode)] as f32,
+                false => (lever_of(item, state) * 100.0) as f32,
+            },
+            output: level,
+            output_unit: "l/min",
+            on: level >= 0.05,
+            step: 1.0,
+            places: 0,
+            mode,
+            modes: if two { SECTIONS } else { &[] },
+            scale: if two { 1.0 } else { 10.0 },
+            pair: two.then(|| both.map(|at| (at + 100.0).round() as i32)),
         }
     }
 

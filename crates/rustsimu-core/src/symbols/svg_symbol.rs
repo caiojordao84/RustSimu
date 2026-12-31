@@ -4,18 +4,20 @@ mod parse;
 mod states;
 mod terminals;
 
+use crate::symbols::held;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
 use states::{
-    with_blown_poles, with_conducting, with_latching_band, with_lights, with_npn_output,
-    with_turned_arrow, with_two_wire_output,
+    with_blown_poles, with_command, with_conducting, with_latching_band, with_lights,
+    with_npn_output, with_ruler, with_sensor_state, with_turned_arrow, with_two_wire_output,
 };
 
 pub use parse::{parse_svg_content, parse_svg_fill_attr, qet_arc_to_polyline};
 pub(crate) use states::{
-    BLOWN_POLES, CONDUCTING, LATCHING_COIL, LIGHTS, NPN_OUTPUT, TURNING, TWO_WIRE_OUTPUT,
+    BLOWN_POLES, CONDUCTING, LATCHING_COIL, LIGHTS, NPN_OUTPUT, PROPORTIONAL, RULER, SENSING,
+    TURNING, TWO_WIRE_OUTPUT,
 };
 pub use terminals::calculate_normalized_scale;
 pub(crate) use terminals::{distance, inward, terminal_coords, terminal_stubs, STUB_REACH};
@@ -327,6 +329,24 @@ pub fn get_parsed_svg(path_str: &str) -> Option<ParsedSvgSymbol> {
         return Some(parsed);
     }
 
+    // O indicador de estado: a peça atuada, com a seta.
+    for (end, right) in [(held::LEFT, false), (held::RIGHT, true)] {
+        if let Some(rest) = path_str.strip_suffix(end) {
+            let parsed = held::with_arrow(get_parsed_svg(rest)?, right)?;
+            register_parsed_svg(path_str, parsed.clone());
+            return Some(parsed);
+        }
+    }
+
+    // A régua de um cilindro: com a simulação a correr, haveria um desenho por posição.
+    if let Some((svg, keep)) = crate::symbols::pneu::regua::svg_da_chave(path_str) {
+        let parsed = parse_svg_content(&svg).ok()?;
+        if keep {
+            register_parsed_svg(path_str, parsed.clone());
+        }
+        return Some(parsed);
+    }
+
     // Fusíveis: os polos fundidos trocam de desenho um a um.
     if let Some((intact, poles)) = path_str.split_once(BLOWN_POLES) {
         let parsed = with_blown_poles(intact, poles.parse().ok()?)?;
@@ -344,6 +364,27 @@ pub fn get_parsed_svg(path_str: &str) -> Option<ParsedSvgSymbol> {
     // Eletrónica de potência: cada triângulo é cheio ou vazado conforme conduz ou não.
     if let Some((idle, on)) = path_str.split_once(CONDUCTING) {
         let parsed = with_conducting(idle, on.parse().ok()?)?;
+        register_parsed_svg(path_str, parsed.clone());
+        return Some(parsed);
+    }
+
+    // Sensores de medida: onde vai a saída e quais estão ligadas.
+    if let Some((rest, look)) = path_str.split_once(SENSING) {
+        let parsed = with_sensor_state(rest, look.parse().ok()?)?;
+        register_parsed_svg(path_str, parsed.clone());
+        return Some(parsed);
+    }
+
+    // Peças de controlo: onde vai a saída na régua.
+    if let Some((rest, look)) = path_str.split_once(RULER) {
+        let parsed = with_ruler(rest, look.parse().ok()?)?;
+        register_parsed_svg(path_str, parsed.clone());
+        return Some(parsed);
+    }
+
+    // Peças elétricas dos proporcionais: a régua, o valor escolhido e a borboleta.
+    if let Some((rest, state)) = path_str.split_once(PROPORTIONAL) {
+        let parsed = with_command(rest, state)?;
         register_parsed_svg(path_str, parsed.clone());
         return Some(parsed);
     }

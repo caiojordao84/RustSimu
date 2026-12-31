@@ -18,6 +18,11 @@ use crate::app::state::State;
 const HEAVY: Duration = Duration::from_millis(3);
 /// Abaixo disto volta para a vez da interface.
 const LIGHT: Duration = Duration::from_millis(1);
+/// O que fica para desenhar e para ouvir quem usa, depois de um passo que demorou mais do que o
+/// ritmo dele. São duas ou três imagens.
+const BREATH: Duration = Duration::from_millis(40);
+/// Quanto se espera por uma imagem: com a página escondida não vem nenhuma.
+const UNSEEN: Duration = Duration::from_millis(60);
 
 /// O que se pede à thread.
 struct Job {
@@ -42,11 +47,60 @@ pub struct Engine {
     /// A thread tem as folhas como estão na interface.
     fresh: bool,
     heavy: bool,
+    /// Na vez da interface, um passo já demora mais do que o ritmo: até quando se espera pelo
+    /// seguinte. Sem isto os passos encadeiam-se, e a janela deixa de responder.
+    breath: Option<Instant>,
+    /// Na vez da interface, um passo leva mais de metade do ritmo: só se dá um de cada vez.
+    slow: bool,
+    /// Quando acabou o último passo demorado, se ainda não se desenhou.
+    unseen: Option<Instant>,
+    pub(crate) rhythm: pace::Rhythm,
 }
 
 impl Engine {
     pub fn is_busy(&self) -> bool {
         self.busy
+    }
+
+    /// Ainda é a vez das imagens.
+    pub fn is_breathing(&self) -> bool {
+        self.breath.is_some_and(|until| Instant::now() < until)
+    }
+
+    /// O último passo demorado ainda não se viu: outro a seguir atrasava a imagem.
+    pub fn is_unseen(&self) -> bool {
+        self.unseen.is_some_and(|since| since.elapsed() < UNSEEN)
+    }
+
+    /// Saiu uma imagem. Diz se havia um passo à espera dela.
+    pub fn seen(&mut self) -> bool {
+        self.unseen.take().is_some()
+    }
+
+    /// Quantos passos se podem dar de seguida.
+    pub fn most(&self) -> u32 {
+        if self.slow {
+            1
+        } else {
+            2
+        }
+    }
+
+    /// Quantos passos dar na vez da interface: quem não acompanha o tempo não corre atrás dele.
+    fn here(&self, steps: u32) -> u32 {
+        if self.breath.is_some() {
+            steps.min(1)
+        } else {
+            steps
+        }
+    }
+
+    /// Um passo na vez da interface demorou `step`, com o ritmo a pedir um a cada `tick`.
+    fn took_here(&mut self, step: Duration, tick: Duration) {
+        self.breath = (step > tick).then(|| Instant::now() + BREATH);
+        self.slow = step * 2 > tick;
+        self.unseen = self.slow.then(Instant::now);
+        self.took(step);
     }
 
     fn took(&mut self, step: Duration) {
@@ -148,11 +202,13 @@ impl State {
                 return false;
             }
         }
+        let steps = self.engine.here(steps);
         let start = Instant::now();
         for _ in 0..steps {
             pace::timed("passo", || self.step(dt_ms));
         }
-        self.engine.took(start.elapsed() / steps.max(1));
+        let step = start.elapsed() / steps.max(1);
+        self.engine.took_here(step, Duration::from_millis(dt_ms));
         true
     }
 

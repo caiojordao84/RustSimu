@@ -92,7 +92,7 @@ pub(super) struct Page {
     pub(super) bench: Bench,
     /// Os passos ao fim dos quais se lê.
     ticks: usize,
-    shown: &'static [(&'static str, &'static str)],
+    pub(super) shown: &'static [(&'static str, &'static str)],
 }
 
 pub(super) fn page(

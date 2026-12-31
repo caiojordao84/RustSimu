@@ -2,8 +2,8 @@
 
 use super::ATMOSFERA_KPA;
 
-/// Módulo de compressibilidade do óleo mineral (kPa): perde 0,7 % do volume a 100 bar.
-const COMPRESSIBILIDADE_KPA: f64 = 1.4e6;
+/// O módulo de compressibilidade do óleo mineral (kPa): perde 0,7 % do volume a 100 bar.
+pub const OLEO_MINERAL_KPA: f64 = 1.4e6;
 /// Abaixo desta pressão absoluta o óleo separa-se em bolhas, e o volume já não o prende (kPa).
 const CAVITACAO_KPA: f64 = 30.0;
 /// Abaixo desta diferença a queda cresce a direito com o caudal (kPa). A raiz sozinha chegava a
@@ -18,11 +18,18 @@ pub fn condutancia_oleo(resistencia: f64) -> f64 {
     1.0 / (resistencia.max(1e-6) * 100.0).sqrt()
 }
 
-/// O óleo que cabe num litro a esta pressão, em litros à pressão atmosférica, e quanto muda.
-pub(super) fn densidade(kpa: f64) -> (f64, f64) {
-    let cheio = |p: f64| 1.0 + (p - ATMOSFERA_KPA) / COMPRESSIBILIDADE_KPA;
+/// A condutância, em l/min por raiz de kPa, de um orifício com esta área (mm²), este coeficiente de
+/// descarga e um óleo com esta massa (kg/m³).
+pub fn condutancia_orificio(mm2: f64, coeficiente: f64, kg_m3: f64) -> f64 {
+    coeficiente * mm2 * 1e-6 * (2000.0 / kg_m3).sqrt() * 60_000.0
+}
+
+/// O óleo que cabe num litro a esta pressão, em litros à pressão atmosférica, e quanto muda. O
+/// `modulo` é o de compressibilidade (kPa).
+pub(super) fn densidade(kpa: f64, modulo: f64) -> (f64, f64) {
+    let cheio = |p: f64| 1.0 + (p - ATMOSFERA_KPA) / modulo;
     if kpa >= CAVITACAO_KPA {
-        (cheio(kpa), 1.0 / COMPRESSIBILIDADE_KPA)
+        (cheio(kpa), 1.0 / modulo)
     } else {
         let declive = cheio(CAVITACAO_KPA) / CAVITACAO_KPA;
         (kpa * declive, declive)

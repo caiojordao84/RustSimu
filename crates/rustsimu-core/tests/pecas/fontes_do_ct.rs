@@ -19,7 +19,7 @@ use std::f64::consts::TAU;
 const STEP: i32 = 2048;
 
 /// O texto de um `.ct`, peça a peça.
-struct Sheet {
+pub(super) struct Sheet {
     body: String,
     /// As portas de cada peça, que o ficheiro diz no fim.
     gates: String,
@@ -27,7 +27,7 @@ struct Sheet {
 }
 
 impl Sheet {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self {
             body: "PREVIEW 0\n\0\0\0\0ENDPREVIEW\n".into(),
             gates: String::new(),
@@ -36,7 +36,13 @@ impl Sheet {
     }
 
     /// Uma peça com estas propriedades e portas. Devolve o número de cada porta.
-    fn part(&mut self, class: &str, corners: [i32; 4], props: &str, ports: &[(i32, i32)]) -> usize {
+    pub(super) fn part(
+        &mut self,
+        class: &str,
+        corners: [i32; 4],
+        props: &str,
+        ports: &[(i32, i32)],
+    ) -> usize {
         let [x1, y1, x2, y2] = corners.map(|v| v * STEP);
         self.body += &format!("{class} O{} {x1} {y1} {x2} {y2} 0 0 3\n", self.next);
         for line in props.lines() {
@@ -46,14 +52,20 @@ impl Sheet {
             let [x, y] = [x, y].map(|v| v * STEP - 5120);
             let (id, x2, y2) = (self.next + 1 + i, x + 10240, y + 10240);
             self.gates += &format!("gate{} # {} {id}\n", i + 1, self.next);
-            self.body += &format!("EConnection O{id} {x} {y} {x2} {y2} 0 0 3\n");
+            // A sexta porta de uma válvula proporcional é a do solenoide, com a etiqueta dele.
+            let (kind, label) = match (class, i) {
+                ("PropValve", 5) => ("UPE", " S label S 1Y1\n"),
+                _ if class.starts_with('P') => ("P", ""),
+                _ => ("E", ""),
+            };
+            self.body += &format!("{kind}Connection O{id} {x} {y} {x2} {y2} 0 0 3\n{label}");
         }
         let first = self.next + 1;
         self.next = first + ports.len();
         first
     }
 
-    fn open(mut self, wires: &[(usize, usize)]) -> Bench {
+    pub(super) fn open(mut self, wires: &[(usize, usize)]) -> Bench {
         self.body += "0 0 0 # 0 0 0 0 0 0\n";
         self.body += &self.gates;
         for (a, b) in wires {

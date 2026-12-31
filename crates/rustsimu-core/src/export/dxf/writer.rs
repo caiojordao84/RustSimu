@@ -1,5 +1,7 @@
 //! O texto de um DXF: o cabeçalho, as linhas, os arcos e os textos.
 
+use crate::model::TextSide;
+
 /// A camada, a cor e o tipo de linha com que se desenha.
 #[derive(Clone, Copy)]
 pub(super) struct Ink<'a> {
@@ -118,15 +120,36 @@ impl DxfWriter {
         self.text_rotated(ink, at, height, 0.0, content);
     }
 
-    pub fn text_rotated(&mut self, ink: Ink, (x, y): Point, height: f32, deg: f32, content: &str) {
+    pub fn text_rotated(&mut self, ink: Ink, at: Point, height: f32, deg: f32, content: &str) {
+        self.text_aligned(ink, at, height, deg, TextSide::Left, content);
+    }
+
+    /// Um texto preso em `at` pelo lado `side`.
+    pub fn text_aligned(
+        &mut self,
+        ink: Ink,
+        (x, y): Point,
+        height: f32,
+        deg: f32,
+        side: TextSide,
+        content: &str,
+    ) {
         let content = content.replace(['\n', '\r'], " ");
         if content.trim().is_empty() {
             return;
         }
         let y = self.sheet_h - y;
         let Ink { layer, color, .. } = ink;
+        let held = match side {
+            TextSide::Left => String::new(),
+            // O ponto de alinhamento vai à parte; o da inserção calcula-o quem abre.
+            side => {
+                let code = if side == TextSide::Center { 1 } else { 2 };
+                format!("72\n{code}\n11\n{x:.3}\n21\n{y:.3}\n31\n0.0\n")
+            }
+        };
         self.buf += &format!(
-            "0\nTEXT\n8\n{layer}\n62\n{color}\n10\n{x:.3}\n20\n{y:.3}\n30\n0.0\n40\n{height:.2}\n50\n{deg:.1}\n1\n{content}\n"
+            "0\nTEXT\n8\n{layer}\n62\n{color}\n10\n{x:.3}\n20\n{y:.3}\n30\n0.0\n40\n{height:.2}\n50\n{deg:.1}\n1\n{content}\n{held}"
         );
     }
 }

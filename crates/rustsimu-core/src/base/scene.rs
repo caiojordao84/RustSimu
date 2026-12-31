@@ -6,6 +6,8 @@
 
 use std::sync::Arc;
 
+pub mod changes;
+
 /// Cor RGBA, componentes de 0 a 1.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Color {

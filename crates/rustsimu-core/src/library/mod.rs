@@ -46,7 +46,8 @@ pub const FLUID_GROUPS: &[&str] = &[
 /// Grupo de uma peça de fluidos, pela função (uma eletroválvula é uma válvula).
 pub fn fluid_group(classe: &str) -> &'static str {
     use crate::symbols::pneu::{
-        alimentacao_oleo, bloqueio, cilindro, giratorios, medida_oleo, medidores, vacuo,
+        alimentacao_oleo, bloqueio, cilindro, giratorios, medida_oleo, medidores, proporcionais,
+        regua, sensores, vacuo,
     };
     match classe {
         "PPE1" | "PRV" => "Ar comprimido",
@@ -55,6 +56,9 @@ pub fn fluid_group(classe: &str) -> &'static str {
         c if crate::symbols::pneu::valvulas_fixas::DIRECIONAIS_DE_AR.contains(&c) => {
             "Válvulas direcionais"
         }
+        proporcionais::REGULADORA_DE_AR => "Ar comprimido",
+        proporcionais::BOMBA => "Bombas e reservatório",
+        c if proporcionais::e_de_dois_sentidos(c) => "Válvulas direcionais",
         "HTANQ" | "HBOMB" | "HACUM" => "Bombas e reservatório",
         c if alimentacao_oleo::CLASSES.contains(&c) => "Bombas e reservatório",
         c if crate::symbols::pneu::valvulas_fixas::DIRECIONAIS_DE_OLEO.contains(&c)
@@ -64,10 +68,14 @@ pub fn fluid_group(classe: &str) -> &'static str {
         }
         c if cilindro::tem_curso(c) || giratorios::e_motor(c) => "Cilindros e motores",
         vacuo::VENTOSA | "HMOTO" => "Cilindros e motores",
-        c if medidores::CLASSES.contains(&c) || medida_oleo::CLASSES.contains(&c) => {
+        c if medidores::CLASSES.contains(&c)
+            || medida_oleo::CLASSES.contains(&c)
+            || sensores::e_sensor(c) =>
+        {
             "Sensores e medição"
         }
-        "PSG1"
+        regua::REGUA
+        | "PSG1"
         | "PSW1"
         | "PEW"
         | bloqueio::VACUOSTATO

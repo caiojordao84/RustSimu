@@ -61,6 +61,9 @@ pub fn tube_reading_at(doc: &SchematicDocument, at: (i32, i32)) -> Option<String
     Some(crate::symbols::pneu::pressao::texto(reading))
 }
 
+/// A linha (L1, N, PE…) de cada fio, pelo `id` dele.
+pub type Roles = std::sync::Arc<std::collections::HashMap<i32, crate::project::wires::Conductor>>;
+
 /// Estado da vista de uma folha: documento, seleção, zoom e opções de exibição.
 #[derive(Clone)]
 pub struct SheetView<'a> {
@@ -88,6 +91,8 @@ pub struct SheetView<'a> {
     pub wire_colors: &'a crate::project::wires::WireColors,
     /// Fios todos com a tinta do desenho; na simulação só os que têm tensão ganham cor.
     pub plain_wires: bool,
+    /// A linha a que cada fio pertence, contada uma vez por desenho: era isto que mais demorava.
+    pub roles: std::cell::OnceCell<Roles>,
 }
 
 impl<'a> SheetView<'a> {
@@ -117,6 +122,7 @@ impl<'a> SheetView<'a> {
             pan: Vector::new(0.0, 0.0),
             wire_colors,
             plain_wires: false,
+            roles: Default::default(),
         }
     }
 
@@ -146,9 +152,9 @@ impl<'a> SheetView<'a> {
         // Folha A4 + grade + Cajetín
         self.draw_sheet_and_cajetin(frame);
 
-        // Camada 0 (base): objetos vetoriais e imagens sempre abaixo dos cabos e elementos
+        // Camada 0 (base): objetos vetoriais e imagens abaixo dos cabos e elementos
         for item in &self.doc.items {
-            if item.is_graphic_object() {
+            if item.is_graphic_object() && !item.in_front() {
                 self.draw_item(frame, item);
             }
         }
@@ -166,6 +172,10 @@ impl<'a> SheetView<'a> {
         }
 
         self.draw_wire_labels(frame);
+        // Camada 3: as figuras e as imagens que o utilizador pôs à frente
+        for item in self.doc.items.iter().filter(|i| i.in_front()) {
+            self.draw_item(frame, item);
+        }
     }
 }
 
@@ -199,6 +209,11 @@ pub(crate) fn drawn_extent(
     };
     // Entre `Save` e `Restore` as coordenadas são as das letras rodadas do próprio símbolo.
     let mut turned = 0;
+    for item in items.iter().filter(|i| i.is_image()) {
+        let corners = [item.x1, item.y1, item.x2, item.y2].map(|v| v as f32 * SVG_SCALE);
+        let [x0, y0, x1, y1] = corners;
+        add(x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1));
+    }
     for shape in &frame.shapes {
         match shape {
             Shape::Save => turned += 1,

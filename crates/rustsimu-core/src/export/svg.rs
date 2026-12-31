@@ -134,8 +134,8 @@ pub fn export_to_svg(
 
     svg.out
         .push_str("  <g stroke-linecap=\"round\" stroke-linejoin=\"round\">\n");
-    // Objetos vetoriais e imagens de fundo sempre abaixo de cabos e elementos.
-    for item in svg.items() {
+    // Objetos vetoriais e imagens de fundo abaixo de cabos e elementos.
+    for item in svg.items().filter(|i| !i.in_front()) {
         if item.is_computed() {
             svg.write_computed(item);
         } else if item.is_graphic_object() {
@@ -154,6 +154,9 @@ pub fn export_to_svg(
         }
     }
     svg.write_wire_labels();
+    for item in svg.items().filter(|i| i.in_front()) {
+        svg.write_graphic(item);
+    }
     svg.out.push_str("  </g>\n</svg>\n");
     svg.out
 }

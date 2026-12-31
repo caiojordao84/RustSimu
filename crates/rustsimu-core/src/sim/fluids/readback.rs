@@ -1,6 +1,6 @@
 //! O estado das peças de ar e de óleo de volta à folha: as hastes, os carretéis, os contactos.
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 
 use fluidos::contrato::{EstadoCarretel, Valvula};
 use fluidos::motor::{Carretel, Dispositivo, MotorFluidos};
@@ -17,6 +17,8 @@ use super::oil_flow;
 use super::oil_meters;
 use super::oil_regulators;
 use super::oil_supply;
+use super::proportional;
+use super::sensors;
 use super::treatment;
 use super::vacuum;
 use super::valves::previous;
@@ -37,6 +39,7 @@ pub(super) fn show_parts(
     network: &NetworkGraph,
     motor: &MotorFluidos,
     sim: &mut SimState,
+    asked: &dyn Fn(&SchematicItem, &str) -> f64,
     dt_ms: u64,
 ) {
     for (idx, item) in items.iter().enumerate() {
@@ -47,8 +50,15 @@ pub(super) fn show_parts(
                 item,
                 motor,
                 ports: &|| ports_of(network, idx, item),
+                asked: asked(item, &class),
             };
             part.show(&class, sim.get_mut(item.id), dt_ms);
+            let before = sim.sensors.get(&item.id);
+            let ports = || ports_of(network, idx, item);
+            if let Some(read) = sensors::measure(item, &class, &ports, motor, before) {
+                sim.get_mut(item.id).timer_elapsed_ms = sensors::shown(&read);
+                sim.sensors.insert(item.id, read);
+            }
         }
     }
 }
@@ -58,6 +68,8 @@ struct Part<'a> {
     motor: &'a MotorFluidos,
     /// O nó de cada via, calculado só para as peças que o leem.
     ports: &'a dyn Fn() -> HashMap<String, u32>,
+    /// A parte da corrente que o amplificador lhe dá.
+    asked: f64,
 }
 
 impl Part<'_> {
@@ -67,7 +79,8 @@ impl Part<'_> {
 
     fn show(&self, class: &str, s: &mut ItemSimState, dt_ms: u64) {
         let (id, motor) = (self.id(), self.motor);
-        if treatment::show(self.item, class, motor, s)
+        if proportional::show(self.item, class, self.ports, motor, s, self.asked)
+            || treatment::show(self.item, class, motor, s)
             // Antes das simples: também têm uma retenção, uma válvula «E»…
             || vacuum::show(self.item, motor, s)
             || blocks::show(self.item, class, motor, s, dt_ms)

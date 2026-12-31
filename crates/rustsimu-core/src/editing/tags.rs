@@ -11,13 +11,16 @@ use crate::sim::fluids;
 use crate::sim::timers::{format_timer_seconds, timer_preset_ms};
 use crate::symbols::classify_item_role;
 use crate::symbols::config::CoilPattern;
+use crate::symbols::params;
 use crate::symbols::pneu::classe::fluidsim_class_of;
+use crate::symbols::pneu::regua;
 use crate::symbols::ApparatusRole;
 
 /// Se a TAG da peça é o nome de um aparelho. Uma alimentação ou uma referência de fio tem lá o
 /// nome da linha, que se repete de propósito.
 pub(super) fn has_own(item: &SchematicItem) -> bool {
-    !item.tag.trim().is_empty() && (item.is_cable() || crate::symbols::identity::is_part(item))
+    let named = |i| crate::symbols::identity::is_part(i) || i.is_cable() || regua::e_regua(i);
+    !item.tag.trim().is_empty() && named(item)
 }
 
 /// O atuador com a eletroválvula no próprio desenho.
@@ -29,7 +32,8 @@ fn has_own_valve(item: &SchematicItem) -> bool {
 /// contacto tem a da bobina. Ficam de fora as peças em que a TAG é um endereço ou se repete de
 /// propósito (comando lógico, PLC, GRAFCET) e os bornes, que seguem a contagem da régua deles.
 fn names_device(item: &SchematicItem) -> bool {
-    if !has_own(item) || item.is_cable() {
+    // A régua tem a TAG do cilindro.
+    if !has_own(item) || item.is_cable() || regua::e_regua(item) {
         return false;
     }
     match classify_item_role(item) {
@@ -83,6 +87,13 @@ fn change_tags(item: &mut SchematicItem, change: impl Fn(&str) -> Option<String>
     if mid {
         set(&mut item.trailing_str);
     }
+    if regua::e_regua(item) {
+        for name in params::ruler::NAME {
+            if let Some(tag) = item.params.get_mut(name) {
+                set(tag);
+            }
+        }
+    }
 }
 
 /// Todas as TAGs que a peça escreve: a dela e as dos aparelhos a que está ligada.
@@ -95,6 +106,7 @@ fn written(item: &SchematicItem) -> Vec<String> {
     if has_own_valve(item) {
         all.push(item.trailing_str.clone());
     }
+    all.extend(regua::marcas(item).into_iter().map(|m| m.nome));
     all.retain(|t| !tag_key(t).is_empty());
     all
 }
@@ -261,7 +273,15 @@ impl Filling {
     pub(super) fn for_copies(pieces: &[SchematicItem], pages: &[ProjectPage]) -> Self {
         let items = || pages.iter().flat_map(|p| &p.doc.items);
         let devices = |i: &&SchematicItem| names_device(i);
-        let own = distinct(pieces.iter().filter(devices).map(|i| i.tag.clone()));
+        // Uma régua que vem com o cilindro traz os sensores dela.
+        let marks = |items: &[SchematicItem]| -> Vec<String> {
+            let with_cylinder =
+                |i: &&SchematicItem| regua::e_regua(i) && regua::cilindro_de(items, i).is_some();
+            let rulers = items.iter().filter(with_cylinder);
+            rulers.flat_map(regua::marcas).map(|m| m.nome).collect()
+        };
+        let named = pieces.iter().filter(devices).map(|i| i.tag.clone());
+        let own = distinct(named.chain(marks(pieces)));
         let own_keys: HashSet<String> = own.iter().map(|t| tag_key(t)).collect();
         // Uma TAG que as cópias continuam a escrever também não serve a um aparelho novo.
         let kept = (pieces.iter().flat_map(written)).filter(|t| !own_keys.contains(&tag_key(t)));
@@ -270,7 +290,10 @@ impl Filling {
                 .map(|t| tag_key(&t))
                 .collect(),
             // Os contactos que ficaram para trás não obrigam a mudar a bobina que se cortou.
-            clash: items().filter(devices).map(|i| tag_key(&i.tag)).collect(),
+            clash: (items().filter(devices).map(|i| i.tag.clone()))
+                .chain(pages.iter().flat_map(|p| marks(&p.doc.items)))
+                .map(|t| tag_key(&t))
+                .collect(),
         };
         // Um fim de curso copiado sozinho é mais um do mesmo circuito.
         let whole: HashSet<(String, u64)> = (own.iter())
@@ -289,7 +312,16 @@ impl Filling {
     /// Muda as TAGs que a peça escreve; `true` se a dela foi uma delas.
     pub(super) fn rename(&self, item: &mut SchematicItem) -> bool {
         let before = tag_key(&item.tag);
-        change_tags(item, |tag| self.tags.get(&tag_key(tag)).cloned());
+        change_tags(item, |tag| {
+            let new = self.tags.get(&tag_key(tag))?;
+            // `1V1` e `-1V1` são o mesmo aparelho, e cada peça continua a escrevê-lo à maneira dela.
+            Some(
+                match tag.trim().starts_with('-') && !new.starts_with(['-', '=', '+']) {
+                    true => format!("-{new}"),
+                    false => new.clone(),
+                },
+            )
+        });
         tag_key(&item.tag) != before
     }
 

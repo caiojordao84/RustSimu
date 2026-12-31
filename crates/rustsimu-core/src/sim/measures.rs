@@ -1,6 +1,9 @@
 //! O que se lê da rede elétrica: a tensão, a corrente e a potência de cada peça.
 
+pub mod control;
 pub mod machines;
+pub mod proportional;
+pub mod sensors;
 
 use crate::model::network::BranchReading;
 use crate::model::{SchematicItem, SimState};

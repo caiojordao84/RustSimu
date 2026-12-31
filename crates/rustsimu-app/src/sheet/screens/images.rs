@@ -4,6 +4,7 @@ use crate::app::state::State;
 use crate::sheet::editor::Tool;
 use crate::AppWindow;
 use rustsimu_core::editing;
+use rustsimu_core::model::SheetImage;
 
 /// Inserir › Imagem...: abre o seletor de imagens.
 pub fn insert_image(ui: &AppWindow, s: &mut State) {
@@ -34,44 +35,29 @@ pub fn wants_sheet_image(s: &mut State, path: &std::path::Path) -> bool {
         && IMAGE_TYPES.contains(&ext.to_ascii_lowercase().as_str())
 }
 
-/// Põe a imagem `path` no centro da folha que está à vista. No aparelho e no navegador, o
-/// ficheiro do seletor é uma cópia temporária: guarda-se outra na pasta privada da aplicação.
+/// Põe a imagem `path` no centro da folha que está à vista; fica dentro do projeto.
 pub fn sheet_image(ui: &AppWindow, s: &mut State, path: std::path::PathBuf) {
     if s.running {
         return;
     }
-    let path = match (&s.folders.private, s.folders.inside()) {
-        (Some(private), true) => {
-            let dir = private.join("imagens");
-            let kept = dir.join(path.file_name().unwrap_or_default());
-            let copied = rustsimu_core::base::disk::create_dir_all(&dir)
-                .and_then(|_| rustsimu_core::base::disk::copy(&path, &kept));
-            if let Err(e) = copied {
-                let text = s.lang.format("Não abriu o arquivo: {}", &[&e]);
-                ui.app().set_status(text.into());
-                return;
-            }
-            kept
+    let image = match SheetImage::read(&path) {
+        Ok(image) => image,
+        Err(e) => {
+            let text = s.lang.format("Não abriu o arquivo: {}", &[&e]);
+            ui.app().set_status(text.into());
+            return;
         }
-        _ => path,
     };
-    let size = rustsimu_core::base::disk::read(&path)
-        .map(|bytes| editing::image_size(&bytes))
-        .unwrap_or((48, 36));
-    let (cx, cy) = s
-        .view
-        .to_world(ui.get_sheet_width() / 2.0, ui.get_sheet_height() / 2.0);
-    let at = s
-        .editor
-        .grid_point(cx - size.0 as f32 / 2.0, cy - size.1 as f32 / 2.0);
+    let name = image.name().to_string();
+    let (w, h) = (ui.get_sheet_width(), ui.get_sheet_height());
+    let center = s.view.to_world(w / 2.0, h / 2.0);
     let mut id = 0;
     s.editor.set_tool(Tool::Select);
     s.editor
-        .edit(|doc| id = editing::place_image(doc, &path, at, size));
+        .edit(|doc| id = editing::place_image(doc, image, center));
     s.editor.select(Some(id));
     s.moved = true;
     crate::sheet::edit::edited(ui, s);
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
     let text = s.lang.format("Imagem '{}' inserida na folha.", &[&name]);
     ui.app().set_status(text.into());
 }

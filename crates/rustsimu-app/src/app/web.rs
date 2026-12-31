@@ -50,7 +50,10 @@ extern "C" {
     #[wasm_bindgen(js_namespace = rustsimu)]
     pub(crate) fn erro(texto: &str);
     #[wasm_bindgen(js_namespace = rustsimu)]
-    pub(crate) fn mede() -> bool;
+    pub(crate) fn mede() -> u8;
+    /// Uma linha do registo da fluidez.
+    #[wasm_bindgen(js_namespace = rustsimu)]
+    pub(crate) fn regista(linha: &str);
 }
 
 type Open = (slint::Weak<AppWindow>, Weak<RefCell<State>>);
@@ -255,7 +258,7 @@ pub fn pick_images(ui: &AppWindow, _: AppLanguage) {
 }
 
 pub fn pick_sheet_image(ui: &AppWindow, _: AppLanguage) {
-    pick(ui, ".png,.jpg,.jpeg,.bmp,.svg", false, |ui, paths| {
+    pick(ui, ".png,.jpg,.jpeg,.bmp,.svg,.webp", false, |ui, paths| {
         ui.app().invoke_sheet_image(paths[0].as_str().into());
     });
 }

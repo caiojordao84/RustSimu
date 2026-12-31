@@ -1,6 +1,6 @@
 //! Os medidores de óleo da folha: o que põem no cálculo e o que leem dele.
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 
 use fluidos::motor::MotorFluidos;
 use fluidos::oleo::PecaOleo;
@@ -17,6 +17,7 @@ use crate::symbols::params::{self, oil_meters as p};
 use crate::symbols::pneu::classe::fluidsim_class_of;
 use crate::symbols::pneu::medida_oleo as v;
 use crate::symbols::pneu::medidores::leitura_de_vazao;
+use crate::symbols::pneu::sensores;
 use crate::symbols::pneu::symbols::estado_do_manometro;
 
 /// A partir daqui um medidor vê passar óleo (l/min).
@@ -25,17 +26,18 @@ const FLOWS_LPM: f64 = 0.05;
 /// Se só lê, sem nada seu no cálculo.
 pub(super) fn only_reads(class: &str) -> bool {
     matches!(class, v::DIFERENCIAL | v::INDICADOR)
+        || sensores::e_de_oleo(class) && !sensores::e_de_vazao(class)
 }
 
 /// Se é um destes, também dos que só leem.
 pub(super) fn is_one(class: &str) -> bool {
-    v::CLASSES.contains(&class)
+    v::CLASSES.contains(&class) || sensores::e_de_oleo(class)
 }
 
 /// As peças do cálculo. O medidor simples soma o óleo que por ele passa.
 pub(super) fn parts(part: &OilPart, m: &mut MotorFluidos) -> Vec<PecaOleo> {
     let id = part.id();
-    if part.class == v::DE_VAZAO {
+    if [v::DE_VAZAO, sensores::DE_VAZAO_DE_OLEO].contains(&part.class) {
         let so_far = part.previous.totais.get(&id).copied().unwrap_or(0.0);
         m.totais.insert(id, so_far);
         let through = way(part.no("1"), part.no("2"), part.n(RESISTANCE));

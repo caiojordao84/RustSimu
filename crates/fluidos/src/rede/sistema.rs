@@ -120,7 +120,7 @@ impl<'a> Sistema<'a> {
         for (embolo, fim) in rede.embolos.iter().zip(&andam) {
             for (camara, volume, cresce) in embolo.cheias(fim.posicao) {
                 litros[camara] += volume;
-                let densidade = rede.fluido.densidade(p[camara]).0;
+                let densidade = rede.densidade(p[camara]).0;
                 for &(n, muda) in &fim.muda {
                     *matriz[camara].entry(n).or_default() += densidade * cresce * muda;
                 }
@@ -133,7 +133,7 @@ impl<'a> Sistema<'a> {
             *linha.entry(i).or_default() += muda;
         }
         for (ramo, decidida) in rede.ramos.iter().zip(&self.decididas) {
-            let (cheio, d_de, d_para) = ramo.caudal(rede.fluido, p[ramo.de], p[ramo.para]);
+            let (cheio, d_de, d_para) = ramo.caudal(rede, p[ramo.de], p[ramo.para]);
             let comandos = decidida.as_ref().unwrap_or(&ramo.comandos);
             let (alvo, manda) = alvo(comandos, &|n| p[n]);
             // O que demora a obedecer só faz parte do caminho.
@@ -164,7 +164,7 @@ impl<'a> Sistema<'a> {
             }
         }
         for rotor in &rede.rotores {
-            for (volume, entra, muda) in rotor.trocas(rede.fluido, p, self.dt) {
+            for (volume, entra, muda) in rotor.trocas(rede, p, self.dt) {
                 falta[volume] += entra * self.dt;
                 for (n, m) in muda {
                     *matriz[volume].entry(n).or_default() -= m * self.dt;

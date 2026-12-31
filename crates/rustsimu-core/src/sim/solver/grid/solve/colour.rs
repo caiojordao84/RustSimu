@@ -36,7 +36,8 @@ impl Network {
         let mut queue = VecDeque::from(start);
         let mut changed = vec![false; of_point.len()];
         // A saída de um operacional tem a tensão que ele lhe dá, passe ou não corrente.
-        for p in self.parts.chips.iter().filter_map(Chip::output) {
+        let works = |c: &&Chip| !is_control(c) || controls::works(&self.stored, c.item);
+        for p in (self.parts.chips.iter().filter(works)).filter_map(Chip::output) {
             if let (Potential::None, Some((_, level))) = (of_point[p], self.levels[p]) {
                 let high = level.dc > SAME || level.dc.abs() < level.alternating();
                 of_point[p] = if high {
@@ -85,7 +86,7 @@ impl Network {
     /// negativo.
     fn colour_charged(&self, of_point: &mut [Potential], changed: &mut [bool]) {
         let level = |p: usize| self.levels[p].filter(|(frame, _)| self.charged.contains(frame));
-        let mut high: HashMap<usize, f64> = HashMap::new();
+        let mut high: HashMap<usize, f64> = HashMap::default();
         for (frame, level) in (0..of_point.len()).filter_map(level) {
             let most = high.entry(frame).or_default();
             *most = most.max(level.dc);

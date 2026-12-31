@@ -16,6 +16,7 @@ use rustsimu_core::editing::properties;
 use rustsimu_core::library::libraries;
 use rustsimu_core::project::numbering::{self, WireChange};
 use rustsimu_core::project::xref;
+use rustsimu_core::sim::solver::{follow, followers, At};
 use rustsimu_core::symbols::identity::item_bounds;
 
 /// Elemento com o painel aberto.
@@ -26,6 +27,8 @@ pub struct Panel {
     rows: Vec<Row>,
     /// A vista mudou para o elemento não ficar tapado: como ficou e como estava.
     shifted: Option<(View, View)>,
+    /// As partes elétricas que leem desta peça, com a TAG que tinham antes de se mudar a dela.
+    followers: Option<Vec<(At, String)>>,
 }
 
 fn color(rgb: u32) -> Color {
@@ -172,6 +175,7 @@ fn show(ui: &AppWindow, s: &mut State, links: bool) {
         links: links && has_links,
         rows: Vec::new(),
         shifted: None,
+        followers: None,
     });
     ui.app().set_props_top(0.0);
     rebuild(ui, s);
@@ -307,6 +311,14 @@ pub fn typed(ui: &AppWindow, s: &mut State, index: usize, second: bool, text: St
     };
     // O primeiro número que se dá a um tubo mostra-se logo.
     let first_number = input == Input::Tag && item.is_wire() && item.tag.trim().is_empty();
+    let wire = item.is_wire();
+    if let properties::Change::Tag(tag) = &change {
+        if !wire && rename_sensor(s, &key, id, tag) {
+            edited(ui, s);
+            update_others(ui, s, index);
+            return;
+        }
+    }
     if let properties::Change::Cable(change) = &change {
         s.editor.change_cable(id, change, Some(&key));
         edited(ui, s);
@@ -331,6 +343,27 @@ pub fn typed(ui: &AppWindow, s: &mut State, index: usize, second: bool, text: St
     });
     edited(ui, s);
     update_others(ui, s, index);
+}
+
+/// Muda o nome de um sensor na peça que mede e nas partes elétricas que leem dela. `false` se não
+/// há nenhuma.
+fn rename_sensor(s: &mut State, key: &str, id: i32, tag: &str) -> bool {
+    let page = s.editor.active;
+    let Some(panel) = &mut s.props else {
+        return false;
+    };
+    // A meio da escrita a TAG pode ser a de outra peça: as partes são as de antes de começar.
+    let units = (panel.followers).get_or_insert_with(|| followers(&s.editor.pages, page, id));
+    if units.is_empty() {
+        return false;
+    }
+    s.editor.edit_pages_merged(key, |pages| {
+        if let Some(item) = pages[page].doc.items.iter_mut().find(|i| i.id == id) {
+            item.tag = tag.to_string();
+        }
+        follow(pages, units, tag);
+    });
+    true
 }
 
 /// Atualiza as linhas que mudaram, menos aquela onde se está a escrever: trocá-la tirava

@@ -18,7 +18,7 @@ Um exemplo está **completo** quando todas as peças dele chegam à folha e entr
 | **E** | GRAFCET | 2 | 364 | 29 | 275 |
 | **F** | Listas, diagramas e ligações ao exterior (não são peças do circuito) | 6 | 149 | 118 | |
 
-A última coluna soma os lotes pela ordem da tabela e não conta o F, que não muda o funcionamento do circuito. **Hoje são 131**, contados pelo teste `quantos_exemplos_ficam_completos`. O que mais completa a seguir é o D, com 63.
+A última coluna soma os lotes pela ordem da tabela e não conta o F, que não muda o funcionamento do circuito. **Em 31/12/2026 são 183**, contados pelo teste `quantos_exemplos_ficam_completos`. O que mais completa a seguir é o D, com 63.
 
 ## Antes de começar
 
@@ -78,7 +78,7 @@ O cálculo está em `crates/fluidos/src/motor.rs` e na pasta `motor/`, um `Dispo
 
 | Código | Peças / exemplos | Bornes (u) | Dados | O que faz | Desenho e simulação | Ensaio |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `PressureSwitchE` pressostato eletrónico | 5 / 5 | 1 em (0, 0), 2 em (0, 24), 3 em (15, 12). 1 é +24 V, 2 é 0 V, 3 a saída | `label` 1B3 | A saída liga quando o pressostato de ar (`PSW1`) com a mesma etiqueta tem pressão | Desenho novo, no estilo dos detetores de três fios. A simulação já está: um detetor comuta com o pressostato da mesma etiqueta (ensaiado com a 7500) | `TP201/TP201_10.ct` |
+| `PressureSwitchE` pressostato eletrónico | 5 / 5 | 1 em (0, 0), 2 em (0, 24), 3 em (15, 12). 1 é +24 V, 2 é 0 V, 3 a saída | `label` 1B3 | A saída liga quando o pressostato de ar (`PSW1`) com a mesma etiqueta tem pressão | **Feito em 31/12/2026**: é a nossa `7577` | `TP201/TP201_10.ct` |
 
 **Feito em 27/12/2026**, com cada porta no borne do nome dela e os dados do ficheiro:
 
@@ -99,14 +99,14 @@ Os projetos guardados com o desenho antigo do `PVG1`, `PG1` ou `PG2` religam-se 
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `Generator` gerador de sinal | 21 / 21 | 1, só a saída | `FUNCTION` 0; 3; 2; 4. `FREQ` 0,1; 0,5; 1; 2… `AMP` 1; 5; 2; 10… `YOFFSET` 3; 5; 0; -10… `PROFILE` | Dá uma tensão constante ou uma onda. `FUNCTION` de 0 a 4 é quadrada, seno, triangular, constante e perfil, pela ordem dos desenhos que o próprio ficheiro traz. Os pontos do `PROFILE` não se importam: o programa avisa | Feito: entra como o nosso gerador, de um ou de dois bornes | `TP111/TP111_18.ct` |
 | `VMeter` voltímetro | 20 / 16 | 1 em (0, 0), 2 em (0, 15) | | Mostra a tensão entre os dois bornes | Feito: entra como o nosso voltímetro, que mostra o valor | `TP111/TP111_18.ct` |
-| `PressSenseProp` sensor de pressão, lado do ar | 19 / 19 | 1 | `PMIN` 0, `PMAX` 10 bar. `label` | Mede a pressão e passa-a ao `ESenseProp` com a mesma etiqueta | Novo | `TP111/TP111_01.ct` |
-| `ESenseProp` sensor de pressão, lado elétrico | 19 / 19 | 1 em (0, 0), 2 em (0, 24), 3 em (15, 12). 1 é +24 V, 2 é 0 V, 3 o sinal | `label` | Dá na saída uma tensão proporcional à pressão | Novo | `TP111/TP111_01.ct` |
-| `Comparator` comparador | 9 / 6 | 1 em (0, 0), 2 em (0, 24), 3 em (-24, 12). 1 é +24 V, 2 é 0 V, 3 a entrada do sinal | `VS` 3; 4; 3,5; 2,2 V. `HYST` 0; 1; 0,4 V. `label` | Acima de `VS` atua os contactos com a mesma etiqueta, como uma bobina. `HYST` evita que fique a tremer | Novo | `TP111/TP111_02.ct` |
-| `VSolProp` solenoide proporcional | 16 / 16 | 1 em (0, 0), 2 em (0, 18), 3 em (-12, 9). 1 é +24 V, 2 é 0 V, 3 a entrada do sinal | `label` | Comanda a `PropValve` com a mesma etiqueta | Novo | `TP111/TP111_17.ct` |
-| `PropValve` válvula proporcional 5/3 | 16 / 16 | 1 em (0, 0), 2 em (12, 0), 3 em (0, 24), 4 em (6, 24), 5 em (12, 24). As três de baixo são 5, 1 e 3 | `NN_FLOW` 773 l/min. `PPOS_RESET` 0. A etiqueta do solenoide está na porta 6, que não é uma via | O carretel fica onde a tensão o põe: ao centro com 5 V, todo para um lado com 0 V e para o outro com 10 V (?) | Novo, com as partes de `pecas_valvula.rs`. O carretel já desliza no desenho; falta o cálculo com passagem parcial | `TP111/TP111_17.ct` |
-| `DispEncProp` potenciómetro linear | 6 / 6 | 1 em (0, 0), 2 em (0, 24), 3 em (15, 12). 1 é +24 V, 2 é 0 V, 3 o sinal | `POT_MIN` 0, `POT_MAX` 10 V. `label` | Tensão proporcional à posição do cilindro com a mesma etiqueta | Novo | `TP111/TP111_17.ct` |
-| `LoopController` controlador de estado | 6 / 6 | 1 em (0, 0), 2 em (0, 18), 3 em (-15, 6), 4 em (-15, 12), 5 em (15, 9). 1 é +24 V, 2 é 0 V, 3 é `w`, 4 é `x`, 5 é `y` | `K1`, `K2`, `K3`, `KG`, `KO`, `OUTPUT_MODE` | Compara o valor pedido `w` com o medido `x` e dá `y` | Já feito | `TP111/TP111_18.ct` |
-| `LoopControllerPID` controlador PID | 13 / 13 | Os mesmos | `KP`, `KI`, `KD`, `KO`, `OUTPUT_MODE` | O mesmo, com os termos P, I e D | Já feito | `TP111/TP111_08.ct` |
+| `PressSenseProp` sensor de pressão, lado do ar | 19 / 19 | 1 | `PMIN` 0, `PMAX` 10 bar. `label` | Mede a pressão e passa-a ao `ESenseProp` com a mesma etiqueta | Feito | `TP111/TP111_01.ct` |
+| `ESenseProp` sensor de pressão, lado elétrico | 19 / 19 | 1 em (0, 0), 2 em (0, 24), 3 em (15, 12). 1 é +24 V, 2 é 0 V, 3 o sinal | `label` | Dá na saída uma tensão proporcional à pressão | Feito | `TP111/TP111_01.ct` |
+| `Comparator` comparador | 9 / 6 | 1 em (0, 0), 2 em (0, 24), 3 em (-24, 12). 1 é +24 V, 2 é 0 V, 3 a entrada do sinal | `VS` 3; 4; 3,5; 2,2 V. `HYST` 0; 1; 0,4 V. `label` | Acima de `VS` atua os contactos com a mesma etiqueta, como uma bobina. `HYST` evita que fique a tremer | Feito: entra como o nosso comparador; a saída `y`, que o ficheiro não tem, fica por ligar | `TP111/TP111_02.ct` |
+| `VSolProp` solenoide proporcional | 16 / 16 | 1 em (0, 0), 2 em (0, 18), 3 em (-12, 9). 1 é +24 V, 2 é 0 V, 3 a entrada do sinal | `label` | Comanda a `PropValve` com a mesma etiqueta | Feito: entra como o nosso solenoide com posição controlada | `TP111/TP111_17.ct` |
+| `PropValve` válvula proporcional 5/3 | 16 / 16 | 1 em (0, 0), 2 em (12, 0), 3 em (0, 24), 4 em (6, 24), 5 em (12, 24). As três de baixo são 5, 1 e 3 | `NN_FLOW` 773 l/min. `PPOS_RESET` 0. A etiqueta do solenoide está na porta 6, que não é uma via | O carretel fica onde a tensão o põe: ao centro com 5 V, todo para um lado com 0 V e para o outro com 10 V (?) | Feito: entra como a nossa 5/3 proporcional, ligada ao solenoide pela etiqueta da porta 6 (`UPEConnection`) e com o caudal do ficheiro | `TP111/TP111_17.ct` |
+| `DispEncProp` potenciómetro linear | 6 / 6 | 1 em (0, 0), 2 em (0, 24), 3 em (15, 12). 1 é +24 V, 2 é 0 V, 3 o sinal | `POT_MIN` 0, `POT_MAX` 10 V. `label` | Tensão proporcional à posição do cilindro com a mesma etiqueta | Feito | `TP111/TP111_17.ct` |
+| `LoopController` controlador de estado | 6 / 6 | 1 em (0, 0), 2 em (0, 18), 3 em (-15, 6), 4 em (-15, 12), 5 em (15, 9). 1 é +24 V, 2 é 0 V, 3 é `w`, 4 é `x`, 5 é `y` | `K1`, `K2`, `K3`, `KG`, `KO`, `OUTPUT_MODE` | Compara o valor pedido `w` com o medido `x` e dá `y` | Feito: entra como a nossa placa, com os ajustes do ficheiro | `TP111/TP111_18.ct` |
+| `LoopControllerPID` controlador PID | 13 / 13 | Os mesmos | `KP`, `KI`, `KD`, `KO`, `OUTPUT_MODE` | O mesmo, com os termos P, I e D | Feito: entra como a nossa placa, com os ajustes do ficheiro | `TP111/TP111_08.ct` |
 
 Ordem que se ensaia melhor: tensão nos fios, gerador e voltímetro; depois sensor de pressão e comparador; por fim válvula proporcional, potenciómetro e controladores, que só fazem sentido juntos.
 
@@ -179,7 +179,7 @@ Não são peças do circuito, por isso não passam pela skill de símbolos.
 
 | Código | Peças / exemplos | O que é | Proposta |
 | :--- | :--- | :--- | :--- |
-| `PART_LIST` | 75 / 75 | Lista de peças na folha | Trazer como a nossa tabela de peças (`sheet/parts_table.rs`) |
+| `PART_LIST` | 75 / 75 | Lista de peças na folha | Feito em 31/12/2026: vem como a nossa tabela de peças (`files/ct/listas.rs`) |
 | `DIAGRAM` | 51 / 51 | Gráfico de curso e estado ao longo do tempo | Esperar pelo diagrama de tempos, que está nas ideias do plano |
 | `DXF` | 16 / 16 | Desenho livre, linhas e textos | Trazer como linhas e textos da folha |
 | `TERM_DIAG` | 1 / 1 | Tabela de bornes | Já temos relatórios de bornes: só avisar |

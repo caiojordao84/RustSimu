@@ -9,6 +9,7 @@ pub mod actuators;
 pub mod air;
 pub mod blocks;
 pub mod commands;
+pub mod control;
 pub mod electric;
 pub mod flow;
 pub mod instruments;
@@ -25,7 +26,10 @@ pub mod oil_supply;
 pub mod oil_values;
 pub mod oil_valves;
 pub mod passives;
+pub mod proportional;
+pub mod ruler;
 pub mod semiconductors;
+pub mod sensors;
 pub mod supply;
 pub mod vacuum;
 pub mod valves;
@@ -51,6 +55,8 @@ pub enum Kind {
         options: &'static [(&'static str, &'static str)],
         start: usize,
     },
+    /// Um nome, com este número máximo de letras. Começa vazio.
+    Text(usize),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -98,6 +104,10 @@ pub fn all() -> impl Iterator<Item = &'static PartParams> {
         .chain(lamps::PARTS)
         .chain(machines::PARTS)
         .chain(semiconductors::PARTS)
+        .chain(sensors::PARTS)
+        .chain(control::PARTS)
+        .chain(proportional::PARTS)
+        .chain(ruler::PARTS)
         .chain(actuators::PARTS)
         .chain(native::PARTS)
         .chain(meters::PARTS)
@@ -159,6 +169,7 @@ impl Param {
             Kind::Choice { options, .. } => {
                 (options.iter().any(|(key, _)| *key == text)).then(|| text.to_string())
             }
+            Kind::Text(max) => Some(text.chars().take(max).collect()),
         }
     }
 
@@ -168,6 +179,7 @@ impl Param {
             Kind::Switch(on) => u8::from(on).to_string(),
             Kind::Number { start, .. } => start.to_string(),
             Kind::Choice { options, start } => options[start].0.to_string(),
+            Kind::Text(_) => String::new(),
         }
     }
 }
@@ -434,7 +446,10 @@ pub fn shown_unit(unit: &str) -> String {
     match unit {
         "deg" => "°".into(),
         "uF" => "µF".into(),
-        unit => unit.replace('.', "·").replace("m2", "m²"),
+        unit => unit
+            .replace('.', "·")
+            .replace("m2", "m²")
+            .replace("s2", "s²"),
     }
 }
 

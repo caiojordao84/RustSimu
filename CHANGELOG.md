@@ -2,9 +2,12 @@
 
 O que mudou para quem usa o RustSimu. Os pacotes estão na [página de versões](https://github.com/caiojordao84/RustSimu/releases).
 
-## 0.0.4
+## 0.0.4A
 
-Em preparação.
+**No navegador**
+
+- **O RustSimu abre-se também numa página, sem instalar nada:** <https://caiojordao84.github.io/RustSimu/>. Tem as mesmas peças, a mesma simulação e os mesmos exemplos.
+- Os projetos, as preferências e as bibliotecas ficam guardados no navegador, nesse aparelho, e não são enviados. Para ter um ficheiro, use «Guardar uma cópia».
 
 **Rede elétrica**
 
@@ -105,8 +108,34 @@ Em preparação.
 - Um medidor de caudal com motor dá impulsos a um contacto com a TAG dele, e mostra a rotação e a tensão do tacómetro.
 - Novos exemplos: Central de Óleo com Acumulador, Fixar e Prensar em Sequência, Fixar com Pressão Reduzida, e Dois Cilindros a Par.
 
+**Sinais e controlo**
+
+- **Vinte peças novas de sensores de medida:** pressão e vazão, de ar e de óleo, posição do cilindro e conversor de sinais. A parte que mede e a parte elétrica juntam-se pela TAG, e a saída é uma tensão, uma corrente ou um contacto com limites e histerese.
+- **Nove blocos de controlo, em circuito e em diagrama:** somador, derivador, ganho, histerese, integrador, atrasos de primeira e de segunda ordem, amplificador diferencial e limitador.
+- **Comparador, controlador PID e controlador de estado.** O comparador atua também os contactos com a TAG dele.
+- **Dezoito peças proporcionais novas:** válvula 5/3 e reguladora de pressão de ar, válvulas 4/3, estranguladora, limitadoras, redutoras e bomba de óleo, duas válvulas de alavanca, um cartão de valores pedidos, dois solenoides e dois amplificadores. O amplificador comanda a válvula com a TAG dele, e uma régua mostra onde está o carretel.
+- As duas válvulas de alavanca puxam-se com a simulação a correr, e ficam a meio do curso.
+- **Linha de sinal,** violeta, para ligar os blocos em diagrama. Não é um fio: não leva número nem entra nas listas de cabos.
+- Um cilindro com transmissor de posição, PID e válvula proporcional pára onde se lhe pede e volta lá quando a carga muda, da mesma maneira com a simulação devagar ou depressa.
+- Novos exemplos: Posição pneumática com carga e Posição hidráulica com carga.
+- Os projetos pesados já não andam mais devagar do que o relógio quando um passo demora a calcular.
+- **Pressostato eletrónico de ar,** de três fios: comuta com o pressostato de ar da mesma TAG.
+- A verificação do projeto já não avisa mal de um detetor ligado em NPN ou a dois fios.
+- A verificação do projeto avisa de um sensor sem peça que medir, de uma malha de blocos sem nenhum atraso e de blocos sem um zero na folha.
+
+**Folha**
+
+- **Régua de distâncias:** largue-a perto de um cilindro e ela encaixa nele, recebe a TAG e anda com ele. Cada marca tem o nome do sensor, um início e um fim em milímetros, e atua os contactos e as válvulas de rolete com esse nome. Na simulação, um triângulo mostra onde vai o cilindro.
+- **Com a simulação parada, um fim de curso ou uma válvula que o cilindro já deixa atuados aparecem atuados,** com uma seta.
+- **A imagem fica dentro do projeto** e já não depende do ficheiro. Roda, espelha-se, mantém a proporção ao esticar, e sai em PDF, SVG, PNG e `.qet`. Num DXF sai só o contorno com o nome.
+- Uma imagem, um retângulo ou uma elipse podem ficar à frente do esquema. O texto alinha-se à esquerda, ao centro ou à direita.
+- A lista de peças pode ter uma linha por aparelho, e ordena-se pela TAG, pela descrição ou pela quantidade.
+- O preenchimento de um retângulo ou de uma elipse já não se perde num `.qet`.
+- Novo exemplo: Régua com Três Sensores.
+
 **Abrir circuitos do FluidSIM (`.ct`)**
 
+- Vêm a régua de distâncias, encaixada no cilindro dela, a lista de peças e o pressostato eletrónico de ar.
 - Vêm também a abertura das reguladoras de caudal, a pressão das reguladoras, o tempo e a contagem dos relés, o curso e a posição inicial dos cilindros.
 - Os sensores magnéticos, indutivos, capacitivos e óticos e o contacto comutador funcionam, ligados ao cilindro ou à bobina deles.
 - Vêm as válvulas de 2 e de 4 vias, a 3/2 de apalpador e mais dois cilindros.

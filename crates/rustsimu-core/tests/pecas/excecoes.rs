@@ -120,6 +120,21 @@ pub fn of_sheet(part: &PartParams, number: &str) -> PartParams {
 /// fim de um passo não diz nada, e por isso o aparelho começa no automático.
 const MODES: &str = ", Automático, Valor médio (CC)";
 
+/// As gamas de um limitador e de uma placa, como estão na ficha e como as escrevemos.
+const RANGES: [(&str, &str); 5] = [
+    (
+        r"Entrada \[-10 V..10 V\] —&gt; Saída \[0 V..10 V\]",
+        "−10 a 10 V para 0 a 10 V",
+    ),
+    (
+        r"Entrada \[-10 V..10 V\] —&gt; Saída \[-10 V..10 V\]",
+        "−10 a 10 V para −10 a 10 V",
+    ),
+    ("Entrada manual", "Limites escritos"),
+    ("-10 .. 10 V", "−10 a 10 V"),
+    ("0 .. 10 V", "0 a 10 V"),
+];
+
 /// A ficha como esta peça a cumpre.
 pub fn adapted(part: &str, sheet: &Sheet) -> Sheet {
     let mut out = sheet.clone();
@@ -159,6 +174,22 @@ pub fn adapted(part: &str, sheet: &Sheet) -> Sheet {
             param.start = start.to_string();
         }
     }
+    if ["1143", "1152", "1154", "1155"].contains(&part) {
+        let named = ["Modo de operação", "Seleção de faixa"];
+        let mode = out.params.iter_mut().find(|p| named.contains(&&*p.name));
+        let mode = mode.expect("gama dos sinais");
+        for (theirs, ours) in RANGES {
+            mode.range = mode.range.replace(theirs, ours);
+            mode.start = mode.start.replace(theirs, ours);
+        }
+    }
+    if part == "PREGE" {
+        // A ficha começa em 0 V e diz que o mínimo é 0,1.
+        let least = out.params.iter_mut().find(|p| p.name == "Tensão mínima");
+        let least = least.expect("tensão mínima");
+        assert_eq!((&*least.range, &*least.start), ("0.1 ... 100 V", "0"));
+        least.range = "0 ... 100 V".into();
+    }
     if part == "PALMP" {
         // A ficha começa em 0 mm, onde o ar na via 1 não faria nada.
         let middle = out.params.iter_mut();
@@ -184,6 +215,16 @@ pub fn adapted(part: &str, sheet: &Sheet) -> Sheet {
         assert_eq!(mode.start, "Valor instantâneo");
         mode.range.push_str(MODES);
         mode.start = "Automático".into();
+    }
+    if part == "PVAZA" {
+        // A ficha começa em 1000 l/min, fora da faixa que ela própria dá.
+        for param in out
+            .params
+            .iter_mut()
+            .filter(|p| p.range.starts_with("-500 "))
+        {
+            param.range = "-5000 ... 5000 l/min".into();
+        }
     }
     if part.starts_with("PMUS") {
         let kind = out.params.iter_mut().find(|p| p.name == "Tipo");

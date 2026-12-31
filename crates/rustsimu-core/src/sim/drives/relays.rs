@@ -1,6 +1,6 @@
 //! Relés eletrónicos (1070–1076) e de vigilância de fases (9040–9043).
 
-use std::collections::HashSet;
+use crate::base::tables::HashSet;
 
 use super::{has_three_phases, is_positive_sequence, pin_potentials};
 use crate::model::network::NetworkGraph;

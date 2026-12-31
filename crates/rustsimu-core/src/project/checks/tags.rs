@@ -9,6 +9,7 @@ use crate::project::wires::pin_name;
 use crate::sim::fluids::is_cylinder_class;
 use crate::symbols::config::parse_native_actuator_config;
 use crate::symbols::pneu::classe::fluidsim_class_of;
+use crate::symbols::pneu::regua;
 use crate::symbols::{classify_item_role, ApparatusRole};
 
 /// Bornes por ligar, peças sem ligações e peças em curto.
@@ -71,6 +72,8 @@ fn limit_switches(item: &SchematicItem) -> Vec<String> {
             config.fc_mid_tag,
             config.fc_extended_tag,
         ]
+    } else if regua::e_regua(item) {
+        regua::marcas(item).into_iter().map(|m| m.nome).collect()
     } else if fluidsim_class_of(item).is_some_and(|class| is_cylinder_class(&class)) {
         item.fluid_links().map(str::to_string).into()
     } else {
@@ -94,6 +97,9 @@ pub(super) fn tags(sheets: &[Sheet], out: &mut Report) {
         for (index, item) in sheet.items.iter().enumerate() {
             if !is_part(item) || item.tipo == 2009 {
                 continue;
+            }
+            if regua::e_regua(item) && regua::cilindro_de(sheet.items, item).is_none() {
+                out.add(Kind::LoneRuler, s, item, String::new());
             }
             for tag in limit_switches(item) {
                 devices.entry(tag).or_default().driven = true;

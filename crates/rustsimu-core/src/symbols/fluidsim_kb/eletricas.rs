@@ -307,5 +307,17 @@ pub(super) fn conceitos() -> Vec<CanonicalConcept> {
             "E_B001",
             false,
         ),
+        fs(
+            "el.det.air_pressure.no",
+            D::ElectricCommand,
+            K::PressureSwitch,
+            3,
+            "-B",
+            &["+", "-", "Q"],
+            "Pressostato eletrônico de ar",
+            "PressureSwitchE",
+            "PressureSwitchE",
+            false,
+        ),
     ]
 }

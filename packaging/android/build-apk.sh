@@ -4,6 +4,8 @@
 # elas usa uma chave de testes local. O Android só atualiza a aplicação se a chave for a mesma.
 #
 # Uso: packaging/android/build-apk.sh [pasta de saída]
+# Com MEDIDA=1 faz outra aplicação, «rustsimu.medida», para medir a fluidez num aparelho ao lado da
+# instalada: `run-as` escreve-lhe os projetos e o ficheiro `tempos` (com `2`), e o registo sai no `logcat`.
 # Precisa de: JDK, SDK (platforms;android-35, build-tools;35.0.1), NDK r30 e
 #             `rustup target add aarch64-linux-android`.
 set -euo pipefail
@@ -62,7 +64,11 @@ printf '%s\n%s\n' "$DIGEST" "$FILES" > "$WORK/apk/assets/symbols.index"
 cp packaging/icons/rustsimu.png "$WORK/res/mipmap-xxxhdpi/ic_launcher.png"
 
 "$TOOLS/aapt2" compile --dir "$WORK/res" -o "$WORK/res.zip"
-"$TOOLS/aapt2" link -o "$WORK/base.apk" -I "$PLATFORM_JAR" \
+MEASURE=()
+if [ -n "${MEDIDA:-}" ]; then
+  MEASURE=(--debug-mode --rename-manifest-package io.github.caiojordao84.rustsimu.medida)
+fi
+"$TOOLS/aapt2" link "${MEASURE[@]}" -o "$WORK/base.apk" -I "$PLATFORM_JAR" \
   --manifest packaging/android/AndroidManifest.xml \
   --min-sdk-version "$MIN_SDK" --target-sdk-version "${ANDROID_PLATFORM#android-}" \
   --version-code "$VERSION_CODE" --version-name "$VERSION" "$WORK/res.zip"

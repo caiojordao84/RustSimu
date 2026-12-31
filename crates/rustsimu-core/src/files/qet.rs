@@ -64,6 +64,7 @@ pub struct QetDiagram {
     pub elements: Vec<QetElementInstance>,
     pub conductors: Vec<QetConductor>,
     pub inputs: Vec<QetInput>,
+    pub images: Vec<QetImage>,
     pub raw_attributes: HashMap<String, String>,
     /// Os campos personalizados da legenda.
     pub custom: BTreeMap<String, String>,
@@ -176,6 +177,22 @@ pub struct QetInput {
     pub rotation: i32,
     /// `#rrggbb`; sem ela, o texto é preto.
     pub color: Option<String>,
+    /// O que é nosso: a moldura, a largura dela e o alinhamento.
+    pub raw_attributes: HashMap<String, String>,
+}
+
+/// Uma imagem posta na folha.
+#[derive(Debug, Clone, Default)]
+pub struct QetImage {
+    /// O canto antes de rodar e de aumentar, que se fazem à volta do centro.
+    pub x: f32,
+    pub y: f32,
+    pub rotation: i32,
+    /// Unidades da folha por píxel.
+    pub size: f32,
+    /// O ficheiro, em base64.
+    pub data: String,
+    pub raw_attributes: HashMap<String, String>,
 }
 
 /// Metadados de definição (.elmt) de um elemento embutido no `<collection>`.

@@ -8,6 +8,8 @@ O programa é um só, `rustsimu-app`, em Slint. Muda de disposição com o taman
 
 Na página, os projetos, as preferências e as bibliotecas ficam guardados no navegador de quem usa, e nada é enviado para um servidor. Guardar pede só um nome; uma cópia para o computador é um ficheiro descarregado.
 
+A página publica-se no GitHub Pages junto com cada versão, e nunca num push: a que está no ar é sempre a da última versão. Leva só os exemplos que estão no repositório.
+
 O Slint usa-se com a licença GPLv3, e por isso o RustSimu é **GPL-3.0-or-later**.
 
 ## Porquê

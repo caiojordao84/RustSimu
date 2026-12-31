@@ -33,12 +33,7 @@ fn circuito_pneumatico() -> MotorFluidos {
     m.dispositivos.push(Dispositivo::Escape { id: 23, no: 72 });
     for (id, avancado, no) in [(6, true, 60), (7, false, 70)] {
         let mut carretel = solenoide_e_mola();
-        carretel.esquerdo.haste = Some(Haste {
-            cilindro: 5,
-            avancado,
-            so_a_passar: false,
-            forca_n: 100.0,
-        });
+        carretel.esquerdo.haste = Some(Haste::na_ponta(5, avancado, false, 100.0));
         m.dispositivos.push(Dispositivo::Direcional {
             id,
             valvula: valvula_3_2_nc(EstadoCarretel::Repouso, vec![Acionamento::Mecanico]),

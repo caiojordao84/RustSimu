@@ -6,17 +6,21 @@ pub mod canonical;
 mod catalog;
 pub mod config;
 mod contacts;
+pub mod control;
 pub mod dictionary;
 mod drawing;
 pub mod fluidsim_kb;
 pub mod grid_fit;
 pub mod grid_norm;
+pub mod held;
 pub mod identity;
 pub mod params;
 mod pins;
 pub mod pneu;
 mod primitives;
+pub mod proportional;
 mod role;
+pub mod sensors;
 mod shafts;
 mod state;
 pub mod svg_symbol;
@@ -49,7 +53,7 @@ pub use tags::{extract_tag_prefix, next_sequential_tag_for_prefix, next_sequenti
 
 impl SymbolCategory {
     /// Categorias mostradas na paleta.
-    pub const ALL: [SymbolCategory; 15] = [
+    pub const ALL: [SymbolCategory; 16] = [
         SymbolCategory::PowerSupply,
         SymbolCategory::Fuses,
         SymbolCategory::BreakersRelays,
@@ -58,6 +62,7 @@ impl SymbolCategory {
         SymbolCategory::PowerElectronics,
         SymbolCategory::Semiconductors,
         SymbolCategory::Instruments,
+        SymbolCategory::Controllers,
         SymbolCategory::ElectronicRelays,
         SymbolCategory::AuxiliaryContacts,
         SymbolCategory::PushbuttonsActuators,
@@ -77,6 +82,7 @@ impl SymbolCategory {
             SymbolCategory::PowerElectronics => "Potência / Drives",
             SymbolCategory::Semiconductors => "Semicondutores",
             SymbolCategory::Instruments => "Medição",
+            SymbolCategory::Controllers => "Controle",
             SymbolCategory::ElectronicRelays => "Relés Eletrônicos",
             SymbolCategory::AuxiliaryContacts => "Contatos NA/NC/Temp",
             SymbolCategory::PushbuttonsActuators => "Botões/Acionamentos",

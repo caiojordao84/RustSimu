@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="PVAZA" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" viewBox="-16 -100 128 132" width="128" height="132" color="#000000">
+  <title>Medidor analógico de vazão · Repouso</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="4" y1="0" x2="92" y2="0"/>
+    <circle cx="48" cy="0" r="24"/>
+    <path d="M36 -15 A13.5 13.5 0 0 0 60 -15"/>
+    <path d="M36 15 A13.5 13.5 0 0 1 60 15"/>
+    <line x1="48" y1="-24" x2="48" y2="-36"/>
+    <rect x="12" y="-84" width="72" height="48"/>
+    <line x1="12" y1="-36" x2="84" y2="-84"/>
+    <text x="26.11" y="-65.76" font-size="14" font-family="Arial, sans-serif" data-texto="exato" fill="#000000" stroke="none">q</text>
+    <text x="61.31" y="-42.72" font-size="13" font-family="Arial, sans-serif" data-texto="exato" fill="#000000" stroke="none">U</text>
+    <polygon points="44,-36 52,-36 48,-44"/>
+  </g>
+  <g id="Port_Names">
+    <text x="-2" y="-6" font-size="7" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">1</text>
+    <text x="94" y="-6" font-size="7" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">2</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="w" data-kind="fluid" data-name="1"/>
+    <circle class="qet-terminal" cx="96" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="e" data-kind="fluid" data-name="2"/>
+  </g>
+</svg>

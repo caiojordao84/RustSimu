@@ -313,12 +313,12 @@ fn desenhos_gerados_seguem_o_padrao_de_48_px() {
 }
 
 #[test]
-fn as_247_pecas_tem_desenho_com_o_traco_da_proposta() {
+fn as_285_pecas_tem_desenho_com_o_traco_da_proposta() {
     let pecas: Vec<_> = symbol_catalog()
         .iter()
         .filter(|s| fine_line(s.tipo))
         .collect();
-    assert_eq!(pecas.len(), 247);
+    assert_eq!(pecas.len(), 285);
     for s in pecas {
         let (idle, act) = s
             .svg_paths()

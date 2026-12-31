@@ -3,7 +3,7 @@
 use super::Error;
 
 /// Uma matriz pronta a resolver: L e U no mesmo sítio, com a troca de linhas de cada passo.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(super) struct Factors {
     m: Vec<Vec<f64>>,
     swaps: Vec<usize>,

@@ -1,6 +1,6 @@
 //! O logótipo de uma legenda: a imagem vai dentro do modelo, para seguir com o projeto.
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 use std::hash::{Hash, Hasher};
 use std::path::Path;
 use std::sync::{Arc, LazyLock, Mutex};
@@ -46,6 +46,11 @@ impl Logo {
     }
 
     pub fn of(name: String, bytes: Vec<u8>) -> Result<Self, Failure> {
+        Self::fitted(name, bytes, SIDE)
+    }
+
+    /// Uma imagem com mais de `side` píxeis de lado fica com esse tamanho.
+    pub(crate) fn fitted(name: String, bytes: Vec<u8>, side: u32) -> Result<Self, Failure> {
         let logo = |kind: &str, bytes: &[u8]| Self {
             name: name.clone(),
             kind: kind.to_string(),
@@ -55,7 +60,7 @@ impl Logo {
         let made = match image::guess_format(&bytes) {
             Ok(format) => {
                 let picture = image::load_from_memory(&bytes).map_err(|_| bad())?;
-                let small = picture.width().max(picture.height()) <= SIDE;
+                let small = picture.width().max(picture.height()) <= side;
                 match format {
                     image::ImageFormat::Png if small => logo("png", &bytes),
                     image::ImageFormat::Jpeg if small => logo("jpeg", &bytes),
@@ -63,20 +68,24 @@ impl Logo {
                         let picture = match small {
                             true => picture,
                             false => {
-                                picture.resize(SIDE, SIDE, image::imageops::FilterType::Lanczos3)
+                                picture.resize(side, side, image::imageops::FilterType::Lanczos3)
                             }
                         };
+                        // Uma fotografia em PNG ficava várias vezes maior.
+                        let photo = format == image::ImageFormat::Jpeg;
+                        let (kind, format) = match photo {
+                            true => ("jpeg", image::ImageFormat::Jpeg),
+                            false => ("png", image::ImageFormat::Png),
+                        };
                         let mut out = std::io::Cursor::new(Vec::new());
-                        picture
-                            .write_to(&mut out, image::ImageFormat::Png)
-                            .map_err(|_| bad())?;
-                        logo("png", out.get_ref())
+                        picture.write_to(&mut out, format).map_err(|_| bad())?;
+                        logo(kind, out.get_ref())
                     }
                 }
             }
             Err(_) => logo("svg+xml", &bytes),
         };
-        match made.picture() {
+        match made.fresh_picture() {
             Some(_) => Ok(made),
             None => Err(bad()),
         }
@@ -88,11 +97,20 @@ impl Logo {
 
     /// Os píxeis, para o ecrã; `None` se a imagem não se consegue ler.
     pub fn picture(&self) -> Option<Arc<Picture>> {
-        let mut hasher = std::hash::DefaultHasher::new();
-        (&self.kind, &self.data).hash(&mut hasher);
-        let id = hasher.finish();
+        let id = self.id();
         let mut known = DRAWN_LOGOS.lock().unwrap_or_else(|e| e.into_inner());
         known.entry(id).or_insert_with(|| self.draw(id)).clone()
+    }
+
+    fn id(&self) -> u64 {
+        let mut hasher = std::hash::DefaultHasher::new();
+        (&self.kind, &self.data).hash(&mut hasher);
+        hasher.finish()
+    }
+
+    /// Os píxeis lidos agora, para quem os guarda.
+    pub(crate) fn fresh_picture(&self) -> Option<Arc<Picture>> {
+        self.draw(self.id())
     }
 
     fn draw(&self, id: u64) -> Option<Arc<Picture>> {

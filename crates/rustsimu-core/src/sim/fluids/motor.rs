@@ -1,6 +1,6 @@
 //! Montar o cálculo de ar e óleo a partir da folha.
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 
 use fluidos::contrato::NoFluido;
 use fluidos::motor::MotorFluidos;
@@ -31,7 +31,7 @@ pub(super) fn ports_of(
 
 fn pin_nodes_named(item: &SchematicItem, pin_nodes: &[usize]) -> HashMap<String, u32> {
     let drawn = drawn_ports(item);
-    let mut map = HashMap::new();
+    let mut map = HashMap::default();
     for (i, &n) in pin_nodes.iter().enumerate() {
         let nome = (drawn.get(i).cloned())
             .or_else(|| {

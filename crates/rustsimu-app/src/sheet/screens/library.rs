@@ -11,9 +11,9 @@ use crate::{AppWindow, Chip, LibraryRow, WirePiece};
 use rustsimu_core::editing::Shape;
 use rustsimu_core::library;
 use rustsimu_core::library::articles::{Article, OnSheet};
-use rustsimu_core::model::{FERRAMENTA_3F, FERRAMENTA_3F_N, FERRAMENTA_TUBO_OLEO, TUBO};
+use rustsimu_core::model::{FERRAMENTA_3F, FERRAMENTA_3F_N, FERRAMENTA_TUBO_OLEO, SINAL, TUBO};
 
-const WIRES: [(&str, i32); 7] = [
+const WIRES: [(&str, i32); 8] = [
     ("Fase", 4000),
     ("Neutro", 4009),
     ("Terra", 4010),
@@ -21,6 +21,7 @@ const WIRES: [(&str, i32); 7] = [
     ("CC−", 4004),
     ("3F", FERRAMENTA_3F),
     ("3F+N", FERRAMENTA_3F_N),
+    ("Sinal", SINAL),
 ];
 const TUBES: [(&str, i32); 2] = [("Ar", TUBO), ("Óleo", FERRAMENTA_TUBO_OLEO)];
 

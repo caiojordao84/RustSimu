@@ -14,6 +14,7 @@ As chaves vão para os projetos e não mudam. A faixa e o valor inicial são os 
 | `commands.rs` | Botões e interruptores de comando |
 | `electric.rs` | Fontes de tensão, fases, geradores e ligações elétricas |
 | `flow.rs` | O bloqueio, o caudal, a pressão e a comutação do ar: retenções, estranguladores, reguladoras, contadores e pressostatos |
+| `control.rs` | Os ajustes das peças de controlo: os ganhos, os tempos, os limites e a histerese |
 | `instruments.rs` | Os aparelhos de medida elétricos, o cronómetro e os sensores de força e Hall |
 | `lamps.rs` | O sinaleiro, as lâmpadas e os zumbadores, com as avarias dos filamentos |
 | `machines.rs` | As máquinas de contínua e universais e a bancada: a placa, a carga do veio e a inércia |
@@ -29,7 +30,10 @@ As chaves vão para os projetos e não mudam. A faixa e o valor inicial são os 
 | `oil_valves.rs` | Válvulas direcionais de óleo: a resistência, as forças do carretel, as falhas, e o que valiam nos projetos antigos |
 | `passives.rs` | Resistências, termístores, varístor, LDR, potenciómetros e fusíveis |
 | `semiconductors.rs` | Díodos, LED, transístores, optoacoplador e fonte de corrente, e os valores típicos de cada tipo e de cada cor |
+| `proportional.rs` | Os proporcionais: válvulas, reguladoras e bomba, cartão de valores pedidos, solenoides e amplificadores |
+| `sensors.rs` | Os sensores de medida: a escala da saída contínua, os limites das saídas de comutação e a alimentação |
 | `supply.rs` | A alimentação e o tratamento do ar: fontes, compressores, reservatórios, filtros e unidades |
 | `vacuum.rs` | O vácuo: a curva dos geradores, o que a ventosa segura e as molas da economizadora |
 | `valves.rs` | Válvulas direcionais de ar: caudal, tempos, forças, áreas e falhas |
 | `tests.rs` | Ler, escrever e limitar um ajuste, e as falhas que se excluem |
+| `ruler.rs` | A régua de distâncias: em que lugar do cilindro fica, e o nome, o início e o fim de cada marca |

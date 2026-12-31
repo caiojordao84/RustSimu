@@ -11,7 +11,7 @@ Marcas: `[ ]` por fazer, `[~]` em parte, `[x]` feito. Esforço: **P** pequeno, *
 | Versão | Tema | Estado |
 |---|---|---|
 | 0.0.3 | Desenho mais rápido, relatórios, cabos, artigos, bibliotecas, legendas, blocos prontos e a higienização | Publicada em 26/12/2026 |
-| **0.0.4A** | **Ar, óleo, rede elétrica, sinais analógicos, e o RustSimu no navegador** | Em curso desde 27/12/2026: 349 das 415 peças provadas; falta o lote E e sete ferramentas da folha |
+| **0.0.4A** | **Ar, óleo, rede elétrica, sinais analógicos, e o RustSimu no navegador** | Em curso desde 27/12/2026: as 416 peças estão provadas e aprovadas desde 31/12/2026; falta fechar a versão web e publicar |
 | 0.0.x | O resto das máquinas, comando e proteção, automóvel, digital, GRAFCET, ANSI/NEMA e ligações ao exterior | A seguir; 292 peças |
 
 ## 0.0.4A: ar, óleo, rede elétrica e sinais analógicos, e no navegador
@@ -20,9 +20,9 @@ Em 30/12/2026 o âmbito mudou: até aí, a 0.0.4 só saía com todas as peças. 
 
 **A versão só sai quando estas três coisas forem verdade:**
 
-1. As **415 peças** marcadas `0.0.4A` na [lista de peças](Component-Library-RustSimu/README.md) (383 fichas e 32 peças nossas sem ficha) estão provadas: desenho, simulação, ajustes, falhas, integração e teste. Nem 99% serve.
+1. As **416 peças** marcadas `0.0.4A` na [lista de peças](Component-Library-RustSimu/README.md) (383 fichas e 33 peças nossas sem ficha) estão provadas: desenho, simulação, ajustes, falhas, integração e teste. Nem 99% serve.
 2. O programa **abre no navegador**, com as mesmas peças e a mesma simulação.
-3. Os **183 exemplos `.ct`** que não têm peças digitais nem GRAFCET chegam completos à folha. Hoje são 151; os outros 92, dos 275, ficam para a 0.0.x.
+3. Os **183 exemplos `.ct`** que não têm peças digitais nem GRAFCET chegam completos à folha. Chegam todos desde 31/12/2026, com o pressostato eletrónico de ar, e todos trabalham; os outros 92, dos 275, ficam para a 0.0.x.
 
 ### Regras
 
@@ -45,8 +45,8 @@ Em 30/12/2026 o âmbito mudou: até aí, a 0.0.4 só saía com todas as peças. 
 | 5 (feita) | Lote B: óleo | 120 | GG | 3 |
 | 6 (feita) | Lote C: rede elétrica com valores | 71 | GG | 2 |
 | 7 (fechada) | Lote D: as máquinas de contínua e universais, a bancada e o veio | 10 | GG | 6 |
-| 8 | Lote E: sinais analógicos, controlo e proporcionais | 59 | G | 4, 5 e 6 |
-| 9 | Do lote I: imagem, régua do cilindro e ferramentas da folha | 7 | M | 8 |
+| 8 (feita) | Lote E: sinais analógicos, controlo e proporcionais | 59 | G | 4, 5 e 6 |
+| 9 (feita) | Do lote I: imagem, régua do cilindro e ferramentas da folha | 7 | M | 8 |
 | 10 | Fecho e publicação | | G | todas |
 
 As 26 da parte 3 são fichas dos lotes seguintes: corrigem-se já, e provam-se por completo no seu lote. As que são de um lote que ficou para a 0.0.x provam-se lá.
@@ -175,30 +175,41 @@ Fechado em 30/12/2026 com o que está provado; o resto está na [0.0.x](#lote-d-
 
 ### 8. Lote E: sinais analógicos, controlo e proporcionais
 
-Os [critérios de aceitação](Estilo-Valvulas-SVG/Lote-E-criterios.md) (80 provas, E01 a E80, na [mesma lista em página](Estilo-Valvulas-SVG/Lote-E-revisao.html)) são do utilizador. O [comparador](Estilo-Valvulas-SVG/revisao-lote-e.html) está por rever antes de se pedir a aprovação dos desenhos.
+Lote fechado em 30/12/2026, com as 59 fichas aprovadas.
 
-- [ ] **Base:** carretel em posição intermédia, com passagem parcial, no ar e no óleo; e ligação de um sensor à sua parte elétrica pela TAG.
-- [ ] **Sensores** (20), nas duas partes: pressão, caudal e posição.
-- [ ] **Blocos de controlo** (18), em circuito e em diagrama, e **controladores** (3): comparador, PID e de estado.
-- [ ] **Proporcionais** (18): válvulas, reguladores, bomba, solenoides, amplificadores e cartão de valor pedido.
+Os [critérios de aceitação](Estilo-Valvulas-SVG/Lote-E-criterios.md) (80 provas, E01 a E80, na [mesma lista em página](Estilo-Valvulas-SVG/Lote-E-revisao.html)) são do utilizador. O [comparador](Estilo-Valvulas-SVG/revisao-lote-e.html) está revisto: 42 desenhos com os bornes certos e 17 por corrigir, na [revisão](Estilo-Valvulas-SVG/Lote-E-revisao-dos-desenhos.md). Estão todos aprovados.
+
+- [x] **E1, os sinais** (E01 a E20), na bancada: a TAG, a escala, as saídas em tensão e em corrente e a leitura por períodos ([decisão 53](decisoes/53-uma-medida-traz-a-qualidade.md)). A cópia e a mudança de nome (E06 e E07) estão repetidas na folha, com os sensores.
+- [x] **E2, os blocos** (E21 a E40, e as duas vistas da E09), na bancada: soma, ganho, integrador, atrasos, comparador, PID e estado, os mesmos em circuito e em diagrama ([decisão 54](decisoes/54-um-bloco-duas-vistas.md)).
+- [x] **E3, o carretel e as passagens** (E41 a E60), na bancada: a posição intermédia no ar e no óleo, a redutora, a reguladora de caudal e a bomba comandadas, o cartão, o amplificador e os solenoides ([decisão 55](decisoes/55-a-abertura-parcial-entra-na-rede.md)).
+- [x] **E4, o cilindro em malha fechada** (E61 a E70): os ensaios passam na bancada ([decisão 56](decisoes/56-a-malha-fechada-do-cilindro.md)) e na folha, em ar e em óleo ([decisão 61](decisoes/61-uma-malha-na-folha.md)). Os projetos «Posição pneumática com carga» e «Posição hidráulica com carga» estão nos exemplos, vistos pelo utilizador em 30/12/2026.
+- [x] **E5, falhas e integração** (E71 a E80): a E71 a E77 passam na bancada ([decisão 57](decisoes/57-o-que-nao-muda-o-resultado.md)). Na folha, cada uma das 59 fichas tem a prova dela (E78), os projetos de antes dão os mesmos estados (E79), e oito malhas correm em tempo real dentro dos limites (E80) ([decisão 61](decisoes/61-uma-malha-na-folha.md)).
+
+As peças:
+
+- [x] **Sensores** (20), nas duas partes: pressão, caudal e posição. Desenhos aprovados e peças provadas em 30/12/2026 (`tests/pecas/sensores.rs` e `ligacao_sensores.rs`), com a E06 e a E07 repetidas na folha, e aprovadas a trabalhar no mesmo dia. Regras na [decisão 58](decisoes/58-a-peca-que-mede-da-o-nome.md). Os analógicos já vêm de um `.ct`; `PressureSwitchE` ainda não.
+- [x] **Blocos de controlo** (18), em circuito e em diagrama, e **controladores** (3): comparador, PID e de estado. Desenhos aprovados e peças provadas em 30/12/2026 (`tests/pecas/controle.rs` e `ligacao_controle.rs`), e aprovadas a trabalhar no mesmo dia. Regras na [decisão 59](decisoes/59-os-blocos-na-folha.md). As três placas já vêm de um `.ct`.
+- [x] **Proporcionais** (18): válvulas, reguladores, bomba, solenoides, amplificadores e cartão de valor pedido. Desenhos aprovados e peças provadas em 30/12/2026 (`tests/pecas/proporcionais.rs`, `proporcionais_ar.rs`, `proporcionais_oleo.rs` e `ligacao_proporcionais.rs`), aprovadas a trabalhar no mesmo dia. Regras na [decisão 60](decisoes/60-os-proporcionais-na-folha.md). `VSolProp` e `PropValve` já vêm de um `.ct`.
 
 **Pronto quando:** um cilindro seguir a posição pedida, com o PID a corrigir uma mudança de carga.
 
 ### 9. Do lote I: imagem, régua e ferramentas da folha
 
-- [ ] **Imagem na folha** e **régua de distâncias** do cilindro, com os sensores no sítio.
-- [ ] **Ferramentas da folha** (5): texto, formas, indicador de estado e lista de peças, também a importar.
+Desenhos aprovados e ferramentas provadas em 31/12/2026, na [decisão 62](decisoes/62-as-ferramentas-da-folha.md). Aprovadas a trabalhar no mesmo dia, o que fechou as 415 peças de então.
 
-**Pronto quando:** as sete fichas estiverem provadas e vierem de um `.ct`, e a régua puser cada sensor onde o cilindro o atua.
+- [x] **Imagem na folha** e **régua de distâncias** do cilindro, com os sensores no sítio (`tests/pecas/ferramentas.rs` e `regua.rs`). As réguas dos exemplos `.ct` entram todas.
+- [x] **Ferramentas da folha** (5): texto, retângulo, elipse, indicador de estado e lista de peças (`tests/pecas/ferramentas.rs` e `indicador.rs`). As 75 listas dos exemplos `.ct` entram.
+
+**Pronto quando:** as sete fichas estiverem provadas, a régua, o texto e a lista vierem de um `.ct`, e a régua puser cada sensor onde o cilindro o atua. O retângulo, a elipse, a imagem e o indicador de estado provam-se só dentro do programa (guardar, reabrir e exportar), porque nenhum exemplo `.ct` os tem.
 
 ### 10. Fecho e publicação
 
-- [ ] A lista sem nenhuma peça da 0.0.4A por provar, e os 183 exemplos `.ct` ao alcance completos e a simular.
-- [ ] Projetos das versões anteriores abertos e simulados sem perdas.
-- [ ] Medir a fluidez no computador, no tablet, no telemóvel e no navegador, com o projeto mais pesado.
-- [ ] Experimentar a página num telemóvel verdadeiro e em Firefox, Chrome, Edge e Safari.
-- [ ] Publicar a página no GitHub Pages, só nas tags `v*`, e sem a LE01.
-- [ ] Os quatro README com a versão do navegador, imagens novas e o CHANGELOG.
+- [x] A lista sem nenhuma peça da 0.0.4A por provar, e os 183 exemplos `.ct` ao alcance completos e a simular. Em 31/12/2026 aprovou-se a última das 416, e cada exemplo correu com os comandos acionados: todos respondem (`os_exemplos_completos_trabalham`, em `tests/ficheiros/fluidsim/exemplos.rs`).
+- [x] Projetos das versões anteriores abertos e simulados sem perdas. Em 31/12/2026, os 216 ficheiros que vinham com a 0.0.1, 0.0.1A, 0.0.1B, 0.0.2 e 0.0.3 têm as mesmas ligações e a mesma simulação que nas versões 0.0.2 e 0.0.3. A única diferença é o ritmo dos cilindros de ar no Ciclo Eletropneumático ([decisão 27](decisoes/27-ar-em-volumes.md)).
+- [ ] Medir a fluidez no computador, no tablet, no telemóvel e no navegador, com o projeto mais pesado. No computador está medida em 31/12/2026: a LE01 e as oito malhas cumprem. No navegador, no mesmo computador e no mesmo dia, a LE01 e um projeto com uma malha cumprem; oito malhas andam a 0,44 do tempo, sem bloquear a página. No tablet, a aplicação anda a tempo com 79 a 105 imagens por segundo; a página, depois de se refazer só o que muda ([decisão 63](decisoes/63-fazer-so-o-que-muda.md)), também anda a tempo, com 70 imagens num projeto leve e 30 a 39 na LE01 e com uma malha ([decisão 61](decisoes/61-uma-malha-na-folha.md)). Falta o telemóvel, que por decisão de 31/12/2026 se mede depois de publicar.
+- [ ] Experimentar a página num telemóvel verdadeiro e em Firefox, Chrome, Edge e Safari. Fica para depois da publicação.
+- [ ] Publicar a página no GitHub Pages, só com uma versão, e sem a LE01. O `release.yml` já o faz, e o «Source» do Pages está em «GitHub Actions» desde 31/12/2026; falta a primeira publicação, com a versão.
+- [x] Os quatro README com a versão do navegador, imagens novas e o CHANGELOG.
 
 ## 0.0.x: o que ficou para depois da 0.0.4A
 

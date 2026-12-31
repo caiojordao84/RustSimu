@@ -171,6 +171,36 @@ pub(super) fn with_lights(file: &str, lights: &str) -> Option<ParsedSvgSymbol> {
     Some(symbol)
 }
 
+/// Separa o ficheiro de um sensor do estado dele. Ver [`with_sensor_state`].
+pub(crate) const SENSING: &str = "#sinal=";
+
+/// Um sensor com as marcas, a haste e as saídas neste estado.
+pub(super) fn with_sensor_state(rest: &str, look: u64) -> Option<ParsedSvgSymbol> {
+    use crate::symbols::sensors::{composed, Shown};
+    let text = composed(&super::source(rest)?, Shown::unpack(look));
+    super::parse_svg_content(&text).ok()
+}
+
+/// Separa o ficheiro de uma peça de controlo da posição da marca na régua.
+pub(crate) const RULER: &str = "#regua=";
+
+/// Uma peça de controlo com a marca nesta posição.
+pub(super) fn with_ruler(rest: &str, look: u64) -> Option<ParsedSvgSymbol> {
+    let text = crate::symbols::control::composed(&super::source(rest)?, look);
+    super::parse_svg_content(&text).ok()
+}
+
+/// Separa o ficheiro de uma peça elétrica dos proporcionais do tipo e do estado dela.
+pub(crate) const PROPORTIONAL: &str = "#proporcional=";
+
+/// Uma peça elétrica dos proporcionais neste estado: `1156:21`.
+pub(super) fn with_command(rest: &str, state: &str) -> Option<ParsedSvgSymbol> {
+    let (tipo, look) = state.split_once(':')?;
+    let (tipo, look) = (tipo.parse().ok()?, look.parse().ok()?);
+    let text = crate::symbols::proportional::composed(&super::source(rest)?, tipo, look);
+    super::parse_svg_content(&text).ok()
+}
+
 /// Marca o desenho de uma bobina normal com retenção. Ver [`with_latching_band`].
 pub(crate) const LATCHING_COIL: &str = "#retencao";
 

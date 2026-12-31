@@ -4,14 +4,16 @@
 //! guarda o tempo, que tipo tem uma bobina temporizada, que números leva um contacto)
 //! está só aqui.
 
-use crate::model::{GraphicLineStyle, PneuFlowUnit, PneuPressureUnit, SchematicItem};
+use crate::model::{GraphicLineStyle, PneuFlowUnit, PneuPressureUnit, SchematicItem, TextSide};
 use crate::project::cables::CableChange;
 use crate::project::numbering::WireChange;
 use crate::sim::timers::{self, TimerScaleMultiplier};
 use crate::symbols::config::{
     apply_native_actuator_config, parse_native_actuator_config, CoilPattern,
 };
-use crate::symbols::params::{self, lamps, passives, semiconductors, supply::PRESSURE, Kind};
+use crate::symbols::params::{
+    self, control, lamps, passives, ruler, semiconductors, supply::PRESSURE, Kind,
+};
 use crate::symbols::pneu::valvula::ConfigValvula;
 use crate::symbols::{detect_contact_kind, symbol_of};
 use crate::text::i18n::AppLanguage;
@@ -87,6 +89,7 @@ pub enum Change {
     TextMode(i32),
     /// Orientação em quartos de volta: 0 a 3 (0°, 90°, 180°, 270°).
     TextOrientation(i32),
+    TextSide(TextSide),
     /// Cor própria de um elemento (`0xRRGGBB`); 0 volta à cor de sempre.
     Color(i32),
     /// Formas: estilo do traço.
@@ -99,12 +102,19 @@ pub enum Change {
     Fill(bool),
     /// Retângulo: cantos arredondados.
     Rounded(bool),
+    /// Retângulo, círculo e imagem: à frente do esquema.
+    Front(bool),
+    /// Imagem: não se deforma ao esticar.
+    KeepRatio(bool),
     /// Arco: ângulo inicial em graus, como se escreveu.
     ArcStart(String),
     /// Arco: varredura em graus, como se escreveu.
     ArcSweep(String),
     /// Tabela de peças: as do projeto ou só as da folha.
     TableScope(crate::sheet::parts_table::Scope),
+    TableOrder(crate::sheet::parts_table::Order),
+    /// Uma linha por aparelho, sem juntar os iguais.
+    TableEach(bool),
     /// Tabela de peças: colunas em que se divide; 0 é o que couber na folha.
     TableColumns(i32),
     /// Arco: varredura em graus (90, 180, 270 ou a atual com o sinal trocado).
@@ -337,12 +347,27 @@ pub fn apply(item: &mut SchematicItem, change: Change) {
             if key == passives::BANDS {
                 crate::symbols::bands::settle(item);
             }
+            // Sem sensor, a linha da régua fica livre para outro.
+            if let Some(k) = (ruler::NAME.iter()).position(|n| *n == key && text.trim().is_empty())
+            {
+                for other in [ruler::START[k], ruler::END[k]] {
+                    crate::symbols::params::set(item, other, "");
+                }
+            }
+            // Sem sensor, a linha da régua fica livre para outro.
+            if let Some(k) = (ruler::NAME.iter()).position(|n| *n == key && text.trim().is_empty())
+            {
+                for other in [ruler::START[k], ruler::END[k]] {
+                    crate::symbols::params::set(item, other, "");
+                }
+            }
             // A curva de um fusível, o tipo de um díodo e a cor de um LED trazem os valores típicos.
             for (other, value) in passives::typical(key, &text) {
                 crate::symbols::params::set(item, other, &value);
             }
             let part = item.tipo.to_string();
-            if let Some((by, value)) = lamps::typical(&part, key) {
+            let chosen = lamps::typical(&part, key).or_else(|| control::typical(&part, key));
+            if let Some((by, value)) = chosen {
                 crate::symbols::params::set(item, by, value);
             }
             for (other, value) in semiconductors::typical(&part, key, &text) {
@@ -356,6 +381,38 @@ pub fn apply(item: &mut SchematicItem, change: Change) {
         }
         Change::Fault(key, on) => crate::symbols::params::set_fault(item, key, on),
         Change::Valve(code) => set_valve(item, code),
+        // Mexe também nos fios: faz-se no documento.
+        Change::Cable(_) | Change::Symbol(_) => {}
+        // Não são desta peça.
+        Change::Detector(_) | Change::WireColor(_) => {}
+        Change::Text(_)
+        | Change::TextSize(_)
+        | Change::TextSizeAdjust(_)
+        | Change::TextBold(_)
+        | Change::TextMode(_)
+        | Change::TextOrientation(_)
+        | Change::TextSide(_)
+        | Change::Front(_)
+        | Change::KeepRatio(_)
+        | Change::TableScope(_)
+        | Change::TableOrder(_)
+        | Change::TableEach(_)
+        | Change::TableColumns(_)
+        | Change::LineStyle(_)
+        | Change::StrokeWidth(_)
+        | Change::StrokeAdjust(_)
+        | Change::Fill(_)
+        | Change::Rounded(_)
+        | Change::ArcStart(_)
+        | Change::ArcSweep(_)
+        | Change::ArcSweepDegrees(_) => change_drawing(item, change),
+    }
+}
+
+/// O que não é uma peça: textos, tabelas, figuras e imagens. O que não lhes diz respeito não muda
+/// nada.
+fn change_drawing(item: &mut SchematicItem, change: Change) {
+    match change {
         Change::Text(_)
         | Change::TextBold(_)
         | Change::TextMode(_)
@@ -370,9 +427,16 @@ pub fn apply(item: &mut SchematicItem, change: Change) {
             change_text(item, change);
         }
         Change::TableScope(scope) if item.is_parts_table() => scope.set(item),
+        Change::TableOrder(order) if item.is_parts_table() => order.set(item),
+        Change::TableEach(each) if item.is_parts_table() => {
+            crate::sheet::parts_table::set_one_per_device(item, each);
+        }
         Change::TableColumns(n) if item.is_parts_table() => {
             item.extra_int2 = n.clamp(0, crate::sheet::parts_table::MAX_COLUMNS);
         }
+        Change::TextSide(side) if item.tipo == 8 => item.set_text_side(side),
+        Change::Front(front) if item.has_layer() => item.set_in_front(front),
+        Change::KeepRatio(keep) if item.is_image() => item.set_keeps_ratio(keep),
         Change::LineStyle(_)
         | Change::StrokeWidth(_)
         | Change::StrokeAdjust(_)
@@ -387,27 +451,7 @@ pub fn apply(item: &mut SchematicItem, change: Change) {
         {
             change_arc(item, change);
         }
-        // Mexe também nos fios: faz-se no documento.
-        Change::Cable(_) | Change::Symbol(_) => {}
-        // Não são desta peça.
-        Change::Detector(_)
-        | Change::WireColor(_)
-        | Change::Text(_)
-        | Change::TextSize(_)
-        | Change::TextSizeAdjust(_)
-        | Change::TextBold(_)
-        | Change::TextMode(_)
-        | Change::TextOrientation(_)
-        | Change::TableScope(_)
-        | Change::TableColumns(_)
-        | Change::LineStyle(_)
-        | Change::StrokeWidth(_)
-        | Change::StrokeAdjust(_)
-        | Change::Fill(_)
-        | Change::Rounded(_)
-        | Change::ArcStart(_)
-        | Change::ArcSweep(_)
-        | Change::ArcSweepDegrees(_) => {}
+        _ => {}
     }
 }
 

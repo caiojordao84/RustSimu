@@ -453,7 +453,10 @@ pub fn desenho_da_peca<'a>(item: &SchematicItem, classe: &'a str) -> Cow<'a, str
     if classe == SELETORA && params::choice(item, CONTROL) == Some(MUSHROOM) {
         return Cow::Borrowed(SELETORA_COGUMELO);
     }
-    super::cilindro::desenho(item, classe)
+    match super::regua::desenho_da_folha(item, classe) {
+        Cow::Owned(regua) => Cow::Owned(regua),
+        Cow::Borrowed(_) => super::cilindro::desenho(item, classe),
+    }
 }
 
 /// Quantos passos tem o curso de cada carretel do amplificador na permilagem desenhada.

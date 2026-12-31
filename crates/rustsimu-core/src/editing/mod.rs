@@ -10,7 +10,9 @@ pub mod splice;
 mod tags;
 pub mod transform;
 
-use crate::model::{transform_offset, transform_offset_f32, SchematicDocument, SchematicItem};
+use crate::model::{
+    transform_offset, transform_offset_f32, SchematicDocument, SchematicItem, SheetImage, SINAL,
+};
 use crate::symbols::identity::item_bounds;
 use crate::symbols::params::{self, supply::PRESSURE};
 use crate::symbols::{
@@ -136,6 +138,11 @@ pub fn item_hits_point(item: &SchematicItem, wx: i32, wy: i32) -> bool {
 pub fn hit_test_all(items: &[SchematicItem], wx: i32, wy: i32) -> Vec<i32> {
     let mut hits = Vec::new();
     for item in items.iter().rev() {
+        if item.in_front() && item_hits_point(item, wx, wy) {
+            hits.push(item.id);
+        }
+    }
+    for item in items.iter().rev() {
         if !item.is_wire() && !item.is_graphic_object() && item_hits_point(item, wx, wy) {
             hits.push(item.id);
         }
@@ -146,7 +153,7 @@ pub fn hit_test_all(items: &[SchematicItem], wx: i32, wy: i32) -> Vec<i32> {
         }
     }
     for item in items.iter().rev() {
-        if item.is_graphic_object() && item_hits_point(item, wx, wy) {
+        if item.is_graphic_object() && !item.in_front() && item_hits_point(item, wx, wy) {
             hits.push(item.id);
         }
     }
@@ -196,10 +203,30 @@ pub fn constrain_shape(line: bool, from: (i32, i32), to: (i32, i32), shift: bool
     }
 }
 
-/// As figuras, os cabos e os fios esticam-se por uma ponta.
+/// Para onde vai a ponta de `item` levada a `to`, com a outra em `from`: como em
+/// [`constrain_shape`] e, numa imagem, na proporção dela.
+pub fn stretched_end(
+    item: &SchematicItem,
+    from: (i32, i32),
+    to: (i32, i32),
+    shift: bool,
+) -> (i32, i32) {
+    let ratio = item.image_box_ratio().filter(|_| item.keeps_ratio());
+    let Some(ratio) = ratio else {
+        let line = item.tipo == 1 || item.is_cable();
+        return constrain_shape(line, from, to, shift && !item.is_image());
+    };
+    let (dx, dy) = ((to.0 - from.0) as f32, (to.1 - from.1) as f32);
+    let least = crate::symbols::grid_norm::GRID_STEP as f32 * 2.0;
+    let width = dx.abs().max(dy.abs() * ratio).max(least);
+    let side = |d: f32, size: f32| (size * if d < 0.0 { -1.0 } else { 1.0 }).round() as i32;
+    (from.0 + side(dx, width), from.1 + side(dy, width / ratio))
+}
+
+/// As figuras, as imagens, os cabos e os fios esticam-se por uma ponta.
 pub fn can_stretch(item: &SchematicItem) -> bool {
     let wire = item.is_wire() && !item.is_hose_trunk() && !item.is_hose_port();
-    item.is_vector_graphic() || item.is_cable() || wire
+    item.is_vector_graphic() || item.is_image() || item.is_cable() || wire
 }
 
 /// A ponta da figura, do cabo ou do fio `item` a menos de `reach` de `(x, y)`: 0 a primeira, 1 a
@@ -477,6 +504,10 @@ pub fn draw_wire(
         }
         return;
     }
+    let tipo = match bears_signal(&doc.items, from) || bears_signal(&doc.items, to) {
+        true => SINAL,
+        false => tipo,
+    };
     // Começar a meio de um fio liga-o: o nó só se desenha no primeiro troço.
     if first && crate::project::wires::needs_junction(&doc.items, from.0, from.1) {
         let id = doc.next_id();
@@ -493,6 +524,12 @@ pub fn draw_wire(
         doc.items.push(SchematicItem::new_junction(id, to.0, to.1));
     }
     doc.sim.invalidate_cache();
+}
+
+/// Se neste ponto está o borne de um bloco de um diagrama, que só recebe linhas de sinal.
+pub(crate) fn bears_signal(items: &[SchematicItem], at: (i32, i32)) -> bool {
+    let mut blocks = (items.iter()).filter(|i| crate::symbols::control::DIAGRAM.contains(&i.tipo));
+    blocks.any(|i| crate::sim::graph::item_pin_points(i).contains(&at))
 }
 
 /// Os condutores que a ferramenta `tipo` traça ao mesmo tempo; vazio num fio só.
@@ -695,31 +732,26 @@ pub fn place_shape(
 }
 
 /// Tamanho de uma imagem na folha: 48 u de largura e a altura na mesma proporção
-/// (entre 18 e 96 u); sem conseguir ler a imagem, 48 × 36.
-pub fn image_size(bytes: &[u8]) -> (i32, i32) {
-    match image::load_from_memory(bytes) {
-        Ok(img) => {
-            let (w, h) = (img.width().max(1) as f32, img.height().max(1) as f32);
-            let target_w = 48.0_f32;
-            let target_h = (target_w * (h / w)).clamp(18.0, 96.0);
-            (target_w.round() as i32, target_h.round() as i32)
-        }
-        Err(_) => (48, 36),
-    }
+/// (entre 18 e 96 u).
+pub fn image_size(image: &SheetImage) -> (i32, i32) {
+    let ratio = image.ratio().unwrap_or(4.0 / 3.0);
+    (48, (48.0 / ratio).clamp(18.0, 96.0).round() as i32)
 }
 
-/// Põe a imagem `path` com o canto em `at`, alinhada à grelha, e devolve o seu número.
-pub fn place_image(
-    doc: &mut SchematicDocument,
-    path: &std::path::Path,
-    at: (i32, i32),
-    size: (i32, i32),
-) -> i32 {
-    let (x, y, w, h) =
-        crate::symbols::grid_norm::normalize_image_bounds_to_grid(at.0, at.1, size.0, size.1);
+/// Põe a imagem com o centro perto de `center`, alinhada à grelha, e devolve o seu número.
+pub fn place_image(doc: &mut SchematicDocument, image: SheetImage, center: (f32, f32)) -> i32 {
+    let (w, h) = image_size(&image);
+    let corner = |c: f32, size: i32| (c - size as f32 / 2.0).round() as i32;
+    let (x, y, w, h) = crate::symbols::grid_norm::normalize_image_bounds_to_grid(
+        corner(center.0, w),
+        corner(center.1, h),
+        w,
+        h,
+    );
     let id = doc.next_id();
     let mut item = SchematicItem::new_graphic(id, 9, x, y, x + w, y + h);
-    item.trailing_str = path.to_string_lossy().to_string();
+    item.trailing_str = image.name().to_string();
+    item.picture = Some(image);
     doc.items.push(item);
     id
 }

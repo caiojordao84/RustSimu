@@ -90,6 +90,8 @@ impl SheetTokens {
 }
 
 /// Cor de um tubo de óleo fora da simulação.
+/// Uma linha de sinal, que não é um condutor.
+pub const SIGNAL_INK: Color = Color::from_rgb(0.43, 0.16, 0.85);
 pub const OIL_TUBE_INK: Color = Color::from_rgb(0.48, 0.29, 0.07);
 
 /// Contorno para um fio que se confunde com o fundo, ou `None` se se vê bem.

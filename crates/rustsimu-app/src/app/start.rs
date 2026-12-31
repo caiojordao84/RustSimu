@@ -12,10 +12,10 @@ use crate::app::files::{auto_save, open_file, refresh_projects, show_example};
 use crate::app::language::{self, language, show_language};
 use crate::app::link::Link;
 use crate::app::state::{self, Folders, State};
-use crate::app::{files, open, pace, recover};
+use crate::app::{files, open, recover};
 use crate::sheet::draw::{draw_on_gpu, start_worker};
 use crate::sheet::edit::{self, wiring_shown};
-use crate::sheet::simulation::{self, after_sim_change, PanelModels};
+use crate::sheet::simulation::{self, PanelModels};
 use crate::sheet::{pages, panel, screens, touch, tree, view};
 use crate::windows::{
     articles, checks, circuits, conductors, drive, help, meters, prices, report, reports,
@@ -124,17 +124,9 @@ fn connect(ui: &AppWindow, link: &Link) {
 fn start_clocks(ui: &AppWindow, state: &Rc<RefCell<State>>) {
     let (weak, st) = (ui.as_weak(), Rc::downgrade(state));
     let period = Duration::from_millis(state.borrow().tick_ms().max(10));
-    let rhythm = pace::Rhythm::default();
     let tick = move || {
         if let (Some(ui), Some(st)) = (weak.upgrade(), st.upgrade()) {
-            let s = &mut *st.borrow_mut();
-            // Com um passo ainda a meio, espera-se pela vez seguinte, e então dão-se dois.
-            if s.running && !s.paused && !s.engine.is_busy() {
-                let steps = rhythm.steps(Duration::from_millis(s.tick_ms()));
-                if s.advance(steps, || simulation::notify(&ui)) {
-                    pace::timed("painel", || after_sim_change(&ui, s));
-                }
-            }
+            simulation::go_on(&ui, &mut st.borrow_mut());
         }
     };
     let (weak, st) = (ui.as_weak(), Rc::downgrade(state));

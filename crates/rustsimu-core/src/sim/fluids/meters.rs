@@ -1,6 +1,6 @@
 //! Os medidores de ar da folha: o que põem no cálculo e o que leem dele.
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 
 use fluidos::motor::{Dispositivo, MotorFluidos};
 
@@ -10,11 +10,13 @@ use super::treatment::kpa;
 use crate::model::{ItemSimState, SchematicItem};
 use crate::symbols::params::{self, air::NOMINAL_FLOW, flow::SWITCH_PRESSURE, meters as p};
 use crate::symbols::pneu::medidores as v;
+use crate::symbols::pneu::sensores;
 use crate::symbols::pneu::symbols::estado_do_manometro;
 
 /// Se só lê, sem nada seu no cálculo.
 pub(super) fn only_reads(class: &str) -> bool {
     matches!(class, v::MANOMETRO | v::DIFERENCIAL | v::INDICADOR)
+        || sensores::DE_AR.contains(&class) && !sensores::e_de_vazao(class)
 }
 
 impl AirPart<'_> {
@@ -23,7 +25,7 @@ impl AirPart<'_> {
         if only_reads(self.class) {
             return true;
         }
-        if !v::e_de_vazao(self.class) {
+        if !v::e_de_vazao(self.class) && !sensores::DE_AR.contains(&self.class) {
             return false;
         }
         let id = self.id();

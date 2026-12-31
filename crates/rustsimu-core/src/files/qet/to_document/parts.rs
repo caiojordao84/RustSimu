@@ -63,6 +63,8 @@ impl PageReader<'_> {
         item.subvariant = number("cade_subvariant").unwrap_or(0);
         item.extra_int1 = number("cade_extra1").unwrap_or(0);
         item.extra_int2 = number("cade_extra2").unwrap_or(0);
+        // O preenchimento.
+        item.show_value = number("cade_show_value").unwrap_or(item.show_value);
         if item.is_cable() {
             let text = |name| attributes.get(name).cloned().unwrap_or_default();
             item.tag = (el.labels.first().cloned()).unwrap_or(text(CABLE_NAME));

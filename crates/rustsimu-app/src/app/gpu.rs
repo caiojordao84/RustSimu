@@ -24,7 +24,11 @@ use native::{image, Gl, Saved};
 #[cfg(target_arch = "wasm32")]
 use web::{image, Gl, Saved};
 
+use rustsimu_core::base::scene::changes::{Area, Drawing};
 use rustsimu_core::base::scene::{self, Horizontal, PathStep, Shape, Vertical};
+
+/// Em quantos retângulos se refaz o que mudou, no máximo: cada um é uma volta pela lista de formas.
+const PATCHES: usize = 6;
 
 const INTER: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -50,6 +54,8 @@ pub struct GpuSheet {
     pictures: HashMap<u64, ImageId>,
     /// Textura onde a folha é desenhada, com o tamanho em píxeis físicos.
     target: Option<(ImageId, u32, u32)>,
+    /// O que está na textura, para só se refazer o que mudar.
+    drawn: Option<Drawing>,
 }
 
 impl GpuSheet {
@@ -101,6 +107,7 @@ impl GpuSheet {
             max_texture,
             pictures: HashMap::new(),
             target: None,
+            drawn: None,
         })
     }
 
@@ -110,15 +117,19 @@ impl GpuSheet {
     }
 
     /// Desenha as formas, em píxeis lógicos, numa textura `width` × `height` físicos.
-    /// Devolve a imagem para o Slint quando a textura é nova.
+    /// Devolve a imagem para o Slint quando a textura é nova. Com `same_place`, a vista é a do
+    /// desenho anterior e só se refaz o que mudou nela.
     pub fn render(
         &mut self,
-        shapes: &[Shape],
+        shapes: Vec<Shape>,
+        same_place: bool,
         width: u32,
         height: u32,
         dpr: f32,
     ) -> Option<slint::Image> {
         let (width, height) = (width.max(1), height.max(1));
+        let drawing = Drawing::new(shapes);
+        let before = self.drawn.take().filter(|_| same_place);
         let mut fresh = None;
         let id = match self.target {
             Some((id, w, h)) if (w, h) == (width, height) => id,
@@ -144,39 +155,68 @@ impl GpuSheet {
                 id
             }
         };
+        let whole = [0, 0, width, height];
+        let patches = match before.filter(|_| fresh.is_none()) {
+            Some(before) => patches(&drawing.changes(&before, PATCHES), whole, dpr),
+            None => vec![whole],
+        };
+        if patches.is_empty() {
+            self.drawn = Some(drawing);
+            return None;
+        }
         // O Skia (o desenho do Slint no Android) guarda o estado do OpenGL e não sabe
         // que outro desenhou: repõe-se tudo o que o femtovg muda.
         // SAFETY: o contexto é o atual, dado pelo aviso de desenho do Slint.
         let saved = unsafe { Saved::save(&self.gl) };
         self.canvas.set_size(width, height, 1.0);
         self.canvas.set_render_target(RenderTarget::Image(id));
-        self.canvas
-            .clear_rect(0, 0, width, height, Color::rgba(0, 0, 0, 0));
-        self.canvas.reset_transform();
-        self.canvas.scale(dpr, dpr);
-        self.draw(shapes);
+        for patch in patches {
+            let [x, y, w, h] = patch;
+            self.canvas.clear_rect(x, y, w, h, Color::rgba(0, 0, 0, 0));
+            self.canvas.reset_transform();
+            let [left, top, across, down] = patch.map(|v| v as f32);
+            match patch == whole {
+                true => self.canvas.reset_scissor(),
+                false => self.canvas.scissor(left, top, across, down),
+            }
+            self.canvas.scale(dpr, dpr);
+            let shown = Area {
+                x0: left / dpr,
+                y0: top / dpr,
+                x1: (left + across) / dpr,
+                y1: (top + down) / dpr,
+            };
+            self.draw(&drawing, shown);
+        }
+        self.drawn = Some(drawing);
         self.canvas.flush();
         // SAFETY: o mesmo contexto de `save`.
         unsafe { saved.restore(&self.gl) };
         fresh
     }
 
-    fn draw(&mut self, shapes: &[Shape]) {
+    /// Desenha as formas que tocam em `shown`; as outras não se veriam.
+    fn draw(&mut self, drawing: &Drawing, shown: Area) {
         // Traços seguidos com o mesmo traço vão num só caminho: a grelha e os fios
         // são centenas de linhas, e cada caminho é um desenho à parte no OpenGL.
         let mut pending: Option<(Path, &scene::OwnedStroke)> = None;
-        for shape in shapes {
+        for (shape, placed) in drawing.shapes.iter().zip(&drawing.placed) {
+            let hidden = placed.area.is_some_and(|area| !area.meets(shown));
             if let Shape::Stroke(path, s) = shape {
-                match &mut pending {
-                    Some((joined, same)) if *same == s => add_steps(joined, path),
-                    _ => {
-                        self.stroke_pending(pending.take());
-                        pending = Some((path_of(path), s));
-                    }
+                // Uma forma escondida também separa os caminhos: assim um bocado sai igual ao todo.
+                if !pending.as_ref().is_some_and(|(_, same)| *same == s) {
+                    self.stroke_pending(pending.take());
+                    pending = Some((Path::new(), s));
+                }
+                if let (Some((joined, _)), false) = (&mut pending, hidden) {
+                    add_steps(joined, path);
                 }
                 continue;
             }
             self.stroke_pending(pending.take());
+            if hidden {
+                continue;
+            }
             match shape {
                 Shape::Fill(path, color) => {
                     let paint = Paint::color(color_of(*color));
@@ -195,7 +235,9 @@ impl GpuSheet {
     }
 
     fn stroke_pending(&mut self, pending: Option<(Path, &scene::OwnedStroke)>) {
-        let Some((path, s)) = pending else { return };
+        let Some((path, s)) = pending.filter(|(path, _)| !path.is_empty()) else {
+            return;
+        };
         let mut paint = Paint::color(color_of(s.color))
             .with_line_width(s.width)
             .with_line_cap(match s.line_cap {
@@ -272,6 +314,28 @@ impl GpuSheet {
             .canvas
             .fill_text(t.position.x, t.position.y + dy, &t.content, &paint);
     }
+}
+
+/// Os retângulos em píxeis físicos inteiros, dentro da textura `whole`. Se já são mais de metade dela,
+/// sai mais barato refazê-la toda.
+fn patches(areas: &[Area], whole: [u32; 4], dpr: f32) -> Vec<[u32; 4]> {
+    let [_, _, width, height] = whole;
+    let inside = |v: f32, most: u32| (v.max(0.0) as u32).min(most);
+    let patches: Vec<_> = (areas.iter())
+        .map(|a| {
+            let (x, y) = (inside(a.x0 * dpr, width), inside(a.y0 * dpr, height));
+            let (right, bottom) = ((a.x1 * dpr).ceil(), (a.y1 * dpr).ceil());
+            [x, y, inside(right, width) - x, inside(bottom, height) - y]
+        })
+        .filter(|[_, _, w, h]| *w > 0 && *h > 0)
+        .collect();
+    let surface: u64 = (patches.iter())
+        .map(|[_, _, w, h]| u64::from(*w) * u64::from(*h))
+        .sum();
+    if surface * 2 > u64::from(width) * u64::from(height) {
+        return vec![whole];
+    }
+    patches
 }
 
 fn color_of(c: scene::Color) -> Color {

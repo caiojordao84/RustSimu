@@ -5,6 +5,7 @@ use super::SheetView;
 use crate::base::scene::{Color, Frame, Horizontal, Point, Size, Text, Vertical};
 use crate::model::{transform_offset_f32, ItemSimState, SchematicItem};
 use crate::sheet::labels;
+use crate::symbols::held;
 use crate::symbols::pneu::{
     cilindro, giratorios, hidraulica, palette, svg_editaveis, symbols as pneu, valvulas_fixas,
 };
@@ -65,7 +66,7 @@ impl<'a> SheetView<'a> {
         // Bornes elétricos de pressostatos e conversores: o nome vem das propriedades.
         if self.shows_pin_names() {
             for (name, at) in labels::fluid_pin_labels(item) {
-                self.draw_pin_name(frame, name, at);
+                self.draw_pin_name(frame, name, at, labels::PIN_TEXT);
             }
         }
         self.draw_tag(frame, item, self.fluid_label(item));
@@ -98,7 +99,9 @@ impl<'a> SheetView<'a> {
     ) -> String {
         palette::ensure_svg_registrados();
         if !self.sim_running {
-            return pneu::chave_parada(item, slug);
+            let held = self.doc.sim.held.contains(&item.id);
+            let held = held.then(|| held::valve_drawing(item, slug)).flatten();
+            return held.unwrap_or_else(|| pneu::chave_parada(item, slug));
         }
         let drawn = valvulas_fixas::desenho_da_peca(item, slug);
         if let Some(key) = pneu::chave_animada(&drawn, st.timer_elapsed_ms) {
@@ -113,7 +116,7 @@ impl<'a> SheetView<'a> {
         }
     }
 
-    /// A pressão do ramo, dentro do visor do manómetro.
+    /// A pressão do ramo, dentro do visor do manómetro, ou o que um sensor lê.
     fn draw_gauge_reading(
         &self,
         frame: &mut Frame,
@@ -121,17 +124,18 @@ impl<'a> SheetView<'a> {
         slug: &str,
         st: &ItemSimState,
     ) {
-        let (dx, dy) = svg_editaveis::centro_da_leitura(slug, item.orientation);
-        let reading = pneu::leitura_manometro(slug, st.timer_elapsed_ms);
-        frame.fill_text(Text {
-            position: self.world_to_screen(item.x1 as f32 + dx, item.y1 as f32 + dy),
-            color: self.tokens().ink,
-            size: self.letter(labels::reading_text(slug, &reading)),
-            content: reading,
-            horizontal_alignment: Horizontal::Center,
-            vertical_alignment: Vertical::Center,
-            ..Text::default()
-        });
+        let shown = svg_editaveis::leituras(slug, item.orientation, st.timer_elapsed_ms);
+        for ((dx, dy), reading) in shown {
+            frame.fill_text(Text {
+                position: self.world_to_screen(item.x1 as f32 + dx, item.y1 as f32 + dy),
+                color: self.tokens().ink,
+                size: self.letter(labels::reading_text(slug, &reading)),
+                content: reading,
+                horizontal_alignment: Horizontal::Center,
+                vertical_alignment: Vertical::Center,
+                ..Text::default()
+            });
+        }
     }
 
     /// Os bornes do desenho, se a peça se liga a fios ou tubos.

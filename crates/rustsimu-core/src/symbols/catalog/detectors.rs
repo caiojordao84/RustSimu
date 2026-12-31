@@ -421,6 +421,23 @@ pub(super) fn symbols() -> Vec<SymbolDef> {
             ],
             bounds: (-27, -57, 39, 5),
         },
+        // 7577: Pressostato eletrônico de ar NA. A via de ar está no pressostato com a mesma TAG.
+        SymbolDef {
+            tipo: 7577,
+            category: SymbolCategory::Detectors,
+            name: "Pressostato Eletrônico de Ar NA",
+            short_label: "Pressostato de ar",
+            default_tag: "-B",
+            default_value: "PNP",
+            pins: vec![
+                nume_pin(0, "+", 5, 0),
+                nume_pin(1, "-", 5, 45),
+                nume_pin(2, "Q", 35, 15),
+            ],
+            idle_cmds: &[],
+            active_cmds: &[],
+            bounds: (-47, 0, 34, 60),
+        },
         // 7588: Pressostato / Vacuostato NF
         SymbolDef {
             tipo: 7588,

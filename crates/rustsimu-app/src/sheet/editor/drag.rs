@@ -203,8 +203,7 @@ impl Editor {
             return false;
         };
         let ends = [(item.x1, item.y1), (item.x2, item.y2)];
-        let line = item.tipo == 1 || item.is_cable();
-        let at = editing::constrain_shape(line, ends[1 - end], at, shift);
+        let at = editing::stretched_end(item, ends[1 - end], at, shift);
         if at == ends[0] || at == ends[1] {
             return false;
         }

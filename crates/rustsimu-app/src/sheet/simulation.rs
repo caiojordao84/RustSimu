@@ -1,6 +1,7 @@
 //! Ligar e parar a simulação, e o painel dos comandos e das leituras.
 
 use crate::app::link::{on, Link};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use slint::{ModelRc, VecModel};
@@ -170,11 +171,43 @@ pub(crate) fn notify(ui: &AppWindow) -> Box<dyn Fn() + Send> {
     Box::new(move || drop(weak.upgrade_in_event_loop(|ui| ui.app().invoke_sim_arrived())))
 }
 
+/// Dá os passos que o tempo pede. Com um ainda a meio, são pedidos quando ele chegar.
+pub(crate) fn go_on(ui: &AppWindow, s: &mut State) {
+    let waits = s.engine.is_busy() || s.engine.is_breathing() || s.engine.is_unseen();
+    if !s.running || s.paused || waits {
+        return;
+    }
+    let tick = std::time::Duration::from_millis(s.tick_ms());
+    let steps = s.engine.rhythm.steps(tick, s.engine.most());
+    if s.advance(steps, || notify(ui)) {
+        pace::timed("painel", || after_sim_change(ui, s));
+    }
+}
+
+/// Saiu uma imagem: se a simulação já vai atrasada, segue sem esperar pelo relógio.
+pub(crate) fn seen(ui: &AppWindow, state: &Rc<RefCell<State>>) {
+    let late =
+        (state.try_borrow_mut()).is_ok_and(|mut s| s.engine.seen() && s.engine.rhythm.is_late());
+    if !late {
+        return;
+    }
+    let (weak, st) = (slint::ComponentHandle::as_weak(ui), Rc::downgrade(state));
+    slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+        if let (Some(ui), Some(st)) = (weak.upgrade(), st.upgrade()) {
+            go_on(&ui, &mut st.borrow_mut());
+        }
+    });
+}
+
 /// Liga os botões da simulação e os comandos do painel.
 pub(crate) fn connect(ui: &AppWindow, link: &Link) {
     on!(ui.app(), link, on_sim_arrived, |ui, s| {
         if s.arrived() {
             pace::timed("painel", || after_sim_change(ui, s));
+            // O relógio tocou com este passo a meio: esperar por outro toque era perder tempo.
+            if s.engine.rhythm.is_late() {
+                go_on(ui, s);
+            }
         }
     });
     // Simulação

@@ -9,7 +9,7 @@ use slint::{ComponentHandle, SharedPixelBuffer};
 use crate::app::state::State;
 use crate::app::worker::{Area, Drawn, Worker};
 use crate::app::{gpu, pace};
-use crate::sheet::{self, Frame, View};
+use crate::sheet::{self, simulation, Frame, View};
 use crate::AppWindow;
 
 /// Tempo sem movimento ao fim do qual se pede o desenho nítido.
@@ -201,7 +201,9 @@ impl GpuDrawing {
             return;
         }
         s.gpu_dirty = false;
-        self.render(ui, s, view, size);
+        // Dentro da margem a textura fica onde está, e só se refaz nela o que mudou.
+        let at = self.texture.filter(|_| covers).map_or(view, |t| t.view);
+        self.render(ui, s, at, size);
     }
 
     /// Desenha a textura toda, com a margem, e diz à janela onde ela fica.
@@ -222,9 +224,12 @@ impl GpuDrawing {
         let (tw, th) = (w + 2.0 * mx, h + 2.0 * my);
         let shapes = sheet_shapes(s, around, tw, th);
         let built = start.elapsed();
+        let same_place = self
+            .texture
+            .is_some_and(|t| t.view == view && t.size == (w, h));
         let (pw, ph) = ((tw * dpr).round() as u32, (th * dpr).round() as u32);
         let app = ui.app();
-        if let Some(image) = gpu.render(&shapes, pw, ph, dpr) {
+        if let Some(image) = gpu.render(shapes, same_place, pw, ph, dpr) {
             app.set_gpu_sheet(image);
         }
         self.texture = Some(Texture {
@@ -286,7 +291,13 @@ pub(crate) fn draw_on_gpu(ui: &AppWindow, state: &Rc<RefCell<State>>) {
                     }
                 }
             }
-            RenderingState::AfterRendering if pace::on() => {
+            RenderingState::AfterRendering => {
+                if let (Some(ui), Some(st)) = (weak.upgrade(), st.upgrade()) {
+                    simulation::seen(&ui, &st);
+                }
+                if !pace::on() {
+                    return;
+                }
                 // Depois de esta ir para o ecrã: regista-a e pede a seguinte.
                 let weak = weak.clone();
                 slint::Timer::single_shot(Duration::ZERO, move || {
@@ -311,7 +322,7 @@ pub(crate) fn draw_on_gpu(ui: &AppWindow, state: &Rc<RefCell<State>>) {
 /// quem afina o desenho; quem usa o programa não o vê.
 fn measuring() -> bool {
     #[cfg(target_arch = "wasm32")]
-    return crate::app::desktop::mede();
+    return crate::app::desktop::mede() > 0;
     #[cfg(not(target_arch = "wasm32"))]
     std::env::var_os("RUSTSIMU_TEMPOS").is_some()
 }

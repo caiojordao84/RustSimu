@@ -1,7 +1,7 @@
 //! O caudal por uma passagem: o do ar pela ISO 6358, e o do óleo pela raiz da diferença de pressão.
 
 use super::liquido;
-use super::{Comando, Fluido, Ramo, Regra};
+use super::{Comando, Fluido, Ramo, Rede, Regra};
 
 /// Pressão atmosférica (kPa).
 pub const ATMOSFERA_KPA: f64 = 100.0;
@@ -14,45 +14,83 @@ const RELACAO_LAMINAR: f64 = 0.999;
 const ENSAIO: (f64, f64) = (700.0, 600.0);
 /// Quanto a pressão tem de se afastar do ajuste para um compressor dar tudo (kPa).
 const FAIXA_DO_COMPRESSOR_KPA: f64 = 2.0;
+/// O ar: a relação dos calores específicos e a constante (J/(kg·K)).
+const GAMA: f64 = 1.4;
+const CONSTANTE_DO_AR: f64 = 287.0;
 /// A parte da pressão máxima ao longo da qual uma bomba de óleo deixa de dar.
 const FAIXA_DA_BOMBA: f64 = 0.01;
 
 /// A condutância, em l/(min·kPa), de uma passagem com este caudal nominal (6 para 5 bar).
 pub fn condutancia(nominal_lpm: f64) -> f64 {
     let (entrada, saida) = ENSAIO;
-    nominal_lpm.max(0.0) / (entrada * fracao(saida / entrada).0)
+    nominal_lpm.max(0.0) / (entrada * ISO.fracao(saida / entrada).0)
 }
 
 /// O caudal de `de` para `para`, em l/min. Negativo se passar ao contrário.
 pub fn caudal_lpm(condutancia: f64, de: f64, para: f64) -> f64 {
-    passagem(condutancia, de, para).0
+    passagem(&ISO, condutancia, de, para).0
 }
 
-/// A parte do caudal máximo que passa com esta relação de pressões, e a derivada dela.
-fn fracao(r: f64) -> (f64, f64) {
-    let elipse = |r: f64| {
+/// A condutância, em l/(min·kPa), de um bocal ideal com esta área (mm²) e este coeficiente de
+/// descarga, com o ar a esta temperatura.
+pub fn condutancia_bocal(mm2: f64, coeficiente: f64, kelvin: f64) -> f64 {
+    let expoente = (GAMA + 1.0) / (2.0 * (GAMA - 1.0));
+    let maximo = (GAMA * CONSTANTE_DO_AR * kelvin).sqrt() * (2.0 / (GAMA + 1.0)).powf(expoente);
+    // m³/s de ar à pressão de entrada, por m²; em ar livre conta-se a dividir pela atmosfera.
+    coeficiente * mm2 * 1e-6 * maximo * 60_000.0 / ATMOSFERA_KPA
+}
+
+/// Como o caudal de ar cai com a relação das pressões: a relação crítica e, acima dela, a parte do
+/// caudal máximo que passa e a derivada.
+struct Curva {
+    critica: f64,
+    parte: fn(f64) -> (f64, f64),
+}
+
+/// A elipse da ISO 6358.
+const ISO: Curva = Curva {
+    critica: RELACAO_CRITICA,
+    parte: |r| {
         let x = (r - RELACAO_CRITICA) / (1.0 - RELACAO_CRITICA);
         let y = (1.0 - x * x).sqrt();
         (y, -x / (y * (1.0 - RELACAO_CRITICA)))
-    };
-    if r <= RELACAO_CRITICA {
-        (1.0, 0.0)
-    } else if r < RELACAO_LAMINAR {
-        elipse(r)
-    } else {
-        let declive = -elipse(RELACAO_LAMINAR).0 / (1.0 - RELACAO_LAMINAR);
-        ((r - 1.0) * declive, declive)
+    },
+};
+
+/// O bocal isentrópico. A relação crítica é (2 / (γ + 1))^(γ / (γ − 1)).
+const BOCAL: Curva = Curva {
+    critica: 0.528_281_787_717_174,
+    parte: |r| {
+        let (a, b) = (2.0 / GAMA, (GAMA + 1.0) / GAMA);
+        let quadrado = |r: f64| r.powf(a) - r.powf(b);
+        let maximo = quadrado(BOCAL.critica).sqrt();
+        let y = quadrado(r).sqrt() / maximo;
+        let muda = a * r.powf(a - 1.0) - b * r.powf(b - 1.0);
+        (y, muda / (2.0 * y * maximo * maximo))
+    },
+};
+
+impl Curva {
+    fn fracao(&self, r: f64) -> (f64, f64) {
+        if r <= self.critica {
+            (1.0, 0.0)
+        } else if r < RELACAO_LAMINAR {
+            (self.parte)(r)
+        } else {
+            let declive = -(self.parte)(RELACAO_LAMINAR).0 / (1.0 - RELACAO_LAMINAR);
+            ((r - 1.0) * declive, declive)
+        }
     }
 }
 
 /// O caudal e as derivadas dele em ordem às duas pressões.
-fn passagem(condutancia: f64, de: f64, para: f64) -> (f64, f64, f64) {
+fn passagem(curva: &Curva, condutancia: f64, de: f64, para: f64) -> (f64, f64, f64) {
     if de < para {
-        let (q, d_para, d_de) = passagem(condutancia, para, de);
+        let (q, d_para, d_de) = passagem(curva, condutancia, para, de);
         return (-q, -d_de, -d_para);
     }
     let r = para / de;
-    let (f, df) = fracao(r);
+    let (f, df) = curva.fracao(r);
     (
         condutancia * de * f,
         condutancia * (f - r * df),
@@ -108,13 +146,22 @@ impl Ramo {
 
     /// O caudal em l/min com estas pressões e o comando todo aberto, e as derivadas dele em ordem
     /// a `de` e a `para`.
-    pub(super) fn caudal(&self, fluido: Fluido, de: f64, para: f64) -> (f64, f64, f64) {
-        let passagem = match fluido {
-            Fluido::Ar => passagem,
+    pub(super) fn caudal(&self, rede: &Rede, de: f64, para: f64) -> (f64, f64, f64) {
+        let passagem: fn(f64, f64, f64) -> (f64, f64, f64) = match rede.fluido {
+            Fluido::Ar if self.regra == Regra::Bocal => |g, de, para| passagem(&BOCAL, g, de, para),
+            Fluido::Ar => |g, de, para| passagem(&ISO, g, de, para),
             Fluido::Oleo => liquido::passagem,
         };
         match self.regra {
-            Regra::Livre => passagem(self.condutancia, de, para),
+            Regra::Livre | Regra::Bocal => passagem(self.condutancia, de, para),
+            Regra::Compensada { lpm, margem_kpa } => {
+                let aberta = passagem(lpm / margem_kpa.sqrt(), de, para);
+                if aberta.0 < lpm {
+                    aberta
+                } else {
+                    (lpm, 0.0, 0.0)
+                }
+            }
             Regra::Retencao { abre_kpa } => {
                 // A mola gasta a pressão dela: é como se a entrada tivesse menos.
                 if de - abre_kpa > para {
@@ -151,7 +198,7 @@ impl Ramo {
                     0.0
                 };
                 // Sem óleo à entrada leva o que lá houver.
-                let (cheio, cresce) = fluido.densidade(de);
+                let (cheio, cresce) = rede.densidade(de);
                 (
                     lpm * parte * cheio,
                     lpm * parte * cresce,

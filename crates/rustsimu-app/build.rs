@@ -74,7 +74,7 @@ fn embed_windows_resources() {
         }
     };
 
-    let pkg_version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.0.3".to_string());
+    let pkg_version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.0.4".to_string());
     let sanitized_ver: String = pkg_version
         .chars()
         .filter(|&c| c != '"' && c != '\\' && c != '\n' && c != '\r')

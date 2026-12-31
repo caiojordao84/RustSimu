@@ -17,7 +17,12 @@ pub fn serialize_cad_str(doc: &SchematicDocument) -> String {
     let flat = crate::sheet::parts_table::flattened(doc);
     for item in flat.as_ref().unwrap_or(&doc.items) {
         let known = item.tipo >= 1 || item.tipo == -1;
-        if known && crate::files::conversion::cad_representable(item) {
+        if item.is_signal() {
+            // Lá não há linhas de sinal: fica um fio.
+            let mut wire = item.clone();
+            wire.tipo = 4000;
+            write_item(&mut out, &wire);
+        } else if known && crate::files::conversion::cad_representable(item) {
             write_item(&mut out, item);
         }
     }

@@ -5,13 +5,14 @@
 //! mostra: o valor médio, o eficaz e a potência. Com energia guardada, leva-se primeiro o circuito
 //! até ao fim do passo da simulação, e mede-se a partir daí.
 
+use crate::base::tables::HashSet;
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
 use std::f64::consts::{SQRT_2, TAU};
-use std::fmt::Write;
 
 use super::block::Members;
-use super::parts::Element;
+use super::chips::Kind;
+use super::controls;
+use super::parts::{Element, Windings};
 use super::rig::Rig;
 use super::solve::{Branch, Couple, Parts, Place};
 use super::{Pair, Swing, Trees};
@@ -64,7 +65,7 @@ pub(super) struct Feed<'a> {
 
 /// As contas já feitas neste passo: o comando dá várias voltas, e quase sempre com a mesma rede.
 #[derive(Default)]
-pub(in crate::sim::solver) struct Done(RefCell<HashMap<String, Option<Found>>>);
+pub(in crate::sim::solver) struct Done(RefCell<Vec<(Key, Option<Found>)>>);
 
 /// O passo da simulação em que se está: o fim e a duração (s), e a energia do início.
 #[derive(Clone, Copy)]
@@ -137,11 +138,23 @@ impl Feed<'_> {
     /// A tensão imposta a um ponto no instante `t`.
     pub fn volts(&self, point: usize, t: f64) -> f64 {
         let base = self.base(point);
-        let turn = TAU * self.trees.hz[point].unwrap_or(0.0) * t;
-        let sine = SQRT_2 * (base.re * turn.sin() + base.im * turn.cos());
+        let sine = match (base.re, base.im) {
+            (0.0, 0.0) => 0.0,
+            (re, im) => {
+                let turn = TAU * self.trees.hz[point].unwrap_or(0.0) * t;
+                SQRT_2 * (re * turn.sin() + im * turn.cos())
+            }
+        };
         let swings = self.trees.swings[point].iter();
         let signals = swings.filter_map(|&(i, sign)| Some(sign * self.pairs[i].signal()?.at(t)));
         base.dc + sine + signals.sum::<f64>() + self.drift(point, t)
+    }
+
+    /// Se a tensão imposta a um ponto é sempre a mesma.
+    pub fn is_still(&self, point: usize) -> bool {
+        let base = self.base(point);
+        let is_direct = (base.re, base.im) == (0.0, 0.0);
+        is_direct && self.trees.swings[point].is_empty() && !self.is_drifting(point)
     }
 
     /// Quanto os geradores lentos ainda vão mudar até ao fim do passo. A partir daí ficam parados.
@@ -154,6 +167,7 @@ impl Feed<'_> {
         drifts
             .map(|&(i, sign)| match self.pairs[i].swing {
                 Swing::Slow(signal, end) => sign * (signal.at(end + before) - signal.at(end)),
+                Swing::Sensor(ramp) => sign * (ramp.at(before, self.clock.step) - ramp.to),
                 _ => 0.0,
             })
             .sum()
@@ -280,58 +294,80 @@ pub(super) fn measure(
     wanted: &Members,
     places: &[Place],
 ) -> Option<Found> {
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     let points: Vec<usize> = wanted.points(parts).filter(|&p| seen.insert(p)).collect();
-    let key = key_of(feed, parts, wanted, &points, places);
-    if let Some(found) = feed.done.0.borrow().get(&key) {
+    let key = Key::new(feed, parts, wanted, &points, places);
+    if let Some((_, found)) = feed.done.0.borrow().iter().find(|(k, _)| *k == key) {
         return found.clone();
     }
     let found = Rig::new(feed, parts, wanted, &points, places)
         .and_then(|rig| follow(rig, feed, parts, wanted, &points));
-    feed.done.0.borrow_mut().insert(key, found.clone());
+    feed.done.0.borrow_mut().push((key, found.clone()));
     found
 }
 
-/// Tudo de que a conta depende, por extenso.
-fn key_of(
-    feed: Feed,
-    parts: &Parts,
-    wanted: &Members,
-    points: &[usize],
-    places: &[Place],
-) -> String {
-    let mut key = format!("{:?} {:?}", feed.clock.now, feed.clock.step);
-    let mut add = |part: std::fmt::Arguments| key.write_fmt(part).expect("escrever num texto");
-    for &i in &wanted.branches {
-        let b = &parts.branches[i];
-        let held = feed.clock.held(b);
-        add(format_args!(
-            "|{i} {} {} {:?} {:?} {held:?} {:?}",
-            b.a, b.b, b.element, b.siemens, b.follow
-        ));
-    }
-    for &i in &wanted.couples {
-        let c = &parts.couples[i];
-        let held = feed.clock.held_by(c);
-        add(format_args!("|{i} {:?} {:?} {held:?}", c.pins, c.windings));
-    }
-    for &i in &wanted.chips {
-        let c = &parts.chips[i];
-        let held = feed.clock.bias_of(c.item);
-        add(format_args!("|{i} {:?} {:?} {held:?}", c.pins, c.kind));
-    }
-    for &p in points {
+/// Tudo de que a conta depende. Compara-se por valores: escrevê-los custava tanto como a conta.
+#[derive(PartialEq)]
+struct Key {
+    time: [f64; 2],
+    branches: Vec<BranchKey>,
+    couples: Vec<CoupleKey>,
+    chips: Vec<(usize, Vec<usize>, Kind, [Bias; MOST_CURVES])>,
+    points: Vec<(usize, Place, Option<f64>)>,
+    /// As fontes de cada ponto, com o sinal, pela ordem dos pontos.
+    sources: Vec<(usize, usize, f64, Level, Swing)>,
+}
+
+/// Um ramo: o número, os pontos, a peça, a condutância, a energia e o que se segue nele.
+type BranchKey = (
+    usize,
+    [usize; 2],
+    Element,
+    f64,
+    Option<((i32, u8), f64)>,
+    Option<f64>,
+);
+
+/// Um transformador: o número, os pontos, os enrolamentos e a energia.
+type CoupleKey = (usize, [usize; 4], Windings, [((i32, u8), f64); 2]);
+
+impl Key {
+    fn new(
+        feed: Feed,
+        parts: &Parts,
+        wanted: &Members,
+        points: &[usize],
+        places: &[Place],
+    ) -> Self {
         let trees = feed.trees;
-        add(format_args!("|{p} {:?} {:?}", places[p], trees.hz[p]));
-        for &(i, sign) in trees.swings[p].iter().chain(&trees.drifts[p]) {
-            let pair = &feed.pairs[i];
-            add(format_args!(
-                " {i} {sign} {:?} {:?}",
-                pair.level, pair.swing
-            ));
+        let branch = |&i: &usize| {
+            let b = &parts.branches[i];
+            let held = feed.clock.held(b);
+            (i, [b.a, b.b], b.element, b.siemens, held, b.follow)
+        };
+        let couple = |&i: &usize| {
+            let c = &parts.couples[i];
+            (i, c.pins, c.windings, feed.clock.held_by(c))
+        };
+        let chip = |&i: &usize| {
+            let c = &parts.chips[i];
+            (i, c.pins.clone(), c.kind, feed.clock.bias_of(c.item))
+        };
+        let sources = points.iter().flat_map(|&p| {
+            let all = trees.swings[p].iter().chain(&trees.drifts[p]);
+            all.map(move |&(i, sign)| (p, i, sign, feed.pairs[i].level, feed.pairs[i].swing))
+        });
+        Self {
+            time: [feed.clock.now, feed.clock.step],
+            branches: wanted.branches.iter().map(branch).collect(),
+            couples: wanted.couples.iter().map(couple).collect(),
+            chips: wanted.chips.iter().map(chip).collect(),
+            points: (points.iter())
+                .map(|&p| (p, places[p], trees.hz[p]))
+                .collect(),
+            sources: sources.collect(),
         }
     }
-    key
 }
 
 /// Segue o circuito no tempo e mede-o.
@@ -539,7 +575,9 @@ fn advance(rig: &mut Rig, feed: Feed, tones: &[Tone], points: &[usize], asked: f
     // Antes do primeiro passo, só se quer a leitura.
     let mut step = step.max(1e-9);
     let hz = tones.iter().map(|t| t.hz).fold(0.0, f64::max);
-    if hz > 0.0 && rig.forgets() {
+    if rig.controls() {
+        // Vai o passo todo, como abaixo.
+    } else if hz > 0.0 && rig.forgets() {
         step = step.min(asked.max(REMEMBERED / hz));
     } else if !rig.stores() && hz * step * COARSE > TOO_MANY {
         // Só o calor precisa do tempo todo: numa onda muito rápida, uma parte dela vale pelo resto.
@@ -555,6 +593,28 @@ fn advance(rig: &mut Rig, feed: Feed, tones: &[Tone], points: &[usize], asked: f
     let warming = if rig.heats() { step / WARMING } else { 0.0 };
     let turning = if rig.turns() { step / TURNING } else { 0.0 };
     let slow = warming.max(turning).min(MOST);
+    if rig.controls() {
+        // O relógio dos blocos é o mesmo a qualquer velocidade: não se salta por cima de nada, e o
+        // que os aparelhos seguem é um troço só.
+        let shape = match asked {
+            _ if !rig.is_followed() || asked == 0.0 => 0.0,
+            f64::INFINITY => FOLLOWED,
+            _ => FOLLOWED * step / asked,
+        };
+        let wanted = ringing.max(slow).max(cycles * TURN).max(shape);
+        let steps = controls::samples(step, wanted.min(MOST.max(cycles * COARSE)));
+        if steps > TOO_MANY {
+            return None;
+        }
+        if feed.clock.step == 0.0 {
+            rig.freeze_controls();
+        }
+        rig.rewind(start);
+        return match rig.is_followed() {
+            true => rig.record(step, steps as usize),
+            false => rig.run(step, steps as usize),
+        };
+    }
     let steps = least.max(ringing).max(cycles * TURN).max(slow);
     if rig.is_followed() {
         return record(rig, tones, (start, step), (steps, asked));

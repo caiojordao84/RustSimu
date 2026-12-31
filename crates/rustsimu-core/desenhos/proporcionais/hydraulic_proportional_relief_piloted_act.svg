@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HPRLP" viewBox="-72 -16 176 112" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="176" height="112" color="#000000">
+  <title>Válvula limitadora de pressão proporcional pilotada · Fechada</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="0" y1="60" x2="0" y2="68"/>
+    </g>
+    <g id="Body">
+      <rect x="-24" y="12" width="48" height="48"/>
+    </g>
+    <g id="Flow">
+      <line x1="-10" y1="16" x2="-10" y2="44"/>
+      <polygon points="-10,56 -14,44 -6,44" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Pilot">
+      <line x1="0" y1="8" x2="-34" y2="8" stroke-dasharray="3 2"/>
+      <line x1="-34" y1="8" x2="-34" y2="36" stroke-dasharray="3 2"/>
+      <line x1="-34" y1="36" x2="-24" y2="36" stroke-dasharray="3 2"/>
+      <circle cx="0" cy="8" r="1.5" fill="#000000"/>
+    </g>
+    <g id="Pilot_Stage">
+      <rect x="24" y="36" width="36" height="24"/>
+      <polygon points="26,48 40,41 40,55" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Spring">
+      <line x1="60" y1="42" x2="62.67" y2="54"/>
+      <line x1="62.67" y1="54" x2="65.33" y2="42"/>
+      <line x1="65.33" y1="42" x2="68" y2="54"/>
+      <line x1="68" y1="54" x2="70.67" y2="42"/>
+      <line x1="70.67" y1="42" x2="73.33" y2="54"/>
+      <line x1="73.33" y1="54" x2="76" y2="42"/>
+      <line x1="62" y1="61" x2="73.4" y2="42.5"/>
+      <polygon points="76.5,37.5 74.88,44.72 70.79,42.2" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Solenoid">
+      <rect x="78" y="40" width="16" height="16"/>
+      <line x1="78" y1="40" x2="94" y2="56"/>
+      <line x1="82" y1="61" x2="89.2" y2="40"/>
+      <polygon points="91,34 91.4,41 86.9,39.4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Body_2">
+      <line x1="76" y1="48" x2="78" y2="48"/>
+      <line x1="48" y1="60" x2="48" y2="68" stroke-dasharray="3 2"/>
+    </g>
+    <g id="Ruler">
+      <line x1="-60" y1="80" x2="-24" y2="80"/>
+      <line x1="-60" y1="76" x2="-60" y2="84"/>
+      <line x1="-24" y1="76" x2="-24" y2="84"/>
+      <circle cx="-24" cy="80" r="2.6" fill="#000000"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">T</text>
+    <text x="56" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">Y</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="P"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="T"/>
+    <circle class="qet-terminal" cx="48" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="Y"/>
+  </g>
+</svg>

@@ -1,7 +1,7 @@
 //! Os atuadores com a eletroválvula embutida (10500 a 10509), no cálculo e de volta: a válvula, os
 //! reguladores de velocidade e o que ela alimenta, com os tubos por dentro da peça.
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 
 use fluidos::contrato::{EstadoCarretel, EstadoPistao, ParVias, Valvula};
 use fluidos::motor::{
@@ -507,12 +507,15 @@ pub(super) fn cylinder_state(item: &SchematicItem, sim: &SimState) -> Option<Cyl
         return None;
     }
     let state = sim.get(item.id);
+    let pos = state.actuator_pos_permille.clamp(0, 1000) as u64;
     Some(CylinderState {
         tag: tag_upper(item),
         retracted_switch: retracted,
         extended_switch: extended,
-        pos_permille: state.actuator_pos_permille.clamp(0, 1000) as u64,
+        pos_permille: pos,
+        before: pos,
         direction: i32::from(state.motor_dir),
+        marks: Vec::new(),
     })
 }
 

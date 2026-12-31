@@ -264,7 +264,7 @@ fn flows(m: &MotorFluidos, id: u32, from: u32, to: u32) -> bool {
 pub(super) fn show(
     item: &SchematicItem,
     class: &str,
-    ports: &dyn Fn() -> std::collections::HashMap<String, u32>,
+    ports: &dyn Fn() -> crate::base::tables::HashMap<String, u32>,
     m: &MotorFluidos,
     s: &mut ItemSimState,
 ) -> bool {

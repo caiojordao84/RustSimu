@@ -8,10 +8,12 @@ mod ar;
 mod bornes;
 mod eletricas;
 mod principais;
+mod sensores;
 
 use ar::AR;
 use eletricas::ELETRICAS;
 use principais::PRINCIPAIS;
+use sensores::SENSORES;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
@@ -109,6 +111,27 @@ fn catalogo_extensao() -> &'static [Conceito] {
                 true,
                 "Controlador PID",
             ),
+            seed(
+                "PressureSwitchE",
+                "PressureSwitchE",
+                "el.det.air_pressure.no",
+                Dominio::ElectricCommand,
+                bornes::BD3,
+                "-B",
+                false,
+                "Pressostato eletrônico de ar",
+            ),
+            // A saída da nossa peça, que esta não tem, fica por ligar.
+            seed(
+                "Comparator",
+                "Comparator",
+                "el.instr.comparator",
+                Dominio::ElectricCommand,
+                &["24V", "0V", "x"],
+                "-K",
+                true,
+                "Comparador",
+            ),
             // Com ou sem a segunda via: quem importa escolhe a peça.
             seed(
                 "AccPneu2",
@@ -201,5 +224,6 @@ pub fn por_classe(classe: &str) -> Option<&'static Conceito> {
     if let Some(&i) = indice().get(classe) {
         return Some(&catalogo()[i]);
     }
-    catalogo_extensao().iter().find(|c| c.classe == classe)
+    let extras = catalogo_extensao().iter().chain(SENSORES);
+    extras.into_iter().find(|c| c.classe == classe)
 }

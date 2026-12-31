@@ -117,6 +117,6 @@ fn test_multidomain_semantic_parser_and_export_compat() {
             .filter(|c| c.domain != SimulationDomain::Hydraulic)
             .filter(|c| c.simular && pneumatic(c.kind))
             .count(),
-        113 // 102 FluidSIM + 11 nativos Fase 3 (7576/7588 vacuostatos + 10500..=10508 atuadores)
+        114 // 102 FluidSIM + 7577 + 11 nativos Fase 3 (7576/7588 vacuostatos + 10500..=10508 atuadores)
     );
 }

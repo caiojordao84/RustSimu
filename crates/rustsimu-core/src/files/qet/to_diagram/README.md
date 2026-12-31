@@ -11,3 +11,4 @@ O sentido contrário está em [`to_document/`](../to_document/README.md).
 | `parts.rs` | As peças, com os bornes |
 | `update.rs` | Uma folha que veio de um `.qet`, com o que se mudou nela |
 | `wires.rs` | Os fios, ligados aos bornes das peças ou a nós e cantos |
+| `images.rs` | As imagens da folha, e o que os textos têm de nosso |

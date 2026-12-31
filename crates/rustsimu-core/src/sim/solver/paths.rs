@@ -184,7 +184,7 @@ fn native_paths(item: &SchematicItem, s: &ItemSimState) -> Option<Pairs> {
         1050
         | 1051
         | 1084
-        | 1105..=1123
+        | 1105..=1160
         | 3021..=3022
         | 3024..=3025
         | 3027..=3029

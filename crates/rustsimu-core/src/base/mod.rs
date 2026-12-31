@@ -11,3 +11,4 @@ pub mod paths;
 pub mod scene;
 pub mod shelf;
 pub mod spreadsheet;
+pub mod tables;

@@ -22,6 +22,9 @@ Não calcula tensões nem pressões: isso é de `sim`. Os desenhos não estão a
 | `pins.rs` | Os bornes das peças do catálogo, nas medidas do ficheiro |
 | `primitives.rs` | As linhas, elipses, arcos e textos com que se desenha uma peça sem SVG |
 | `role.rs` | O papel de uma peça no esquema: aparelho com TAG própria ou contacto de outro |
+| `proportional.rs` | O cartão de valores pedidos, os solenoides e os amplificadores proporcionais (1156 a 1160): a régua, o valor escolhido e a borboleta |
+| `control.rs` | As peças de controlo (1135 a 1155): que bornes tem cada uma, e a marca que corre pela régua do desenho |
+| `sensors.rs` | O que um sensor de medida mostra no desenho: a marca que corre pela rampa, o ponteiro, a seta da haste e as lâmpadas das saídas |
 | `shafts.rs` | Os encaixes do veio de uma máquina, que não são bornes |
 | `state.rs` | O que o estado da simulação muda no desenho: lâminas, núcleos, losangos e triângulos cheios |
 | `svg_symbol.rs` e [`svg_symbol/`](svg_symbol/README.md) | O desenho de uma peça a partir do SVG dela: lê-se uma vez, na nossa escala, e guarda-se |
@@ -30,3 +33,4 @@ Não calcula tensões nem pressões: isso é de `sim`. Os desenhos não estão a
 | `tags.rs` | A próxima TAG livre de cada tipo de aparelho |
 | [`catalog/`](catalog/README.md) | O catálogo elétrico |
 | [`pneu/`](pneu/README.md) | As peças de ar e de óleo |
+| `held.rs` | O indicador de estado: com a simulação parada, a peça que o circuito já deixa atuada desenha-se atuada, com a seta |

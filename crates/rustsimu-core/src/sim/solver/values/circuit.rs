@@ -57,7 +57,7 @@ pub(in crate::sim::solver) type Bias = [f64; 5];
 const ROUNDING: f64 = 1e-14;
 
 /// Os índices dos nós são locais; os dos ramos seguem a ordem de entrada.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Circuit {
     sources: Vec<Option<Source>>,
     branches: Vec<Branch>,
@@ -247,6 +247,16 @@ impl Circuit {
             Some(old) => (old.a, old.b),
             None => return Err(Error::MissingPin),
         };
+        if let (Element::Current(_), Element::Current(amps)) =
+            (self.branches[branch].element, element)
+        {
+            // Uma corrente não entra na matriz, só no que se lhe pede: com o resto na mesma, as
+            // contas já feitas servem. Um controlador muda a dele a cada instante.
+            if amps.is_finite() && self.devices.is_empty() {
+                self.branches[branch].element = element;
+                return Ok(());
+            }
+        }
         self.connect(a, b, element)?;
         let mut new = self.branches.pop().expect("acabou de entrar");
         if std::mem::discriminant(&new.element)

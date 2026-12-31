@@ -33,6 +33,7 @@ pub fn diagram_to_document(project: &QetProject, diagram_idx: usize) -> Schemati
 
     page.read_wires();
     page.read_texts();
+    page.read_images();
 
     let (ours, mut doc) = (page.ours, page.doc);
     if ours {

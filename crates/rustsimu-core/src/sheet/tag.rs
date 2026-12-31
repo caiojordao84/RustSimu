@@ -22,7 +22,7 @@ fn tag_right_edge(tipo: i32) -> Option<i32> {
         // Detetores: a caixa leva a marca da tecnologia à esquerda.
         7551 => Some(-3),
         7594 | 7600 => Some(-8),
-        7500..=7570 | 7582 => Some(-10),
+        7500..=7570 | 7577 | 7582 => Some(-10),
         // Caixa da sobretensão, à esquerda do primeiro polo.
         9044 | 9045 => Some(-9),
         // Potência e relés eletrónicos: a caixa começa 2 a 3 u à esquerda da âncora.
@@ -53,6 +53,11 @@ fn tag_right_edge(tipo: i32) -> Option<i32> {
         // Antes da linha do sensor de força, e da roda dentada do sensor Hall.
         1117 => Some(-6),
         1118 => Some(-13),
+        1124..=1134 => Some(-5),
+        // Por cima do corpo, à esquerda do borne da alimentação.
+        1135..=1156 | 1158..=1160 => Some(-1),
+        // Antes da seta do solenoide.
+        1157 => Some(-5),
         // Botões e comandos: a cabeça, a manopla ou o rolete fica à esquerda dos contactos.
         8020 | 8021 | 8033 => Some(-11),
         8008..=8015 | 8022 | 8030..=8032 | 8034 => Some(-10),
@@ -111,6 +116,8 @@ fn tag_corner(item: &SchematicItem) -> (f32, f32) {
             1091..=1097 => 1.0,
             // Entre os fios das duas entradas.
             1103 | 1104 => 5.0,
+            // Por cima do corpo, que começa 3 u abaixo do borne da alimentação.
+            1135..=1156 | 1158..=1160 => 0.0,
             _ => 3.0,
         };
         return (x + right as f32 - w, y + down);

@@ -24,8 +24,11 @@ pub mod musculos;
 pub mod palette;
 mod pecas_valvula;
 pub mod pressao;
+pub mod proporcionais;
 pub mod qet_hidraulico;
 pub mod qet_map;
+pub mod regua;
+pub mod sensores;
 pub mod svg_editaveis;
 pub mod symbols;
 mod tela;
@@ -56,6 +59,11 @@ pub fn vinculos_da_classe(classe: &str) -> Option<(&'static str, Option<&'static
             _ => Some(("Solenoide esquerdo:", Some("Solenoide direito:"))),
         };
     }
+    match proporcionais::canais(classe) {
+        0 => {}
+        1 => return Some(("Solenoide:", None)),
+        _ => return Some(("Solenoide esquerdo:", Some("Solenoide direito:"))),
+    }
     match classe {
         "PVWE1"
         | "PVWE2"
@@ -85,6 +93,8 @@ pub fn vinculos_da_classe(classe: &str) -> Option<(&'static str, Option<&'static
             Some(("FC recuado:", Some("FC avançado:")))
         }
         c if cilindro::tem_curso(c) => Some(("FC no início:", Some("FC no fim:"))),
+        c if proporcionais::canais(c) == 1 => Some(("Solenoide:", None)),
+        c if proporcionais::canais(c) == 2 => Some(("Solenoide a:", Some("Solenoide b:"))),
         c if alimentacao_oleo::tem_motor_eletrico(c) => Some(("Motor elétrico:", None)),
         _ => None,
     }

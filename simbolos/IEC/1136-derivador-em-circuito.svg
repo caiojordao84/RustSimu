@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-generator="rustsimu-simbolos" data-standard="48px" data-traco="1.6" data-ordem="documento" viewBox="-112 -16 224 176" width="224" height="176">
+  <title>Derivador (circuito)</title>
+  <g fill="none" stroke="#111827" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-64" y="24" width="128" height="96"/>
+    <polyline points="-42,40 -42,102 32,102"/>
+    <line x1="-30" y1="102" x2="-30" y2="46"/>
+    <polyline points="-30,46 -27.1,60.51 -24.2,71.27 -21.3,79.23 -18.4,85.13 -15.5,89.5 -12.6,92.74 -9.7,95.14 -6.8,96.92 -3.9,98.24 -1,99.21 1.9,99.93 4.8,100.47 7.7,100.87 10.6,101.16 13.5,101.38 16.4,101.54 19.3,101.66 22.2,101.75 25.1,101.81 28,101.86"/>
+    <line x1="52" y1="85" x2="52" y2="111"/>
+    <line x1="48" y1="85" x2="56" y2="85"/>
+    <line x1="48" y1="111" x2="56" y2="111"/>
+    <line x1="49.5" y1="98" x2="54.5" y2="98"/>
+    <g id="Ruler">
+      <circle cx="52" cy="98" r="3" fill="#000"/>
+    </g>
+    <line x1="0" y1="4" x2="0" y2="24"/>
+    <line x1="0" y1="120" x2="0" y2="140"/>
+    <line x1="-92" y1="72" x2="-64" y2="72"/>
+    <line x1="64" y1="72" x2="92" y2="72"/>
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-label="A1"/>
+    <circle class="qet-terminal" cx="0" cy="144" r="4" fill="#dc2626" stroke="none" data-label="A2"/>
+    <circle class="qet-terminal" cx="-96" cy="72" r="4" fill="#dc2626" stroke="none" data-label="x"/>
+    <circle class="qet-terminal" cx="96" cy="72" r="4" fill="#dc2626" stroke="none" data-label="y"/>
+  </g>
+</svg>

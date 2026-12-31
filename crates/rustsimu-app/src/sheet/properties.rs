@@ -8,11 +8,13 @@ mod drawing;
 mod electric;
 mod fluids;
 mod params;
+mod ruler;
 
 use details::{library_rows, name_rows, parts_rows, pin_rows};
 use drawing::{cable_rows, color_rows, shape_rows, table_rows, text_rows, wire_rows};
 use electric::{loose_contact_rows, special_rows};
 use params::param_rows;
+use ruler::ruler_rows;
 
 use crate::sheet::editor::Editor;
 use rustsimu_core::editing::properties::{ActuatorTag, Change};
@@ -22,6 +24,7 @@ use rustsimu_core::project::cables::CableChange;
 use rustsimu_core::project::numbering::{self, WireChange};
 use rustsimu_core::project::parts::Field;
 use rustsimu_core::project::xref;
+use rustsimu_core::symbols::pneu::regua;
 use rustsimu_core::symbols::pneu::valvula::ConfigValvula;
 use rustsimu_core::text::i18n::AppLanguage;
 
@@ -207,6 +210,8 @@ pub fn title(lang: AppLanguage, item: &SchematicItem) -> String {
         lang.tr("Tubo de óleo").to_string()
     } else if item.is_tube() {
         lang.tr("Tubo de ar").to_string()
+    } else if item.is_signal() {
+        lang.tr("Linha de sinal").to_string()
     } else if item.is_wire() {
         lang.tr("Fio").to_string()
     } else if rustsimu_core::symbols::symbols_retired::is_retired_item(item) {
@@ -247,6 +252,8 @@ pub fn rows(
         shape_rows(lang, item, &mut rows);
     } else if item.is_wire() {
         wire_rows(lang, e, item, &mut rows);
+    } else if regua::e_regua(item) {
+        ruler_rows(lang, e, item, &mut rows);
     } else {
         name_rows(lang, item, &mut rows);
         loose_contact_rows(lang, e, item, &mut rows);

@@ -23,7 +23,7 @@ pub fn state_in_drawing(tipo: i32) -> bool {
             | 1070..=1076
             | 1086..=1090
             | 1098 | 1102 | 1109
-            | 1084 | 1113 | 1118 | 1121..=1123
+            | 1084 | 1113 | 1118 | 1121..=1160
             | 2000..=2008
             | 3016 | 3023 | 3030
             | 5000..=5009
@@ -114,6 +114,7 @@ pub(crate) fn detector_in_drawing(tipo: i32) -> bool {
             | 7553
             | 7559
             | 7570
+            | 7577
             | 7582
             | 7594
             | 7600
@@ -143,7 +144,7 @@ pub(super) fn conducting_mask(tipo: i32, state: &crate::model::ItemSimState) -> 
     }
 }
 
-/// O desenho de um semicondutor, de uma lâmpada de dois filamentos ou de um multímetro: o ficheiro do tipo dele, com os triângulos que conduzem cheios ou
+/// O desenho de um semicondutor, de um sensor, de uma lâmpada de dois filamentos ou de um multímetro: o ficheiro do tipo dele, com os triângulos que conduzem cheios ou
 /// com a cor e o brilho de cada LED. `None` nas outras peças e nas que têm um só desenho.
 pub(super) fn semiconductor(
     item: &SchematicItem,
@@ -151,7 +152,7 @@ pub(super) fn semiconductor(
     state: &crate::model::ItemSimState,
 ) -> Option<String> {
     use crate::symbols::params::{choice, is_on, semiconductors as keys};
-    use crate::symbols::svg_symbol::{CONDUCTING, LIGHTS};
+    use crate::symbols::svg_symbol::{CONDUCTING, LIGHTS, PROPORTIONAL, RULER, SENSING};
     let files = crate::symbols::canonical::drawings_of(item.tipo);
     let glow = if running { state.glow } else { [0; 2] };
     let lit = usize::from(glow[0] > 0) + 2 * usize::from(glow[1] > 0);
@@ -176,6 +177,19 @@ pub(super) fn semiconductor(
         1086 | 1090 | 1098 | 1102 | 1109 | 1123 => files.get(lit).cloned(),
         // O seletor do multímetro vê-se também com a simulação parada.
         1084 => files.get(dial(item)).cloned(),
+        1124..=1134 => {
+            let shown = crate::symbols::sensors::Shown::unpack(state.timer_elapsed_ms);
+            let look = if running { shown.look() } else { 0 };
+            Some(format!("{}{SENSING}{look}", files.first()?))
+        }
+        tipo if crate::symbols::control::is_one(tipo) => {
+            let look = if running { state.timer_elapsed_ms } else { 0 };
+            Some(format!("{}{RULER}{look}", files.first()?))
+        }
+        tipo if crate::symbols::proportional::is_one(tipo) => {
+            let look = if running { state.timer_elapsed_ms } else { 0 };
+            Some(format!("{}{PROPORTIONAL}{tipo}:{look}", files.first()?))
+        }
         1087..=1089 => {
             let mut key = format!("{}{LIGHTS}", files.get(lit)?);
             for (channel, glow) in glow.iter().enumerate() {

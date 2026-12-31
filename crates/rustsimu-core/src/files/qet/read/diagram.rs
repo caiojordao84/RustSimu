@@ -8,7 +8,9 @@ use roxmltree::Node;
 use super::super::attributes::INFO_DATA;
 use super::super::parts::{INFO_BRAND, INFO_MODEL};
 use super::super::text::{clean_html_text, html_color};
-use super::super::{QetConductor, QetConductorSegment, QetDiagram, QetElementInstance, QetInput};
+use super::super::{
+    QetConductor, QetConductorSegment, QetDiagram, QetElementInstance, QetImage, QetInput,
+};
 
 /// Um atributo que é um número, ou `default`.
 fn number<T: FromStr>(node: &Node, name: &str, default: T) -> T {
@@ -72,6 +74,11 @@ pub(super) fn read<'a>(node: &Node<'a, 'a>) -> QetDiagram {
             "inputs" => {
                 let inputs = named(&child, "input").map(|i| input(&i));
                 diagram.inputs.extend(inputs.filter(|i| !i.text.is_empty()));
+            }
+            "images" => {
+                diagram
+                    .images
+                    .extend(named(&child, "image").map(|i| image(&i)));
             }
             _ => {}
         }
@@ -168,5 +175,18 @@ fn input(node: &Node) -> QetInput {
         font: text(node, "font"),
         rotation: number(node, "rotation", 0),
         color: html_color(raw),
+        raw_attributes: attributes(node),
+    }
+}
+
+fn image(node: &Node) -> QetImage {
+    let written = node.text().unwrap_or("");
+    QetImage {
+        x: number(node, "x", 0.0),
+        y: number(node, "y", 0.0),
+        rotation: number::<f32>(node, "rotation", 0.0).round() as i32,
+        size: number(node, "size", 1.0),
+        data: written.split_whitespace().collect(),
+        raw_attributes: attributes(node),
     }
 }

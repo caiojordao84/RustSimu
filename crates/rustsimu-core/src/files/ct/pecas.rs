@@ -5,7 +5,6 @@ use ct_parser::dicionario::por_classe;
 use ct_parser::esquema::{ItemEsquema, Porta};
 use ct_parser::{Objeto, Pagina};
 
-use super::cursos::Cursos;
 use super::valvulas;
 use super::{ajustes, cilindros};
 use crate::model::{SchematicItem, SUB_GRID_UNITS};
@@ -14,7 +13,7 @@ use crate::symbols::dictionary::{global_concept_dictionary, CanonicalConcept};
 use crate::symbols::params;
 use crate::symbols::pneu::px_adaptador_para_world;
 use crate::symbols::pneu::valvula::ConfigValvula;
-use crate::symbols::pneu::{blocos, bloqueio, cilindro, tratamento};
+use crate::symbols::pneu::{blocos, bloqueio, cilindro, proporcionais, sensores, tratamento};
 
 type Point = (i32, i32);
 
@@ -41,12 +40,7 @@ pub(super) struct BorneLigado {
 }
 
 /// Traduz uma peça do ficheiro e pousa-a na folha.
-pub(super) fn coloca(
-    peca: &ItemEsquema,
-    pagina: &Pagina,
-    textos: &[TextoEsquema],
-    cursos: &Cursos,
-) -> Colocada {
+pub(super) fn coloca(peca: &ItemEsquema, pagina: &Pagina, textos: &[TextoEsquema]) -> Colocada {
     let obj = &pagina.objetos[&peca.id];
     let config = valvulas::configuracao(obj);
     let codigo = config.as_ref().map(ConfigValvula::codigo);
@@ -102,11 +96,18 @@ pub(super) fn coloca(
         }
         (None, c) if cilindro::e_cilindro(c) => {
             cilindros::ajustes(&mut item, obj, c);
-            if let Some([recuado, avancado]) = cursos.do_cilindro(peca.id) {
-                item.set_fluid_links(recuado, avancado);
-            }
         }
         (None, "Generator") => ajustes::gerador(&mut item, obj),
+        (None, "PressSenseProp" | "DispEncProp") => ajustes::sensor(&mut item, obj),
+        (None, "Comparator" | "LoopController" | "LoopControllerPID") => {
+            ajustes::controlador(&mut item, obj)
+        }
+        // O solenoide é uma peça à parte, com a etiqueta que está na porta elétrica da válvula.
+        (None, "PropValve") => {
+            let [solenoide, _] = rotulos(peca, pagina, "UPEConnection");
+            item.set_fluid_links(solenoide, "");
+            ajustes::proporcional(&mut item, obj);
+        }
         (None, "PPE1") => ajustes::fonte(&mut item, obj),
         (None, "PRV" | "PVP1" | "PPE2") => ajustes::reguladora(&mut item, obj),
         (None, bloqueio::PRESSOSTATO | blocos::DE_SEQUENCIA | blocos::COMUTADA_POR_VACUO) => {
@@ -131,13 +132,22 @@ pub fn tipos_da_classe(classe: &str) -> &'static [i32] {
         "pol2" => &[3034],
         "Generator" => &[3036, 3035],
         "VMeter" => &[1119],
+        "DispEncProp" => &[1124],
+        "ESenseProp" => &[1125],
+        "Comparator" => &[1153],
+        "VSolProp" => &[1158],
+        "LoopControllerPID" => &[1154],
+        "LoopController" => &[1155],
         _ => &[],
     }
 }
 
 /// A nossa peça em que entra uma classe com outro nome ou com as portas por outra ordem.
 fn nossa(classe: &str) -> Option<&'static str> {
-    bloqueio::da_classe_do_ct(classe).or_else(|| blocos::da_classe_do_ct(classe))
+    bloqueio::da_classe_do_ct(classe)
+        .or_else(|| blocos::da_classe_do_ct(classe))
+        .or_else(|| sensores::da_classe_do_ct(classe))
+        .or_else(|| proporcionais::da_classe_do_ct(classe))
 }
 
 fn nomes_dos_bornes(

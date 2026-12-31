@@ -12,7 +12,7 @@ O que a folha e as janelas fazem está em [`sheet/`](../sheet/README.md) e em [`
 | `desktop.rs` | Janelas de abrir e salvar do sistema, no computador (`rfd`) |
 | `engine.rs` | A simulação de um projeto pesado noutra thread, para as imagens não esperarem por ela |
 | `files.rs` | Abrir, salvar e trocar de projeto |
-| `gpu.rs` | A folha na placa gráfica: as formas do núcleo desenhadas pelo femtovg numa textura. O OpenGL do sistema está em `gpu/native.rs` e o WebGL em `gpu/web.rs` |
+| `gpu.rs` | A folha na placa gráfica: as formas do núcleo desenhadas pelo femtovg numa textura. Entre duas imagens só refaz os sítios que mudaram. O OpenGL do sistema está em `gpu/native.rs` e o WebGL em `gpu/web.rs` |
 | `language.rs` | A língua da aplicação |
 | `link.rs` | Ligar os botões e as janelas do Slint às funções que mudam o que está aberto |
 | `models.rs` | Atualizar as listas que o Slint mostra sem as recriar |

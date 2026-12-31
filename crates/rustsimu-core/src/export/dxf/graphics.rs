@@ -115,9 +115,12 @@ fn write_text(dxf: &mut DxfWriter, item: &SchematicItem, color: u8) {
         dxf.path(Ink::new("GRAPHICS", color), &corners, true);
         pad = (1.5, 1.2 + height);
     }
+    let side = item.text_side();
+    let width = item.text_local_size().0 as f32;
+    pad.0 += (width - 2.0 * pad.0) * side.share();
     let line_step = height * 1.32;
     for (idx, line) in item.trailing_str.split('\n').enumerate() {
         let start = at(pad.0, pad.1 + (idx as f32) * line_step);
-        dxf.text_rotated(Ink::new("TEXT", color), start, height, degrees, line);
+        dxf.text_aligned(Ink::new("TEXT", color), start, height, degrees, side, line);
     }
 }

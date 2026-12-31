@@ -17,7 +17,7 @@ use ct_parser::pic::{parse_pic_bin, Registro, PIC_BIN, UN_POR_GRADE};
 use crate::model::{GRID_MODULE_PX_300DPI, GRID_MODULE_UNITS, TERMINAL_RADIUS_PX_300DPI};
 use crate::symbols::pneu::{
     alimentacao_oleo, atuadores_oleo, blocos, bloqueio_oleo, caudal_oleo, cilindro, giratorios,
-    medida_oleo, medidores, musculos, vacuo,
+    medida_oleo, medidores, musculos, proporcionais, sensores, vacuo,
 };
 
 pub use pic::svg_pic_cade_com_terminais;
@@ -100,7 +100,12 @@ pub fn svg_v1_classe_pos(classe: &str, pos: f64) -> Option<(String, Vec<Terminal
         .or_else(|| caudal_oleo::svg(classe, pos))
         .or_else(|| atuadores_oleo::svg(classe, pos))
         .or_else(|| medida_oleo::svg(classe, pos))
+        .or_else(|| sensores::svg(classe, pos))
+        .or_else(|| proporcionais::svg(classe, pos))
     {
+        return Some(svg);
+    }
+    if let Some(svg) = crate::symbols::pneu::regua::svg(classe) {
         return Some(svg);
     }
     if let Some(svg) = crate::symbols::pneu::instrumentos::svg(classe).or_else(|| svg_polo(classe))
@@ -139,6 +144,7 @@ pub fn classe_manometro(classe: &str) -> bool {
         medidores::MANOMETRO | medidores::DIFERENCIAL | crate::symbols::pneu::hidraulica::MANOMETRO
     ) || medidores::e_de_vazao(classe)
         || medida_oleo::tem_leitura(classe)
+        || sensores::e_sensor(classe)
         || classe == alimentacao_oleo::DISTRIBUIDOR_COM_MANOMETRO
         || crate::symbols::pneu::tratamento::e_reservatorio(classe)
         || classe == crate::symbols::pneu::bloqueio::COM_MANOMETRO
@@ -189,6 +195,9 @@ fn do_cache(chave: String, desenho: impl FnOnce() -> String) -> Option<String> {
 /// `None` se a classe não tiver posição contínua.
 pub fn chave_animada(classe: &str, pos_permille: u64) -> Option<String> {
     use crate::symbols::pneu::valvulas_fixas;
+    if let Some(chave) = crate::symbols::pneu::regua::a_mexer(classe, pos_permille) {
+        return Some(chave);
+    }
     if let Some((chave, desenho)) = crate::symbols::pneu::tratamento::estado(classe, pos_permille) {
         return do_cache(chave, desenho);
     }
@@ -214,6 +223,12 @@ pub fn chave_animada(classe: &str, pos_permille: u64) -> Option<String> {
         return do_cache(chave, desenho);
     }
     if let Some((chave, desenho)) = medida_oleo::estado(classe, pos_permille) {
+        return do_cache(chave, desenho);
+    }
+    if let Some((chave, desenho)) = sensores::estado(classe, pos_permille) {
+        return do_cache(chave, desenho);
+    }
+    if let Some((chave, desenho)) = proporcionais::estado(classe, pos_permille) {
         return do_cache(chave, desenho);
     }
     if let Some((chave, desenho)) = alimentacao_oleo::estado(classe, pos_permille) {
@@ -249,6 +264,9 @@ pub fn chave_animada(classe: &str, pos_permille: u64) -> Option<String> {
 pub fn chave_parada(item: &crate::model::SchematicItem, slug: &str) -> String {
     use crate::symbols::pneu::valvulas_fixas;
     let variante = valvulas_fixas::desenho_da_peca(item, slug);
+    if crate::symbols::pneu::regua::e_regua(item) {
+        return variante.into_owned();
+    }
     if variante != slug && !cilindro::e_cilindro(slug) {
         let pos = if item.symbol_state == Some('1') {
             1000
@@ -343,6 +361,8 @@ pub fn posicao_rotulo(item: &crate::model::SchematicItem) -> (i32, i32) {
             .or_else(|| caudal_oleo::canto_da_tag(c))
             .or_else(|| atuadores_oleo::canto_da_tag(c))
             .or_else(|| medida_oleo::canto_da_tag(c))
+            .or_else(|| sensores::canto_da_tag(c))
+            .or_else(|| proporcionais::canto_da_tag(c))
             .unwrap_or((-6, -6)),
     };
     crate::model::transform_offset(x, y, item.orientation)

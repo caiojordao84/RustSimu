@@ -3,7 +3,9 @@
 
 mod read;
 
+use super::controls::Control;
 use super::machines::Turning;
+use super::Ramp;
 use crate::model::network::BranchReading;
 use crate::model::SchematicItem;
 use crate::sim::instruments::{Probe, Tester};
@@ -34,7 +36,7 @@ const LEAST_OUTPUT: f64 = 0.1;
 const LIT: f64 = 0.05;
 
 /// Uma junção com a resistência dela, e a corrente de referência (A).
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Diode {
     junction: Junction,
     ohms: f64,
@@ -60,7 +62,7 @@ pub(super) fn bridge_fault(item: &SchematicItem) -> Option<usize> {
 }
 
 /// O que a peça é.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) enum Kind {
     Diode(Diode),
     /// Dois virados um para o outro, em série: um TVS de dois sentidos.
@@ -78,6 +80,8 @@ pub(super) enum Kind {
     Optocoupler(Optocoupler),
     /// A corrente e o limite de tensão.
     Current(f64, f64),
+    /// A saída em corrente de um sensor: vai buscá-la a um borne e dá-a noutro.
+    Loop(Ramp, (usize, usize)),
     /// Um tirístor, um TRIAC ou um DIAC.
     Latch(Latch),
     /// A resistência da base 2 até ao meio da barra, e o resto.
@@ -99,6 +103,8 @@ pub(super) enum Kind {
     Probe(Tester, (usize, usize)),
     /// Um motor de contínua ou universal, ou a bancada. Os dois últimos pontos são o veio e o zero.
     Turning(Turning),
+    /// Um bloco, um PID ou uma placa de estado. O último ponto é o zero, menos nas placas.
+    Control(Control),
 }
 
 /// Um semicondutor da folha: os pontos dos bornes, e o que se mediu em cada caminho.
@@ -114,6 +120,8 @@ pub(super) struct Chip {
 #[derive(Debug, Clone, Copy)]
 pub(super) enum Sense {
     Branch(usize),
+    /// O contrário do que um ramo leva.
+    Out(usize),
     Into(usize, usize),
     /// O que entra pelo borne positivo: o contrário do que ela dá.
     Source(CurrentSource),
@@ -124,6 +132,7 @@ impl Sense {
     pub fn amps(&self, circuit: &Circuit) -> Option<f64> {
         match *self {
             Self::Branch(i) => Some(circuit.reading(i)?.amps),
+            Self::Out(i) => Some(-circuit.reading(i)?.amps),
             Self::Into(device, pin) => circuit.entering(device)?.get(pin).copied(),
             Self::Source(source) => Some(-source.amps(circuit)),
             Self::Probe(probe) => Some(-probe.reading(circuit).amps),
@@ -152,6 +161,28 @@ fn filament(
     }
     let i = c.device(&[inner, b, b, b], Curve::Filament(lamp))?;
     Ok((i, Sense::Into(i, 0)))
+}
+
+/// Um filamento cuja luz dá num fotodíodo ou no canal da peça.
+fn lit(
+    c: &mut Circuit,
+    n: &[usize],
+    lamp: Filament,
+    junction: Option<Junction>,
+) -> Result<(Vec<usize>, Vec<Vec<Sense>>), Error> {
+    use Sense::Into;
+    let i = c.device(n, Curve::Filament(lamp))?;
+    let (mut devices, mut photo) = (vec![i], vec![Into(i, 2)]);
+    if let Some(junction) = junction {
+        let curve = Curve::Photodiode {
+            junction,
+            light: 0.0,
+        };
+        let j = c.device(&n[2..4], curve)?;
+        devices.push(j);
+        photo.push(Into(j, 0));
+    }
+    Ok((devices, vec![photo, vec![Into(i, 0)]]))
 }
 
 /// Os dois filamentos de uma lâmpada, com o terceiro borne em comum. Falta o que está partido.
@@ -202,13 +233,15 @@ impl Kind {
             | Self::Varistor(_)
             | Self::Latch(Latch { gate: None, .. })
             | Self::Lamp(..)
-            | Self::Current(..) => 2,
+            | Self::Current(..)
+            | Self::Loop(..) => 2,
             Self::Probe(_, (a, b)) => a.max(b) + 1,
             Self::Optocoupler(_) | Self::Lit(..) | Self::Bridge(..) => 4,
             Self::Amplifier(Amplifier {
                 rails: Rails::Pins, ..
             }) => 5,
             Self::Turning(part) => part.pins(),
+            Self::Control(part) => part.pins(),
             _ => 3,
         }
     }
@@ -227,11 +260,13 @@ impl Kind {
             | Self::Latch(Latch { gate: None, .. })
             | Self::Lamp(..)
             | Self::Probe(_, (0, 1))
+            | Self::Loop(..)
             | Self::Current(..) => &[(0, 1)],
             Self::Probe(..) => &[(3, 2)],
             Self::Optocoupler(_) | Self::Lit(..) => &[(2, 3), (0, 1)],
             Self::Bridge(..) => &BRIDGE,
             Self::Turning(part) => part.ports(),
+            Self::Control(part) => part.ports(),
             Self::Latch(_) => &[(0, 1), (2, 1)],
             Self::Amplifier(part) => match part.rails {
                 // O quarto ponto é o zero da folha, que a peça não mostra.
@@ -242,11 +277,28 @@ impl Kind {
         }
     }
 
+    /// Os lugares na peça dos bornes que entram na conta.
+    pub fn taken(&self) -> Vec<usize> {
+        match *self {
+            Self::Loop(_, (from, to)) => vec![from, to],
+            _ => (0..self.pins()).collect(),
+        }
+    }
+
+    /// Os caminhos da corrente, pelos lugares dos bornes na peça.
+    pub fn poles(&self) -> Vec<(usize, usize)> {
+        let taken = self.taken();
+        let place = |pin: usize| taken.get(pin).copied().unwrap_or(pin);
+        (self.ports().iter())
+            .map(|&(a, b)| (place(a), place(b)))
+            .collect()
+    }
+
     /// Se dá energia à rede.
     pub fn feeds(&self) -> bool {
         match self {
-            Self::Current(..) | Self::Probe(..) => true,
-            Self::Amplifier(_) => self.is_grounded(),
+            Self::Current(..) | Self::Loop(..) | Self::Probe(..) => true,
+            Self::Amplifier(_) | Self::Control(_) => self.is_grounded(),
             Self::Photodiode(_, light) => *light > 0.0,
             Self::Turning(part) => part.feeds(),
             _ => false,
@@ -258,6 +310,7 @@ impl Kind {
         match self {
             Self::Amplifier(part) => part.rails != Rails::Pins,
             Self::Turning(_) => true,
+            Self::Control(part) => part.is_grounded(),
             _ => false,
         }
     }
@@ -341,10 +394,12 @@ impl Kind {
                 (vec![led, output], vec![collector, vec![Into(led, 0)]])
             }
             Self::Turning(_) => unreachable!("já saiu acima"),
+            Self::Control(_) => unreachable!("quem a põe no circuito é o `Desk`"),
             Self::Current(amps, limit) => {
                 let source = c.current_source((n[0], n[1]), amps, limit)?;
                 (Vec::new(), vec![vec![Sense::Source(source)]])
             }
+            Self::Loop(..) => unreachable!("quem a põe no circuito é o `Rig`"),
             Self::Latch(part) => {
                 let i = c.device(n, Curve::Latch(part))?;
                 let gate = part.gate.map(|_| vec![Into(i, 2)]);
@@ -369,20 +424,7 @@ impl Kind {
                 let i = c.device(n, Curve::Varistor(part))?;
                 (vec![i], vec![vec![Into(i, 0)]])
             }
-            Self::Lit(lamp, junction) => {
-                let i = c.device(n, Curve::Filament(lamp))?;
-                let (mut devices, mut photo) = (vec![i], vec![Into(i, 2)]);
-                if let Some(junction) = junction {
-                    let curve = Curve::Photodiode {
-                        junction,
-                        light: 0.0,
-                    };
-                    let j = c.device(&n[2..4], curve)?;
-                    devices.push(j);
-                    photo.push(Into(j, 0));
-                }
-                (devices, vec![photo, vec![Into(i, 0)]])
-            }
+            Self::Lit(lamp, junction) => lit(c, n, lamp, junction)?,
             Self::Lamp(lamp, series) => {
                 let (i, amps) = filament(c, (n[0], n[1]), (lamp, series))?;
                 (vec![i], vec![vec![amps]])
@@ -450,9 +492,13 @@ impl Chip {
         (self.kind.ports().iter()).map(|&(a, b)| (self.pins[a], self.pins[b]))
     }
 
-    /// O ponto da saída de um operacional.
+    /// O ponto da saída de um operacional ou de um bloco de controlo.
     pub fn output(&self) -> Option<usize> {
-        matches!(self.kind, Kind::Amplifier(_)).then(|| self.pins[2])
+        match &self.kind {
+            Kind::Amplifier(_) => Some(self.pins[2]),
+            Kind::Control(part) => Some(self.pins[part.output()]),
+            _ => None,
+        }
     }
 
     /// Os pontos por onde pode receber energia: o zero de um veio não a dá.
@@ -467,7 +513,13 @@ impl Chip {
     pub fn shown(&self) -> Option<(bool, [u8; 2])> {
         let other = matches!(
             self.kind,
-            Kind::Lamp(..) | Kind::Lamps(_) | Kind::Probe(..) | Kind::Bridge(..) | Kind::Turning(_)
+            Kind::Lamp(..)
+                | Kind::Lamps(_)
+                | Kind::Probe(..)
+                | Kind::Bridge(..)
+                | Kind::Turning(_)
+                | Kind::Loop(..)
+                | Kind::Control(_)
         );
         (!other).then(|| self.kind.shown(&self.reading))
     }

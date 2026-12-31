@@ -183,8 +183,40 @@ impl<'a> SheetView<'a> {
         outline((0..STEPS).map(at), true)
     }
 
-    /// O lugar de uma imagem, com o nome do ficheiro: a imagem só aparece na exportação.
     pub(super) fn draw_image(&self, frame: &mut Frame, item: &SchematicItem, selected: bool) {
+        let place = item.image_place();
+        let picture = item
+            .picture
+            .as_ref()
+            .and_then(|i| i.picture(place.mirrored));
+        let Some(picture) = picture else {
+            return self.draw_missing_image(frame, item, selected);
+        };
+        let center = self.world_to_screen(place.center.0, place.center.1);
+        let size = Size::new(place.size.0 * self.zoom, place.size.1 * self.zoom);
+        frame.with_save(|frame| {
+            frame.translate(Vector::new(center.x, center.y));
+            if place.turns != 0 {
+                frame.rotate(place.turns as f32 * std::f32::consts::FRAC_PI_2);
+            }
+            frame.image(
+                picture,
+                Point::new(-size.width / 2.0, -size.height / 2.0),
+                size,
+            );
+        });
+        if selected {
+            let (corner, size) = self.graphic_area(item, 12);
+            let focus = self.tokens().focus;
+            frame.stroke(
+                &Path::rectangle(corner, size),
+                Stroke::default().with_color(focus).with_width(1.5),
+            );
+        }
+    }
+
+    /// O lugar de uma imagem que não veio com o projeto, com o nome do ficheiro.
+    fn draw_missing_image(&self, frame: &mut Frame, item: &SchematicItem, selected: bool) {
         let tok = self.tokens();
         let (tl, size) = self.graphic_area(item, 12);
         let border = self.resolve_graphic_color(item, selected, tok.focus, tok.primary);
@@ -265,6 +297,8 @@ impl<'a> SheetView<'a> {
                 }
                 (0.0, 0.0)
             };
+            let side = item.text_side();
+            let text_x = pad_x + (size.width - 2.0 * pad_x) * side.share();
             let step = item.text_world_height() * 1.32 * self.zoom;
             for (row, line) in item.trailing_str.split('\n').enumerate() {
                 if line.is_empty() {
@@ -272,7 +306,8 @@ impl<'a> SheetView<'a> {
                 }
                 frame.fill_text(Text {
                     content: line.to_string(),
-                    position: Point::new(pad_x, pad_y + (row as f32) * step),
+                    position: Point::new(text_x, pad_y + (row as f32) * step),
+                    horizontal_alignment: side.horizontal(),
                     color: self.resolve_graphic_color(item, selected, tok.focus, tok.text),
                     size: item.text_world_height() * self.zoom,
                     font: Font {

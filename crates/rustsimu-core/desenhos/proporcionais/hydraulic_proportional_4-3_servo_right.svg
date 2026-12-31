@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HPR43S" viewBox="-160 -16 320 112" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="320" height="112" color="#000000">
+  <title>Válvula direcional proporcional 4/3 com posição medida · P para A</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="24" y1="4" x2="24" y2="12"/>
+      <line x1="0" y1="60" x2="0" y2="68"/>
+      <line x1="24" y1="60" x2="24" y2="68"/>
+    </g>
+    <g id="Body">
+      <rect x="-108" y="12" width="144" height="48"/>
+      <line x1="-60" y1="12" x2="-60" y2="60"/>
+      <line x1="-12" y1="12" x2="-12" y2="60"/>
+      <line x1="-104" y1="8" x2="32" y2="8"/>
+      <line x1="-104" y1="64" x2="32" y2="64"/>
+    </g>
+    <g id="Flow">
+      <line x1="-92.94" y1="53.88" x2="-80.43" y2="28.85"/>
+      <polygon points="-75.06,18.12 -76.85,30.64 -84,27.06" fill="#000000" stroke="none"/>
+      <line x1="-92.94" y1="18.12" x2="-80.43" y2="43.15"/>
+      <polygon points="-75.06,53.88 -84,44.94 -76.85,41.36" fill="#000000" stroke="none"/>
+      <line x1="-48" y1="12" x2="-48" y2="20"/>
+      <line x1="-52" y1="20" x2="-44" y2="20"/>
+      <line x1="-24" y1="12" x2="-24" y2="20"/>
+      <line x1="-28" y1="20" x2="-20" y2="20"/>
+      <line x1="-48" y1="60" x2="-48" y2="52"/>
+      <line x1="-52" y1="52" x2="-44" y2="52"/>
+      <line x1="-24" y1="60" x2="-24" y2="52"/>
+      <line x1="-28" y1="52" x2="-20" y2="52"/>
+      <line x1="0" y1="56" x2="0" y2="28"/>
+      <polygon points="0,16 4,28 -4,28" fill="#000000" stroke="none"/>
+      <line x1="24" y1="16" x2="24" y2="44"/>
+      <polygon points="24,56 20,44 28,44" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Pilot">
+      <rect x="-124" y="16" width="16" height="16"/>
+      <line x1="-108" y1="16" x2="-124" y2="32"/>
+      <line x1="-112" y1="37" x2="-119.2" y2="16"/>
+      <polygon points="-121,10 -121.4,17 -116.9,15.4" fill="#000000" stroke="none"/>
+      <line x1="-108" y1="42" x2="-110.67" y2="54"/>
+      <line x1="-110.67" y1="54" x2="-113.33" y2="42"/>
+      <line x1="-113.33" y1="42" x2="-116" y2="54"/>
+      <line x1="-116" y1="54" x2="-118.67" y2="42"/>
+      <line x1="-118.67" y1="42" x2="-121.33" y2="54"/>
+      <line x1="-121.33" y1="54" x2="-124" y2="42"/>
+      <line x1="36" y1="30" x2="38.67" y2="42"/>
+      <line x1="38.67" y1="42" x2="41.33" y2="30"/>
+      <line x1="41.33" y1="30" x2="44" y2="42"/>
+      <line x1="44" y1="42" x2="46.67" y2="30"/>
+      <line x1="46.67" y1="30" x2="49.33" y2="42"/>
+      <line x1="49.33" y1="42" x2="52" y2="30"/>
+      <rect x="-148" y="12" width="24" height="24"/>
+      <polygon points="-143,17 -143,31 -129,24"/>
+      <rect x="-148" y="36" width="24" height="24"/>
+      <line x1="-148" y1="60" x2="-124" y2="36"/>
+      <text x="-141.5" y="46" text-anchor="middle" font-size="8" font-family="Arial, sans-serif" data-texto="exato" fill="#000000" stroke="none">s</text>
+      <text x="-130.5" y="57" text-anchor="middle" font-size="8" font-family="Arial, sans-serif" data-texto="exato" fill="#000000" stroke="none">U</text>
+    </g>
+    <g id="Ruler">
+      <line x1="-60" y1="80" x2="-24" y2="80"/>
+      <line x1="-60" y1="76" x2="-60" y2="84"/>
+      <line x1="-24" y1="76" x2="-24" y2="84"/>
+      <line x1="-42" y1="77.5" x2="-42" y2="82.5"/>
+      <circle cx="-24" cy="80" r="2.6" fill="#000000"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+    <text x="32" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">P</text>
+    <text x="32" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">T</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="A"/>
+    <circle class="qet-terminal" cx="24" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="2" data-orientation="s" data-kind="fluid" data-name="P"/>
+    <circle class="qet-terminal" cx="24" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="3" data-orientation="s" data-kind="fluid" data-name="T"/>
+  </g>
+</svg>

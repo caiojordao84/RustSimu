@@ -11,7 +11,7 @@
 
 Desenhe o esquema, aperte `F5` e veja o circuito funcionar: os contatores atracam, os motores giram, os cilindros avançam e as proteções desarmam.
 
-O RustSimu é um editor e simulador livre de circuitos de **comando e potência**, **pneumática** e **hidráulica**. O mesmo aplicativo serve o computador (Windows, Linux e macOS), o tablet e o celular (Android). É escrito em Rust, com a interface em [Slint](https://slint.dev), e inspirado no CADe_SIMU.
+O RustSimu é um editor e simulador livre de circuitos de **comando e potência**, **pneumática** e **hidráulica**. O mesmo aplicativo serve o computador (Windows, Linux e macOS), o tablet e o celular (Android), e também abre no navegador, sem instalar nada. É escrito em Rust, com a interface em [Slint](https://slint.dev), e inspirado no CADe_SIMU.
 
 <p align="center">
   <picture>
@@ -20,9 +20,17 @@ O RustSimu é um editor e simulador livre de circuitos de **comando e potência*
   </picture>
 </p>
 
-<p align="center"><a href="#baixar">Baixar</a> · <a href="#o-que-faz">O que faz</a> · <a href="#formatos-de-arquivo">Formatos</a> · <a href="#atalhos">Atalhos</a> · <a href="#compilar-a-partir-do-código">Compilar</a> · <a href="Docs/README.md">Documentação</a></p>
+<p align="center"><a href="https://caiojordao84.github.io/RustSimu/">Abrir no navegador</a> · <a href="#baixar">Baixar</a> · <a href="#o-que-faz">O que faz</a> · <a href="#formatos-de-arquivo">Formatos</a> · <a href="#atalhos">Atalhos</a> · <a href="#compilar-a-partir-do-código">Compilar</a> · <a href="Docs/README.md">Documentação</a></p>
 
-**Novo na 0.0.3:** blocos prontos, relatórios do projeto, editor de símbolos, fios numerados e cabos, catálogo de artigos, vários projetos abertos e verificação do projeto. Veja [tudo o que mudou](CHANGELOG.md).
+**Novo na 0.0.4A:** o RustSimu no navegador, tensões e correntes calculadas, ar e óleo com pressão e vazão, instrumentos de medição, eletrônica, máquinas de corrente contínua, sensores analógicos com malhas de controle, régua de sensores no cilindro e imagens na folha. Veja [tudo o que mudou](CHANGELOG.md).
+
+## Experimentar no navegador
+
+Abra **[caiojordao84.github.io/RustSimu](https://caiojordao84.github.io/RustSimu/)** em um navegador recente. É o mesmo aplicativo, com as mesmas peças e a mesma simulação.
+
+- **Os projetos ficam no navegador, nesse aparelho.** Não são enviados para lugar nenhum. Se você limpar os dados do site, eles se perdem: use **Arquivo > Salvar uma cópia** (ou, no celular, **Salvar no aparelho…**) para ter um arquivo seu.
+- Alguns atalhos do navegador não podem ser usados, como `Ctrl + N` e `Ctrl + W`. Os que mudam estão na lista do `F1`.
+- Um projeto pesado simula mais rápido no programa instalado.
 
 ## Baixar
 
@@ -72,11 +80,17 @@ Os nomes dos menus mudam um pouco de marca para marca.
 <p align="center"><img src="Docs/imagens/pt-BR/ar.webp" alt="Um cilindro de ar recuando durante a simulação, com o comando elétrico ao lado" width="760"></p>
 
 - **Comando e potência:** alimentação trifásica, monofásica e em corrente contínua; contatores, temporizadores, relés, sensores, inversores de frequência e soft starters.
+- **Valores calculados:** a tensão, a corrente e a potência de cada peça, em contínua, alternada e trifásico, com capacitores, semicondutores e fusíveis que queimam pela própria curva.
+- **Instrumentos de medição:** voltímetro, amperímetro, multímetro, wattímetro e osciloscópio, com a tela funcionando durante a simulação.
 - **Motores:** sentido de rotação, estrela-triângulo, Dahlander, rotor bobinado, corrente contínua e motor de passo.
 - **Proteções:** os disjuntores, os fusíveis e o contator disjuntor atuam em curto-circuito, e o DR em fuga à terra. O relé térmico pode ser disparado à mão, para experimentar.
 - **Pneumática e hidráulica:** ar e óleo em circuitos separados, com cilindros, bombas, válvulas e pressostatos. A cor do tubo mostra a pressão, e a leitura aparece ao passar o mouse.
+- **Sinais analógicos:** sensores de pressão, vazão e posição, válvulas proporcionais e controladores PID, para fechar a malha de um cilindro.
+- **Régua de distâncias:** coloque os sensores onde quiser ao longo do curso do cilindro.
 - **Tudo ligado:** a TAG une solenoides, fins de curso e pressostatos ao comando elétrico, mesmo em folhas diferentes.
 - **Painel da simulação:** os comandos e as proteções de todas as folhas ficam à mão, com o estado dos aparelhos à vista. Dá para pausar e avançar passo a passo.
+
+<p align="center"><img src="Docs/imagens/pt-BR/malha.webp" alt="Um cilindro de ar em malha fechada, com o controlador, a válvula proporcional e os valores à vista" width="760"></p>
 
 ### Desenhar rápido
 
@@ -138,7 +152,7 @@ No computador, os projetos de exemplo ficam em **Arquivo > Exemplos** e abrem co
 
 Ao abrir um arquivo de outro programa, ou ao exportar para `.cad`, um relatório mostra o que foi convertido, o que ficou só como desenho e o que ficou de fora.
 
-A pasta [Projetos](Projetos) traz exemplos prontos: partida direta, inversão de rotação, estrela-triângulo, um ciclo eletropneumático e uma prensa eletro-hidráulica.
+A pasta [Projetos](Projetos) traz exemplos prontos: partida direta, inversão de rotação, estrela-triângulo, um ciclo eletropneumático e uma prensa eletro-hidráulica, centrais de ar e de óleo, e cilindros com posição controlada.
 
 ## Atalhos
 
@@ -224,6 +238,12 @@ Com o mouse:
 
 Para o Android, `packaging/android/build-apk.sh` gera um APK de testes (Android 8 ou mais recente, arm64). É preciso ter o JDK e o SDK e NDK do Android.
 
+Para a página do navegador, `packaging/web/build-web.sh` gera a pasta `dist/web`. É preciso ter o alvo `wasm32-unknown-unknown` do Rust e o `wasm-bindgen` na versão do `Cargo.lock`. Para ver a página:
+
+```bash
+python3 -m http.server -d dist/web 8080
+```
+
 Antes de enviar uma alteração:
 
 ```bash
@@ -245,7 +265,7 @@ O **núcleo** não depende de nenhuma interface: tem as peças, a simulação, o
 ├── crates/ct-parser/           # Leitor dos arquivos do FluidSIM
 ├── simbolos/                   # Símbolos do programa: bibliotecas IEC e QET
 ├── Projetos/                   # Exemplos
-├── packaging/                  # Pacotes para Windows, Linux, macOS e Android
+├── packaging/                  # Pacotes para Windows, Linux, macOS, Android e navegador
 └── Docs/                       # Documentação
 ```
 

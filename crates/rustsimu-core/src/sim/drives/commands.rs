@@ -1,6 +1,6 @@
 //! Os blocos de comando (1056, 1061, 1062 e 1063), que mandam no aparelho com a mesma TAG.
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 
 use super::pin_potentials;
 use crate::model::network::NetworkGraph;

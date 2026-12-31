@@ -628,3 +628,47 @@ fn ajuste_a_correr_desfaz_se_num_so_passo() {
     assert!(e.doc().sim.meters.is_empty());
     assert!(!e.can_undo());
 }
+
+/// A régua larga-se perto do cilindro e encaixa nele; depois anda com ele, e cada gesto desfaz-se
+/// de uma vez.
+#[test]
+fn a_regua_encaixa_no_cilindro_e_anda_com_ele() {
+    use rustsimu_core::editing::place_part_wired;
+    use rustsimu_core::symbols::pneu::regua;
+    let mut e = editor();
+    let fluid = |e: &mut Editor, class: &str, tag: &str, at: Point| {
+        let part = LibraryPart::Fluid(class.into());
+        let id = place_part_wired(e.doc_mut(), &part, at, 0, false).expect("coube");
+        let items = &mut e.doc_mut().items;
+        items.iter_mut().find(|i| i.id == id).unwrap().tag = tag.into();
+        id
+    };
+    let cylinder = fluid(&mut e, "PAL2", "1A1", (60, 90));
+    let ruler = fluid(&mut e, regua::REGUA, "régua", (180, 30));
+    e.refresh_tables();
+    let place = |e: &Editor, id| e.item(id).map(|i| (i.x1, i.y1)).unwrap();
+    let owner = |e: &Editor| {
+        let r = e.item(ruler).unwrap().clone();
+        regua::cilindro_de(&e.doc().items, &r).map(|c| c.id)
+    };
+    assert_eq!(owner(&e), None);
+
+    let (from, to) = (place(&e, ruler), place(&e, cylinder));
+    pull(&mut e, ruler, to.0 - from.0 + 3, to.1 - from.1 - 21);
+    e.refresh_tables();
+    assert_eq!(owner(&e), Some(cylinder));
+    assert_eq!(e.item(ruler).unwrap().tag, "1A1");
+    let seated = (place(&e, cylinder), place(&e, ruler));
+
+    pull(&mut e, cylinder, 30, 30);
+    e.refresh_tables();
+    let moved = (place(&e, cylinder), place(&e, ruler));
+    assert_eq!(moved.0, (seated.0 .0 + 30, seated.0 .1 + 30));
+    assert_eq!(moved.1, (seated.1 .0 + 30, seated.1 .1 + 30));
+    e.undo();
+    e.refresh_tables();
+    assert_eq!((place(&e, cylinder), place(&e, ruler)), seated);
+    e.undo();
+    e.refresh_tables();
+    assert_eq!((owner(&e), place(&e, ruler)), (None, from));
+}

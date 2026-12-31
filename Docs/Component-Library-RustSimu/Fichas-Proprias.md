@@ -1000,3 +1000,16 @@ Três elos nas fases; o neutro é contínuo.
 | Parâmetro | Faixa ou opções | Padrão |
 |---|---|---|
 | Resistência | 1e-3 ... 1E8 Ohm | 750 |
+
+## Sensores
+
+<a id="RS7577"></a>
+### RS7577 · Pressostato eletrónico de ar NA
+
+**Peça** · `7577` · bornes `+`, `-`, `Q`
+
+A parte elétrica de um pressostato de ar: liga a saída quando o pressostato de ar com a mesma TAG fecha, nesta folha ou noutra. A pressão de comutação e a histerese são as dessa peça. Trabalha em corrente contínua, e sem alimentação, ou com os polos trocados, a saída fica solta.
+
+A saída escolhe-se nas propriedades, como nos outros detetores: PNP (do `+` à saída), NPN (da saída ao `-`) ou dois fios (entre `+` e `-`). A verificação do projeto avisa quando não há pressostato de ar com a TAG dele.
+
+Não tem ajustes nem falhas próprios.

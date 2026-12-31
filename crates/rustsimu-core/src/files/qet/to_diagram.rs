@@ -2,6 +2,7 @@
 
 mod geometry;
 mod graphics;
+mod images;
 mod parts;
 mod update;
 mod wires;
@@ -17,6 +18,7 @@ use crate::model::SchematicDocument;
 use geometry::wire_endpoint_dirs;
 
 pub(super) use geometry::pin_local_dir;
+pub(super) use images::{read_file, written_size, TEXT_BOX};
 pub use update::update_diagram_from_document;
 
 /// Um ponto da folha.
@@ -61,6 +63,8 @@ pub fn document_to_diagram(
         }
         if item.tipo == 8 {
             page.add_text(item);
+        } else if let Some(image) = images::of(item, page.scale) {
+            page.diagram.images.push(image);
         } else if item.is_graphic_object() {
             page.add_graphic(item);
         } else {

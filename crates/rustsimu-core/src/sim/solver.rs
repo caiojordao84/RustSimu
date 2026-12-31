@@ -1,21 +1,29 @@
 //! Um passo da simulação: a tensão em cada fio, as peças que ela atua e os contactos que mudam.
 
+pub mod blocks;
 mod cascade;
+mod comparator;
 mod contacts;
 pub mod control;
+mod control_parts;
 mod grid;
+mod groups;
 mod impulses;
 mod interlocks;
 mod loads;
 pub(in crate::sim) mod mains;
 mod pages;
 mod paths;
+pub mod proportional;
+mod sensors;
+mod shares;
+pub mod signals;
 pub(super) mod sources;
 pub(super) mod supply;
 mod unwired;
 pub mod values;
 
-use std::collections::{HashMap, HashSet};
+use crate::base::tables::{HashMap, HashSet};
 
 use cascade::resolve_cascade_inner;
 use impulses::{coils_at_start, count_impulses, refresh_counted_coils};
@@ -28,10 +36,14 @@ use crate::sim::rules::{detect_and_trip_protective_devices, detect_and_trip_rcd_
 use crate::sim::timers::{advance_timers, collect_initial_timers, ActiveTimers};
 use crate::sim::{actuators, drives, fluids, instruments, motors};
 
+pub(in crate::sim) use grid::controls::shown as control_part;
 pub(super) use grid::machines::plate::RPM;
 pub(super) use grid::machines::{self, is_motor as is_brushed};
 pub(super) use grid::{meters, HEAT_PART};
 pub use pages::{simulated_pages, step_project, step_simulation_pages};
+pub use sensors::pairs::{follow, followers, sensor_pairs, At, Pair, Unpaired};
+pub(in crate::sim) use sensors::switched_pins;
+pub use supply::has_zero;
 
 /// Verifica se dois potenciais formam uma diferença de tensão CA válida (exclui CC e sem tensão).
 #[inline]
@@ -93,6 +105,8 @@ pub struct ExternalSimContext {
     pub coils: HashSet<String>,
     /// A tensão de cada uma, se se souber (V).
     pub coil_volts: HashMap<String, f64>,
+    /// O que os amplificadores delas pedem, pela TAG.
+    pub drives: HashMap<String, crate::model::Drive>,
     pub ton_triggered: HashSet<String>,
     pub tof_triggered: HashSet<String>,
     pub ton_tof_triggered: HashSet<String>,
@@ -109,18 +123,45 @@ pub struct ExternalSimContext {
     pub pressure_switches: HashSet<String>,
     /// TAGs dos motores elétricos a rodar, para as bombas.
     pub running_motors: HashSet<String>,
+    /// As peças das outras folhas que medem para uma parte elétrica.
+    pub measured: Vec<crate::model::sensors::Measured>,
+    /// O âmbito desta folha, onde valem as TAGs dela.
+    pub scope: String,
+    /// Se no projeto há por onde fechar uma malha. Aí uma válvula obedece ao que lhe pediam no fim
+    /// do passo anterior: a meio deste, um PID ainda só vê a medida antiga, parada, e o que a
+    /// derivada dá perde-se.
+    pub closes_loop: bool,
 }
 
 /// Executa um passo da simulação elétrica e de comando (`dt_ms` milissegundos) utilizando o `SimState` da folha.
 pub fn step_simulation(doc: &mut SchematicDocument, dt_ms: u64) {
-    step_simulation_state(&doc.items, &mut doc.sim, dt_ms);
+    let ext = ExternalSimContext {
+        scope: sensors::scope_of(doc),
+        closes_loop: shares::is_loop(doc.items.iter()),
+        ..ExternalSimContext::default()
+    };
+    let parts = shares::of(ext.closes_loop, &doc.sim, dt_ms);
+    let ext = (ext.closes_loop || !ext.scope.is_empty()).then_some(&ext);
+    for ms in parts {
+        step_alone(&doc.items, &mut doc.sim, ms, ext);
+    }
 }
 
 /// Executa um passo da simulação elétrica e de comando (`dt_ms` milissegundos) de forma totalmente desacoplada,
 /// mantendo a lista de elementos `items` estritamente imutável (somente leitura) e aplicando todas as mutações no `SimState`.
 /// Utiliza cache topológico da rede para evitar reconstruções $O(N^2)$ a cada tick.
 pub fn step_simulation_state(items: &[SchematicItem], sim: &mut SimState, dt_ms: u64) {
-    step_simulation_state_with_context(items, sim, dt_ms, None);
+    step_alone(items, sim, dt_ms, None);
+}
+
+/// Um passo de uma folha que não recebe nada das outras.
+fn step_alone(
+    items: &[SchematicItem],
+    sim: &mut SimState,
+    dt_ms: u64,
+    ext: Option<&ExternalSimContext>,
+) {
+    step_simulation_state_with_context(items, sim, dt_ms, ext);
     motors::turn_motor_shafts(items, sim, dt_ms);
     instruments::sheet::read(items, sim, dt_ms as f64 / 1000.0);
 }
@@ -131,6 +172,16 @@ pub fn step_simulation_state_with_context(
     sim: &mut SimState,
     dt_ms: u64,
     ext: Option<&ExternalSimContext>,
+) {
+    step_remembering(items, sim, dt_ms, (ext, &grid::Done::default()));
+}
+
+/// O mesmo, com as contas da rede que já se fizeram neste passo.
+fn step_remembering(
+    items: &[SchematicItem],
+    sim: &mut SimState,
+    dt_ms: u64,
+    (ext, done): (Option<&ExternalSimContext>, &grid::Done),
 ) {
     if sim.sim_tick_count == 0 {
         crate::sim::start::set_start(items, sim);
@@ -150,6 +201,7 @@ pub fn step_simulation_state_with_context(
         return;
     }
 
+    sensors::link(items, sim, ext);
     let mut coils = coils_at_start(items, sim);
     let mut timers = collect_initial_timers(items, sim);
     if let Some(ext) = ext {
@@ -160,7 +212,7 @@ pub fn step_simulation_state_with_context(
         (timers.flasher_triggered).extend(ext.flasher_triggered.iter().cloned());
     }
     let resolve = |sim: &mut SimState, coils: &mut HashSet<String>, timers: &ActiveTimers| {
-        resolve_cascade_inner(items, sim, &network, coils, timers, ext)
+        resolve_cascade_inner(items, sim, &network, coils, timers, (ext, done))
     };
 
     // O circuito como está, e outra vez se um curto-circuito ou uma fuga à terra disparar algo.
@@ -196,12 +248,30 @@ pub fn step_simulation_state_with_context(
     };
     let triggers_before = fluids::collect_triggers(items, sim, ext);
     let vacuum_before = vacuum(sim);
+    let in_loop = ext.is_some_and(|project| project.closes_loop);
+    if !in_loop {
+        sim.drives = proportional::drives(items, sim, &network, &potentials);
+    }
     fluids::step_fluids(items, sim, &network, &potentials, &coils, ext, dt_ms);
-    if vacuum_before != vacuum(sim) || triggers_before != fluids::collect_triggers(items, sim, ext)
+    let measured = sensors::link(items, sim, ext);
+    if measured
+        || vacuum_before != vacuum(sim)
+        || triggers_before != fluids::collect_triggers(items, sim, ext)
     {
         (potentials, _) = resolve(sim, &mut coils, &timers);
         show_potentials(items, sim, &network, &potentials);
     }
+    // Os conversores de sinais veem a tensão que os sensores acabaram de pôr.
+    if sensors::compare(items, sim, &network) {
+        (potentials, _) = resolve(sim, &mut coils, &timers);
+        show_potentials(items, sim, &network, &potentials);
+    }
+    if in_loop {
+        sim.drives = proportional::drives(items, sim, &network, &potentials);
+    }
+    sensors::show(items, sim);
+    control_parts::show(items, sim);
+    proportional::show(items, sim, &network, &potentials);
 
     sim.sim_tick_count = sim.sim_tick_count.saturating_add(1);
 }

@@ -13,7 +13,18 @@ pub const PRIMEIRAS: &[&str] = &[
 const SEGUINTES: &[&str] = &["PVG2", "PVG3", "PVS4", "PAV1", "PAR2"];
 
 /// As elétricas de medida e de regulação dos `TP111` analógicos.
-const ANALOGICAS: &[&str] = &["Generator", "VMeter", "LoopController", "LoopControllerPID"];
+const ANALOGICAS: &[&str] = &[
+    "Generator",
+    "VMeter",
+    "LoopController",
+    "LoopControllerPID",
+    "Comparator",
+    "PressSenseProp",
+    "ESenseProp",
+    "DispEncProp",
+    "VSolProp",
+    "PropValve",
+];
 
 /// Classes `OCO(...)` do `analise/decifrados/ep.kb.txt` (ordem do arquivo).
 const OCO_EP_KB: &[&str] = &[

@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use fluidos::contrato::Valvula;
 use fluidos::motor::{Dispositivo, MotorFluidos, Porta};
 use fluidos::oleo::{PassagemOleo, PecaOleo};
-use fluidos::rede::Regra;
+use fluidos::rede::{CarretelContinuo, Regra};
 
 use super::sheet::{Joined, Part, Sheet};
 use super::{Kind, Report};
@@ -17,7 +17,7 @@ use crate::model::SchematicItem;
 use crate::sim::fluids::rebuild_motor;
 use crate::symbols::params::{self, supply::PRECHARGE};
 use crate::symbols::pneu::classe::fluidsim_class_of;
-use crate::symbols::pneu::{atuadores, blocos, hidraulica, medida_oleo, medidores};
+use crate::symbols::pneu::{atuadores, blocos, hidraulica, medida_oleo, medidores, sensores};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Medium {
@@ -263,6 +263,14 @@ impl<'a> Circuit<'a> {
         }
     }
 
+    /// Um carretel que abre aos poucos: a primeira via é a que recebe pressão.
+    fn spool(&mut self, s: usize, p: usize, ways: &[u32], spool: &CarretelContinuo, of: Medium) {
+        for edge in &spool.arestas {
+            self.pass(s, ways[edge.de], ways[edge.para], true);
+        }
+        self.need(s, p, ways[0], of, Use::Supply);
+    }
+
     fn air(&mut self, s: usize, p: usize, device: &Dispositivo) {
         use Dispositivo as D;
         use Medium::Air;
@@ -318,6 +326,7 @@ impl<'a> Circuit<'a> {
             D::Comutada {
                 valvula, portas, ..
             } => self.switched(s, p, valvula, portas),
+            D::Proporcional { vias, carretel, .. } => self.spool(s, p, vias, carretel, Air),
             // Dá ar a uma saída de cada vez; as confirmações e os comandos podem não se usar.
             D::Sequenciador { sequencia, .. } => {
                 self.need(s, p, sequencia.alimentacao, Air, Use::Supply);
@@ -452,6 +461,7 @@ impl<'a> Circuit<'a> {
             O::Direcional {
                 valvula, portas, ..
             } => self.valve(s, p, valvula, portas, Oil),
+            O::Proporcional { vias, carretel, .. } => self.spool(s, p, vias, carretel, Oil),
             O::Reguladora { a, b, .. } => self.pass(s, *a, *b, true),
             O::Passagens { passagens, .. } => {
                 for way in passagens {
@@ -522,6 +532,7 @@ impl<'a> Circuit<'a> {
                 | medida_oleo::DIFERENCIAL
                 | medida_oleo::INDICADOR,
             ) => {}
+            Some(c) if sensores::e_sensor(c) && !sensores::e_de_vazao(c) => {}
             // Um filtro ou um permutador: as duas vias já ficaram unidas.
             Some(crate::symbols::pneu::qet_hidraulico::PASSAGEM) => {}
             _ => {

@@ -6,7 +6,7 @@ use super::super::attributes::{update_conductor, wire_attributes, wire_num, writ
 use super::super::{QetConductor, QetDiagram, QetElementInstance};
 use super::geometry::wire_endpoint_dirs;
 use super::wires::{default_wire_color, segments};
-use super::{make_qet_uuid, Point, JUNCTION};
+use super::{images, make_qet_uuid, Point, JUNCTION};
 use crate::model::{SchematicDocument, SchematicItem};
 
 /// Atualiza as posições e tags dos elementos em um `QetDiagram` a partir do `SchematicDocument` editado.
@@ -25,6 +25,10 @@ pub fn update_diagram_from_document(diagram: &mut QetDiagram, doc: &SchematicDoc
     diagram.custom = block.extra.clone();
 
     remove_deleted(diagram, doc);
+    // Uma imagem que não se conseguiu ler não está na folha: fica como veio.
+    diagram.images.retain(|i| images::read_file(i).is_none());
+    let shown = doc.items.iter().filter_map(|i| images::of(i, 1.0));
+    diagram.images.extend(shown);
     for item in &doc.items {
         if let Some(uuid) = &item.qet_uuid {
             if let Some(el) = diagram.elements.iter_mut().find(|e| &e.uuid == uuid) {
@@ -33,7 +37,7 @@ pub fn update_diagram_from_document(diagram: &mut QetDiagram, doc: &SchematicDoc
             }
         } else if item.is_wire() {
             add_wire(diagram, item);
-        } else if !item.is_junction() && !(1..=8).contains(&item.tipo) {
+        } else if item.picture.is_none() && !item.is_junction() && !(1..=8).contains(&item.tipo) {
             diagram.elements.push(new_element(item));
         }
     }

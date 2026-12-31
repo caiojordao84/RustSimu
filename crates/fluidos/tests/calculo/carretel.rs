@@ -404,12 +404,10 @@ fn o_centro_com_pressao_alimenta_as_duas_saidas() {
 
 /// Um cilindro a andar para um lado e para o outro, com um rolete numa das pontas.
 fn com_rolete(avancado: bool, so_a_passar: bool) -> MotorFluidos {
-    let haste = Haste {
-        cilindro: 5,
-        avancado,
-        so_a_passar,
-        forca_n: 100.0,
-    };
+    com_haste(Haste::na_ponta(5, avancado, so_a_passar, 100.0))
+}
+
+fn com_haste(haste: Haste) -> MotorFluidos {
     let c = com_mola(Lado {
         haste: Some(haste),
         ..Lado::default()
@@ -458,5 +456,37 @@ fn um_rolete_escamoteavel_da_um_impulso_num_so_sentido() {
             "{avancado}: {ms} ms, {fica}"
         );
         assert_eq!(percorre(&mut m, !avancado), (0, false), "à volta não atua");
+    }
+}
+
+/// Uma came a meio do curso: a válvula só está acionada enquanto a haste passa por ela, para os dois
+/// lados, durante o tempo que demora a fazer esse troço.
+#[test]
+fn uma_came_a_meio_do_curso_atua_nos_dois_sentidos() {
+    let zona_pm = [300, 700];
+    let mut m = com_haste(Haste {
+        cilindro: 5,
+        zona_pm,
+        so_para: None,
+        forca_n: 100.0,
+    });
+    for avanca in [true, false, true] {
+        let (a, b) = if avanca { (600.0, 0.0) } else { (0.0, 600.0) };
+        m.set_fonte_config(21, a, 60.0);
+        m.set_fonte_config(22, b, 60.0);
+        let (mut dentro, mut acionada) = (0, 0);
+        for _ in 0..4000 {
+            m.passo_dt(0.001);
+            let pos = m.pistao(5).unwrap().pos_pm;
+            dentro += i32::from((zona_pm[0]..=zona_pm[1]).contains(&pos));
+            acionada += i32::from(estado(&m) == Acionado);
+        }
+        // Demora 20 ms a ir e 30 ms a voltar.
+        assert!(dentro > 40, "{avanca}: {dentro} ms na zona");
+        assert!(
+            (acionada - dentro - 10).abs() <= 4,
+            "{avanca}: {acionada} ms acionada em {dentro} ms"
+        );
+        assert_ne!(estado(&m), Acionado, "{avanca}: já lá não está");
     }
 }

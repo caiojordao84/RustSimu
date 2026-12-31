@@ -1,6 +1,6 @@
 //! Pares de contactores com encravamento mecânico.
 
-use std::collections::HashSet;
+use crate::base::tables::HashSet;
 
 use crate::model::{SchematicItem, SimState};
 
@@ -51,7 +51,7 @@ impl Interlocks {
     /// Os contactores que o par não deixa fechar. Se os dois querem fechar, ganha o que já estava
     /// fechado e, sem nenhum fechado, o primeiro do par.
     pub(super) fn blocked(&self, wants: impl Fn(&String) -> bool) -> HashSet<String> {
-        let mut blocked = HashSet::new();
+        let mut blocked = HashSet::default();
         for (a, b) in &self.pairs {
             let second_first = self.closed.contains(b) && !self.closed.contains(a);
             match (wants(a), wants(b)) {

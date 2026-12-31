@@ -180,6 +180,7 @@ pub(super) fn default_wire_color(item: &SchematicItem) -> Option<String> {
         4002 | 4010 => Some("#00aa00".to_string()),
         4003 => Some("#ff0000".to_string()),
         4004 => Some("#000080".to_string()),
+        crate::model::SINAL => Some("#6d28d9".to_string()),
         _ => Some("#800000".to_string()),
     }
 }

@@ -17,7 +17,13 @@ const NATIVE_HALF_MODULE: &[i32] = &[
     // caberem. As entradas de um operacional ficam a 6 u uma da outra.
     1085, 1089, 1091, 1092, 1093, 1094, 1095, 1096, 1097, 1098, 1100, 1103, 1104,
     // Lâmpada de dois filamentos: o borne comum fica ao meio dos outros dois.
-    1123, 6008, 6009, 6010, 6011, 6012, 6013, 6014, 7002, 7003, 7006, 7007, 7010, 7011, 7014, 7015,
+    1123,
+    // Sensores de medida: as saídas a 3 u umas das outras, à direita, e a entrada do conversor.
+    1127, 1130, 1131, 1132, 1133, 1134,
+    // Peças de controlo: as entradas a 3 u umas das outras e a saída a meia altura.
+    1135, 1136, 1137, 1138, 1139, 1140, 1141, 1142, 1143, 1144, 1145, 1146, 1147, 1148, 1149, 1150,
+    1151, 1152, 1153, 1154, 1155, 1156, 1158, 1159, 1160, 6008, 6009, 6010, 6011, 6012, 6013, 6014,
+    7002, 7003, 7006, 7007, 7010, 7011, 7014, 7015,
     // Vacuostatos: `+`, `-` e `Q` a 3 u uns dos outros, por cima da tomada de vácuo.
     7576, 7588, 8002, 8003, 8006, 8007, 8010, 8011, 8014, 8015, 8018, 8019, 8032,
     // Atuadores com eletroválvula: as vias de ar ficam a 3 u umas das outras, como nas válvulas.

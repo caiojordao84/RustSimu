@@ -75,6 +75,7 @@ fn another(param: &Param) -> String {
             let value = if start == max { min } else { max };
             value.to_string()
         }
+        Kind::Text(_) => "1S9".into(),
         Kind::Choice { options, start } => options[(start + 1) % options.len()].0.to_string(),
     }
 }
@@ -181,8 +182,9 @@ fn encontram_se_pelo_nome_nas_quatro_linguas() {
 /// O que entrega energia por si: é o seu trabalho.
 fn is_supply(part: &LibraryPart) -> bool {
     match part {
-        // O operacional de três bornes tem a alimentação dentro dele.
-        LibraryPart::Native(tipo) => matches!(tipo, 3000..=3037 | 1103),
+        // O operacional de três bornes tem a alimentação dentro dele. Um bloco em diagrama faz
+        // contas: não tem bornes de alimentação, e a saída existe sempre.
+        LibraryPart::Native(tipo) => matches!(tipo, 3000..=3037 | 1103 | 1144..=1152),
         LibraryPart::Fluid(class) => {
             let air = matches!(class.as_str(), "PPE1" | "ACOMP" | "ACOMV");
             air || alimentacao_oleo::tem_reservatorio(class)

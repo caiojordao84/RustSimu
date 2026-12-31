@@ -9,13 +9,16 @@
 //! [`supply`]: super::supply
 //! [`loads`]: super::loads
 
-use std::collections::HashSet;
+use crate::base::tables::HashSet;
 
+use super::comparator;
 use super::contacts::{set_contacts, switched_by_hand, Commands};
 use super::grid::{is_resistive, Done};
 use super::interlocks::{tripped_contactors, Interlocks};
 use super::loads::energize_loads;
 use super::paths::{has_fuses, paths_except, with_resistors, without_fuses};
+use super::proportional;
+use super::sensors as measuring;
 use super::supply::{Diodes, Supply};
 use super::ExternalSimContext;
 use crate::model::network::NetworkGraph;
@@ -37,7 +40,7 @@ pub(super) fn resolve_cascade_inner(
     network: &NetworkGraph,
     coils: &mut HashSet<String>,
     timers: &ActiveTimers,
-    ext: Option<&ExternalSimContext>,
+    (ext, done): (Option<&ExternalSimContext>, &Done),
 ) -> Resolved {
     let mut last = (
         vec![Potential::None; network.num_nodes()],
@@ -48,9 +51,9 @@ pub(super) fn resolve_cascade_inner(
     let fluid = fluids::collect_triggers(items, sim, ext);
     sensors.extend(fluid.iter().cloned());
     let diodes = Diodes::of(items, network);
-    let done = Done::default();
 
     for pass in 0..MOST_PASSES {
+        let before = (pass == 0).then(|| (sim.items.clone(), sim.sensors.clone()));
         let mut commands = Commands {
             coils,
             timers,
@@ -58,7 +61,7 @@ pub(super) fn resolve_cascade_inner(
             fluid: &fluid,
             switched: switched_by_hand(items, sim, ext),
             tripped: tripped_contactors(items, sim),
-            blocked: HashSet::new(),
+            blocked: HashSet::default(),
         };
         if let Some(e) = ext {
             (commands.tripped).extend(e.tripped_contactors.iter().cloned());
@@ -79,12 +82,22 @@ pub(super) fn resolve_cascade_inner(
             let (pots, volts) = (&e.cross_sheet_potentials, &e.cross_sheet_volts);
             supply.feed_from_other_sheets(items, network, pots, volts);
         }
+        for item in items.iter().filter(|item| measuring::is_one(item)) {
+            if let Some(sensor) = sim.sensors.get_mut(&item.id) {
+                sensor.powered = false;
+            }
+        }
+        comparator::release(items, sim);
+        let mut cards = proportional::Cards::default();
         let mut grid = None;
         for _ in 0..MOST_ROUNDS {
             supply.restart(&adj);
             supply.spread(&adj, &diodes);
-            let solved = grid.insert(supply.solve(items, sim, network, wired, &done));
+            let solved = grid.insert(supply.solve(items, sim, network, wired, done));
             supply.feed_converters(items, sim, network, &adj, solved);
+            measuring::feed(items, sim, network, &mut supply, solved);
+            comparator::feed(items, sim, network, &mut supply, solved);
+            cards.feed(items, sim, network, &mut supply, solved);
             detectors::update_detectors_in_cascade(items, sim, network, &mut supply, &sensors);
             if supply.is_settled() {
                 break;
@@ -94,6 +107,9 @@ pub(super) fn resolve_cascade_inner(
         let mut next_coils = energize_loads(items, sim, network, &supply.potentials, &grid);
         sim.electric = supply.reading(grid);
         sim.electric.untested = supply.untested(items, sim, network, wired);
+        measuring::keep(items, sim);
+        cards.keep(sim);
+        comparator::settle(items, sim, &mut next_coils);
         let potentials = supply.potentials;
         let relays_changed = drives::update_electronic_and_phase_relays(
             items,
@@ -106,10 +122,20 @@ pub(super) fn resolve_cascade_inner(
             next_coils.extend(e.coils.iter().cloned());
         }
         last = (potentials, with_resistors(adj, items, sim, network));
-        if next_coils == *coils && !relays_changed && pass >= 1 {
-            break;
+        if next_coils == *coils && !relays_changed {
+            // Uma volta que deixa as peças como estavam repetia-se igual: do que ela escreve, só isto
+            // volta a entrar na conta. Um aparelho de ensaio olha também para a energia guardada.
+            let still = |(parts, sensors)| {
+                parts == sim.items && sensors == sim.sensors && sim.electric.untested.is_empty()
+            };
+            if before.is_none_or(still) {
+                break;
+            }
         }
         *coils = next_coils;
     }
     last
 }
+
+#[cfg(test)]
+mod tests;

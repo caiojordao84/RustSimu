@@ -30,15 +30,15 @@ const NO_SPRING_KPA: f64 = 2.0;
 /// O que uma mola leva a abrir quando a peça não o diz (kPa).
 const SPRING_BAND_KPA: f64 = 100.0;
 /// O que se perde numa peça que não diz a resistência (bar·min²/l²).
-const UNSAID: f64 = 0.1;
+pub(super) const UNSAID: f64 = 0.1;
 /// Um ramal que só atravessa a peça.
 const STRAIGHT: f64 = 1e-4;
 /// O bocal por onde sai o óleo do comando de uma limitadora que não o diz (mm).
-const PILOT_NOZZLE_MM: f64 = 0.5;
+pub(super) const PILOT_NOZZLE_MM: f64 = 0.5;
 
 /// Quanto se perde num bocal com este diâmetro (mm): sai seis décimos do que sairia sem o jato se
 /// apertar, com óleo de 870 kg/m³.
-fn nozzle(mm: f64) -> f64 {
+pub(super) fn nozzle(mm: f64) -> f64 {
     const CONTRACTION: f64 = 0.6;
     const DENSITY: f64 = 870.0;
     let square_metres = std::f64::consts::FRAC_PI_4 * (mm / 1000.0).powi(2);

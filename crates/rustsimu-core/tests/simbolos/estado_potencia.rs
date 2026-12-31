@@ -225,7 +225,9 @@ fn exportacao_mostra_o_semicondutor_que_conduz() {
 
 #[test]
 fn detetor_desenha_a_saida_que_a_simulacao_liga() {
-    for tipo in [7500, 7506, 7512, 7520, 7526, 7532, 7550, 7559, 7570, 7582] {
+    for tipo in [
+        7500, 7506, 7512, 7520, 7526, 7532, 7550, 7559, 7570, 7577, 7582,
+    ] {
         for (output, lamp, pin) in [("PNP", 10, 0), ("NPN", 11, 1)] {
             for detected in [false, true] {
                 let mut doc = detector_circuit(tipo, output);
@@ -240,7 +242,9 @@ fn detetor_desenha_a_saida_que_a_simulacao_liga() {
                     step_simulation(&mut doc, 40);
                 }
                 let case = format!("{tipo} {output}, detetou: {detected}");
-                assert_eq!(conducting(&doc, 2).len(), usize::from(detected), "{case}");
+                // O triângulo do pressostato diz que é de ar, e fica sempre vazio.
+                let filled = detected && tipo != 7577;
+                assert_eq!(conducting(&doc, 2).len(), usize::from(filled), "{case}");
                 assert_eq!(
                     drawn_contact(&doc, 2),
                     (pin, doc.sim_active(lamp)),

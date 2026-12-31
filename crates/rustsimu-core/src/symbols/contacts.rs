@@ -80,7 +80,7 @@ pub fn detect_contact_kind(tipo: i32, default_pins: &[SymbolPin]) -> Option<Cont
         | 9040..=9045 // Relés supervisores de fase e proteções IGA+POP
         | 1000..=1018 // Motores, freio, bancada e ligação de eixos
         | 1050..=1067 // Resistências, autotrafo, soft-starter, VFDs, variadores CC e drivers
-        | 1080..=1123 // Passivos, semicondutores, instrumentos e lâmpadas
+        | 1080..=1160 // Passivos, semicondutores, instrumentos, lâmpadas, peças de controlo e proporcionais
         | 1070..=1076 // SSR e relés eletrônicos
         | 2000..=2009 // Contatores e interruptores de força: sempre 1-2, 3-4, 5-6, 7-8
         | 5000..=5009 // Fusíveis: 1-2, 3-4, 5-6, N

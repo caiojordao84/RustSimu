@@ -6,6 +6,7 @@ use crate::base::scene::{Color, Frame, LineDash, Path, Place, Point, Size, Strok
 use crate::model::symbol::SymbolDef;
 use crate::model::{transform_offset, ItemSimState, MotorMode, SchematicItem};
 use crate::sheet::labels;
+use crate::symbols::held;
 
 /// Peça acionada na simulação.
 fn is_active(item: &SchematicItem, st: &ItemSimState) -> bool {
@@ -43,8 +44,10 @@ impl<'a> SheetView<'a> {
             self.catalog_ink(item, &st, active)
         };
         let fill = self.catalog_fill(item, &st, active);
-        let drew_svg = sym
-            .svg_for_item(item, self.sim_running, &st, active)
+        let held = !self.sim_running && self.doc.sim.held.contains(&item.id);
+        let drew_svg = (held.then(|| held::contact_drawing(item, sym)).flatten())
+            .map(Into::into)
+            .or_else(|| sym.svg_for_item(item, self.sim_running, &st, active))
             .is_some_and(|svg_path| {
                 let lowest_pin = sym.pins.iter().map(|p| p.conn_pos.1).fold(0, i32::max);
                 let ink = SymbolInk {
@@ -83,7 +86,7 @@ impl<'a> SheetView<'a> {
         } else if active && !crate::symbols::shows_state(item) {
             match item.tipo {
                 _ if is_lamp => tok.lamp_color(item.color),
-                1083..=1121 | 3000..=3037 => tok.success,
+                1083..=1121 | 1124..=1160 | 3000..=3037 => tok.success,
                 7500..=7600 if st.sensor_triggered => tok.success,
                 7500..=7600 | 10500..=10509 | 10550 => tok.primary,
                 _ => tok.danger,
@@ -164,7 +167,7 @@ impl<'a> SheetView<'a> {
             }
             if self.shows_pin_names() && item.pin_visibility.get(idx).copied().unwrap_or(1) == 1 {
                 let at = labels::pin_label(sym, item, idx, &name);
-                self.draw_pin_name(frame, name, at);
+                self.draw_pin_name(frame, name, at, labels::pin_text(sym, item, idx));
             }
         }
     }
@@ -173,12 +176,12 @@ impl<'a> SheetView<'a> {
         self.show_texts && self.show_pin_numbers && self.doc.settings.show_pin_numbers_flag()
     }
 
-    pub(super) fn draw_pin_name(&self, frame: &mut Frame, name: String, at: Place) {
+    pub(super) fn draw_pin_name(&self, frame: &mut Frame, name: String, at: Place, size: f32) {
         frame.fill_text(Text {
             content: name,
             position: self.world_to_screen(at.x, at.y),
             color: self.tokens().text2,
-            size: self.letter(labels::PIN_TEXT),
+            size: self.letter(size),
             horizontal_alignment: at.h,
             vertical_alignment: at.v,
             ..Text::default()

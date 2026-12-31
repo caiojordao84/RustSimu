@@ -131,6 +131,8 @@ pub fn load_project(path: &Path) -> Result<ProjectDocument, Failure> {
     for page in &mut proj.pages {
         crate::files::sovereign::normalize(&mut page.doc);
     }
+    crate::model::figure::embed_images(&mut proj.pages);
+    crate::sim::fluids::mark_held(&mut proj.pages);
     Ok(proj)
 }
 

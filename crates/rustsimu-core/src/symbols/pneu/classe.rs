@@ -1,6 +1,6 @@
 //! A peça de ar ou de óleo que uma peça da folha é, e os nomes das vias dela.
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::model::SchematicItem;
@@ -42,13 +42,14 @@ pub(crate) fn drawn_from_library(item: &SchematicItem) -> bool {
 /// Um símbolo da biblioteca só se comporta como a classe se tiver o mesmo número de bornes; de
 /// outro modo os bornes desenhados não corresponderiam aos simulados.
 pub fn fluidsim_class_of(item: &SchematicItem) -> Option<String> {
+    // Um fio, um nó ou uma figura nunca são uma peça destas, e são a maior parte da folha.
+    if item.is_wire() || item.is_junction() || item.is_graphic() {
+        return None;
+    }
     // Uma peça nossa sem mais nada escrito é só o tipo dela. São quase todas, e isto pergunta-se de
     // cada uma várias vezes por passo da simulação.
     let named = item.concept_id.is_some() || item.symbol_id_or_slug().is_some();
     if !named && !matches!(item.tipo, 0 | 20000) {
-        if item.is_wire() || item.is_junction() || item.is_graphic() {
-            return None;
-        }
         let concept = global_concept_dictionary().get_by_cade_tipo(item.tipo)?;
         return concept.fluidsim_class.clone();
     }

@@ -14,3 +14,4 @@ Quase nada disto se guarda: calcula-se de cada vez. As páginas impressas são d
 | `parts.rs` | Lista de peças: gerada a partir de todas as folhas do projeto |
 | `wires.rs` | Condutores: de que linha é cada fio (L1, L2, L3, N, PE, CC) e com que cor se desenha |
 | `xref.rs` e [`xref/`](xref/README.md) | Referências cruzadas: onde está cada aparelho, os contactos dele e as réguas de bornes, em todas as folhas |
+| `rulers.rs` e `rulers/` | As réguas de distâncias nos cilindros: encaixam no mais perto, recebem a TAG, o curso e os sensores dele e andam com ele |

@@ -166,6 +166,12 @@ pub fn transform_selection(
             if item.tipo == 10 {
                 turn_arc(item, op);
             }
+            if item.is_image() {
+                item.orientation = compose(op, item.orientation);
+                let (x, y) = (item.x1.min(item.x2), item.y1.min(item.y2));
+                (item.x2, item.y2) = (item.x1.max(item.x2), item.y1.max(item.y2));
+                (item.x1, item.y1) = (x, y);
+            }
             if item.is_vector_graphic() {
                 item.orientation = match op {
                     Op::RotateCw => (item.orientation + 1).rem_euclid(4),

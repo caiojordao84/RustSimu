@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-code="HPRE" viewBox="-96 -16 192 112" data-generator="rustsimu-simbolos" data-standard="48px" data-ordem="documento" width="192" height="112" color="#000000">
+  <title>Válvula de estrangulamento proporcional · Fechada</title>
+  <g id="Layer_1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g id="Ports">
+      <line x1="0" y1="4" x2="0" y2="12"/>
+      <line x1="0" y1="60" x2="0" y2="68"/>
+    </g>
+    <g id="Body">
+      <rect x="-72" y="12" width="96" height="48"/>
+      <line x1="-24" y1="12" x2="-24" y2="60"/>
+      <line x1="-68" y1="8" x2="20" y2="8"/>
+      <line x1="-68" y1="64" x2="20" y2="64"/>
+      <line x1="-48" y1="44" x2="-48" y2="28"/>
+      <polygon points="-48,16 -44,28 -52,28" fill="#000000" stroke="none"/>
+      <polygon points="-48,56 -44,44 -52,44" fill="#000000" stroke="none"/>
+      <line x1="0" y1="12" x2="0" y2="20"/>
+      <line x1="-4" y1="20" x2="4" y2="20"/>
+      <line x1="0" y1="60" x2="0" y2="52"/>
+      <line x1="-4" y1="52" x2="4" y2="52"/>
+    </g>
+    <g id="Solenoid">
+      <rect x="-88" y="28" width="16" height="16"/>
+      <line x1="-72" y1="28" x2="-88" y2="44"/>
+      <line x1="-76" y1="49" x2="-83.2" y2="28"/>
+      <polygon points="-85,22 -85.4,29 -80.9,27.4" fill="#000000" stroke="none"/>
+    </g>
+    <g id="Body_2">
+      <line x1="24" y1="30" x2="26.67" y2="42"/>
+      <line x1="26.67" y1="42" x2="29.33" y2="30"/>
+      <line x1="29.33" y1="30" x2="32" y2="42"/>
+      <line x1="32" y1="42" x2="34.67" y2="30"/>
+      <line x1="34.67" y1="30" x2="37.33" y2="42"/>
+      <line x1="37.33" y1="42" x2="40" y2="30"/>
+    </g>
+    <g id="Ruler">
+      <line x1="-60" y1="80" x2="-24" y2="80"/>
+      <line x1="-60" y1="76" x2="-60" y2="84"/>
+      <line x1="-24" y1="76" x2="-24" y2="84"/>
+      <circle cx="-60" cy="80" r="2.6" fill="#000000"/>
+    </g>
+  </g>
+  <g id="Port_Names">
+    <text x="8" y="2.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">B</text>
+    <text x="8" y="74.5" font-size="6.5" font-family="Arial, sans-serif" font-weight="bold" fill="#000000" stroke="none" data-texto="exato">A</text>
+  </g>
+  <g id="Connectors">
+    <circle class="qet-terminal" cx="0" cy="0" r="4" fill="#dc2626" stroke="none" data-pin="0" data-orientation="n" data-kind="fluid" data-name="B"/>
+    <circle class="qet-terminal" cx="0" cy="72" r="4" fill="#dc2626" stroke="none" data-pin="1" data-orientation="s" data-kind="fluid" data-name="A"/>
+  </g>
+</svg>

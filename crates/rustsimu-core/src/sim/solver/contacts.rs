@@ -1,6 +1,6 @@
 //! Que contactos ficam atuados: à mão, pela bobina, pelo tempo, por um cilindro ou por um disparo.
 
-use std::collections::HashSet;
+use crate::base::tables::HashSet;
 
 use super::ExternalSimContext;
 use crate::model::{SchematicItem, SimState};

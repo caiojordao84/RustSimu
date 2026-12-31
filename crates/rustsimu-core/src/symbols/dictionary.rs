@@ -6,7 +6,7 @@ mod names;
 
 use crate::base::disk as fs;
 use crate::base::disk::OnDisk as _;
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -138,11 +138,11 @@ impl ConceptDictionary {
     pub fn build_builtin() -> Self {
         let mut dict = Self {
             concepts: Vec::new(),
-            by_concept_id: HashMap::new(),
-            by_cade_tipo: HashMap::new(),
-            by_symbol_id: HashMap::new(),
-            by_qet_alias: HashMap::new(),
-            by_fluidsim_class: HashMap::new(),
+            by_concept_id: HashMap::default(),
+            by_cade_tipo: HashMap::default(),
+            by_symbol_id: HashMap::default(),
+            by_qet_alias: HashMap::default(),
+            by_fluidsim_class: HashMap::default(),
         };
         for concept in builtin_concepts() {
             dict.register(concept);
@@ -175,6 +175,8 @@ impl ConceptDictionary {
             .chain(crate::symbols::pneu::caudal_oleo::conceitos())
             .chain(crate::symbols::pneu::atuadores_oleo::conceitos())
             .chain(crate::symbols::pneu::medida_oleo::conceitos())
+            .chain(crate::symbols::pneu::sensores::conceitos())
+            .chain(crate::symbols::pneu::proporcionais::conceitos())
         {
             dict.register(concept);
         }
@@ -401,7 +403,7 @@ pub fn native_for(item: &SchematicItem) -> Option<i32> {
 pub fn native_for_slug(slug: &str) -> Option<i32> {
     use std::cell::RefCell;
     thread_local! {
-        static CACHE: RefCell<HashMap<String, Option<i32>>> = RefCell::new(HashMap::new());
+        static CACHE: RefCell<HashMap<String, Option<i32>>> = RefCell::new(HashMap::default());
     }
     CACHE.with(|c| {
         *c.borrow_mut().entry(slug.to_string()).or_insert_with(|| {

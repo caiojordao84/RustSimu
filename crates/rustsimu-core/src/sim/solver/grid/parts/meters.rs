@@ -7,9 +7,14 @@ use crate::model::instruments::Phase;
 use crate::model::{SchematicItem, SimState};
 use crate::sim::instruments::{ForceSensor, Tester, ToothedWheel};
 use crate::sim::rules::regulated;
+use crate::sim::solver::comparator;
 use crate::sim::solver::grid::chips::Kind;
+use crate::sim::solver::sensors::rest;
+use crate::symbols::control::COMPARATOR;
 use crate::symbols::params::instruments as keys;
+use crate::symbols::params::proportional as magnets;
 use crate::symbols::params::{choice, has_fault, number};
+use crate::symbols::proportional;
 
 /// Uma entrada desligada, ou um fusível queimado (Ω).
 const OPEN_OHMS: f64 = 1e12;
@@ -181,8 +186,32 @@ pub(super) fn elements(
             let supply = ((3, 4), ohms(WATCH_SUPPLY));
             inputs.into_iter().chain([supply]).collect()
         }
+        COMPARATOR => (comparator::rest(item).into_iter())
+            .map(|(ends, value)| (ends, ohms(value)))
+            .collect(),
+        t if proportional::is_one(t) => proportional_branches(item),
+        1124..=1134 => (rest(item, sim).into_iter())
+            .map(|(ends, value)| (ends, ohms(value)))
+            .collect(),
         _ => return None,
     })
+}
+
+/// O cartão, o solenoide que mostra o curso e os amplificadores.
+fn proportional_branches(item: &SchematicItem) -> Vec<((usize, usize), Element)> {
+    if item.tipo == proportional::VIEWER {
+        let read = |key| number(item, key).unwrap_or(1.0);
+        let ohms = read(magnets::RATED_VOLTS) / read(magnets::RATED_AMPS);
+        let coil = Element::Coil {
+            henries: ohms * read(magnets::COIL_TIME) / 1e3,
+            ohms,
+            start: 0.0,
+        };
+        return vec![((0, 1), coil)];
+    }
+    (crate::sim::solver::proportional::rest(item).into_iter())
+        .map(|(ends, value)| (ends, Element::Resistor(value)))
+        .collect()
 }
 
 /// As duas entradas de corrente estão sempre ligadas ao comum, seja qual for a posição do seletor.

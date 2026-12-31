@@ -1,6 +1,6 @@
 //! A rede elétrica da folha: que bornes e que fios se tocam.
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 
 use crate::model::network::NetworkGraph;
 use crate::model::SchematicItem;
@@ -86,7 +86,7 @@ pub fn item_pin_points(item: &SchematicItem) -> Vec<(i32, i32)> {
 /// Em seguida, subdivide cada condutor em todos os nós colineares interceptados (`point_on_segment`).
 pub fn build_network_graph(items: &[SchematicItem], topology_hash: u64) -> NetworkGraph {
     let mut all_points: Vec<(i32, i32)> = Vec::new();
-    let mut pt_map: HashMap<(i32, i32), usize> = HashMap::new();
+    let mut pt_map: HashMap<(i32, i32), usize> = HashMap::default();
     let mut add_unique_pt = |pt: (i32, i32)| -> usize {
         if let Some(&idx) = pt_map.get(&pt) {
             idx
@@ -116,7 +116,7 @@ pub fn build_network_graph(items: &[SchematicItem], topology_hash: u64) -> Netwo
     }
 
     // 2. Registra os pinos de todos os símbolos
-    let mut item_pin_nodes: HashMap<usize, Vec<usize>> = HashMap::new();
+    let mut item_pin_nodes: HashMap<usize, Vec<usize>> = HashMap::default();
     for (idx, item) in items.iter().enumerate() {
         if let Some(points) = item_pins(item) {
             let p_nodes = points.into_iter().map(&mut add_unique_pt).collect();
@@ -149,7 +149,7 @@ pub fn build_network_graph(items: &[SchematicItem], topology_hash: u64) -> Netwo
         }
 
         // 4. Interliga referências cruzadas de fio (4013/4014) com a mesma tag na mesma folha
-        let mut cross_refs: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut cross_refs: HashMap<String, Vec<usize>> = HashMap::default();
         for item in items {
             if matches!(item.tipo, 4013 | 4014) {
                 let tag = item.tag.trim().to_ascii_uppercase();
@@ -172,7 +172,7 @@ pub fn build_network_graph(items: &[SchematicItem], topology_hash: u64) -> Netwo
         }
 
         // 5. Interliga portas de entrada/saída de mangueira multipolar (4003/4004 subvariant=1) por (tag_mangueira, canal)
-        let mut hose_channels: HashMap<(String, String), Vec<usize>> = HashMap::new();
+        let mut hose_channels: HashMap<(String, String), Vec<usize>> = HashMap::default();
         for item in items {
             if item.is_hose_port() {
                 let hose_tag = item.tag.trim().to_ascii_uppercase();
@@ -213,9 +213,9 @@ pub fn build_network_graph(items: &[SchematicItem], topology_hash: u64) -> Netwo
 /// Os veios da folha. Os encaixes no mesmo ponto são um só veio, e uma ligação mecânica une os
 /// dois dela. Um fio que passe por cima não lhes toca.
 fn shafts(items: &[SchematicItem]) -> HashMap<usize, Vec<usize>> {
-    let mut at: HashMap<(i32, i32), usize> = HashMap::new();
+    let mut at: HashMap<(i32, i32), usize> = HashMap::default();
     let mut root: Vec<usize> = Vec::new();
-    let mut ports: HashMap<usize, Vec<usize>> = HashMap::new();
+    let mut ports: HashMap<usize, Vec<usize>> = HashMap::default();
     for (idx, item) in items.iter().enumerate() {
         let own = shaft_ports(item);
         if own.is_empty() {

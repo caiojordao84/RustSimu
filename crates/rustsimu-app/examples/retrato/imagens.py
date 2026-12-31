@@ -26,6 +26,7 @@ LINGUAS = {
 ESTRELA = "Estrela triângulo com inversão de rotação.toml"
 CICLO = "Ciclo Eletropneumático.json"
 PRENSA = "Prensa Eletro-hidráulica.json"
+MALHA = "Posição pneumática com carga.toml"
 
 
 def botao_de(programa, tag):
@@ -65,6 +66,10 @@ def prensa(programa, menus):
     simula(programa, "-Q1", "-S1", "-S2", espera=1.5)
 
 
+def malha(programa, menus):
+    simula(programa, espera=4)
+
+
 def blocos(programa, menus):
     menu(programa, menus[1], 125)
     programa.clica(300, 330)
@@ -90,6 +95,7 @@ IMAGENS = [
     ("app-claro", ESTRELA, "1280x800", False, arranque),
     ("app-escuro", ESTRELA, "1280x800", False, arranque),
     ("ar", CICLO, "1280x800", False, ciclo),
+    ("malha", MALHA, "1280x800", False, malha),
     ("blocos", CICLO, "1280x800", False, blocos),
     ("relatorios", PRENSA, "1280x800", False, relatorios),
     ("editor", ESTRELA, "1280x800", False, editor),

@@ -10,12 +10,12 @@ Uma peça sem versão escrita é da 0.0.4A; as outras dizem «0.0.x» no fim da 
 | B | Óleo | 120 | 0 | 120 | 120 | 0 |
 | C | Rede elétrica com valores | 71 | 20 | 91 | 91 | 0 |
 | D | Máquinas, comando e proteção | 102 | 77 | 10 | 10 | 169 |
-| E | Sinais analógicos, controlo e proporcionais | 59 | 0 | 0 | 59 | 0 |
+| E | Sinais analógicos, controlo e proporcionais | 59 | 1 | 60 | 60 | 0 |
 | F | Digital | 64 | 0 | 0 | 0 | 64 |
 | G | GRAFCET | 9 | 0 | 0 | 0 | 9 |
 | H | Variantes ANSI/NEMA | 42 | 0 | 0 | 0 | 42 |
-| I | Folha, diagramas e ligações ao exterior | 15 | 0 | 0 | 7 | 8 |
-| | **Total** | **598** | **109** | **349** | **415** | **292** |
+| I | Folha, diagramas e ligações ao exterior | 15 | 0 | 7 | 7 | 8 |
+| | **Total** | **598** | **110** | **416** | **416** | **292** |
 
 ## Pneumática
 
@@ -155,8 +155,8 @@ Uma peça sem versão escrita é da 0.0.4A; as outras dizem «0.0.x» no fim da 
 <a id="p1_1_1_11"></a>
 ### Proporcionais
 
-- [ ] [FS094](Fichas.md#FS094) Proportional 5/3-way directional valve · **E** · Criar · 0/5
-- [ ] [FS095](Fichas.md#FS095) Proportional pressure regulator · **E** · Criar · 0/5
+- [x] [FS094](Fichas.md#FS094) Proportional 5/3-way directional valve · **E** · Criar · 5/5
+- [x] [FS095](Fichas.md#FS095) Proportional pressure regulator · **E** · Criar · 5/5
 
 <a id="p1_1_1_12"></a>
 ### Atuadores
@@ -186,14 +186,14 @@ Uma peça sem versão escrita é da 0.0.4A; as outras dizem «0.0.x» no fim da 
 - [x] [FS114](Fichas.md#FS114) Pressure gauge · **A** · Criar · 5/5
 - [x] [FS115](Fichas.md#FS115) Differential pressure gauge · **A** · Criar · 5/5
 - [x] [FS116](Fichas.md#FS116) Pressure indicator · **A** · Criar · 5/5
-- [ ] [FS117](Fichas.md#FS117) Analog pressure sensor · **E** · Criar · 0/5
-- [ ] [FS118](Fichas.md#FS118) Analog pressure sensor · **E** · Criar · 0/5
+- [x] [FS117](Fichas.md#FS117) Analog pressure sensor · **E** · Criar · 5/5
+- [x] [FS118](Fichas.md#FS118) Analog pressure sensor · **E** · Criar · 5/5
 - [x] [FS119](Fichas.md#FS119) Flow meter · **A** · Criar · 5/5
 - [x] [FS120](Fichas.md#FS120) Flow meter · **A** · Criar · 5/5
-- [ ] [FS121](Fichas.md#FS121) Analog flow meter · **E** · Criar · 0/5
-- [ ] [FS122](Fichas.md#FS122) Pressure sensor with switching outputs and display · **E** · Completar · 0/5
-- [ ] [FS123](Fichas.md#FS123) Pressure sensor with display · **E** · Criar · 0/5
-- [ ] [FS124](Fichas.md#FS124) Flow sensor · **E** · Criar · 0/5
+- [x] [FS121](Fichas.md#FS121) Analog flow meter · **E** · Criar · 5/5
+- [x] [FS122](Fichas.md#FS122) Pressure sensor with switching outputs and display · **E** · Completar · 5/5
+- [x] [FS123](Fichas.md#FS123) Pressure sensor with display · **E** · Criar · 5/5
+- [x] [FS124](Fichas.md#FS124) Flow sensor · **E** · Criar · 5/5
 
 ## Hidráulica
 
@@ -205,7 +205,7 @@ Uma peça sem versão escrita é da 0.0.4A; as outras dizem «0.0.x» no fim da 
 - [x] [FS127](Fichas.md#FS127) Fixed displacement pump · **B** · Provar · 5/5
 - [x] [FS128](Fichas.md#FS128) Variable displacement pump · **B** · Criar · 5/5
 - [x] [FS129](Fichas.md#FS129) Reversible pump-motor unit with two directions of flow and variable displacement volume, external drain and two directions · **B** · Criar · 5/5
-- [ ] [FS130](Fichas.md#FS130) Proportional adjustable pump · **E** · Criar · 0/5
+- [x] [FS130](Fichas.md#FS130) Proportional adjustable pump · **E** · Criar · 5/5
 - [x] [FS131](Fichas.md#FS131) Variable vane pump, pilot operated · **B** · Criar · 5/5
 - [x] [FS132](Fichas.md#FS132) Piston pump, pneumatically operated · **B** · Criar · 5/5
 - [x] [FS133](Fichas.md#FS133) Hydraulic power pack with LS variable and constant displacement pump combination · **B** · Completar · 5/5
@@ -339,16 +339,16 @@ Uma peça sem versão escrita é da 0.0.4A; as outras dizem «0.0.x» no fim da 
 <a id="p2_1_1_9"></a>
 ### Proporcionais
 
-- [ ] [FS232](Fichas.md#FS232) 4/3-ways control valve · **E** · Criar · 0/5
-- [ ] [FS233](Fichas.md#FS233) 4/3-way proportional valve · **E** · Criar · 0/5
-- [ ] [FS234](Fichas.md#FS234) 4/3-way proportional valve · **E** · Criar · 0/5
-- [ ] [FS235](Fichas.md#FS235) Proportional throttle valve · **E** · Criar · 0/5
-- [ ] [FS236](Fichas.md#FS236) Proportional pressure relief valve · **E** · Criar · 0/5
-- [ ] [FS237](Fichas.md#FS237) Pilot-operated proportional pressure relief valve · **E** · Criar · 0/5
-- [ ] [FS238](Fichas.md#FS238) 3-way proportional pressure reducing valve · **E** · Criar · 0/5
-- [ ] [FS239](Fichas.md#FS239) Pilot-operated proportional pressure reducing valve · **E** · Criar · 0/5
-- [ ] [FS240](Fichas.md#FS240) Proportional 6/3-way hand lever valve · **E** · Criar · 0/5
-- [ ] [FS241](Fichas.md#FS241) Load-sensing control block · **E** · Criar · 0/5
+- [x] [FS232](Fichas.md#FS232) 4/3-ways control valve · **E** · Criar · 5/5
+- [x] [FS233](Fichas.md#FS233) 4/3-way proportional valve · **E** · Criar · 5/5
+- [x] [FS234](Fichas.md#FS234) 4/3-way proportional valve · **E** · Criar · 5/5
+- [x] [FS235](Fichas.md#FS235) Proportional throttle valve · **E** · Criar · 5/5
+- [x] [FS236](Fichas.md#FS236) Proportional pressure relief valve · **E** · Criar · 5/5
+- [x] [FS237](Fichas.md#FS237) Pilot-operated proportional pressure relief valve · **E** · Criar · 5/5
+- [x] [FS238](Fichas.md#FS238) 3-way proportional pressure reducing valve · **E** · Criar · 5/5
+- [x] [FS239](Fichas.md#FS239) Pilot-operated proportional pressure reducing valve · **E** · Criar · 5/5
+- [x] [FS240](Fichas.md#FS240) Proportional 6/3-way hand lever valve · **E** · Criar · 5/5
+- [x] [FS241](Fichas.md#FS241) Load-sensing control block · **E** · Criar · 5/5
 
 <a id="p2_1_1_10"></a>
 ### Atuadores
@@ -369,11 +369,11 @@ Uma peça sem versão escrita é da 0.0.4A; as outras dizem «0.0.x» no fim da 
 - [x] [FS251](Fichas.md#FS251) Pressure gauge · **B** · Provar · 5/5
 - [x] [FS252](Fichas.md#FS252) Differential pressure gauge · **B** · Pôr na biblioteca · 5/5
 - [x] [FS253](Fichas.md#FS253) Pressure indicator · **B** · Completar · 5/5
-- [ ] [FS254](Fichas.md#FS254) Analog pressure sensor · **E** · Criar · 0/5
-- [ ] [FS255](Fichas.md#FS255) Pressure switch, electronic · **E** · Completar · 0/5
+- [x] [FS254](Fichas.md#FS254) Analog pressure sensor · **E** · Criar · 5/5
+- [x] [FS255](Fichas.md#FS255) Pressure switch, electronic · **E** · Completar · 5/5
 - [x] [FS256](Fichas.md#FS256) Flow meter · **B** · Criar · 5/5
 - [x] [FS257](Fichas.md#FS257) Flow meter · **B** · Completar · 5/5
-- [ ] [FS258](Fichas.md#FS258) Analog flow meter · **E** · Criar · 0/5
+- [x] [FS258](Fichas.md#FS258) Analog flow meter · **E** · Criar · 5/5
 
 ## Eletrotécnica e eletrônica
 
@@ -504,28 +504,28 @@ Uma peça sem versão escrita é da 0.0.4A; as outras dizem «0.0.x» no fim da 
 <a id="p3_1_1_8"></a>
 ### Controle em circuito
 
-- [ ] [FS356](Fichas.md#FS356) Add3 element · **E** · Criar · 0/5
-- [ ] [FS357](Fichas.md#FS357) Derivation element · **E** · Criar · 0/5
-- [ ] [FS358](Fichas.md#FS358) Proportional element · **E** · Criar · 0/5
-- [ ] [FS359](Fichas.md#FS359) Hysteresis element · **E** · Criar · 0/5
-- [ ] [FS360](Fichas.md#FS360) Integrator element · **E** · Criar · 0/5
-- [ ] [FS361](Fichas.md#FS361) PT1 element · **E** · Criar · 0/5
-- [ ] [FS362](Fichas.md#FS362) PT2 element · **E** · Criar · 0/5
-- [ ] [FS363](Fichas.md#FS363) Difference amplifier · **E** · Criar · 0/5
-- [ ] [FS364](Fichas.md#FS364) Limiter · **E** · Criar · 0/5
+- [x] [FS356](Fichas.md#FS356) Add3 element · **E** · Criar · 5/5
+- [x] [FS357](Fichas.md#FS357) Derivation element · **E** · Criar · 5/5
+- [x] [FS358](Fichas.md#FS358) Proportional element · **E** · Criar · 5/5
+- [x] [FS359](Fichas.md#FS359) Hysteresis element · **E** · Criar · 5/5
+- [x] [FS360](Fichas.md#FS360) Integrator element · **E** · Criar · 5/5
+- [x] [FS361](Fichas.md#FS361) PT1 element · **E** · Criar · 5/5
+- [x] [FS362](Fichas.md#FS362) PT2 element · **E** · Criar · 5/5
+- [x] [FS363](Fichas.md#FS363) Difference amplifier · **E** · Criar · 5/5
+- [x] [FS364](Fichas.md#FS364) Limiter · **E** · Criar · 5/5
 
 <a id="p3_1_1_9"></a>
 ### Controle em blocos
 
-- [ ] [FS365](Fichas.md#FS365) Add3 element · **E** · Criar · 0/5
-- [ ] [FS366](Fichas.md#FS366) Derivation element · **E** · Criar · 0/5
-- [ ] [FS367](Fichas.md#FS367) Proportional element · **E** · Criar · 0/5
-- [ ] [FS368](Fichas.md#FS368) Hysteresis element · **E** · Criar · 0/5
-- [ ] [FS369](Fichas.md#FS369) Integrator element · **E** · Criar · 0/5
-- [ ] [FS370](Fichas.md#FS370) PT1 element · **E** · Criar · 0/5
-- [ ] [FS371](Fichas.md#FS371) PT2 element · **E** · Criar · 0/5
-- [ ] [FS372](Fichas.md#FS372) Difference amplifier · **E** · Criar · 0/5
-- [ ] [FS373](Fichas.md#FS373) Limiter · **E** · Criar · 0/5
+- [x] [FS365](Fichas.md#FS365) Add3 element · **E** · Criar · 5/5
+- [x] [FS366](Fichas.md#FS366) Derivation element · **E** · Criar · 5/5
+- [x] [FS367](Fichas.md#FS367) Proportional element · **E** · Criar · 5/5
+- [x] [FS368](Fichas.md#FS368) Hysteresis element · **E** · Criar · 5/5
+- [x] [FS369](Fichas.md#FS369) Integrator element · **E** · Criar · 5/5
+- [x] [FS370](Fichas.md#FS370) PT1 element · **E** · Criar · 5/5
+- [x] [FS371](Fichas.md#FS371) PT2 element · **E** · Criar · 5/5
+- [x] [FS372](Fichas.md#FS372) Difference amplifier · **E** · Criar · 5/5
+- [x] [FS373](Fichas.md#FS373) Limiter · **E** · Criar · 5/5
 
 ## Digital com sinais elétricos
 
@@ -584,7 +584,7 @@ Uma peça sem versão escrita é da 0.0.4A; as outras dizem «0.0.x» no fim da 
 - [x] [FS409](Fichas.md#FS409) Electrical connection 24V · **C** · Provar · 5/5
 - [x] [FS410](Fichas.md#FS410) Function generator · **C** · Criar · 5/5
 - [x] [FS411](Fichas.md#FS411) Function generator · **C** · Criar · 5/5
-- [ ] [FS412](Fichas.md#FS412) Setpoint value card · **E** · Criar · 0/5
+- [x] [FS412](Fichas.md#FS412) Setpoint value card · **E** · Criar · 5/5
 - [x] [FS413](Fichas.md#FS413) Connection (electrical) · **C** · Provar · 5/5
 - [x] [FS414](Fichas.md#FS414) Line (electrical) · **C** · Provar · 5/5
 - [x] [FS415](Fichas.md#FS415) Electrical T-connection · **C** · Provar · 5/5
@@ -596,7 +596,7 @@ Uma peça sem versão escrita é da 0.0.4A; as outras dizem «0.0.x» no fim da 
 - [x] [FS417](Fichas.md#FS417) DC Motor · **D** · Provar · 5/5
 - [ ] [FS418](Fichas.md#FS418) Solenoid · **D** · Completar · 0/5 · 0.0.x
 - [ ] [FS419](Fichas.md#FS419) Injector · **D** · Criar · 0/5 · 0.0.x
-- [ ] [FS420](Fichas.md#FS420) Proportional adjustment unit · **E** · Criar · 0/5
+- [x] [FS420](Fichas.md#FS420) Proportional adjustment unit · **E** · Criar · 5/5
 
 <a id="p4_1_1_3"></a>
 ### Instrumentos e sensores
@@ -608,17 +608,17 @@ Uma peça sem versão escrita é da 0.0.4A; as outras dizem «0.0.x» no fim da 
 - [x] [FS425](Fichas.md#FS425) Lamp · **C** · Completar · 5/5
 - [x] [FS426](Fichas.md#FS426) Two-filament lamp · **C** · Completar · 5/5
 - [x] [FS427](Fichas.md#FS427) Buzzer · **C** · Provar · 5/5
-- [ ] [FS428](Fichas.md#FS428) Displacement encoder · **E** · Criar · 0/5
-- [ ] [FS429](Fichas.md#FS429) Pneumatic analog pressure sensor (electrical part) · **E** · Criar · 0/5
-- [ ] [FS430](Fichas.md#FS430) Hydraulic analog pressure sensor (electrical part) · **E** · Criar · 0/5
-- [ ] [FS431](Fichas.md#FS431) Pressure switch, electronic (electrical part) · **E** · Completar · 0/5
-- [ ] [FS432](Fichas.md#FS432) Pneumatic analog flow meter (electrical part) · **E** · Criar · 0/5
-- [ ] [FS433](Fichas.md#FS433) Hydraulic analog flow meter (electrical part) · **E** · Criar · 0/5
-- [ ] [FS434](Fichas.md#FS434) Pressure sensor with switching outputs and display (electrical part) · **E** · Completar · 0/5
-- [ ] [FS435](Fichas.md#FS435) Pressure sensor with display (electrical part) · **E** · Criar · 0/5
-- [ ] [FS436](Fichas.md#FS436) Flow sensor (electrical part) · **E** · Criar · 0/5
-- [ ] [FS437](Fichas.md#FS437) Position transmitter · **E** · Criar · 0/5
-- [ ] [FS438](Fichas.md#FS438) Signal converter · **E** · Criar · 0/5
+- [x] [FS428](Fichas.md#FS428) Displacement encoder · **E** · Criar · 5/5
+- [x] [FS429](Fichas.md#FS429) Pneumatic analog pressure sensor (electrical part) · **E** · Criar · 5/5
+- [x] [FS430](Fichas.md#FS430) Hydraulic analog pressure sensor (electrical part) · **E** · Criar · 5/5
+- [x] [FS431](Fichas.md#FS431) Pressure switch, electronic (electrical part) · **E** · Completar · 5/5
+- [x] [FS432](Fichas.md#FS432) Pneumatic analog flow meter (electrical part) · **E** · Criar · 5/5
+- [x] [FS433](Fichas.md#FS433) Hydraulic analog flow meter (electrical part) · **E** · Criar · 5/5
+- [x] [FS434](Fichas.md#FS434) Pressure sensor with switching outputs and display (electrical part) · **E** · Completar · 5/5
+- [x] [FS435](Fichas.md#FS435) Pressure sensor with display (electrical part) · **E** · Criar · 5/5
+- [x] [FS436](Fichas.md#FS436) Flow sensor (electrical part) · **E** · Criar · 5/5
+- [x] [FS437](Fichas.md#FS437) Position transmitter · **E** · Criar · 5/5
+- [x] [FS438](Fichas.md#FS438) Signal converter · **E** · Criar · 5/5
 - [x] [FS439](Fichas.md#FS439) Stopwatch · **C** · Criar · 5/5
 
 <a id="p4_1_1_4"></a>
@@ -707,9 +707,9 @@ Uma peça sem versão escrita é da 0.0.4A; as outras dizem «0.0.x» no fim da 
 <a id="p4_1_1_11"></a>
 ### Controle
 
-- [ ] [FS495](Fichas.md#FS495) Comparator · **E** · Criar · 0/5
-- [ ] [FS496](Fichas.md#FS496) PID controller · **E** · Criar · 0/5
-- [ ] [FS497](Fichas.md#FS497) Loop controller · **E** · Criar · 0/5
+- [x] [FS495](Fichas.md#FS495) Comparator · **E** · Criar · 5/5
+- [x] [FS496](Fichas.md#FS496) PID controller · **E** · Criar · 5/5
+- [x] [FS497](Fichas.md#FS497) Loop controller · **E** · Criar · 5/5
 
 <a id="p4_1_1_12"></a>
 ### Interfaces externas
@@ -866,20 +866,20 @@ Uma peça sem versão escrita é da 0.0.4A; as outras dizem «0.0.x» no fim da 
 
 - [x] [FS584](Fichas.md#FS584) Connection (mechanical) · **D** · Criar · 5/5
 - [ ] [FS585](Fichas.md#FS585) Valve solenoid · **D** · Provar · 0/5 · 0.0.x
-- [ ] [FS586](Fichas.md#FS586) Proportional valve solenoid, position controlled · **E** · Criar · 0/5
-- [ ] [FS587](Fichas.md#FS587) Proportional amplifier, 1-channel · **E** · Criar · 0/5
-- [ ] [FS588](Fichas.md#FS588) Proportional amplifier, 2-channel · **E** · Criar · 0/5
+- [x] [FS586](Fichas.md#FS586) Proportional valve solenoid, position controlled · **E** · Criar · 5/5
+- [x] [FS587](Fichas.md#FS587) Proportional amplifier, 1-channel · **E** · Criar · 5/5
+- [x] [FS588](Fichas.md#FS588) Proportional amplifier, 2-channel · **E** · Criar · 5/5
 - [ ] [FS589](Fichas.md#FS589) Valve solenoid · **H** · Completar · 0/5 · 0.0.x
-- [ ] [FS590](Fichas.md#FS590) Distance rule · **I** · Criar · 0/5
-- [ ] [FS591](Fichas.md#FS591) Status indicator · **I** · Provar · 0/5
+- [x] [FS590](Fichas.md#FS590) Distance rule · **I** · Criar · 5/5
+- [x] [FS591](Fichas.md#FS591) Status indicator · **I** · Provar · 5/5
 - [ ] [FS592](Fichas.md#FS592) Cam switch · **D** · Completar · 0/5 · 0.0.x
-- [ ] [FS593](Fichas.md#FS593) Text · **I** · Provar · 0/5
+- [x] [FS593](Fichas.md#FS593) Text · **I** · Provar · 5/5
 - [ ] [FS594](Fichas.md#FS594) State diagram · **I** · Criar · 0/5 · 0.0.x
 - [ ] [FS595](Fichas.md#FS595) Functional diagram · **I** · Criar · 0/5 · 0.0.x
-- [ ] [FS596](Fichas.md#FS596) Parts list · **I** · Provar · 0/5
-- [ ] [FS597](Fichas.md#FS597) Rectangle · **I** · Provar · 0/5
-- [ ] [FS598](Fichas.md#FS598) Ellipse · **I** · Provar · 0/5
-- [ ] [FS599](Fichas.md#FS599) Bitmap · **I** · Criar · 0/5
+- [x] [FS596](Fichas.md#FS596) Parts list · **I** · Provar · 5/5
+- [x] [FS597](Fichas.md#FS597) Rectangle · **I** · Provar · 5/5
+- [x] [FS598](Fichas.md#FS598) Ellipse · **I** · Provar · 5/5
+- [x] [FS599](Fichas.md#FS599) Bitmap · **I** · Criar · 5/5
 
 <a id="sem-ficha"></a>
 ## Peças nossas sem ficha
@@ -979,6 +979,7 @@ Já estão na biblioteca, sem equivalente na coleção de referência. Provam-se
 - [ ] `9045` Proteção Sobretensões IGA + POP (4P) · **D** · Provar · 0/5 · 0.0.x
 - [ ] `7570` Detector Ultrassônico NA · **D** · Provar · 0/5 · 0.0.x
 - [ ] `7582` Detector Ultrassônico NF · **D** · Provar · 0/5 · 0.0.x
+- [x] [RS7577](Fichas-Proprias.md#RS7577) Pressostato Eletrônico de Ar NA · **E** · Provar · 5/5
 - [x] [RS10500](Fichas-Proprias.md#RS10500) Cilindro Simples Efeito (Retorno por Mola) · **A** · Provar · 5/5
 - [x] [RS10501](Fichas-Proprias.md#RS10501) Cilindro Simples Efeito (Avanço por Mola) · **A** · Provar · 5/5
 - [x] [RS10502](Fichas-Proprias.md#RS10502) Cilindro Pneumático Dupla Ação · **A** · Provar · 5/5

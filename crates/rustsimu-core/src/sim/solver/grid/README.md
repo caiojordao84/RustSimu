@@ -12,6 +12,7 @@ Uma fonte sem ligação ao zero da folha tem o seu próprio zero, e a tensão en
 |---|---|
 | `block.rs` | Um bloco da rede: as incógnitas que dependem umas das outras, e a conta delas com fasores |
 | `chips.rs` e [`chips/`](chips/README.md) | Os semicondutores, a fonte de corrente, as lâmpadas que aquecem e a corrente de ensaio de um aparelho: a curva de cada um pelos ajustes, os caminhos por onde a corrente passa e quais conduzem |
+| `controls.rs` | As peças de controlo na rede da folha: os blocos, o PID e a placa de estado |
 | `machines.rs` e [`machines/`](machines/README.md) | Os motores de contínua e universais, a bancada de ensaio e os veios que os unem |
 | `parts.rs` e [`parts/`](parts/README.md) | O que cada peça é para a conta: uma resistência, uma carga, um condensador, uma bobina ou um transformador, e a tensão com que uma carga trabalha |
 | `rig.rs` | A montagem de um bloco no motor que o resolve no tempo, e o salto por muitos períodos iguais |

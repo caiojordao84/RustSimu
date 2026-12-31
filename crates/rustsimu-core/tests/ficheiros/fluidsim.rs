@@ -21,6 +21,7 @@ use rustsimu_core::sim::graph::{build_network_graph, item_pin_points};
 use rustsimu_core::sim::{press_component_on_sim, release_component_on_sim, step_simulation};
 use rustsimu_core::symbols::dictionary::global_concept_dictionary;
 use rustsimu_core::symbols::pneu::cilindro::inicio_pm;
+use rustsimu_core::symbols::pneu::regua::{self, Marca};
 use rustsimu_core::symbols::pneu::valvula::{ConfigValvula, LadoId};
 use rustsimu_core::symbols::svg_symbol::{parse_svg_content, SvgShape};
 
@@ -80,6 +81,8 @@ type Pares = BTreeSet<(Borne, Borne)>;
 /// vias vêm a pilotagem da esquerda e a da direita; nas outras peças a ordem é a mesma.
 fn borne_da_porta(peca: &SchematicItem, tipo: &str, porta: u32) -> Option<usize> {
     let vias: &[&str] = match tipo {
+        // A sexta é a do solenoide, que se liga pela TAG.
+        "PropValve" if porta == 6 => return None,
         "WV_2" => &["2", "1"],
         "WV_3" | "PVWM_DXF" => &["2", "1", "3"],
         "WV_4" => &["4", "2", "1", "3"],
@@ -92,6 +95,7 @@ fn borne_da_porta(peca: &SchematicItem, tipo: &str, porta: u32) -> Option<usize>
         | "PVG3"
         | "PG1"
         | "PG2"
+        | "PropValve"
         | "QuickStepper" => {
             let nomes = ct_parser::dicionario::por_classe(tipo)?.bornes;
             // A peça só guarda nove nomes; os do símbolo são todos.
@@ -305,7 +309,11 @@ fn tp101_17_avanca_pelo_botao_e_volta_pelo_temporizador() {
         doc.items.iter().find(com_a_tag).expect(tag).clone()
     };
     let cilindro = peca(&doc, "1A1");
-    assert_eq!(cilindro.fluid_links(), ["1B1", "1B2"]);
+    let regua = regua::reguas_de(&doc.items, &cilindro)
+        .next()
+        .expect("régua");
+    let marcas = [Marca::em("1B1", 0.0), Marca::em("1B2", 100.0)];
+    assert_eq!(regua::marcas(regua), marcas);
     let comando = peca(&doc, "1V4");
     let vias = comando.symbol_id_or_slug().unwrap();
     let config = ConfigValvula::de_codigo(vias).expect(vias);
@@ -738,4 +746,21 @@ fn todos_os_tp_abrem_e_simulam() {
             step_simulation(&mut doc, 80);
         }
     }
+}
+
+/// Cada régua dos exemplos encaixa num cilindro, com os sensores dela.
+#[test]
+#[ignore = "precisa dos exemplos do FluidSIM: RUSTSIMU_CT=<pasta>"]
+fn as_reguas_dos_exemplos_encaixam_nos_cilindros() {
+    let (mut com, mut soltas) = (0, Vec::new());
+    for ficheiro in ficheiros_ct(&pasta(), true) {
+        let doc = importa(&std::fs::read(&ficheiro).unwrap());
+        for r in doc.items.iter().filter(|i| regua::e_regua(i)) {
+            match regua::cilindro_de(&doc.items, r) {
+                Some(_) => com += 1,
+                None => soltas.push((ficheiro.clone(), regua::marcas(r))),
+            }
+        }
+    }
+    println!("{com} encaixadas; soltas: {soltas:#?}");
 }

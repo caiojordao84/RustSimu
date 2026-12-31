@@ -90,7 +90,17 @@ impl Row {
 }
 
 pub fn build_rows_in(lang: AppLanguage, pages: &[ProjectPage], list: &PartsList) -> Vec<Row> {
-    let mut rows = group(lang, devices(pages, Some(lang)), list);
+    project_rows_in(lang, pages, list, false)
+}
+
+/// As linhas do projeto; com `each`, uma por aparelho, sem juntar os iguais.
+pub fn project_rows_in(
+    lang: AppLanguage,
+    pages: &[ProjectPage],
+    list: &PartsList,
+    each: bool,
+) -> Vec<Row> {
+    let mut rows = group(lang, devices(pages, Some(lang)), list, each);
     rows.extend(list.manual.iter().enumerate().map(|(i, line)| {
         let quantity = line.quantity.trim().parse().unwrap_or(0);
         let mut r = row(
@@ -114,22 +124,25 @@ pub fn sheet_rows_in(
     pages: &[ProjectPage],
     list: &PartsList,
     page: usize,
+    each: bool,
 ) -> Vec<Row> {
     let mut here = devices(pages, Some(lang));
     here.retain(|d| d.main.0 == page);
-    group(lang, here, list)
+    group(lang, here, list, each)
 }
 
-/// Junta os aparelhos iguais numa linha. A quantidade dos cabos é em metros, se algum tiver
+/// Junta os aparelhos iguais numa linha, salvo com `each`. A quantidade dos cabos é em metros, se algum tiver
 /// comprimento.
-fn group(lang: AppLanguage, devices: Vec<Device>, list: &PartsList) -> Vec<Row> {
-    let mut groups: BTreeMap<String, Vec<Device>> = BTreeMap::new();
-    for device in devices {
-        groups.entry(device.key.clone()).or_default().push(device);
+fn group(lang: AppLanguage, devices: Vec<Device>, list: &PartsList, each: bool) -> Vec<Row> {
+    let mut groups: BTreeMap<(String, usize), Vec<Device>> = BTreeMap::new();
+    for (k, device) in devices.into_iter().enumerate() {
+        let alone = if each { k } else { 0 };
+        let group = groups.entry((device.key.clone(), alone));
+        group.or_default().push(device);
     }
     let mut rows: Vec<Row> = groups
         .into_iter()
-        .map(|(key, devices)| {
+        .map(|((key, _), devices)| {
             let named = |d: &&Device| !d.tag.is_empty();
             let mut tags: Vec<String> = (devices.iter().filter(named))
                 .map(|d| d.tag.clone())

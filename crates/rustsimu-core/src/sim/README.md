@@ -4,7 +4,7 @@ Um passo de cada vez: que fios têm tensão, que peças atuam, que contactos mud
 
 Não muda o projeto, só o estado. Não desenha: a cor e a posição de uma peça saem do estado, em `symbols/state.rs`.
 
-**Usa:** `text`, `model`, `symbols`.
+**Usa:** `text`, `base`, `model`, `symbols`.
 
 | Ficheiro | O que tem |
 |---|---|

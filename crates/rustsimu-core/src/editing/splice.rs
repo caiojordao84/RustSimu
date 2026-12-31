@@ -221,6 +221,7 @@ pub fn remove_items(doc: &mut SchematicDocument, ids: &HashSet<i32>, close_wires
         .filter(|i| close_wires && ids.contains(&i.id) && lets_current_through(i))
         .cloned()
         .collect();
+    crate::project::rulers::give_back(&mut doc.items, ids);
     doc.items.retain(|i| !ids.contains(&i.id));
     let closed = parts.iter().map(|part| close_gap(doc, part)).sum();
     doc.sim.invalidate_cache();

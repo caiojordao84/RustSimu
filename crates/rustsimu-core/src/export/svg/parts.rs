@@ -9,6 +9,7 @@ use crate::base::scene::Place;
 use crate::model::symbol::SymbolDef;
 use crate::model::{transform_offset_f32, ItemSimState, MotorMode, SchematicItem};
 use crate::sheet::labels;
+use crate::symbols::held;
 use crate::symbols::pneu::{cilindro, pressao, svg_editaveis, symbols as pneu, valvulas_fixas};
 use crate::symbols::svg_symbol::{get_parsed_svg, has_svg, SvgShape};
 use crate::symbols::symbol_of;
@@ -91,14 +92,15 @@ impl SvgSheet<'_> {
         write_drawing(&mut self.out, item, &drawing, ink, self.scale);
 
         if has_fluids && pneu::classe_manometro(slug) {
-            let (dx, dy) = svg_editaveis::centro_da_leitura(slug, item.orientation);
-            let at = (
-                (item.x1 as f32 + dx) * self.scale,
-                (item.y1 as f32 + dy + 0.9) * self.scale,
-            );
-            let reading = pneu::leitura_manometro(slug, st.timer_elapsed_ms);
-            let size = labels::reading_text(slug, &reading) * self.letters;
-            self.text(at, r#" text-anchor="middle""#, size, &color, &reading);
+            let shown = svg_editaveis::leituras(slug, item.orientation, st.timer_elapsed_ms);
+            for ((dx, dy), reading) in shown {
+                let at = (
+                    (item.x1 as f32 + dx) * self.scale,
+                    (item.y1 as f32 + dy + 0.9) * self.scale,
+                );
+                let size = labels::reading_text(slug, &reading) * self.letters;
+                self.text(at, r#" text-anchor="middle""#, size, &color, &reading);
+            }
         }
         if item.show_tag == 1 && !item.tag.is_empty() {
             let text = pneu::rotulo_com_vinculos(item);
@@ -138,7 +140,9 @@ impl SvgSheet<'_> {
             return key;
         }
         if !self.opts.simulation && !has_fluids {
-            return pneu::chave_parada(item, slug);
+            let held = self.doc.sim.held.contains(&item.id);
+            let held = held.then(|| held::valve_drawing(item, slug)).flatten();
+            return held.unwrap_or_else(|| pneu::chave_parada(item, slug));
         }
         let active_key = pneu::chave_ativa(slug, st.motor_dir);
         let use_active = st.active
@@ -207,8 +211,10 @@ impl SvgSheet<'_> {
             && crate::symbols::is_pilot_lamp(item.tipo)
             && !(item.tipo == 9009 && st.timer_phase != 0)
             && !self.opts.monochrome;
-        let drew_svg = sym
-            .svg_for_item(item, self.opts.simulation, &st, active)
+        let held = !self.opts.simulation && self.doc.sim.held.contains(&item.id);
+        let drew_svg = (held.then(|| held::contact_drawing(item, sym)).flatten())
+            .map(Into::into)
+            .or_else(|| sym.svg_for_item(item, self.opts.simulation, &st, active))
             .is_some_and(|drawing| {
                 let lowest_pin = sym.pins.iter().map(|p| p.conn_pos.1).fold(0, i32::max);
                 let ink = SymbolInk {
@@ -257,7 +263,7 @@ impl SvgSheet<'_> {
             for (idx, name, _) in pins {
                 if item.pin_visibility.get(idx).copied().unwrap_or(1) == 1 {
                     let place = labels::pin_label(sym, item, idx, &name);
-                    self.write_label(place, labels::PIN_TEXT, color, &name);
+                    self.write_label(place, labels::pin_text(sym, item, idx), color, &name);
                 }
             }
         }

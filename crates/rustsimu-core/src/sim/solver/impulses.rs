@@ -1,19 +1,20 @@
 //! As bobinas que se lembram: retenção, telerruptor, contador e interruptor horário.
 
-use std::collections::HashSet;
+use crate::base::tables::HashSet;
 
 use super::has_voltage_diff;
 use super::loads::counter_preset;
 use crate::model::network::NetworkGraph;
 use crate::model::{Potential, SchematicItem, SimState};
+use crate::symbols::control::COMPARATOR;
 
 /// As TAGs das bobinas que já estavam atuadas quando o passo começou.
 pub(super) fn coils_at_start(items: &[SchematicItem], sim: &SimState) -> HashSet<String> {
-    let mut coils = HashSet::new();
+    let mut coils = HashSet::default();
     for item in items {
         let s = sim.get(item.id);
         let on = match item.tipo {
-            9000 | 9003 | 9014 => s.active,
+            9000 | 9003 | 9014 | COMPARATOR => s.active,
             9001 | 9002 => s.latched_coil,
             9016 => s.counter_value >= counter_preset(item),
             _ => false,

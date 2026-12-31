@@ -70,10 +70,14 @@ pub(super) fn common_attributes(item: &SchematicItem) -> HashMap<String, String>
         );
         let trailing = Some(item.trailing_str.clone()).filter(|t| !t.is_empty());
         put("cade_trailing", trailing);
-        let params = item.params.iter();
-        out.extend(params.map(|(key, value)| (format!("{PARAM}{key}"), value.clone())));
+        out.extend(params(item));
     }
     out
+}
+
+pub(super) fn params(item: &SchematicItem) -> impl Iterator<Item = (String, String)> + '_ {
+    let params = item.params.iter();
+    params.map(|(key, value)| (format!("{PARAM}{key}"), value.clone()))
 }
 
 pub(super) fn read_common(item: &mut SchematicItem, attributes: &HashMap<String, String>) {
@@ -87,11 +91,15 @@ pub(super) fn read_common(item: &mut SchematicItem, attributes: &HashMap<String,
         if let Some(text) = attributes.get("cade_trailing") {
             item.trailing_str.clone_from(text);
         }
-        let params = attributes.iter();
-        item.params = params
-            .filter_map(|(name, value)| Some((name.strip_prefix(PARAM)?.into(), value.clone())))
-            .collect();
+        read_params(item, attributes);
     }
+}
+
+pub(super) fn read_params(item: &mut SchematicItem, attributes: &HashMap<String, String>) {
+    let params = attributes.iter();
+    item.params = params
+        .filter_map(|(name, value)| Some((name.strip_prefix(PARAM)?.into(), value.clone())))
+        .collect();
 }
 
 /// A cor e os traços que o utilizador deu a um fio.

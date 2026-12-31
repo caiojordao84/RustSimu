@@ -46,6 +46,18 @@ pub(super) fn rest_without_wires(items: &[SchematicItem], sim: &mut SimState) {
                 s.active = false;
                 s.timer_elapsed_ms = 0;
             }
+            1135..=1160 => {
+                s.active = false;
+                s.timer_elapsed_ms = 0;
+            }
+            // Um sensor de medida sem alimentação não tem saídas.
+            1124..=1134 => {
+                s.active = false;
+                s.timer_elapsed_ms = 0;
+                if let Some(sensor) = sim.sensors.get_mut(&item.id) {
+                    sensor.powered = false;
+                }
+            }
             _ => {
                 if let Some(active) = foreign_contact(item, s.manual_latched, s.manual_latched) {
                     s.active = active;

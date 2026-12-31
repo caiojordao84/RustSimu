@@ -114,6 +114,7 @@ fn read_item(left: &mut &str) -> SchematicItem {
         length_cm: None,
         article: None,
         library: None,
+        picture: None,
         params: Default::default(),
     };
     item.concept_id = global_concept_dictionary()

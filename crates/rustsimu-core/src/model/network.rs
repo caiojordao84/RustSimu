@@ -1,6 +1,6 @@
 //! O que a simulação sabe da rede: os nós elétricos e o ar ou o óleo de cada tubo.
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 
 use fluidos::contrato::NoFluido;
 

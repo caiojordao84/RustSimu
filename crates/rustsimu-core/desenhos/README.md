@@ -12,7 +12,8 @@ de um lado, `_reverse` a girar ao contrário, `_total` a mostrar litros, `_close
 | `fontes-ar/` | Compressores, reservatórios, e tratamento do ar |
 | `hidraulica/` | Unidades, bombas, centrais, direções, reservatório, acumuladores, filtro, permutadores, distribuidores, válvulas, reguladoras e divisores de óleo |
 | `outras-valvulas-ar/` | Válvulas de ar que não são direcionais: retenções, reguladoras de caudal e de pressão, compensadores, contador e temporizadores |
-| `sensores-medicao/` | Pressostatos, vacuostatos, manómetros, indicador, caudalímetros e conversor de pressão |
+| `proporcionais/` | As peças que abrem à medida do comando. Além do repouso e do fim: `_mid` a meio, e `_start` o princípio do curso de uma alavanca |
+| `sensores-medicao/` | Pressostatos, vacuostatos, manómetros, indicador, caudalímetros, conversor de pressão e os sensores de medida |
 | `vacuo-blocos-ar/` | Geradores de vácuo, ventosa e economizadora; válvulas que a pressão comuta, temporizadores com reservatório, módulos de passo, sequenciador, comando bimanual e blocos redundantes |
 
 Nem todos são lidos pelo programa; os que são vão dentro dele ao compilar. As válvulas direcionais, os cilindros e outras peças que mudam com as

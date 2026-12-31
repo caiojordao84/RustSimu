@@ -6,7 +6,7 @@
 mod colour;
 mod readings;
 
-use std::collections::{HashMap, HashSet};
+use crate::base::tables::{HashMap, HashSet};
 
 use super::block::{Block, Members};
 use super::chips::{Chip, Kind};
@@ -14,7 +14,7 @@ use super::machines::{self, Shafts};
 use super::parts::meters::{follows, is_silent, is_tester, partner};
 use super::parts::{cores, elements, is_on, is_resistive, Element, Windings, THREE_PHASE};
 use super::timed::{measure, Clock, Done, Feed, Found};
-use super::{find, Known, Pair, Points, Rail, Reference, Trees, SAME};
+use super::{controls, find, Known, Pair, Points, Rail, Reference, Trees, SAME};
 use crate::model::network::{BranchReading, Energy, Level, NetworkGraph, Track};
 use crate::model::{Potential, SchematicItem, SimState};
 use crate::sim::instruments::is_instrument;
@@ -96,7 +96,7 @@ pub(super) struct Parts {
 }
 
 /// O que se sabe de um ponto antes da conta.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) enum Place {
     Fixed(Reference, Level),
     /// Uma incógnita, mais uma diferença fixa se o ponto estiver num grupo de fontes.
@@ -220,8 +220,12 @@ impl Network {
             let stars = stars.get(&idx).into_iter().flatten();
             let nodes = pins.iter().chain(stars).map(|&node| points.at(node));
             couples.extend(Couple::all_of(item, &nodes.collect::<Vec<_>>()));
-            if let Some(kind) = Kind::of(item, sim).filter(|kind| pins.len() >= kind.pins()) {
-                let pins = pins[..kind.pins()].iter();
+            let kind = Kind::of(item, sim).map(|kind| (kind.taken(), kind));
+            let there = |pin: &usize| pins.get(*pin);
+            if let Some((taken, kind)) =
+                kind.filter(|(taken, _)| taken.iter().all(|p| *p < pins.len()))
+            {
+                let pins = taken.iter().filter_map(there);
                 chips.push(Chip {
                     item: item.id,
                     pins: (pins.chain(zero.as_ref().filter(|_| kind.is_grounded())))
@@ -259,6 +263,7 @@ impl Network {
             couples,
             chips,
         };
+        controls::plug(&mut parts, &points, rails, pairs);
         let supply = supplies(&points, rails, pairs, &parts);
         for b in &mut parts.branches {
             b.siemens = b.element.conductance(supply[b.a]);
@@ -272,12 +277,12 @@ impl Network {
             points,
             levels: vec![None; count],
             parts,
-            stored: HashMap::new(),
-            heating: HashMap::new(),
-            powers: HashMap::new(),
-            tracks: HashMap::new(),
-            during: HashMap::new(),
-            charged: HashSet::new(),
+            stored: HashMap::default(),
+            heating: HashMap::default(),
+            powers: HashMap::default(),
+            tracks: HashMap::default(),
+            during: HashMap::default(),
+            charged: HashSet::default(),
             supply,
             outflow: vec![Level::default(); count],
             railed,
@@ -495,10 +500,13 @@ impl Network {
             }
         }
         for c in &self.parts.chips {
-            if let Kind::Turning(part) = c.kind {
-                for (kept, held) in part.kept() {
-                    self.stored.entry((c.item, kept)).or_insert(held);
-                }
+            let mut hold = |part: u8, held: f64| {
+                self.stored.entry((c.item, part)).or_insert(held);
+            };
+            match &c.kind {
+                Kind::Turning(part) => part.kept().into_iter().for_each(|(k, v)| hold(k, v)),
+                Kind::Control(part) => part.kept().for_each(|(k, v)| hold(k, v)),
+                _ => {}
             }
         }
         for c in &self.parts.couples {
@@ -510,7 +518,7 @@ impl Network {
 
     /// Num grupo sem referência, o ponto mais baixo é o zero.
     fn settle_floating(&mut self) {
-        let mut low: HashMap<usize, f64> = HashMap::new();
+        let mut low: HashMap<usize, f64> = HashMap::default();
         for (frame, level) in self.levels.iter().flatten() {
             if *frame > 1 {
                 let least = low.entry(*frame).or_insert(f64::INFINITY);
@@ -667,7 +675,12 @@ fn supplies(points: &Points, rails: &[Rail], pairs: &[Pair], parts: &Parts) -> V
     let joined = (parts.branches.iter().map(|b| (b.a, b.b)))
         .chain((pairs.iter()).map(|p| (points.at(p.plus), points.at(p.minus))))
         .chain((parts.couples.iter()).flat_map(Couple::sides))
-        .chain((parts.chips.iter()).flat_map(Chip::ends));
+        // Um bloco de controlo só junta os circuitos pelo zero.
+        .chain(
+            (parts.chips.iter())
+                .filter(|c| !is_control(c))
+                .flat_map(Chip::ends),
+        );
     for (a, b) in joined {
         let (a, b) = (find(&mut root, a), find(&mut root, b));
         root[a] = b;
@@ -702,6 +715,10 @@ fn supplies(points: &Points, rails: &[Rail], pairs: &[Pair], parts: &Parts) -> V
             }
         })
         .collect()
+}
+
+fn is_control(chip: &Chip) -> bool {
+    matches!(chip.kind, Kind::Control(_))
 }
 
 fn steady(volts: Level, amps: Level) -> BranchReading {

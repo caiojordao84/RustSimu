@@ -11,7 +11,7 @@
 
 Dibuje el esquema, presione `F5` y vea funcionar el circuito: los contactores se cierran, los motores giran, los cilindros avanzan y las protecciones se disparan.
 
-RustSimu es un editor y simulador libre de circuitos de **mando y potencia**, **neumática** e **hidráulica**. La misma aplicación sirve para computadora (Windows, Linux y macOS), tableta y teléfono (Android). Está escrito en Rust, con la interfaz en [Slint](https://slint.dev), e inspirado en CADe_SIMU.
+RustSimu es un editor y simulador libre de circuitos de **mando y potencia**, **neumática** e **hidráulica**. La misma aplicación sirve para computadora (Windows, Linux y macOS), tableta y teléfono (Android), y también se abre en el navegador, sin instalar nada. Está escrito en Rust, con la interfaz en [Slint](https://slint.dev), e inspirado en CADe_SIMU.
 
 <p align="center">
   <picture>
@@ -20,9 +20,17 @@ RustSimu es un editor y simulador libre de circuitos de **mando y potencia**, **
   </picture>
 </p>
 
-<p align="center"><a href="#descargar">Descargar</a> · <a href="#qué-hace">Qué hace</a> · <a href="#formatos-de-archivo">Formatos</a> · <a href="#atajos">Atajos</a> · <a href="#compilar-desde-el-código">Compilar</a> · <a href="Docs/README.md">Documentación</a></p>
+<p align="center"><a href="https://caiojordao84.github.io/RustSimu/">Abrir en el navegador</a> · <a href="#descargar">Descargar</a> · <a href="#qué-hace">Qué hace</a> · <a href="#formatos-de-archivo">Formatos</a> · <a href="#atajos">Atajos</a> · <a href="#compilar-desde-el-código">Compilar</a> · <a href="Docs/README.md">Documentación</a></p>
 
-**Nuevo en la 0.0.3:** bloques listos, informes del proyecto, editor de símbolos, cables numerados y multiconductores, catálogo de artículos, varios proyectos abiertos y verificación del proyecto. Vea [todo lo que cambió](CHANGELOG.md) (en portugués).
+**Nuevo en la 0.0.4A:** RustSimu en el navegador, tensiones y corrientes calculadas, aire y aceite con presión y caudal, instrumentos de medición, electrónica, máquinas de corriente continua, sensores analógicos con lazos de control, regla de sensores en el cilindro e imágenes en la hoja. Vea [todo lo que cambió](CHANGELOG.md) (en portugués).
+
+## Probar en el navegador
+
+Abra **[caiojordao84.github.io/RustSimu](https://caiojordao84.github.io/RustSimu/)** en un navegador reciente. Es la misma aplicación, con los mismos componentes y la misma simulación.
+
+- **Los proyectos quedan en el navegador, en ese dispositivo.** No se envían a ningún lado. Si borra los datos del sitio, se pierden: use **Archivo > Guardar una copia** (o, en el teléfono, **Guardar en el dispositivo…**) para tener un archivo propio.
+- Algunos atajos del navegador no se pueden usar, como `Ctrl + N` y `Ctrl + W`. Los que cambian están en la lista de `F1`.
+- Un proyecto pesado se simula más rápido en el programa instalado.
 
 ## Descargar
 
@@ -72,11 +80,17 @@ Los nombres de los menús cambian un poco según la marca.
 <p align="center"><img src="Docs/imagens/es/ar.webp" alt="Un cilindro de aire retrocediendo durante la simulación, con el mando eléctrico al lado" width="760"></p>
 
 - **Mando y potencia:** alimentación trifásica, monofásica y de corriente continua; contactores, temporizadores, relés, sensores, variadores de frecuencia y arrancadores suaves.
+- **Valores calculados:** la tensión, la corriente y la potencia de cada componente, en continua, alterna y trifásica, con capacitores, semiconductores y fusibles que se funden según su curva.
+- **Instrumentos de medición:** voltímetro, amperímetro, multímetro, vatímetro y osciloscopio, con la pantalla en marcha durante la simulación.
 - **Motores:** sentido de giro, estrella-triángulo, Dahlander, rotor bobinado, corriente continua y motor paso a paso.
 - **Protecciones:** los interruptores, los fusibles y el contactor disyuntor actúan en cortocircuito, y el diferencial en fuga a tierra. El relé térmico se dispara a mano, para probar.
 - **Neumática e hidráulica:** aire y aceite en circuitos separados, con cilindros, bombas, válvulas y presostatos. El color del tubo muestra la presión, y la lectura aparece al pasar el ratón.
+- **Señales analógicas:** sensores de presión, caudal y posición, válvulas proporcionales y controladores PID, para cerrar el lazo de un cilindro.
+- **Regla de distancias:** ponga los sensores donde quiera a lo largo de la carrera del cilindro.
 - **Todo conectado:** el TAG une solenoides, finales de carrera y presostatos al mando eléctrico, incluso en hojas diferentes.
 - **Panel de simulación:** los mandos y las protecciones de todas las hojas están a mano, con el estado de los aparatos a la vista. Se puede pausar y avanzar paso a paso.
+
+<p align="center"><img src="Docs/imagens/es/malha.webp" alt="Un cilindro de aire en lazo cerrado, con el controlador, la válvula proporcional y los valores a la vista" width="760"></p>
 
 ### Dibujar rápido
 
@@ -138,7 +152,7 @@ En la computadora, los proyectos de ejemplo están en **Archivo > Ejemplos** y s
 
 Al abrir un archivo de otro programa, o al exportar a `.cad`, un informe muestra qué se convirtió, qué quedó solo como dibujo y qué quedó fuera.
 
-La carpeta [Projetos](Projetos) trae ejemplos listos: arranque directo, inversión de giro, estrella-triángulo, un ciclo electroneumático y una prensa electrohidráulica.
+La carpeta [Projetos](Projetos) trae ejemplos listos: arranque directo, inversión de giro, estrella-triángulo, un ciclo electroneumático y una prensa electrohidráulica, centrales de aire y de aceite, y cilindros con posición controlada.
 
 ## Atajos
 
@@ -224,6 +238,12 @@ Con el ratón:
 
 Para Android, `packaging/android/build-apk.sh` genera un APK de pruebas (Android 8 o posterior, arm64). Necesita el JDK y el SDK y NDK de Android.
 
+Para la página del navegador, `packaging/web/build-web.sh` genera la carpeta `dist/web`. Necesita el destino `wasm32-unknown-unknown` de Rust y `wasm-bindgen` en la versión del `Cargo.lock`. Para verla:
+
+```bash
+python3 -m http.server -d dist/web 8080
+```
+
 Antes de enviar un cambio:
 
 ```bash
@@ -245,7 +265,7 @@ El **núcleo** no depende de ninguna interfaz: contiene los componentes, la simu
 ├── crates/ct-parser/           # Lector de los archivos de FluidSIM
 ├── simbolos/                   # Símbolos del programa: bibliotecas IEC y QET
 ├── Projetos/                   # Ejemplos
-├── packaging/                  # Paquetes para Windows, Linux, macOS y Android
+├── packaging/                  # Paquetes para Windows, Linux, macOS, Android y navegador
 └── Docs/                       # Documentación
 ```
 

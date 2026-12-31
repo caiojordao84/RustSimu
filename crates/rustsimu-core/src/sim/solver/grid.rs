@@ -6,6 +6,7 @@
 
 mod block;
 mod chips;
+pub(super) mod controls;
 pub(in crate::sim) mod machines;
 mod parts;
 mod rig;
@@ -75,13 +76,33 @@ pub(super) struct Pair {
 }
 
 /// Como a tensão de uma fonte varia.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) enum Swing {
     None,
     /// Um gerador rápido: o `level` da fonte tem a média e o valor eficaz da onda.
     Fast(Signal),
     /// Um gerador lento: o `level` é o valor neste instante dele (s).
     Slow(Signal, f64),
+    /// A saída de um sensor, quando há peças de controlo que a leem.
+    Sensor(Ramp),
+}
+
+/// O que um sensor mede chega de passo em passo. Uma derivada não pode ver esse degrau: a saída vai a
+/// direito do valor do fim do passo anterior ao deste.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct Ramp {
+    pub from: f64,
+    pub to: f64,
+}
+
+impl Ramp {
+    /// O valor `before` segundos antes do fim (negativo) de um passo de `step` segundos.
+    pub fn at(self, before: f64, step: f64) -> f64 {
+        match step > 0.0 {
+            true => self.to + (self.to - self.from) * (before / step).clamp(-1.0, 0.0),
+            false => self.to,
+        }
+    }
 }
 
 impl Pair {
@@ -208,7 +229,7 @@ impl Trees {
         for (k, p) in pairs.iter().enumerate() {
             // Duas ondas iguais contam como a mesma: em paralelo não estão em conflito.
             let same = |q: &Pair| p.signal().is_some() && q.signal() == p.signal();
-            let slow = matches!(p.swing, Swing::Slow(..)).then_some(k);
+            let slow = matches!(p.swing, Swing::Slow(..) | Swing::Sensor(_)).then_some(k);
             let swing = pairs.iter().position(same);
             let (a, b) = (points.at(p.plus), points.at(p.minus));
             for (from, to, sign) in [(a, b, -1.0), (b, a, 1.0)] {

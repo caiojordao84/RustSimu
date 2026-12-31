@@ -1,6 +1,6 @@
 //! O que fica ligado com a tensão que chega: bobinas, lâmpadas, fontes e cargas de fora.
 
-use std::collections::HashSet;
+use crate::base::tables::HashSet;
 
 use super::grid::{is_chip, lamps, Network};
 use super::{has_voltage_diff, is_ac_diff};
@@ -28,7 +28,7 @@ pub(super) fn energize_loads(
     potentials: &[Potential],
     grid: &Network,
 ) -> HashSet<String> {
-    let mut coils = HashSet::new();
+    let mut coils = HashSet::default();
     for item in items.iter().filter(|i| is_chip(i.tipo)) {
         let s = sim.get_mut(item.id);
         (s.active, s.glow) = (false, [0; 2]);

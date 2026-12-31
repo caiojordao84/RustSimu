@@ -4,9 +4,11 @@
 //! barra que passa da última derivação não dão aviso. Uma TAG repetida também não: esse
 //! cuidado é de quem desenha.
 
+mod control;
 mod fluids;
 mod layout;
 mod power;
+mod sensors;
 mod sheet;
 mod solenoids;
 mod tags;
@@ -37,6 +39,16 @@ pub enum Kind {
     LooseWire,
     OrphanContact,
     LoneReference,
+    /// Uma parte elétrica de um sensor sem uma só peça de que ler.
+    LoneSensor,
+    /// Uma régua de distâncias longe de qualquer cilindro.
+    LoneRuler,
+    /// Blocos de controlo em malha, sem nada que demore.
+    NoDelay,
+    /// Um limitador com a faixa de entrada vazia.
+    NoRange,
+    /// Blocos que medem em relação ao zero da folha, e nada o define.
+    NoZero,
     OpenPins,
     /// Uma peça sem nenhum borne ligado.
     Unlinked,
@@ -61,6 +73,11 @@ impl Kind {
             Self::LooseWire => "Fios com uma ponta solta",
             Self::OrphanContact => "Contatos sem bobina nem relé",
             Self::LoneReference => "Referências sem par",
+            Self::LoneSensor => "Sensores sem leitura",
+            Self::LoneRuler => "Réguas sem cilindro",
+            Self::NoDelay => "Malhas de blocos sem atraso",
+            Self::NoRange => "Limitadores sem faixa",
+            Self::NoZero => "Blocos sem o zero da folha",
             Self::OpenPins => "Bornes por ligar",
             Self::Unlinked => "Peças sem ligações",
             Self::RepeatedTerminal => "Números de borne repetidos",
@@ -111,9 +128,11 @@ pub fn inspect(lang: AppLanguage, pages: &[ProjectPage]) -> Vec<Finding> {
     loose.extend(references(&sheets, &mut out));
     solenoids::inspect(&sheets, &mut out);
     fluids::inspect(&sheets, nets.clone(), &loose, &mut out);
+    control::inspect(&sheets, nets.clone(), &mut out);
     unfed(&sheets, nets, &loose, &mut out);
     tags(&sheets, &mut out);
     terminals(&sheets, &mut out);
+    sensors::inspect(&mut out);
     let mut found = out.found;
     found.sort_by_key(|f| (f.kind, f.page, f.at.1, f.at.0, f.item));
     found
@@ -141,6 +160,7 @@ impl Report<'_> {
         let tag = item.tag.trim();
         let name = match item {
             i if i.is_tube() => self.lang.tr("Tubo").to_string(),
+            i if i.is_signal() => self.lang.tr("Linha de sinal").to_string(),
             i if i.is_wire() => self.lang.tr("Fio").to_string(),
             i if is_reference(i) => self.lang.tr("Referência de fio").to_string(),
             i => self.lang.part_name(i),

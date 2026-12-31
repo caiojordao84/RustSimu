@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::{PecaOleo, PistaoOleo, Tubagem};
-use crate::motor::{Caudal as Passou, Raizes};
+use crate::motor::{abertas, Caudal as Passou, Raizes};
 use crate::rede::{condutancia_oleo, Comando, Gas, Rede, Regra, ATMOSFERA_KPA};
 
 /// O volume de um troço de tubo (l).
@@ -190,6 +190,11 @@ impl Montagem {
                     for par in valvula.pares_ligados() {
                         passa(&par.a, &par.b);
                     }
+                }
+            }
+            PecaOleo::Proporcional { id, vias, carretel } => {
+                for (de, para, condutancia, regra) in abertas(vias, carretel) {
+                    self.liga(*id, de, para, condutancia, regra);
                 }
             }
             PecaOleo::Reguladora {

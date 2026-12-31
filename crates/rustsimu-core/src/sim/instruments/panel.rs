@@ -220,6 +220,7 @@ fn written(lang: AppLanguage, item: &SchematicItem, param: &Param) -> String {
         }
         Kind::Number { unit: "V", .. } => with_prefix(text.parse().unwrap_or_default(), "V"),
         Kind::Number { unit, .. } => format!("{text} {unit}"),
+        Kind::Text(_) => text,
     }
 }
 
@@ -237,6 +238,7 @@ pub fn turned(item: &SchematicItem, key: &str, up: bool) -> Option<String> {
             let next = if up { now + 1 } else { now.checked_sub(1)? };
             options.get(next).map(|o| o.0.to_string())
         }
+        Kind::Text(_) => None,
         Kind::Number { min, max, .. } => {
             let now: f64 = text.parse().ok()?;
             let step = match key {

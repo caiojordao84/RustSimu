@@ -3815,3 +3815,595 @@ terminals = [
     { name = "2", x = 48, y = 0 },
     { name = "COM", x = 24, y = 96 },
 ]
+
+[[symbols]]
+id = "02508"
+name = "Encoder de deslocamento"
+group = "Medição"
+like = "t1124"
+kind = "passive"
+slug = "1124_encoder_de_deslocamento"
+drawing = "1124-encoder-de-deslocamento.svg"
+active = "1124-encoder-de-deslocamento-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+    { name = "U", x = 96, y = 48 },
+]
+
+[[symbols]]
+id = "02509"
+name = "Sensor de pressão de ar (parte elétrica)"
+group = "Medição"
+like = "t1125"
+kind = "passive"
+slug = "1125_sensor_de_pressao_de_ar"
+drawing = "1125-sensor-de-pressao-de-ar.svg"
+active = "1125-sensor-de-pressao-de-ar-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+    { name = "U", x = 96, y = 48 },
+]
+
+[[symbols]]
+id = "0250A"
+name = "Sensor de pressão de óleo (parte elétrica)"
+group = "Medição"
+like = "t1126"
+kind = "passive"
+slug = "1126_sensor_de_pressao_de_oleo"
+drawing = "1126-sensor-de-pressao-de-oleo.svg"
+active = "1126-sensor-de-pressao-de-oleo-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+    { name = "U", x = 96, y = 48 },
+]
+
+[[symbols]]
+id = "0250B"
+name = "Pressostato eletrônico de óleo (parte elétrica)"
+group = "Medição"
+like = "t1127"
+kind = "passive"
+slug = "1127_pressostato_eletronico_de_oleo"
+drawing = "1127-pressostato-eletronico-de-oleo.svg"
+active = "1127-pressostato-eletronico-de-oleo-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+    { name = "U", x = 96, y = 48 },
+    { name = "Q1", x = 96, y = 72 },
+    { name = "Q2", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "0250C"
+name = "Medidor de vazão de ar (parte elétrica)"
+group = "Medição"
+like = "t1128"
+kind = "passive"
+slug = "1128_medidor_de_vazao_de_ar"
+drawing = "1128-medidor-de-vazao-de-ar.svg"
+active = "1128-medidor-de-vazao-de-ar-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+    { name = "U", x = 96, y = 48 },
+]
+
+[[symbols]]
+id = "0250D"
+name = "Medidor de vazão de óleo (parte elétrica)"
+group = "Medição"
+like = "t1129"
+kind = "passive"
+slug = "1129_medidor_de_vazao_de_oleo"
+drawing = "1129-medidor-de-vazao-de-oleo.svg"
+active = "1129-medidor-de-vazao-de-oleo-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+    { name = "U", x = 96, y = 48 },
+]
+
+[[symbols]]
+id = "0250E"
+name = "Sensor de pressão com duas saídas (parte elétrica)"
+group = "Medição"
+like = "t1130"
+kind = "passive"
+slug = "1130_sensor_de_pressao_duas_saidas"
+drawing = "1130-sensor-de-pressao-duas-saidas.svg"
+active = "1130-sensor-de-pressao-duas-saidas-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+    { name = "Q1", x = 96, y = 48 },
+    { name = "Q2", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "0250F"
+name = "Sensor de pressão com visor (parte elétrica)"
+group = "Medição"
+like = "t1131"
+kind = "passive"
+slug = "1131_sensor_de_pressao_com_visor"
+drawing = "1131-sensor-de-pressao-com-visor.svg"
+active = "1131-sensor-de-pressao-com-visor-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+    { name = "U", x = 96, y = 48 },
+    { name = "Q", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02510"
+name = "Sensor de vazão (parte elétrica)"
+group = "Medição"
+like = "t1132"
+kind = "passive"
+slug = "1132_sensor_de_vazao"
+drawing = "1132-sensor-de-vazao.svg"
+active = "1132-sensor-de-vazao-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+    { name = "U", x = 96, y = 48 },
+    { name = "Q1", x = 96, y = 72 },
+    { name = "Q2", x = 96, y = 96 },
+]
+
+[[symbols]]
+id = "02511"
+name = "Transmissor de posição"
+group = "Medição"
+like = "t1133"
+kind = "passive"
+slug = "1133_transmissor_de_posicao"
+drawing = "1133-transmissor-de-posicao.svg"
+active = "1133-transmissor-de-posicao-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+    { name = "U", x = 96, y = 48 },
+    { name = "I", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02512"
+name = "Conversor de sinais"
+group = "Medição"
+like = "t1134"
+kind = "passive"
+slug = "1134_conversor_de_sinais"
+drawing = "1134-conversor-de-sinais.svg"
+active = "1134-conversor-de-sinais-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 48, y = 0 },
+    { name = "Q1", x = 96, y = 48 },
+    { name = "Q2", x = 96, y = 72 },
+    { name = "IN", x = -72, y = 72 },
+]
+
+[[symbols]]
+id = "02513"
+name = "Somador de três entradas (circuito)"
+group = "Controle"
+like = "t1135"
+kind = "passive"
+slug = "1135_somador_em_circuito"
+drawing = "1135-somador-em-circuito.svg"
+active = "1135-somador-em-circuito-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 144 },
+    { name = "x1", x = -96, y = 48 },
+    { name = "x2", x = -96, y = 72 },
+    { name = "x3", x = -96, y = 96 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02514"
+name = "Derivador (circuito)"
+group = "Controle"
+like = "t1136"
+kind = "passive"
+slug = "1136_derivador_em_circuito"
+drawing = "1136-derivador-em-circuito.svg"
+active = "1136-derivador-em-circuito-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 144 },
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02515"
+name = "Ganho proporcional (circuito)"
+group = "Controle"
+like = "t1137"
+kind = "passive"
+slug = "1137_ganho_em_circuito"
+drawing = "1137-ganho-em-circuito.svg"
+active = "1137-ganho-em-circuito-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 144 },
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02516"
+name = "Elemento com histerese (circuito)"
+group = "Controle"
+like = "t1138"
+kind = "passive"
+slug = "1138_histerese_em_circuito"
+drawing = "1138-histerese-em-circuito.svg"
+active = "1138-histerese-em-circuito-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 144 },
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02517"
+name = "Integrador (circuito)"
+group = "Controle"
+like = "t1139"
+kind = "passive"
+slug = "1139_integrador_em_circuito"
+drawing = "1139-integrador-em-circuito.svg"
+active = "1139-integrador-em-circuito-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 144 },
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02518"
+name = "Atraso de primeira ordem (circuito)"
+group = "Controle"
+like = "t1140"
+kind = "passive"
+slug = "1140_atraso_de_primeira_ordem_em_circuito"
+drawing = "1140-atraso-de-primeira-ordem-em-circuito.svg"
+active = "1140-atraso-de-primeira-ordem-em-circuito-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 144 },
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02519"
+name = "Atraso de segunda ordem (circuito)"
+group = "Controle"
+like = "t1141"
+kind = "passive"
+slug = "1141_atraso_de_segunda_ordem_em_circuito"
+drawing = "1141-atraso-de-segunda-ordem-em-circuito.svg"
+active = "1141-atraso-de-segunda-ordem-em-circuito-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 144 },
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "0251A"
+name = "Amplificador diferencial (circuito)"
+group = "Controle"
+like = "t1142"
+kind = "passive"
+slug = "1142_diferenca_em_circuito"
+drawing = "1142-diferenca-em-circuito.svg"
+active = "1142-diferenca-em-circuito-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 144 },
+    { name = "w", x = -96, y = 48 },
+    { name = "x", x = -96, y = 96 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "0251B"
+name = "Limitador (circuito)"
+group = "Controle"
+like = "t1143"
+kind = "passive"
+slug = "1143_limitador_em_circuito"
+drawing = "1143-limitador-em-circuito.svg"
+active = "1143-limitador-em-circuito-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 144 },
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "0251C"
+name = "Somador de três entradas (diagrama)"
+group = "Controle"
+like = "t1144"
+kind = "passive"
+slug = "1144_somador_em_diagrama"
+drawing = "1144-somador-em-diagrama.svg"
+active = "1144-somador-em-diagrama-1.svg"
+terminals = [
+    { name = "x1", x = -96, y = 48 },
+    { name = "x2", x = -96, y = 72 },
+    { name = "x3", x = -96, y = 96 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "0251D"
+name = "Derivador (diagrama)"
+group = "Controle"
+like = "t1145"
+kind = "passive"
+slug = "1145_derivador_em_diagrama"
+drawing = "1145-derivador-em-diagrama.svg"
+active = "1145-derivador-em-diagrama-1.svg"
+terminals = [
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "0251E"
+name = "Ganho proporcional (diagrama)"
+group = "Controle"
+like = "t1146"
+kind = "passive"
+slug = "1146_ganho_em_diagrama"
+drawing = "1146-ganho-em-diagrama.svg"
+active = "1146-ganho-em-diagrama-1.svg"
+terminals = [
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "0251F"
+name = "Elemento com histerese (diagrama)"
+group = "Controle"
+like = "t1147"
+kind = "passive"
+slug = "1147_histerese_em_diagrama"
+drawing = "1147-histerese-em-diagrama.svg"
+active = "1147-histerese-em-diagrama-1.svg"
+terminals = [
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02520"
+name = "Integrador (diagrama)"
+group = "Controle"
+like = "t1148"
+kind = "passive"
+slug = "1148_integrador_em_diagrama"
+drawing = "1148-integrador-em-diagrama.svg"
+active = "1148-integrador-em-diagrama-1.svg"
+terminals = [
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02521"
+name = "Atraso de primeira ordem (diagrama)"
+group = "Controle"
+like = "t1149"
+kind = "passive"
+slug = "1149_atraso_de_primeira_ordem_em_diagrama"
+drawing = "1149-atraso-de-primeira-ordem-em-diagrama.svg"
+active = "1149-atraso-de-primeira-ordem-em-diagrama-1.svg"
+terminals = [
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02522"
+name = "Atraso de segunda ordem (diagrama)"
+group = "Controle"
+like = "t1150"
+kind = "passive"
+slug = "1150_atraso_de_segunda_ordem_em_diagrama"
+drawing = "1150-atraso-de-segunda-ordem-em-diagrama.svg"
+active = "1150-atraso-de-segunda-ordem-em-diagrama-1.svg"
+terminals = [
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02523"
+name = "Amplificador diferencial (diagrama)"
+group = "Controle"
+like = "t1151"
+kind = "passive"
+slug = "1151_diferenca_em_diagrama"
+drawing = "1151-diferenca-em-diagrama.svg"
+active = "1151-diferenca-em-diagrama-1.svg"
+terminals = [
+    { name = "w", x = -96, y = 48 },
+    { name = "x", x = -96, y = 96 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02524"
+name = "Limitador (diagrama)"
+group = "Controle"
+like = "t1152"
+kind = "passive"
+slug = "1152_limitador_em_diagrama"
+drawing = "1152-limitador-em-diagrama.svg"
+active = "1152-limitador-em-diagrama-1.svg"
+terminals = [
+    { name = "x", x = -96, y = 72 },
+    { name = "y", x = 96, y = 72 },
+]
+
+[[symbols]]
+id = "02525"
+name = "Comparador com histerese"
+group = "Controle"
+like = "t1153"
+kind = "passive"
+slug = "1153_comparador_com_histerese"
+drawing = "1153-comparador-com-histerese.svg"
+active = "1153-comparador-com-histerese-1.svg"
+terminals = [
+    { name = "24V", x = 0, y = 0 },
+    { name = "0V", x = 0, y = 144 },
+    { name = "x", x = -120, y = 72 },
+    { name = "y", x = 120, y = 72 },
+]
+
+[[symbols]]
+id = "02526"
+name = "Controlador PID"
+group = "Controle"
+like = "t1154"
+kind = "passive"
+slug = "1154_controlador_pid"
+drawing = "1154-controlador-pid.svg"
+active = "1154-controlador-pid-1.svg"
+terminals = [
+    { name = "24V", x = 0, y = 0 },
+    { name = "0V", x = 0, y = 144 },
+    { name = "w", x = -120, y = 48 },
+    { name = "x", x = -120, y = 96 },
+    { name = "y", x = 120, y = 72 },
+]
+
+[[symbols]]
+id = "02527"
+name = "Controlador de estado"
+group = "Controle"
+like = "t1155"
+kind = "passive"
+slug = "1155_controlador_de_estado"
+drawing = "1155-controlador-de-estado.svg"
+active = "1155-controlador-de-estado-1.svg"
+terminals = [
+    { name = "24V", x = 0, y = 0 },
+    { name = "0V", x = 0, y = 144 },
+    { name = "w", x = -120, y = 48 },
+    { name = "x", x = -120, y = 96 },
+    { name = "y", x = 120, y = 72 },
+]
+
+[[symbols]]
+id = "02528"
+name = "Cartão de valores pedidos"
+group = "Controle"
+like = "t1156"
+kind = "passive"
+slug = "1156_cartao_de_valores_pedidos"
+drawing = "1156-cartao-de-valores-pedidos.svg"
+active = "1156-cartao-de-valores-pedidos-1.svg"
+terminals = [
+    { name = "24V", x = 0, y = 0 },
+    { name = "0V", x = 0, y = 144 },
+    { name = "I1", x = -120, y = 48 },
+    { name = "I2", x = -120, y = 72 },
+    { name = "I3", x = -120, y = 96 },
+    { name = "y", x = 120, y = 72 },
+]
+
+[[symbols]]
+id = "02529"
+name = "Solenoide proporcional com indicador de curso"
+group = "Controle"
+like = "t1157"
+kind = "passive"
+slug = "1157_solenoide_proporcional"
+drawing = "1157-solenoide-proporcional.svg"
+active = "1157-solenoide-proporcional-1.svg"
+terminals = [
+    { name = "A1", x = 0, y = 0 },
+    { name = "A2", x = 0, y = 96 },
+]
+
+[[symbols]]
+id = "0252A"
+name = "Solenoide proporcional com posição controlada"
+group = "Controle"
+like = "t1158"
+kind = "passive"
+slug = "1158_solenoide_proporcional_de_posicao"
+drawing = "1158-solenoide-proporcional-de-posicao.svg"
+active = "1158-solenoide-proporcional-de-posicao-1.svg"
+terminals = [
+    { name = "24V", x = 0, y = 0 },
+    { name = "0V", x = 0, y = 144 },
+    { name = "w", x = -96, y = 72 },
+]
+
+[[symbols]]
+id = "0252B"
+name = "Amplificador proporcional de um canal"
+group = "Controle"
+like = "t1159"
+kind = "passive"
+slug = "1159_amplificador_proporcional_1_canal"
+drawing = "1159-amplificador-proporcional-1-canal.svg"
+active = "1159-amplificador-proporcional-1-canal-1.svg"
+terminals = [
+    { name = "24V", x = 0, y = 0 },
+    { name = "0V", x = 0, y = 144 },
+    { name = "w", x = -96, y = 72 },
+]
+
+[[symbols]]
+id = "0252C"
+name = "Amplificador proporcional de dois canais"
+group = "Controle"
+like = "t1160"
+kind = "passive"
+slug = "1160_amplificador_proporcional_2_canais"
+drawing = "1160-amplificador-proporcional-2-canais.svg"
+active = "1160-amplificador-proporcional-2-canais-1.svg"
+terminals = [
+    { name = "24V", x = 0, y = 0 },
+    { name = "0V", x = 0, y = 144 },
+    { name = "w", x = -96, y = 72 },
+]
+
+[[symbols]]
+id = "0252D"
+name = "Pressostato Eletrônico de Ar NA"
+group = "Detectores / Sensores"
+like = "t7577"
+kind = "pressure_switch"
+slug = "7577_pressostato_eletronico_de_ar"
+drawing = "7577-pressostato-eletronico-de-ar.svg"
+active = "7577-pressostato-eletronico-de-ar-1.svg"
+terminals = [
+    { name = "+", x = 0, y = 0 },
+    { name = "-", x = 0, y = 96 },
+    { name = "Q", x = 48, y = 48 },
+]

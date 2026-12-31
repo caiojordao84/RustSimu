@@ -5,6 +5,7 @@ O que uma bobina, um temporizador, uma proteção ou um relé de segurança faze
 | Ficheiro | O que tem |
 |---|---|
 | `drives.rs` | Rampas, arrancador suave, variador e o disparo de um relé de estado sólido |
+| `position.rs` | O aviso de uma posição que não chega à pedida |
 | `protection.rs` | O que dispara: relé térmico, disparo magnético, fusível e supervisor de fases |
 | `relay.rs` | A bobina e os contactos dela, o encravamento de dois contactores e o contacto reed |
 | `safety.rs` | O relé de segurança de dois canais, com retorno e rearme monitorizado |

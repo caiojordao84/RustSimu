@@ -12,6 +12,9 @@ use crate::text::i18n::AppLanguage;
 /// O curso, a pressão ou o estado de uma peça durante a simulação.
 pub fn live_reading_in(lang: AppLanguage, item: &SchematicItem, sim: &SimState) -> Option<String> {
     let id = item.id as u32;
+    if let Some(reading) = super::proportional::reading(lang, item, sim) {
+        return Some(reading);
+    }
     if let Some(reading) = actuator_reading(lang, item, sim) {
         return Some(reading);
     }

@@ -7,6 +7,7 @@
 use std::sync::Arc;
 
 use crate::base::letters::{rough_width, wrap};
+use crate::base::order::natural_cmp;
 use crate::model::parts_list::PartsList;
 use crate::model::tables::{Label, Table, Tables};
 use crate::model::{ProjectPage, SchematicDocument, SchematicItem};
@@ -60,6 +61,75 @@ impl Scope {
     }
 }
 
+/// Uma linha por aparelho; sem isto, os iguais juntam-se com a quantidade.
+const EACH: &str = "linhas";
+const ORDER: &str = "ordem";
+
+pub fn one_per_device(item: &SchematicItem) -> bool {
+    item.params.contains_key(EACH)
+}
+
+pub fn set_one_per_device(item: &mut SchematicItem, each: bool) {
+    match each {
+        true => item.params.insert(EACH.into(), "aparelho".into()),
+        false => item.params.remove(EACH),
+    };
+}
+
+/// A ordem das linhas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Order {
+    Tag,
+    Description,
+    /// Da maior para a menor.
+    Quantity,
+}
+
+impl Order {
+    pub const ALL: [Order; 3] = [Order::Tag, Order::Description, Order::Quantity];
+
+    pub fn of(item: &SchematicItem) -> Self {
+        match item.params.get(ORDER).map(String::as_str) {
+            Some("descricao") => Self::Description,
+            Some("quantidade") => Self::Quantity,
+            _ => Self::Tag,
+        }
+    }
+
+    pub fn set(self, item: &mut SchematicItem) {
+        let written = match self {
+            Self::Tag => {
+                item.params.remove(ORDER);
+                return;
+            }
+            Self::Description => "descricao",
+            Self::Quantity => "quantidade",
+        };
+        item.params.insert(ORDER.into(), written.into());
+    }
+
+    /// Nome por traduzir.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Tag => "Por TAG",
+            Self::Description => "Por descrição",
+            Self::Quantity => "Por quantidade",
+        }
+    }
+
+    /// As linhas chegam por TAG, e assim ficam as que empatam.
+    fn sort(self, rows: &mut [&Row]) {
+        match self {
+            Self::Tag => {}
+            Self::Description => rows.sort_by(|a, b| {
+                let [a, b] = [a, b].map(|r| r.description.to_lowercase());
+                natural_cmp(&a, &b)
+            }),
+            Self::Quantity => rows.sort_by_key(|r| std::cmp::Reverse(r.quantity)),
+        }
+    }
+}
+
 /// Uma tabela nova, com o canto em `at`.
 pub fn new_item(id: i32, at: (i32, i32)) -> SchematicItem {
     let mut item =
@@ -76,19 +146,22 @@ pub fn columns(item: &SchematicItem) -> i32 {
 /// Refaz as tabelas e os cabos de todas as folhas e o tamanho das tabelas. Diz se algum mudou.
 pub fn refresh(lang: AppLanguage, pages: &mut [ProjectPage], list: &PartsList) -> bool {
     let has_table = |p: &ProjectPage| p.doc.items.iter().any(SchematicItem::is_parts_table);
-    let mut whole: Option<Vec<Row>> = None;
+    // Por juntar e já juntas: cada tabela escolhe.
+    let mut whole: [Option<Vec<Row>>; 2] = [None, None];
     let mut changed = false;
     let cables = crate::sheet::cable_drawing::drawings(lang, pages);
     for (index, mut tables) in cables.into_iter().enumerate() {
         if has_table(&pages[index]) {
-            let whole = whole.get_or_insert_with(|| parts::build_rows_in(lang, pages, list));
-            let mut here: Option<Vec<Row>> = None;
+            let mut here: [Option<Vec<Row>>; 2] = [None, None];
             for item in pages[index].doc.items.iter().filter(|i| i.is_parts_table()) {
+                let each = one_per_device(item);
+                let kept = usize::from(each);
                 let rows = match Scope::of(item) {
-                    Scope::Project => &*whole,
-                    Scope::Sheet => {
-                        here.get_or_insert_with(|| parts::sheet_rows_in(lang, pages, list, index))
-                    }
+                    Scope::Project => whole[kept]
+                        .get_or_insert_with(|| parts::project_rows_in(lang, pages, list, each)),
+                    Scope::Sheet => here[kept].get_or_insert_with(|| {
+                        parts::sheet_rows_in(lang, pages, list, index, each)
+                    }),
                 };
                 tables.insert(item.id, draw(lang, item, rows, room(&pages[index].doc)));
             }
@@ -201,7 +274,9 @@ fn draw_with(
     // base está a 0,78 do cimo.
     let top = (height(1) as f32 + size * 0.73) / 2.0 - size * 0.78;
 
-    let rows: Vec<&Row> = rows.iter().filter(|r| !r.data.excluded).collect();
+    let mut rows: Vec<&Row> = rows.iter().filter(|r| !r.data.excluded).collect();
+    Order::of(item).sort(&mut rows);
+    let counts = !one_per_device(item) || rows.iter().any(|r| r.quantity != 1);
     let column = |title: &str, most: f32, cell: fn(&Row) -> String| Column {
         title: title.to_string(),
         cells: rows.iter().map(|r| cell(r)).collect(),
@@ -216,11 +291,11 @@ fn draw_with(
         column(lang.tr("Marca"), 12.0, |r| r.data.brand.trim().to_string()),
     ];
     columns[2].right = true;
-    // O modelo e a marca só aparecem quando alguma peça os tem.
+    // O modelo e a marca só aparecem quando alguma peça os tem, e a quantidade quando conta.
     let mut index = 0;
     columns.retain(|c| {
         index += 1;
-        index <= 3 || c.cells.iter().any(|t| !t.is_empty())
+        index <= 2 || (index == 3 && counts) || index > 3 && c.cells.iter().any(|t| !t.is_empty())
     });
 
     let widths: Vec<i32> = (columns.iter())

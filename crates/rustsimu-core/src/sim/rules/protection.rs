@@ -1,6 +1,6 @@
 //! Disparos: curto-circuito, sobrecarga, fuga à terra e sobretensão.
 
-use std::collections::{HashMap, HashSet};
+use crate::base::tables::{HashMap, HashSet};
 
 use super::kinds::{is_circuit_breaker, is_contactor_breaker, is_fuse};
 use super::set_contactor_trip;
@@ -230,9 +230,9 @@ pub fn detect_and_trip_protective_devices(
     item_pin_nodes: &HashMap<usize, Vec<usize>>,
     node_potentials: &[Potential],
 ) -> bool {
-    let mut tripped_tags = HashSet::new();
-    let mut blown_by_tag: HashMap<String, u8> = HashMap::new();
-    let mut tripped_indices = HashSet::new();
+    let mut tripped_tags = HashSet::default();
+    let mut blown_by_tag: HashMap<String, u8> = HashMap::default();
+    let mut tripped_indices = HashSet::default();
     let mut tripped_contactors = Vec::new();
 
     for (idx, item) in items.iter().enumerate() {

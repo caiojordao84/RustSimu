@@ -5,7 +5,7 @@ use crate::base::scene::{Color, Frame, Horizontal, Text, Vertical};
 use crate::model::{transform_offset_f32, ItemSimState, MotorMode, SchematicItem};
 use crate::sheet::{labels, tag};
 use crate::sim::instruments::settings;
-use crate::sim::measures::machines;
+use crate::sim::measures::{control, machines, proportional, sensors};
 use crate::sim::timer_preset_ms;
 use crate::sim::timers::timer_off_preset_ms;
 use crate::symbols::config::{selector_position, DetectorWiringMode};
@@ -65,6 +65,15 @@ impl<'a> SheetView<'a> {
         let at = |dx: i32, dy: i32| ((item.x1 + dx) as f32, (item.y1 + dy) as f32);
         match item.tipo {
             1084 | 1112..=1116 | 1119..=1121 => self.meter_status(item, by_value),
+            1124..=1134 => self.sensor_status(item, by_value),
+            1135..=1155 => self.control_status(item, by_value),
+            1156..=1160 if st.active => {
+                match proportional::reading(self.language, item, &self.doc.sim) {
+                    Some(text) => by_value(text, tok.primary),
+                    None => Status::Silent,
+                }
+            }
+            1156..=1160 => Status::Silent,
             1110 | 1111 => match tag::cursor_text(item, st) {
                 Some(at) => by_value(at, tok.text2),
                 None => Status::Value,
@@ -161,6 +170,38 @@ impl<'a> SheetView<'a> {
         match settings::display(self.language, item, sim) {
             Some(text) => written(text, tok.primary),
             None => Status::Silent,
+        }
+    }
+
+    /// O que um sensor dá, ou porque é que não lê nada.
+    fn sensor_status(
+        &self,
+        item: &SchematicItem,
+        written: impl Fn(String, Color) -> Status,
+    ) -> Status {
+        let (tok, sim) = (self.tokens(), &self.doc.sim);
+        if let Some(trouble) = sensors::trouble(self.language, item, sim) {
+            return written(trouble, tok.danger);
+        }
+        match sensors::outputs(item, sim) {
+            Some(text) => written(text, tok.primary),
+            None => Status::Silent,
+        }
+    }
+
+    /// A tensão que um bloco dá, ou porque é que não a dá.
+    fn control_status(
+        &self,
+        item: &SchematicItem,
+        written: impl Fn(String, Color) -> Status,
+    ) -> Status {
+        let (tok, sim) = (self.tokens(), &self.doc.sim);
+        if let Some(trouble) = control::trouble(self.language, item, sim) {
+            return written(trouble, tok.danger);
+        }
+        match control::reading(self.language, item, sim) {
+            Some(text) if sim.get(item.id).active => written(text, tok.primary),
+            _ => Status::Silent,
         }
     }
 

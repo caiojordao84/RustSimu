@@ -1,7 +1,7 @@
 //! Um motor de ar ou de óleo: gira com a diferença de pressão e leva o que o empurra de um lado
 //! para o outro.
 
-use super::Fluido;
+use super::Rede;
 
 /// Por onde sai o ar a meio da volta, e a parte que sai por aí.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -82,15 +82,15 @@ impl Rotor {
     }
 
     /// O que passa por ele com a velocidade do fim do passo.
-    pub(super) fn trocas(&self, fluido: Fluido, pressoes: &[f64], dt: f64) -> Vec<Troca> {
+    pub(super) fn trocas(&self, rede: &Rede, pressoes: &[f64], dt: f64) -> Vec<Troca> {
         let (velocidade, muda) = self.depois(pressoes, dt);
         let deste = Andar {
             lados: self.lados,
             litros_rad: self.litros_rad,
         };
-        let mut out = deste.trocas(self.meio, fluido, pressoes, (velocidade, &muda));
+        let mut out = deste.trocas(self.meio, rede, pressoes, (velocidade, &muda));
         if let Some(outro) = self.acoplado {
-            out.extend(outro.trocas(None, fluido, pressoes, (velocidade, &muda)));
+            out.extend(outro.trocas(None, rede, pressoes, (velocidade, &muda)));
         }
         out
     }
@@ -100,7 +100,7 @@ impl Andar {
     fn trocas(
         &self,
         meio: Option<Meio>,
-        fluido: Fluido,
+        rede: &Rede,
         pressoes: &[f64],
         (velocidade, muda): (f64, &[(usize, f64)]),
     ) -> Vec<Troca> {
@@ -109,7 +109,7 @@ impl Andar {
             true => (a, b, 1.0),
             false => (b, a, -1.0),
         };
-        let (densidade, cede) = fluido.densidade(pressoes[de]);
+        let (densidade, cede) = rede.densidade(pressoes[de]);
         let leva = self.litros_rad * velocidade * sinal * densidade;
         let mut cresce: Vec<(usize, f64)> = (muda.iter())
             .map(|&(n, m)| (n, self.litros_rad * sinal * densidade * m))

@@ -27,8 +27,11 @@ São os que aparecem no menu Projetos e em Arquivo › Exemplos, e vão nos paco
 | Fixar e Prensar em Sequência | Uma alavanca de três posições e dois apalpadores, sem nada elétrico: o primeiro cilindro fixa, e só no fim do curso dele o segundo prensa. A voltar é ao contrário. No centro os cilindros ficam onde estão e a bomba descarrega |
 | Fixar com Pressão Reduzida | Uma redutora segura a peça a 20 bar enquanto a linha sobe para prensar, e uma válvula de sequência só deixa prensar depois de fixar. Os dois manómetros mostram a diferença; durante a simulação, regule a redutora com o cursor |
 | Dois Cilindros a Par | Um divisor de caudal reparte o óleo por dois cilindros com cargas diferentes. Comece por puxar a 0V1 com a 0V3 aberta: o de menos carga vai à frente, e só depois anda o outro. Feche a 0V3 e repita: avançam a par |
+| Posição pneumática com carga | Um cilindro em pé segura 10 kg a 50 mm. Ligue S1 e ele sobe para 100 mm: um cartão pede a posição, um transmissor mede-a, e um PID abre a válvula proporcional até as duas serem iguais. Abra o osciloscópio para ver o pedido e a medida. Pare, mude a massa do cilindro ou os ganhos do PID, e veja o que muda |
+| Posição hidráulica com carga | O mesmo com óleo: chega mais depressa ao sítio e quase não dá pela carga |
+| Régua com Três Sensores | Um cilindro vai e vem sozinho entre dois sensores marcados numa régua. Parado, o 1S1 aparece já atuado, com uma seta. Ligue S1: o triângulo da régua acompanha o cilindro, e a lâmpada acende só entre os 80 e os 130 mm. Mude o início ou o fim de uma marca nas propriedades da régua, e veja o que muda |
 | Prensa Eletro-hidráulica | A central de óleo e o cilindro numa folha, a potência e o comando noutra |
 
-O que cada um tem de fazer, botão a botão, está em `crates/rustsimu-core/tests/simulacao/roteiros.rs`, em `tests/fluidos/exemplos.rs` e, na fonte de 24 V e no rotor bloqueado, em `tests/pecas/rede_propria.rs` e `tests/pecas/folha_das_maquinas.rs`. Um exemplo não pode
+O que cada um tem de fazer, botão a botão, está em `crates/rustsimu-core/tests/simulacao/roteiros.rs`, em `tests/fluidos/exemplos.rs` e, na fonte de 24 V, no rotor bloqueado e nas duas posições com carga, em `tests/pecas/rede_propria.rs`, `folha_das_maquinas.rs`, `posicao.rs` e, na régua, `folha_da_regua.rs`. Um exemplo não pode
 ter TAGs repetidas nem avisos na verificação do projeto. Um projeto só de ensaio vai para
 [`tests/fixtures/`](../crates/rustsimu-core/tests/fixtures/README.md).

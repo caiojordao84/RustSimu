@@ -4,11 +4,11 @@ use super::electric::adjust;
 use super::{choice, field, show, swatch, text_field, tr, Choice, Input, Row};
 use crate::sheet::editor::Editor;
 use rustsimu_core::editing::properties::{self, Change};
-use rustsimu_core::model::{GraphicLineStyle, SchematicItem};
+use rustsimu_core::model::{GraphicLineStyle, SchematicItem, TextSide};
 use rustsimu_core::project::cables::{self, CableChange, Marking};
 use rustsimu_core::project::numbering::{self, WireChange};
 use rustsimu_core::project::wires;
-use rustsimu_core::sheet::parts_table::{self, Scope};
+use rustsimu_core::sheet::parts_table::{self, Order, Scope};
 use rustsimu_core::text::i18n::AppLanguage;
 
 pub(super) fn text_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
@@ -40,6 +40,13 @@ pub(super) fn text_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<
                 )
             })
             .collect(),
+    });
+    let side = item.text_side();
+    rows.push(Row::Choices {
+        label: tr(lang, "Alinhamento"),
+        choices: TextSide::ALL
+            .map(|s| choice(lang.tr(s.label()), s == side, Change::TextSide(s)))
+            .into(),
     });
     let bold = item.text_is_bold();
     rows.push(Row::Check {
@@ -78,6 +85,19 @@ pub(super) fn table_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec
             .map(|s| choice(lang.tr(s.label()), s == scope, Change::TableScope(s)))
             .into(),
     });
+    let each = parts_table::one_per_device(item);
+    rows.push(Row::Check {
+        label: lang.tr("Uma linha por aparelho").to_string(),
+        on: each,
+        change: Change::TableEach(!each),
+    });
+    let order = Order::of(item);
+    rows.push(Row::Choices {
+        label: tr(lang, "Ordem das linhas"),
+        choices: Order::ALL
+            .map(|o| choice(lang.tr(o.label()), o == order, Change::TableOrder(o)))
+            .into(),
+    });
     size_rows(lang, item, rows);
     let columns = parts_table::columns(item);
     rows.push(Row::Choices {
@@ -109,6 +129,18 @@ pub(super) fn color_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec
     });
 }
 
+/// Atrás ou à frente do esquema.
+fn layer_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
+    let front = item.in_front();
+    let names = [("Atrás do esquema", false), ("À frente do esquema", true)];
+    rows.push(Row::Choices {
+        label: tr(lang, "Posição"),
+        choices: names
+            .map(|(name, at)| choice(lang.tr(name), front == at, Change::Front(at)))
+            .into(),
+    });
+}
+
 /// Linha, retângulo, círculo, arco e imagem.
 pub(super) fn shape_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec<Row>) {
     if item.tipo == 9 {
@@ -118,6 +150,19 @@ pub(super) fn shape_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec
             "{} {name}",
             lang.tr("Arquivo da Imagem:")
         )));
+        if item.picture.is_none() {
+            rows.push(Row::Note(tr(
+                lang,
+                "O arquivo não veio com o projeto. Insira a imagem de novo.",
+            )));
+        }
+        let keep = item.keeps_ratio();
+        rows.push(Row::Check {
+            label: lang.tr("Manter a proporção").to_string(),
+            on: keep,
+            change: Change::KeepRatio(!keep),
+        });
+        layer_rows(lang, item, rows);
         return;
     }
     color_rows(lang, item, rows);
@@ -159,6 +204,9 @@ pub(super) fn shape_rows(lang: AppLanguage, item: &SchematicItem, rows: &mut Vec
             on,
             change: Change::Rounded(!on),
         });
+    }
+    if item.has_layer() {
+        layer_rows(lang, item, rows);
     }
     if item.tipo == 10 {
         let (start, sweep) = properties::arc_angles(item);

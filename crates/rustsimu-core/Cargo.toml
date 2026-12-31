@@ -14,7 +14,7 @@ path = "src/lib.rs"
 # Sem Slint nem janelas do sistema: o núcleo não depende da interface.
 [dependencies]
 flate2 = "1.0"
-image = { version = "0.25", default-features = false, features = ["jpeg", "bmp", "png"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "bmp", "png", "webp"] }
 pdf-writer = "0.10"
 qrcodegen = "1.8"
 quick-xml = "0.41"

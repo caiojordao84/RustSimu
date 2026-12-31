@@ -82,7 +82,8 @@ impl Block {
     /// Se alguma peça guarda energia.
     pub fn stores(&self, parts: &Parts) -> bool {
         let stores = |&i: &usize| parts.branches[i].element.stores();
-        let turns = |&i: &usize| matches!(parts.chips[i].kind, Kind::Turning(_));
+        // Um bloco de controlo também passa um estado de um passo para o outro.
+        let turns = |&i: &usize| matches!(parts.chips[i].kind, Kind::Turning(_) | Kind::Control(_));
         !self.members.couples.is_empty()
             || self.members.branches.iter().any(stores)
             || self.members.chips.iter().any(turns)

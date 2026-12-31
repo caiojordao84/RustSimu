@@ -2,7 +2,7 @@
 //! temporizadores com reservatório, os módulos de passo, o sequenciador, o comando bimanual e os
 //! blocos redundantes. Cada um são válvulas simples e nós que a folha não mostra.
 
-use std::collections::HashSet;
+use crate::base::tables::HashSet;
 
 use fluidos::contrato::{EstadoCarretel, Valvula};
 use fluidos::motor::{

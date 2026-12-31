@@ -3,7 +3,7 @@
 use std::fmt::Write;
 
 use super::{hex, SvgSheet, WireInk};
-use crate::model::{Potential, SchematicItem};
+use crate::model::{Potential, SchematicItem, SINAL};
 use crate::project::wires::{self, Conductor, WireColors, DEFAULT_WIRE_COLORS};
 use crate::symbols::pneu::pressao::{self, pintura, Pintura};
 
@@ -74,7 +74,7 @@ impl SvgSheet<'_> {
             return paint("#000000", 1.4);
         }
         let potential = self.doc.sim_potential(item.id);
-        let live = (self.opts.simulation && !item.is_tube())
+        let live = (self.opts.simulation && !item.is_tube() && !item.is_signal())
             .then(|| live_paint(potential))
             .flatten();
         if let Some(live) = live {
@@ -111,6 +111,7 @@ impl SvgSheet<'_> {
             4003 => "#b91c1c",
             4004 => "#2563eb",
             4005 if item.is_oil_tube() => "#7a4a12",
+            SINAL => SIGNAL_INK,
             _ => "#1b2230",
         };
         paint(color, width)
@@ -139,12 +140,14 @@ impl SvgSheet<'_> {
                 continue;
             }
             let potential = self.doc.sim_potential(item.id);
-            let live = live_conductor(potential).filter(|_| self.opts.simulation);
+            let live =
+                live_conductor(potential).filter(|_| self.opts.simulation && !item.is_signal());
             let short = self.opts.simulation && potential == Potential::ShortCircuit;
             let role = wires::role_of(item, &roles).or(live);
             let color = match role {
                 _ if short => 0xD32F2F,
                 _ if item.color != 0 => item.color as u32 & 0xFF_FFFF,
+                _ if item.is_signal() => 0x6D_28D9,
                 Some(role) => colors.get(role),
                 None if wires::luminance(sheet) < 0.2 => 0xD2CFC8,
                 None => 0x1B2230,
@@ -156,7 +159,7 @@ impl SvgSheet<'_> {
                     .then_some(colors.pe_stripe),
                 live: live.is_some() || short,
                 glows: short || live.is_some_and(|l| l != Conductor::PE),
-                dim: self.opts.simulation && live.is_none() && !short,
+                dim: self.opts.simulation && live.is_none() && !short && !item.is_signal(),
             };
             if wire {
                 self.conductor_wire(item, &paint, &mut under, &mut over);
@@ -251,6 +254,9 @@ impl SvgSheet<'_> {
         }
     }
 }
+
+/// Uma linha de sinal, com a cor que tem na folha do computador.
+const SIGNAL_INK: &str = "#6d28d9";
 
 /// Como se pinta um fio com a cor do condutor.
 struct ConductorPaint {

@@ -1,6 +1,6 @@
 //! Os temporizadores: atraso ao ligar, atraso ao desligar e intermitente.
 
-use std::collections::HashSet;
+use crate::base::tables::HashSet;
 
 use crate::model::{ItemSimState, SchematicItem, SimState};
 use crate::text::i18n::AppLanguage;
@@ -261,10 +261,10 @@ pub fn advance_timers(
         return false;
     }
 
-    let mut new_ton = HashSet::new();
-    let mut new_tof = HashSet::new();
-    let mut new_ton_tof = HashSet::new();
-    let mut new_flasher = HashSet::new();
+    let mut new_ton = HashSet::default();
+    let mut new_tof = HashSet::default();
+    let mut new_ton_tof = HashSet::default();
+    let mut new_flasher = HashSet::default();
 
     for item in items {
         let tag = item.tag.trim().to_uppercase();

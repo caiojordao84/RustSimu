@@ -62,6 +62,11 @@ pub struct CurrentSource {
 }
 
 impl CurrentSource {
+    /// Passa a pedir esta corrente, com qualquer sinal.
+    pub fn drive(&self, circuit: &mut Circuit, amps: f64) -> Result<(), Error> {
+        circuit.replace(self.source, Element::Current(amps))
+    }
+
     /// O que sai pelo borne positivo (A).
     pub fn amps(&self, circuit: &Circuit) -> f64 {
         let [forward, back] = self.limits.map(|b| amps(circuit, b));

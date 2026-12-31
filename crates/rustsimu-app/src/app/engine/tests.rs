@@ -96,3 +96,41 @@ fn so_um_projeto_pesado_muda_de_thread() {
     engine.took(LIGHT / 2);
     assert!(!engine.heavy);
 }
+
+/// Sem outra thread, um passo mais lento do que o ritmo deixa sempre tempo para desenhar, e não se dão
+/// dois de seguida para recuperar.
+#[test]
+fn um_passo_lento_na_vez_da_interface_deixa_desenhar() {
+    let tick = Duration::from_millis(TICK);
+    let mut engine = Engine::default();
+    engine.took_here(tick / 4, tick);
+    assert!(!engine.is_breathing());
+    assert_eq!(engine.here(2), 2);
+    engine.took_here(tick * 3, tick);
+    assert!(engine.is_breathing());
+    assert_eq!(engine.here(2), 1);
+    std::thread::sleep(BREATH);
+    assert!(!engine.is_breathing());
+    // Quando volta a acompanhar, volta também a recuperar.
+    engine.took_here(tick / 4, tick);
+    assert_eq!(engine.here(2), 2);
+}
+
+/// Um passo que leva mais de metade do ritmo dá-se sozinho e espera pela imagem dele, mas não para
+/// sempre: com a página escondida não vem nenhuma.
+#[test]
+fn um_passo_demorado_espera_pela_imagem() {
+    let tick = Duration::from_millis(TICK);
+    let mut engine = Engine::default();
+    engine.took_here(tick / 4, tick);
+    assert!(!engine.is_unseen() && !engine.seen());
+    assert_eq!(engine.most(), 2);
+    engine.took_here(tick * 3 / 4, tick);
+    assert!(engine.is_unseen());
+    assert_eq!(engine.most(), 1);
+    assert!(engine.seen(), "a primeira imagem");
+    assert!(!engine.is_unseen() && !engine.seen());
+    engine.took_here(tick * 3 / 4, tick);
+    std::thread::sleep(UNSEEN);
+    assert!(!engine.is_unseen());
+}

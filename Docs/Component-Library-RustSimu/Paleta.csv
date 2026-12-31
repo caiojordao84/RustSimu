@@ -184,6 +184,7 @@ Tipos nativos;7559;Detector Fotoelétrico Reflexivo (Espelho);[+,-,Q];Detectors;
 Tipos nativos;7570;Detector Ultrassônico NA;[+,-,Q];Detectors;024AC;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
 Tipos nativos;7582;Detector Ultrassônico NF;[+,-,Q];Detectors;024AD;Sim;—;D;0.0.x;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
 Tipos nativos;7576;Pressostato / Vacuostato Eletrônico NA;[+,-,Q,1];Detectors;;Sim;FS077, FS334, FS431, FS434, FS473;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;7577;Pressostato Eletrônico de Ar NA;[+,-,Q];Detectors;0252D;Sim;—;E;0.0.4A;Feito;Feito;Não se aplica;Feito;Feito;pressostato_eletronico::pressostato_eletronico_de_ar
 Tipos nativos;7588;Pressostato / Vacuostato Eletrônico NF;[+,-,Q,1];Detectors;;Sim;FS077, FS431, FS434;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
 Tipos nativos;7594;Detector Final de Curso 2 Fios NA;[1,2];Detectors;024AE;Sim;FS455;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
 Tipos nativos;7600;Detector Final de Curso 2 Fios NF;[1,2];Detectors;024AF;Sim;FS452;D;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
@@ -310,6 +311,7 @@ Paleta de ar;PAROC;Atuador rotativo com carga;[1,2];pneu.semi_rotary.load;;Sim;F
 Paleta de ar;PMUS1;Músculo pneumático;[1];pneu.muscle;;Sim;FS111;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
 Paleta de ar;PMUS2;Músculo com um cilindro de dupla ação;[1,2,3];pneu.muscle.cylinder;;Sim;FS112;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
 Paleta de ar;PMUS3;Músculo com dois cilindros de dupla ação;[1,2,3,4,5];pneu.muscle.two_cylinders;;Sim;FS113;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;R_SCHALT;Régua de distâncias;[];pneu.sensor.position;;Sim;FS590;I;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
 Paleta de ar;152841;Manômetro;[1];pneu.gauge;;Sim;FS114;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
 Paleta de ar;PMAND;Manômetro diferencial;[1,2];pneu.gauge.differential;;Sim;FS115;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
 Paleta de ar;PIND;Indicador de pressão;[1];pneu.pressure_indicator;;Sim;FS116;A;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
@@ -494,3 +496,62 @@ Tipos nativos;1120;Amperímetro;[+,-];Instruments;024FE;Sim;FS422;C;—;Por faze
 Tipos nativos;1121;Cronômetro;[ON,OFF,RST,+,-];Instruments;024FF;Sim;FS439;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
 Tipos nativos;1122;Lâmpada com terra;[X1,X2,PE];CoilsTimersLamps;02500;Sim;FS425;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
 Tipos nativos;1123;Lâmpada de dois filamentos;[1,2,COM];CoilsTimersLamps;02501;Sim;FS426;C;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1124;Encoder de deslocamento;[+,-,U];Instruments;02508;Sim;FS428;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1125;Sensor de pressão de ar (parte elétrica);[+,-,U];Instruments;02509;Sim;FS429;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1126;Sensor de pressão de óleo (parte elétrica);[+,-,U];Instruments;0250A;Sim;FS430;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1127;Pressostato eletrônico de óleo (parte elétrica);[+,-,U,Q1,Q2];Instruments;0250B;Sim;FS431;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1128;Medidor de vazão de ar (parte elétrica);[+,-,U];Instruments;0250C;Sim;FS432;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1129;Medidor de vazão de óleo (parte elétrica);[+,-,U];Instruments;0250D;Sim;FS433;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1130;Sensor de pressão com duas saídas (parte elétrica);[+,-,Q1,Q2];Instruments;0250E;Sim;FS434;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1131;Sensor de pressão com visor (parte elétrica);[+,-,U,Q];Instruments;0250F;Sim;FS435;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1132;Sensor de vazão (parte elétrica);[+,-,U,Q1,Q2];Instruments;02510;Sim;FS436;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1133;Transmissor de posição;[+,-,U,I];Instruments;02511;Sim;FS437;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1134;Conversor de sinais;[+,-,Q1,Q2,IN];Instruments;02512;Sim;FS438;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1135;Somador de três entradas (circuito);[A1,A2,x1,x2,x3,y];Controllers;02513;Sim;FS356;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1136;Derivador (circuito);[A1,A2,x,y];Controllers;02514;Sim;FS357;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1137;Ganho proporcional (circuito);[A1,A2,x,y];Controllers;02515;Sim;FS358;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1138;Elemento com histerese (circuito);[A1,A2,x,y];Controllers;02516;Sim;FS359;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1139;Integrador (circuito);[A1,A2,x,y];Controllers;02517;Sim;FS360;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1140;Atraso de primeira ordem (circuito);[A1,A2,x,y];Controllers;02518;Sim;FS361;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1141;Atraso de segunda ordem (circuito);[A1,A2,x,y];Controllers;02519;Sim;FS362;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1142;Amplificador diferencial (circuito);[A1,A2,w,x,y];Controllers;0251A;Sim;FS363;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1143;Limitador (circuito);[A1,A2,x,y];Controllers;0251B;Sim;FS364;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1144;Somador de três entradas (diagrama);[x1,x2,x3,y];Controllers;0251C;Sim;FS365;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1145;Derivador (diagrama);[x,y];Controllers;0251D;Sim;FS366;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1146;Ganho proporcional (diagrama);[x,y];Controllers;0251E;Sim;FS367;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1147;Elemento com histerese (diagrama);[x,y];Controllers;0251F;Sim;FS368;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1148;Integrador (diagrama);[x,y];Controllers;02520;Sim;FS369;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1149;Atraso de primeira ordem (diagrama);[x,y];Controllers;02521;Sim;FS370;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1150;Atraso de segunda ordem (diagrama);[x,y];Controllers;02522;Sim;FS371;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1151;Amplificador diferencial (diagrama);[w,x,y];Controllers;02523;Sim;FS372;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1152;Limitador (diagrama);[x,y];Controllers;02524;Sim;FS373;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1153;Comparador com histerese;[24V,0V,x,y];Controllers;02525;Sim;FS495;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1154;Controlador PID;[24V,0V,w,x,y];Controllers;02526;Sim;FS496;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1155;Controlador de estado;[24V,0V,w,x,y];Controllers;02527;Sim;FS497;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1156;Cartão de valores pedidos;[24V,0V,I1,I2,I3,y];Proportional;02528;Sim;FS412;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1157;Solenoide proporcional com indicador de curso;[A1,A2];Proportional;02529;Sim;FS420;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1158;Solenoide proporcional com posição controlada;[24V,0V,w];Proportional;0252A;Sim;FS586;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1159;Amplificador proporcional de um canal;[24V,0V,w];Proportional;0252B;Sim;FS587;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Tipos nativos;1160;Amplificador proporcional de dois canais;[24V,0V,w];Proportional;0252C;Sim;FS588;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVPR;Válvula proporcional 5/3 vias;[4,2,5,1,3];pneu.valve.proportional.5_3;;Sim;FS094;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PREGE;Reguladora de pressão proporcional;[2,1,3,w];pneu.regulator.proportional;;Sim;FS095;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PSAN;Sensor analógico de pressão;[1];pneu.sensor.pressure.analog;;Sim;FS117;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PSANI;Sensor analógico de pressão com indicador;[1];pneu.sensor.pressure.analog.gauge;;Sim;FS118;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PSWD;Sensor de pressão com duas saídas;[1,2];pneu.sensor.pressure.two_outputs;;Sim;FS122;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PSWA;Sensor de pressão com visor;[1];pneu.sensor.pressure.display;;Sim;FS123;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVAZA;Medidor analógico de vazão;[1,2];pneu.sensor.flow.analog;;Sim;FS121;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de ar;PVAZS;Sensor de vazão;[1,2];pneu.sensor.flow;;Sim;FS124;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HSAN;Sensor analógico de pressão de óleo;[1];hyd.sensor.pressure.analog;;Sim;FS254;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPRESE;Pressostato eletrônico de óleo;[1];hyd.sensor.pressure_switch.electronic;;Sim;FS255;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HVAZA;Medidor analógico de vazão de óleo;[1,2];hyd.sensor.flow.analog;;Sim;FS258;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HBPR;Bomba proporcional;[P,S];hyd.pump.proportional;;Sim;FS130;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPR43S;Válvula proporcional 4/3 de resposta rápida;[A,B,P,T];hyd.valve.proportional.4_3.servo;;Sim;FS232;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPR43F;Válvula proporcional 4/3 de centro fechado;[A,B,P,T];hyd.valve.proportional.4_3.closed;;Sim;FS233;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPR43T;Válvula proporcional 4/3 de centro flutuante;[A,B,P,T];hyd.valve.proportional.4_3.floating;;Sim;FS234;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPRE;Estranguladora proporcional de óleo;[B,A];hyd.valve.proportional.throttle;;Sim;FS235;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPRL;Limitadora de pressão proporcional;[P,T];hyd.valve.proportional.relief;;Sim;FS236;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPRLP;Limitadora de pressão proporcional pilotada;[P,T,Y];hyd.valve.proportional.relief.piloted;;Sim;FS237;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPRR3;Redutora de pressão proporcional de três vias;[A,P,T];hyd.valve.proportional.reducer.3way;;Sim;FS238;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPRR2;Redutora de pressão proporcional pilotada;[A,P,Y];hyd.valve.proportional.reducer.piloted;;Sim;FS239;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPRM;Válvula proporcional de alavanca;[A,T1,B,P2,P1,T2];hyd.valve.proportional.lever;;Sim;FS240;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—
+Paleta de óleo;HPRLS;Bloco proporcional com sinal de carga;[X12,X11,A1,B1,X22,X21,A2,B2,P,T,LS];hyd.valve.proportional.load_sensing_block;;Sim;FS241;E;—;Por fazer;Por fazer;Por fazer;Por fazer;Por fazer;—

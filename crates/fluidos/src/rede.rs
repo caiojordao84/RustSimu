@@ -11,12 +11,17 @@
 mod caudal;
 mod embolo;
 mod liquido;
+mod proporcional;
 mod rotor;
 mod sistema;
 
-pub use caudal::{caudal_lpm, condutancia, ATMOSFERA_KPA};
+pub use caudal::{caudal_lpm, condutancia, condutancia_bocal, ATMOSFERA_KPA};
 pub use embolo::{Camara, Embolo, Trava};
-pub use liquido::{condutancia_oleo, Gas};
+pub use liquido::{condutancia_oleo, condutancia_orificio, Gas, OLEO_MINERAL_KPA};
+pub use proporcional::{
+    absoluta_kpa, potencia_kw, Aresta, BombaProporcional, CarretelContinuo, Perfil, Ranhura,
+    Redutora,
+};
 pub use rotor::{Andar, Meio, Rotor};
 
 use sistema::Sistema;
@@ -35,15 +40,6 @@ pub enum Fluido {
 }
 
 impl Fluido {
-    /// O que cabe num litro com esta pressão, e quanto isso muda com ela: kPa·l de ar, ou litros
-    /// de óleo sem pressão.
-    fn densidade(self, kpa: f64) -> (f64, f64) {
-        match self {
-            Self::Ar => (kpa, 1.0),
-            Self::Oleo => liquido::densidade(kpa),
-        }
-    }
-
     /// O que 1 l/min leva num segundo, na mesma unidade.
     fn por_lpm(self) -> f64 {
         match self {
@@ -94,6 +90,19 @@ pub enum Regra {
     /// Uma folga: o caudal cresce a direito com a diferença de pressão. A condutância é em
     /// l/(min·kPa).
     Folga,
+    /// Nos dois sentidos, por um bocal ideal, em vez da curva da ISO 6358. A condutância é a de
+    /// [`condutancia_bocal`]. No óleo é igual a [`Regra::Livre`].
+    Bocal,
+    /// De `de` para `para`, este caudal enquanto a queda chegar à margem. Com menos, passa o que a
+    /// abertura deixar; ao contrário também.
+    Compensada { lpm: f64, margem_kpa: f64 },
+}
+
+impl Regra {
+    /// Se uma reguladora de caudal já não tem queda que chegue para dar o do ajuste.
+    pub fn perde_compensacao(&self, queda_kpa: f64) -> bool {
+        matches!(self, Self::Compensada { margem_kpa, .. } if queda_kpa < *margem_kpa)
+    }
 }
 
 /// O que abre uma passagem aos poucos: a soma das pressões que a empurram, cada uma com o peso
@@ -144,13 +153,28 @@ impl Atraso {
 }
 
 /// Os volumes, as passagens abertas, os êmbolos e os motores.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Rede {
     pub fluido: Fluido,
+    /// O módulo de compressibilidade do óleo, já com o que as mangueiras cedem (kPa).
+    pub modulo_kpa: f64,
     pub volumes: Vec<Volume>,
     pub ramos: Vec<Ramo>,
     pub embolos: Vec<Embolo>,
     pub rotores: Vec<Rotor>,
+}
+
+impl Default for Rede {
+    fn default() -> Self {
+        Self {
+            fluido: Fluido::Ar,
+            modulo_kpa: OLEO_MINERAL_KPA,
+            volumes: Vec::new(),
+            ramos: Vec::new(),
+            embolos: Vec::new(),
+            rotores: Vec::new(),
+        }
+    }
 }
 
 impl Rede {
@@ -251,9 +275,18 @@ impl Rede {
             .collect()
     }
 
+    /// O que cabe num litro com esta pressão, e quanto isso muda com ela: kPa·l de ar, ou litros
+    /// de óleo sem pressão.
+    fn densidade(&self, kpa: f64) -> (f64, f64) {
+        match self.fluido {
+            Fluido::Ar => (kpa, 1.0),
+            Fluido::Oleo => liquido::densidade(kpa, self.modulo_kpa),
+        }
+    }
+
     /// O que está no volume `n`, com `litros` e esta pressão, e quanto isso muda com ela.
     fn conteudo(&self, n: usize, litros: f64, kpa: f64) -> (f64, f64) {
-        let (densidade, muda) = self.fluido.densidade(kpa);
+        let (densidade, muda) = self.densidade(kpa);
         let (guarda, cresce) = self.volumes[n].gas.map_or((0.0, 0.0), |g| g.oleo(kpa));
         (litros * densidade + guarda, litros * muda + cresce)
     }
@@ -262,7 +295,7 @@ impl Rede {
     pub fn caudal(&self, ramo: usize) -> f64 {
         let kpa = |n: usize| self.volumes[n].kpa;
         let r = &self.ramos[ramo];
-        r.caudal(self.fluido, kpa(r.de), kpa(r.para)).0 * r.abertura(&kpa)
+        r.caudal(self, kpa(r.de), kpa(r.para)).0 * r.abertura(&kpa)
     }
 
     /// O volume de `n` com os êmbolos onde estão.

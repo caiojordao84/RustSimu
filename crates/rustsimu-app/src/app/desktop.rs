@@ -213,14 +213,11 @@ pub fn pick_images(ui: &AppWindow, lang: rustsimu_core::text::i18n::AppLanguage)
 /// Inserir › Imagem...: uma imagem para pôr na folha.
 pub fn pick_sheet_image(ui: &AppWindow, lang: rustsimu_core::text::i18n::AppLanguage) {
     let exts = [
-        "png", "jpg", "jpeg", "bmp", "svg", "PNG", "JPG", "JPEG", "BMP", "SVG",
+        "png", "jpg", "jpeg", "bmp", "svg", "webp", "PNG", "JPG", "JPEG", "BMP", "SVG", "WEBP",
     ];
     let mut dialog = AsyncFileDialog::new()
         .set_title(lang.tr("Inserir Imagem no Esquema"))
-        .add_filter(
-            lang.tr("Imagens (*.png, *.jpg, *.jpeg, *.bmp, *.svg)"),
-            &exts,
-        );
+        .add_filter(lang.tr("Imagens"), &exts);
     if let Some(dir) = dirs_documents() {
         dialog = dialog.set_directory(dir);
     }

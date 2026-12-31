@@ -131,6 +131,10 @@ pub fn is_part(item: &SchematicItem) -> bool {
         let Some(symbol) = item.symbol_id_or_slug() else {
             return false;
         };
+        // Uma escala no papel, e não uma peça.
+        if symbol == crate::symbols::pneu::regua::REGUA {
+            return false;
+        }
         // As caixas de posição soltas desenham uma válvula; não são uma peça cada uma.
         if let Some(Err(())) = crate::symbols::pneu::qet_hidraulico::simbolo_do_item(item) {
             let slug = crate::symbols::canonical::global_dictionary()
@@ -225,6 +229,7 @@ impl SchematicItem {
             length_cm: None,
             article: None,
             library: None,
+            picture: None,
             params: Default::default(),
         }
     }

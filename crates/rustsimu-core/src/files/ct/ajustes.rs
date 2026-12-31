@@ -3,7 +3,7 @@
 use ct_parser::Objeto;
 
 use crate::model::SchematicItem;
-use crate::symbols::params::{self, air, flow, supply};
+use crate::symbols::params::{self, air, control, flow, oil_meters, sensors, supply};
 
 /// Uma propriedade numérica do ficheiro.
 pub(super) fn numero(obj: &Objeto, nome: &str) -> Option<f64> {
@@ -71,6 +71,13 @@ pub(super) fn reguladora(item: &mut SchematicItem, obj: &Objeto) {
     }
 }
 
+/// O caudal nominal de uma válvula proporcional (l/min).
+pub(super) fn proporcional(item: &mut SchematicItem, obj: &Objeto) {
+    if let Some(lpm) = numero(obj, "NN_FLOW") {
+        params::set(item, params::air::NOMINAL_FLOW, &lpm.to_string());
+    }
+}
+
 /// As formas de onda pelo número em `FUNCTION`: a ordem dos desenhos que o gerador traz no ficheiro.
 const ONDAS: [&str; 5] = ["square", "sine", "triangle", "dc", "profile"];
 /// Os limites da saída de um gerador do ficheiro (V).
@@ -94,6 +101,47 @@ pub(super) fn gerador(item: &mut SchematicItem, obj: &Objeto) {
     }
     params::set(item, "low", &(-LIMITE_DO_GERADOR).to_string());
     params::set(item, "high", &LIMITE_DO_GERADOR.to_string());
+}
+
+/// Sensor analógico de pressão (`PMIN` e `PMAX`, em bar) ou de posição (`POT_MIN` e `POT_MAX`, em
+/// volts): os dois pontos da escala.
+pub(super) fn sensor(item: &mut SchematicItem, obj: &Objeto) {
+    for (nome, chave, por) in [
+        ("PMIN", sensors::LOWEST_PRESSURE, 10.0),
+        ("PMAX", sensors::HIGHEST_PRESSURE, 10.0),
+        ("POT_MIN", oil_meters::LOWEST_VOLTS, 1.0),
+        ("POT_MAX", oil_meters::HIGHEST_VOLTS, 1.0),
+    ] {
+        if let Some(valor) = numero(obj, nome) {
+            params::set(item, chave, &(valor / por).to_string());
+        }
+    }
+}
+
+/// O comparador e os dois controladores. Os ganhos estão nas unidades das nossas fichas: 1/s, ms e
+/// ms². `OUTPUT_MODE` a 1 é a gama de 0 a 10 V.
+pub(super) fn controlador(item: &mut SchematicItem, obj: &Objeto) {
+    let [kp, ki, kd] = control::PID;
+    let [erro, velocidade, aceleracao] = control::STATE;
+    for (nome, chave) in [
+        ("VS", control::REFERENCE),
+        ("HYST", control::HYSTERESIS),
+        ("KP", kp),
+        ("KI", ki),
+        ("KD", kd),
+        ("K1", erro),
+        ("K2", velocidade),
+        ("K3", aceleracao),
+        ("KG", control::TOTAL),
+        ("KO", control::OFFSET),
+    ] {
+        if let Some(valor) = numero(obj, nome) {
+            params::set(item, chave, &valor.to_string());
+        }
+    }
+    if numero(obj, "OUTPUT_MODE") == Some(1.0) {
+        params::set(item, control::MODE, control::TO_POSITIVE);
+    }
 }
 
 /// Relé temporizado: o atraso (`DELAY_TIME`, em segundos).

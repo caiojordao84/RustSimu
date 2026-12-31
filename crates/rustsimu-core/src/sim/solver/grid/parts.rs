@@ -34,7 +34,7 @@ const LAMP_LIT: f64 = 0.1;
 /// Uma bobina atrai a 70 % da tensão nominal.
 const COIL_PULLS: f64 = 0.7;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(in crate::sim::solver) enum Element {
     Resistor(f64),
     /// Uma carga, com a tensão nominal escrita nela, se houver.
@@ -65,7 +65,7 @@ pub(in crate::sim::solver) enum Element {
 }
 
 /// Dois enrolamentos no mesmo núcleo.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Windings {
     pub henries: f64,
     /// Espiras do primário por cada uma do secundário.
@@ -164,7 +164,7 @@ fn nominal(rated: Option<f64>, lamp: bool, supply: f64) -> f64 {
 pub(in crate::sim::solver) fn is_resistive(item: &SchematicItem) -> bool {
     matches!(
         item.tipo,
-        1050 | 1051 | 1082 | 1084 | 1108 | 1110 | 1111 | 1114..=1118 | 1120
+        1050 | 1051 | 1082 | 1084 | 1108 | 1110 | 1111 | 1114..=1118 | 1120 | 1157
     ) || lamps::leaks(item)
         || (item.tipo == 3030 && has_fault(item, "changed"))
 }
@@ -177,7 +177,7 @@ pub(in crate::sim::solver) fn resistive_pairs(
     match item.tipo {
         1050 if !has_fault(item, "open") => &[(0, 1)],
         1108 if !has_fault(item, OPEN) => &[(0, 1)],
-        1082 | 1117 | 1120 => &[(0, 1)],
+        1082 | 1117 | 1120 | 1157 => &[(0, 1)],
         1084 => &[(0, 2), (1, 2)],
         1114 | 1115 => &[(0, 2)],
         1116 => &[(0, 4), (1, 5), (2, 6)],

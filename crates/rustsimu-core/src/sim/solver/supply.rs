@@ -1,11 +1,14 @@
 //! A tensão em cada nó da rede: das alimentações, pelos fios e contactos, e através do que a
 //! transforma (transformadores, fontes, variadores e arrancadores).
 
-use std::collections::{HashMap, VecDeque};
+use crate::base::tables::HashMap;
+use std::collections::VecDeque;
 
-use super::grid::{meters, Done, Drain, Network, Pair, Points, Rail, Reference, Swing, Trees};
+use super::grid::{
+    meters, Done, Drain, Network, Pair, Points, Rail, Ramp, Reference, Swing, Trees,
+};
 use super::sources::Signal;
-use super::{has_voltage_diff, is_ac_diff, mains, sources};
+use super::{has_voltage_diff, is_ac_diff, mains, sensors, sources};
 use crate::model::network::{ElectricReading, Level, NetworkGraph};
 use crate::model::{Potential, SchematicItem, SimState};
 use crate::sim::drives::has_three_phases;
@@ -20,7 +23,7 @@ pub(super) struct Diodes(HashMap<usize, Vec<(usize, bool)>>);
 
 impl Diodes {
     pub(super) fn of(items: &[SchematicItem], network: &NetworkGraph) -> Self {
-        let mut edges: HashMap<usize, Vec<(usize, bool)>> = HashMap::new();
+        let mut edges: HashMap<usize, Vec<(usize, bool)>> = HashMap::default();
         for (idx, item) in items.iter().enumerate() {
             let one_way = params::choice(item, DIODE_KIND) != Some(TVS_BOTH);
             let works = !params::has_fault(item, OPEN) && !params::has_fault(item, SHORTED);
@@ -85,6 +88,14 @@ const COMPACT_GENERATOR: i32 = 3036;
 fn is_loose(network: &NetworkGraph, node: usize) -> bool {
     let mut pins = network.item_pin_nodes.values().flatten();
     network.base_adj[node].is_empty() && pins.by_ref().filter(|n| **n == node).nth(1).is_none()
+}
+
+/// Se alguma peça desta folha dá uma tensão em relação ao zero.
+pub fn has_zero(items: &[SchematicItem]) -> bool {
+    let network = crate::sim::graph::build_network_graph(items, 0);
+    let mut supply = Supply::new(network.num_nodes());
+    supply.feed_sources(items, &SimState::default(), &network);
+    !supply.rails.is_empty()
 }
 
 impl Supply {
@@ -195,6 +206,47 @@ impl Supply {
         self.pair_of(plus, minus, Level::dc(volts), Swing::None);
     }
 
+    /// A saída em tensão de um sensor.
+    pub(super) fn output(&mut self, item: i32, (out, zero): (usize, usize), ramp: Ramp) {
+        self.item = item;
+        let swing = match ramp.from == ramp.to {
+            true => Swing::None,
+            false => Swing::Sensor(ramp),
+        };
+        self.pair_of(out, zero, Level::dc(ramp.to), swing);
+    }
+
+    /// A saída em tensão de um cartão. Muda-se se as entradas dele mudaram nesta volta.
+    pub(super) fn set_output(&mut self, item: i32, ends: (usize, usize), ramp: Ramp) {
+        let before = self.pairs.iter().position(|pair| pair.item == item);
+        if let Some(at) = before {
+            let same = match self.pairs[at].swing {
+                Swing::Sensor(old) => (old.from, old.to) == (ramp.from, ramp.to),
+                _ => ramp.from == ramp.to && self.pairs[at].level.dc == ramp.to,
+            };
+            if same {
+                return;
+            }
+            self.pairs.remove(at);
+        }
+        self.output(item, ends, ramp);
+    }
+
+    /// A tensão contínua entre dois nós (V): a da conta ou, onde ela não chega, a nominal.
+    pub(super) fn direct(&self, grid: &Network, plus: usize, minus: usize) -> f64 {
+        let nominal = || match (self.potentials[plus], self.potentials[minus]) {
+            (DcPos, DcNeg) => f64::from(super::nominal_volts(DcPos, DcNeg)),
+            _ => 0.0,
+        };
+        grid.between(plus, minus)
+            .map_or_else(nominal, |volts| volts.dc)
+    }
+
+    /// Uma peça começou a trabalhar: é precisa outra volta.
+    pub(super) fn again(&mut self) {
+        self.stale = true;
+    }
+
     fn pair_of(&mut self, plus: usize, minus: usize, level: Level, swing: Swing) {
         let item = self.item;
         if self.pairs.iter().all(|p| p.item != item) {
@@ -275,7 +327,8 @@ impl Supply {
         let mut turns = 0..MOST_DRAIN_TURNS;
         let grid = loop {
             let grid = self.network(items, sim, network, (adj, &drains), done);
-            let next = mains::drains(items, &self.pairs, network, &grid);
+            let mut next = mains::drains(items, &self.pairs, network, &grid);
+            next.extend(sensors::drains(items, &self.pairs, network, &grid));
             let same = next.len() == drains.len()
                 && (next.iter().zip(&drains))
                     .all(|(a, b)| (a.siemens - b.siemens).abs() <= 1e-9 * a.siemens);
@@ -301,7 +354,7 @@ impl Supply {
             .filter(|(_, item)| meters::is_tester(item))
             .collect();
         if testers.is_empty() {
-            return HashMap::new();
+            return HashMap::default();
         }
         let mut quiet = SimState {
             items: sim.items.clone(),

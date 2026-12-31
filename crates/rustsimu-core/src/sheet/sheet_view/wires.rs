@@ -1,6 +1,6 @@
 //! A cor, a grossura e os textos dos fios e dos tubos.
 
-use super::tokens::{halo_for, OIL_TUBE_INK};
+use super::tokens::{halo_for, OIL_TUBE_INK, SIGNAL_INK};
 use super::SheetView;
 use crate::base::scene::{Color, Frame, LineCap, LineDash, Path, Point, Stroke, Text, Vector};
 use crate::model::{Potential, SchematicItem};
@@ -172,8 +172,17 @@ impl<'a> SheetView<'a> {
             };
             return finish(ink, w, None, false);
         }
-        let roles = crate::project::wires::roles(&self.doc.items);
-        let role = crate::project::wires::role_of(item, &roles);
+        if item.is_signal() {
+            // Um sinal tem valor também a zero volts: a cor não muda com a simulação.
+            let color = match item.color {
+                0 if self.plain_wires => tok.ink,
+                0 => SIGNAL_INK,
+                own => Color::from_hex(own as u32),
+            };
+            return finish(color, self.wire_base_width(item), None, false);
+        }
+        let roles = (self.roles).get_or_init(|| crate::project::wires::roles(&self.doc.items));
+        let role = crate::project::wires::role_of(item, roles);
         let base = self.wire_base_width(item);
 
         if self.plain_wires && !self.sim_running {

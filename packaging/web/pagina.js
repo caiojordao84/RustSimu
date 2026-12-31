@@ -36,7 +36,9 @@ window.rustsimu = {
   visita: (endereco) => { window.open(endereco, "_blank", "noopener"); },
   guarda,
   erro: falha,
-  mede: () => new URLSearchParams(location.search).has("tempos"),
+  // Com `?tempos=1` na barra de baixo; com `?tempos=2` também na consola, imagem a imagem.
+  mede: () => Number(new URLSearchParams(location.search).get("tempos")),
+  regista: (linha) => console.log(linha),
 };
 
 /** Descarrega mostrando quanto falta; as duas partes somam a barra. */

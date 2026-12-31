@@ -24,26 +24,38 @@ pub const PASSAGEM_PM: u16 = 150;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Haste {
     pub cilindro: u32,
-    /// Em que ponta do curso está o acionamento: avançado ou recolhido.
-    pub avancado: bool,
-    /// Rolete escamoteável: só atua enquanto a haste vai para essa ponta.
-    pub so_a_passar: bool,
+    /// O troço do curso em que lhe toca, em milésimos: do mais recolhido ao mais avançado.
+    pub zona_pm: [u16; 2],
+    /// Rolete escamoteável: só atua enquanto a haste vai para esse lado (`1` avança, `-1` recua).
+    pub so_para: Option<i32>,
     pub forca_n: f64,
 }
 
 impl Haste {
-    fn empurra(&self, pistao: EstadoPistao) -> bool {
-        let falta = if self.avancado {
-            1000 - pistao.pos_pm.min(1000)
+    /// O acionamento está numa ponta do curso. Um escamoteável começa a atuar mais cedo, e só com a
+    /// haste a ir para lá.
+    pub fn na_ponta(cilindro: u32, avancado: bool, so_a_passar: bool, forca_n: f64) -> Self {
+        let perto = if so_a_passar {
+            PASSAGEM_PM
         } else {
-            pistao.pos_pm
+            CURSO_LIMIAR_PM
         };
-        if self.so_a_passar {
-            let para_la = if self.avancado { 1 } else { -1 };
-            falta <= PASSAGEM_PM && pistao.vel_pm_s.signum() == para_la
-        } else {
-            falta <= CURSO_LIMIAR_PM
+        Self {
+            cilindro,
+            zona_pm: if avancado {
+                [1000 - perto, 1000]
+            } else {
+                [0, perto]
+            },
+            so_para: so_a_passar.then_some(if avancado { 1 } else { -1 }),
+            forca_n,
         }
+    }
+
+    fn empurra(&self, pistao: EstadoPistao) -> bool {
+        let [de, ate] = self.zona_pm;
+        (de..=ate).contains(&pistao.pos_pm.min(1000))
+            && (self.so_para).is_none_or(|lado| pistao.vel_pm_s.signum() == lado)
     }
 }
 

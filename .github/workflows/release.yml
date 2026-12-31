@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
       release_tag:
-        description: 'Tag da Release (ex.: 0.0.3) caso publish_release esteja ativo'
+        description: 'Tag da Release (ex.: 0.0.4A) caso publish_release esteja ativo'
         type: string
         default: ''
 
@@ -252,9 +252,39 @@ jobs:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
 
+  # A versão do navegador. Só leva os exemplos que estão no repositório (packaging/web/dados.py).
+  build-web:
+    needs: proven-parts
+    name: Build Web page
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install wasm-bindgen
+        run: |
+          version=$(sed -n '/^name = "wasm-bindgen"$/{n;s/version = "\(.*\)"/\1/p}' Cargo.lock)
+          [ "$(wasm-bindgen --version 2>/dev/null)" = "wasm-bindgen $version" ] || cargo install wasm-bindgen-cli --version "$version" --locked --force
+
+      - name: Build the page
+        run: packaging/web/build-web.sh
+
+      - name: Upload page
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/web
+
   publish-release:
     name: Publish GitHub Release
-    needs: [build-windows, build-linux, build-macos, build-android]
+    needs: [build-windows, build-linux, build-macos, build-android, build-web]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     steps:
@@ -267,6 +297,8 @@ jobs:
       - name: Download Build Artifacts
         uses: actions/download-artifact@v8
         with:
+          # Só os pacotes: a página vai para o GitHub Pages.
+          pattern: release-*
           path: release-assets
           merge-multiple: true
 
@@ -334,3 +366,19 @@ jobs:
 
             #### macOS (Apple Silicon e Intel, macOS 11 ou mais recente)
             - **`RustSimu-macos-universal.dmg`**: abra e arraste o RustSimu para Aplicativos. Na primeira abertura, use botão direito > Abrir (ou, no macOS 15, Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim).
+
+  # Precisa de Settings > Pages > Source: GitHub Actions, uma vez, no repositório.
+  publish-web:
+    name: Publish Web page
+    needs: publish-release
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish on GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

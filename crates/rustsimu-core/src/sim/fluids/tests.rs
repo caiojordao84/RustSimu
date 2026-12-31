@@ -45,7 +45,7 @@ fn motor_manual_avanca_cilindro() {
 
 #[test]
 fn test_parse_tag_and_coil_tag_matches_anti_crosstalk() {
-    let mut coils = HashSet::new();
+    let mut coils = HashSet::default();
     coils.insert("1Y1".to_string());
     coils.insert("2Y1".to_string());
 
@@ -54,7 +54,7 @@ fn test_parse_tag_and_coil_tag_matches_anti_crosstalk() {
     assert!(coil_tag_matches(&coils, "1V"));
     assert!(coil_tag_matches(&coils, "2V1"));
 
-    let mut coils_only_2 = HashSet::new();
+    let mut coils_only_2 = HashSet::default();
     coils_only_2.insert("2Y1".to_string());
     // Com apenas 2Y1 energizado, 1V1 NÃO pode casar (sem cross-talk)
     assert!(!coil_tag_matches(&coils_only_2, "1V1"));
@@ -62,7 +62,7 @@ fn test_parse_tag_and_coil_tag_matches_anti_crosstalk() {
     assert!(coil_tag_matches(&coils_only_2, "2V1"));
 
     // Notação DIN com traço (-V1 ↔ -Y1)
-    let mut coils_traco = HashSet::new();
+    let mut coils_traco = HashSet::default();
     coils_traco.insert("-Y1".to_string());
     assert!(coil_tag_matches(&coils_traco, "-V1"));
     assert!(coil_tag_matches(&coils_traco, "V1"));

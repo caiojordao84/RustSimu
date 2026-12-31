@@ -87,6 +87,13 @@ impl Abre<'_> {
         }
     }
 
+    pub(super) fn com_regra(&mut self, [de, para]: [u32; 2], condutancia: f64, regra: Regra) {
+        self.com_condutancia(de, Some(para), condutancia);
+        if let Some(ultima) = self.lista.last_mut() {
+            ultima.regra = regra;
+        }
+    }
+
     pub(super) fn livre(&mut self, de: u32, para: u32, nominal: f64) {
         self.regra(Some(de), Some(para), nominal, Regra::Livre);
     }
@@ -397,6 +404,9 @@ impl MotorFluidos {
                     carretel,
                     ..
                 } => abre.direcional(valvula, portas, carretel.as_deref(), nominal(VALVULA_LPM)),
+                Dispositivo::Proporcional { vias, carretel, .. } => {
+                    abre.proporcional(vias, carretel);
+                }
                 Dispositivo::Temporizador {
                     valvula, portas, ..
                 } => abre.valvula(valvula, portas, nominal(TEMPORIZADOR_LPM)),

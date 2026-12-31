@@ -119,6 +119,7 @@ pub fn nomes_eletricos(classe: &str) -> &'static [&'static str] {
     match classe {
         "PSW1" | super::bloqueio::VACUOSTATO => &["13", "14"],
         "PEW" => &["A1", "A2"],
+        super::proporcionais::REGULADORA_DE_AR => &[super::proporcionais::SINAL],
         _ => &[],
     }
 }
@@ -151,6 +152,16 @@ pub fn centro_da_leitura(classe: &str, orientacao: i32) -> (f32, f32) {
             .unwrap_or((0.0, -4.5)),
     };
     transform_offset_f32(x, y, orientacao)
+}
+
+/// O que a peça mostra durante a simulação, cada texto com o sítio dele, em unidades da folha a
+/// partir do borne. Só um sensor de duas tomadas tem mais do que um.
+pub fn leituras(classe: &str, orientacao: i32, n: u64) -> Vec<((f32, f32), String)> {
+    if let Some(lidas) = super::sensores::leituras(classe, orientacao, n) {
+        return lidas;
+    }
+    let texto = super::symbols::leitura_manometro(classe, n);
+    vec![(centro_da_leitura(classe, orientacao), texto)]
 }
 
 pub fn svg(classe: &str, pos: f64) -> Option<(String, Vec<TerminalSimbolo>)> {
@@ -206,10 +217,12 @@ fn eletricos(classe: &str) -> Vec<(usize, &'static str, (i32, i32))> {
             .collect();
     }
     let nomes = nomes_eletricos(classe);
-    let Some((repouso, _)) = ficheiros(classe).filter(|_| !nomes.is_empty()) else {
+    if nomes.is_empty() {
         return Vec::new();
-    };
-    (bornes(repouso, nomes).into_iter().enumerate())
+    }
+    let todos = svg(classe, 0.0).or_else(|| super::proporcionais::svg(classe, 0.0));
+    let todos = todos.map_or(Vec::new(), |(_, bornes)| bornes);
+    (todos.into_iter().enumerate())
         .filter_map(|(i, b)| {
             let nome = nomes.iter().find(|n| **n == b.nome)?;
             Some((i, *nome, (b.x + 1, b.y - 1)))

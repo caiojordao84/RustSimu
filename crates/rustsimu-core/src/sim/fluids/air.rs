@@ -1,6 +1,6 @@
 //! As peças de ar da folha, no cálculo.
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 
 use fluidos::motor::{Dispositivo, MotorFluidos, Porta};
 
@@ -64,7 +64,8 @@ impl AirPart<'_> {
 
     /// Junta a peça ao cálculo.
     pub(super) fn add(&self, m: &mut MotorFluidos) {
-        let family = self.add_treatment(m)
+        let family = self.add_proportional(m)
+            || self.add_treatment(m)
             || self.add_flow(m)
             || self.add_vacuum(m)
             || self.add_blocks(m)

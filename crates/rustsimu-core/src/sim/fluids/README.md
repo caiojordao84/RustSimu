@@ -24,9 +24,12 @@ As contas não estão aqui: são da crate [`fluidos`](../../../../fluidos/README
 | `oil_meters.rs` | Os medidores de óleo da folha: o que põem no cálculo e o que leem dele |
 | `oil_regulators.rs` | O caudal do óleo da folha: bocais, orifícios, reguladoras, divisores e a válvula de lavagem |
 | `oil_supply.rs` e `oil_supply/` | O que dá, guarda e trata o óleo: bombas, unidades, centrais, direções, acumuladores, filtros e distribuidores |
+| `proportional.rs` e [`proportional/`](proportional/README.md) | Os proporcionais: válvulas, reguladoras e bomba, à medida do que o amplificador com a TAG delas pede, e as duas de alavanca |
 | `readback.rs` | O estado das peças de ar e de óleo de volta à folha: as hastes, os carretéis, os contactos |
 | `reading.rs` | O que se lê ao passar o rato por uma peça de ar ou de óleo |
+| `sensors.rs` | Os sensores de medida da folha: o que leem do ar e do óleo, e o que isso é nas saídas deles |
 | `treatment.rs` | A alimentação e o tratamento do ar da folha, no cálculo e de volta |
 | `tubes.rs` | O que cada tubo da folha leva: ar, óleo, vácuo ou os dois por engano |
 | `vacuum.rs` | Os geradores de vácuo, a ventosa e a economizadora da folha, no cálculo e de volta |
 | `valves.rs` | As direcionais de ar da folha, no cálculo: forças, tempos e avarias |
+| `held.rs` | O que os cilindros já deixam atuado antes de a simulação começar, para a folha parada o mostrar |

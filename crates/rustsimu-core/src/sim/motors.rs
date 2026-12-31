@@ -8,7 +8,7 @@ mod brushed;
 mod stepper;
 mod windings;
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 
 use crate::model::network::NetworkGraph;
 use crate::model::{ItemSimState, MotorMode, Potential, SchematicItem, SimState};
@@ -237,7 +237,7 @@ fn release_brakes(
     network: &NetworkGraph,
     potentials: &[Potential],
 ) -> HashMap<String, bool> {
-    let mut brakes: HashMap<String, bool> = HashMap::new();
+    let mut brakes: HashMap<String, bool> = HashMap::default();
     for (idx, item) in items.iter().enumerate() {
         if item.tipo != 1009 {
             continue;

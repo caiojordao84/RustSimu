@@ -13,6 +13,8 @@ use crate::sim::graph::{item_pin_points, point_on_segment};
 pub struct DragAttachments {
     /// Elementos movidos por inteiro.
     moved: HashSet<i32>,
+    /// O único elemento escolhido. Um cilindro leva com ele as réguas, e continua a ser um só.
+    alone: Option<i32>,
     /// `id do cabo -> (move P1, move P2)`.
     wire_ends: HashMap<i32, (bool, bool)>,
     /// Nós (`4001`) que assentam num borne movido.
@@ -21,7 +23,9 @@ pub struct DragAttachments {
 
 impl DragAttachments {
     /// Determina o que está ligado aos elementos `moved` nas posições atuais.
-    pub fn capture(items: &[SchematicItem], moved: HashSet<i32>) -> Self {
+    pub fn capture(items: &[SchematicItem], mut moved: HashSet<i32>) -> Self {
+        let alone = (moved.len() == 1).then(|| moved.iter().copied().next());
+        moved.extend(crate::project::rulers::of_cylinders(items, &moved));
         let mut device_points: HashSet<(i32, i32)> = HashSet::new();
         let mut wire_points: HashSet<(i32, i32)> = HashSet::new();
         for item in items.iter().filter(|i| moved.contains(&i.id)) {
@@ -80,6 +84,7 @@ impl DragAttachments {
 
         Self {
             moved,
+            alone: alone.flatten(),
             wire_ends,
             junctions,
         }
@@ -89,6 +94,9 @@ impl DragAttachments {
     /// arrastar) está por cima do original, e os cabos dele não são dela.
     pub fn only(moved: HashSet<i32>) -> Self {
         Self {
+            alone: (moved.len() == 1)
+                .then(|| moved.iter().copied().next())
+                .flatten(),
             moved,
             ..Self::default()
         }
@@ -97,11 +105,8 @@ impl DragAttachments {
     /// A peça que anda sozinha, sem nada ligado: ao pousar pode intercalar-se num fio
     /// ([`crate::editing::splice::splice_part`]).
     pub fn loose_part(&self) -> Option<i32> {
-        let mut ids = self.moved.iter();
-        match (ids.next(), ids.next()) {
-            (Some(&id), None) if self.wire_ends.is_empty() && self.junctions.is_empty() => Some(id),
-            _ => None,
-        }
+        self.alone
+            .filter(|_| self.wire_ends.is_empty() && self.junctions.is_empty())
     }
 
     /// Remove os cabos ligados (modo "Desconectar ao mover").

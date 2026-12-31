@@ -33,7 +33,8 @@ impl MotorFluidos {
             let chega = self.empurra_carreteis().unwrap_or(f64::INFINITY);
             let h = (resta / vezes)
                 .min(chega.max(PASSO_MINIMO_S))
-                .min(self.passo_dos_amortecimentos());
+                .min(self.passo_dos_amortecimentos())
+                .min(self.passo_dos_continuos());
             resta -= h;
             self.atualiza_temporizadores(h);
             self.atualiza_contadores();
@@ -53,6 +54,7 @@ impl MotorFluidos {
             self.roda_motores(&agora.rede.rotores, h);
             self.conta_o_ar(&agora, h);
             self.anda_carreteis(h);
+            self.anda_continuos(h);
         }
         self.pressoes.retain(|n, _| trocos.de.contains_key(n));
         self.ar.retain(|n, _| trocos.de.contains_key(n));
@@ -172,9 +174,13 @@ pub(crate) fn escapam(rede: &Rede) -> Vec<bool> {
                 continue;
             }
             let (ida, volta) = match ramo.regra {
-                Regra::Livre => (true, true),
+                // Uma aresta fechada de um carretel é uma passagem sem condutância.
+                Regra::Livre | Regra::Bocal => {
+                    let aberta = ramo.condutancia > 0.0;
+                    (aberta, aberta)
+                }
                 Regra::Retencao { abre_kpa } => (abre_kpa <= 0.0, false),
-                Regra::Vazao { lpm } => (lpm > 0.0, lpm > 0.0),
+                Regra::Vazao { lpm } | Regra::Compensada { lpm, .. } => (lpm > 0.0, lpm > 0.0),
                 Regra::Reguladora { .. }
                 | Regra::Bomba { .. }
                 | Regra::Compressor { .. }

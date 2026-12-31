@@ -162,12 +162,7 @@ fn fim_de_curso(id: u32, avancado: bool, no: u32) -> Dispositivo {
     let mut carretel = Carretel::default();
     carretel.direito.mola_n = 20.0;
     carretel.esquerdo = Lado {
-        haste: Some(Haste {
-            cilindro: 5,
-            avancado,
-            so_a_passar: false,
-            forca_n: 100.0,
-        }),
+        haste: Some(Haste::na_ponta(5, avancado, false, 100.0)),
         ..Lado::default()
     };
     Dispositivo::Direcional {

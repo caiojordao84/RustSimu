@@ -6,6 +6,7 @@
 //! os instantes saem certos com passos de qualquer tamanho.
 
 mod drives;
+mod position;
 mod protection;
 mod relay;
 mod safety;
@@ -14,6 +15,7 @@ mod timing;
 mod vehicle;
 
 pub use drives::{Firing, Inverter, Ramp, SoftStart, VoltsPerHertz};
+pub use position::Deviation;
 pub use protection::{
     mean_square, Fuse, Heating, Magnetic, Overload, Phase, PhaseMonitor, Trip, WindowRms,
 };

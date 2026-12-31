@@ -78,6 +78,44 @@ fn os_fios_novos_recebem_numero_e_desfazem_se_de_uma_vez() {
 }
 
 #[test]
+fn mudar_o_nome_de_um_sensor_muda_as_partes_eletricas_e_desfaz_se_de_uma_vez() {
+    use rustsimu_core::sim::solver::{follow, followers};
+    let mut e = editor();
+    place(&mut e, 1125, 60.0, 60.0);
+    place(&mut e, 1125, 120.0, 60.0);
+    place(&mut e, 9000, 180.0, 60.0);
+    e.edit(|doc| {
+        let items = &mut doc.items;
+        (items[0].tag, items[1].tag) = ("-PT01".into(), "-PT02".into());
+        let body = &mut items[2];
+        (body.tipo, body.tag) = (0, "PT01".into());
+        body.pins = Default::default();
+        body.symbol_id = Some("PSAN".into());
+    });
+    let tags = |e: &Editor| -> Vec<String> {
+        let items = &e.doc().items;
+        items.iter().map(|i| i.tag.clone()).collect()
+    };
+    let id = e.doc().items[2].id;
+    let units = followers(&e.pages, 0, id);
+    assert_eq!(units.len(), 1);
+    // A meio da escrita o nome é o do outro sensor, e não o leva atrás.
+    for text in ["", "PT", "PT02", "PT020"] {
+        e.edit_pages_merged("n", |pages| {
+            let item = pages[0].doc.items.iter_mut().find(|i| i.id == id);
+            item.unwrap().tag = text.into();
+            follow(pages, &units, text);
+        });
+    }
+    assert_eq!(tags(&e), ["-PT020", "-PT02", "PT020"]);
+    assert_eq!(followers(&e.pages, 0, id).len(), 1);
+    e.undo();
+    assert_eq!(tags(&e), ["-PT01", "-PT02", "PT01"]);
+    e.redo();
+    assert_eq!(tags(&e), ["-PT020", "-PT02", "PT020"]);
+}
+
+#[test]
 fn desfazer_volta_a_folha_que_mudou() {
     let mut e = editor();
     place(&mut e, 8000, 60.0, 60.0);

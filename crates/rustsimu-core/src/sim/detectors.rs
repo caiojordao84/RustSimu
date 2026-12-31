@@ -1,6 +1,6 @@
 //! Os detetores industriais (`7500..=7600`): o que os aciona e a saída deles.
 
-use std::collections::HashSet;
+use crate::base::tables::HashSet;
 
 use crate::model::network::NetworkGraph;
 use crate::model::{Potential, SchematicItem, SimState};
@@ -8,6 +8,9 @@ use crate::sim::solver::has_voltage_diff;
 use crate::sim::solver::supply::Supply;
 use crate::symbols::config::{is_detector_two_wire, DetectorWiringMode};
 use crate::symbols::pneu::vacuo;
+
+/// O pressostato eletrónico de ar: a pressão vem do pressostato com a mesma TAG.
+pub const ELECTRONIC_AIR_SWITCH: i32 = 7577;
 
 /// Retorna `true` para detectores com contato de saída Normalmente Fechado (NF / NC).
 #[inline]
@@ -143,7 +146,7 @@ pub(super) fn update_detectors_in_cascade(
     supply: &mut Supply,
     auto_triggers: &HashSet<String>,
 ) {
-    let mut emitters_active = HashSet::new();
+    let mut emitters_active = HashSet::default();
 
     // 1. Avaliar emissores fotoelétricos de barreira (`7551`)
     for (idx, item) in items.iter().enumerate() {
@@ -180,7 +183,11 @@ pub(super) fn update_detectors_in_cascade(
         }
         let pot_pos = supply.potentials[p[0]];
         let pot_neg = supply.potentials[p[1]];
-        let powered = has_voltage_diff(pot_pos, pot_neg);
+        let powered = match item.tipo {
+            // Só trabalha em contínua, e não com os polos trocados.
+            ELECTRONIC_AIR_SWITCH => (pot_pos, pot_neg) == (Potential::DcPos, Potential::DcNeg),
+            _ => has_voltage_diff(pot_pos, pot_neg),
+        };
 
         let tag = item.tag.trim().to_ascii_uppercase();
         let manual = sim.get(item.id).manual_latched;

@@ -3,7 +3,7 @@
 use super::{AtuadorOleo, Caudal};
 use crate::contrato::{EstadoPistao, Valvula};
 use crate::motor::{Carretel, Porta};
-use crate::rede::{Comando, Regra};
+use crate::rede::{CarretelContinuo, Comando, Regra};
 
 /// Onde está um êmbolo e a que velocidade anda.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -175,6 +175,12 @@ pub enum PecaOleo {
         /// O que leva a válvula de uma posição a outra. Sem ele, muda-a quem estiver de fora.
         carretel: Option<Box<Carretel>>,
     },
+    /// Uma válvula que abre aos poucos. As arestas do carretel vão entre estas vias.
+    Proporcional {
+        id: u32,
+        vias: Vec<u32>,
+        carretel: Box<CarretelContinuo>,
+    },
     /// Reguladora de caudal entre `a` e `b`; com `retorno_livre`, só regula de `a` para `b`.
     Reguladora {
         id: u32,
@@ -236,6 +242,7 @@ impl PecaOleo {
             | Self::BombaDeAr { id, .. }
             | Self::Permutador { id, .. }
             | Self::Direcional { id, .. }
+            | Self::Proporcional { id, .. }
             | Self::Reguladora { id, .. }
             | Self::Atuador { id, .. }
             | Self::Pressostato { id, .. }
@@ -284,6 +291,7 @@ impl PecaOleo {
                     [p.de, p.para].into_iter().chain(pilotos)
                 })
                 .collect(),
+            Self::Proporcional { vias, .. } => vias.clone(),
             Self::Reguladora { a, b, .. } => vec![*a, *b],
         }
     }

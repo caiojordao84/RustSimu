@@ -1,16 +1,20 @@
 //! Que bobina comanda cada solenoide e que cilindro toca em cada válvula, pelas TAGs.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use crate::base::tables::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::blocks::detectors;
 use super::cylinders::{is_cylinder_class, is_pressure_switch_class, match_cylinder};
-use crate::model::{Potential, SchematicItem, SimState};
+use crate::model::{Drive, Potential, SchematicItem, SimState};
 use crate::sim::solver::volts_between;
 use crate::symbols::canonical::CanonicalKind;
 use crate::symbols::dictionary::global_concept_dictionary;
 use crate::symbols::pneu::alimentacao_oleo;
 use crate::symbols::pneu::classe::fluidsim_class_of;
+use crate::symbols::pneu::proporcionais::{e_proporcional, BOMBA};
+use crate::symbols::pneu::regua;
 use crate::symbols::pneu::valvulas_fixas::{corpos, Corpo, TERMINAL};
+use crate::symbols::proportional::is_amplifier;
 
 pub(super) fn tag_upper(item: &SchematicItem) -> String {
     item.tag.trim().to_uppercase()
@@ -118,6 +122,11 @@ pub(super) fn touched_by_rod(class: &str) -> bool {
     corpos(class).iter().flat_map(sides).any(|touched| touched)
 }
 
+/// Se as réguas do cilindro já dizem que sensores ele aciona.
+fn has_marks(items: &[SchematicItem], cylinder: &SchematicItem) -> bool {
+    regua::reguas_de(items, cylinder).any(|ruler| !regua::marcas(ruler).is_empty())
+}
+
 /// O número e a TAG de um fim de curso.
 pub(super) type Switch = (u32, String);
 
@@ -178,6 +187,7 @@ pub fn deduced_links(
     let all = || pages.iter().flat_map(|p| &p.doc.items);
     let written = |i: &SchematicItem| i.fluid_links().iter().any(|l| !l.is_empty());
 
+    let amplifiers = amplifiers(all());
     let coils: Vec<String> = all()
         .filter(|i| matches!(i.tipo, 9000..=9007 | 9014..=9016) || is_coil(i))
         .map(|i| normalized_tag(&i.tag))
@@ -188,8 +198,15 @@ pub fn deduced_links(
             continue;
         };
         for side in 0..solenoid_count(&class) {
+            if e_proporcional(&class) {
+                let wanted = normalized_tag(&expected_coil(item, &class, side));
+                if amplifiers.iter().any(|(tag, _)| gives(tag, &wanted)) {
+                    out.entry(item.id).or_default()[side].insert(wanted);
+                }
+                continue;
+            }
             let moves = |coil: &&String| {
-                solenoid_on(item, &class, side, &HashSet::from([coil.to_string()]))
+                solenoid_on(item, &class, side, &HashSet::from_iter([coil.to_string()]))
             };
             let found: BTreeSet<String> = coils.iter().filter(moves).cloned().collect();
             if !found.is_empty() {
@@ -203,6 +220,12 @@ pub fn deduced_links(
     let taken: HashSet<String> = all()
         .filter(is_cylinder)
         .flat_map(|i| i.fluid_links().map(normalized_tag))
+        .chain(
+            all()
+                .filter(|i| regua::e_regua(i))
+                .flat_map(regua::marcas)
+                .map(|m| normalized_tag(&m.nome)),
+        )
         .chain(
             all()
                 .filter(|i| fluidsim_class_of(i).is_some_and(|c| is_pressure_switch_class(&c)))
@@ -221,13 +244,13 @@ pub fn deduced_links(
         let order = std::iter::once((n, sheet)).chain(others);
         let cylinders: Vec<(usize, &SchematicItem)> = order
             .flat_map(|(m, p)| p.doc.items.iter().map(move |i| (m, i)))
-            .filter(|(_, i)| is_cylinder(i) && !written(i))
+            .filter(|(m, i)| is_cylinder(i) && !written(i) && !has_marks(&pages[*m].doc.items, i))
             .collect();
         let named: Vec<(i32, String)> = (0..)
             .zip(&cylinders)
             .map(|(k, (_, i))| (k, tag_upper(i)))
             .collect();
-        let mut found: HashMap<u32, Vec<Switch>> = HashMap::new();
+        let mut found: HashMap<u32, Vec<Switch>> = HashMap::default();
         for item in &sheet.doc.items {
             let plain = normalized_tag(&item.tag);
             if named.is_empty() || plain.is_empty() || taken.contains(&plain) {
@@ -282,6 +305,8 @@ pub fn solenoid_on(
         return has_tag(coils.iter(), link);
     }
     match classe {
+        // Uma destas não abre toda de uma vez: é um amplificador que a comanda.
+        c if e_proporcional(c) => false,
         "PVWE3" => {
             let named = |k| has_tag(coils.iter(), &expected_coil(item, classe, k));
             // Uma `1Y1` é a da esquerda; a da direita só se conhece por `1Y1B`.
@@ -317,14 +342,86 @@ pub fn expected_coil(item: &SchematicItem, classe: &str, side: usize) -> String 
         return link.to_uppercase();
     }
     let tag = tag_upper(item);
-    if !tag.contains('V') {
+    let letter = if classe == BOMBA { 'P' } else { 'V' };
+    if !tag.contains(letter) {
         return String::new();
     }
     let suffix = match solenoid_count(classe) {
         2 => ["A", "B"][side],
         _ => "",
     };
-    format!("{}{suffix}", tag.replacen('V', "Y", 1))
+    format!("{}{suffix}", tag.replacen(letter, "Y", 1))
+}
+
+/// Os amplificadores de umas peças: a TAG e o tipo de cada um.
+pub fn amplifiers<'a>(items: impl Iterator<Item = &'a SchematicItem>) -> Vec<(String, i32)> {
+    (items.filter(|item| is_amplifier(item.tipo)))
+        .map(|item| (normalized_tag(&item.tag), item.tipo))
+        .filter(|(tag, _)| !tag.is_empty())
+        .collect()
+}
+
+/// O que os amplificadores desta folha e das outras pedem, pela TAG.
+pub(super) type Drives<'a> = [Option<&'a HashMap<String, Drive>>; 2];
+
+/// O solenoide que uma TAG diz, num amplificador de dois canais: `1Y1B` é o segundo do `1Y1`.
+fn channel_of(wanted: &str) -> Option<(&str, usize)> {
+    let channel = |suffix: &str| Some(wanted.strip_suffix(suffix)?).filter(|tag| !tag.is_empty());
+    (channel("A").map(|tag| (tag, 0))).or_else(|| channel("B").map(|tag| (tag, 1)))
+}
+
+/// Se o amplificador com esta TAG é o que comanda o solenoide `wanted`.
+pub(crate) fn gives(amplifier: &str, wanted: &str) -> bool {
+    amplifier == wanted || channel_of(wanted).is_some_and(|(tag, _)| tag == amplifier)
+}
+
+/// Se o amplificador com esta TAG comanda a válvula.
+pub(super) fn is_driven_by(item: &SchematicItem, class: &str, tag: &str) -> bool {
+    let tag = normalized_tag(tag);
+    (0..solenoid_count(class)).any(|side| {
+        e_proporcional(class)
+            && !tag.is_empty()
+            && gives(&tag, &normalized_tag(&expected_coil(item, class, side)))
+    })
+}
+
+/// O que se pede a uma válvula proporcional, pela TAG dos solenoides dela. Uma de dois solenoides
+/// tem um amplificador de dois canais, ou um em cada um.
+pub(super) fn drive_of(item: &SchematicItem, class: &str, from: Drives<'_>) -> Option<Drive> {
+    if !e_proporcional(class) {
+        return None;
+    }
+    let named = |wanted: &str| {
+        let mut all = from.iter().flatten().flat_map(|drives| drives.iter());
+        all.find(|(tag, _)| normalized_tag(tag) == wanted)
+            .map(|(_, drive)| *drive)
+    };
+    let wanted = |side: usize| normalized_tag(&expected_coil(item, class, side));
+    // A corrente num solenoide, do amplificador só dele ou de um dos canais de um de dois.
+    let part = |side: usize| {
+        let wanted = wanted(side);
+        match named(&wanted) {
+            Some(Drive::Current(part)) => return Some(part),
+            Some(Drive::Pair(parts)) => return Some(parts[side]),
+            _ => {}
+        }
+        let (tag, channel) = channel_of(&wanted)?;
+        match named(tag)? {
+            Drive::Pair(parts) => Some(parts[channel]),
+            _ => None,
+        }
+    };
+    match solenoid_count(class) {
+        0 => None,
+        1 => match named(&wanted(0)) {
+            Some(position @ Drive::Position { .. }) => Some(position),
+            _ => part(0).map(Drive::Current),
+        },
+        _ => {
+            let parts = [part(0), part(1)];
+            (parts != [None, None]).then(|| Drive::Pair(parts.map(|part| part.unwrap_or(0.0))))
+        }
+    }
 }
 
 /// A TAG do detector de posição da gaveta `side` de um bloco redundante: `1B1A` e `1B1B` para o

@@ -5,6 +5,7 @@ use crate::export::ExportOptions;
 use crate::model::symbol::SymbolDef;
 use crate::model::{transform_offset_f32, SchematicDocument, SchematicItem};
 use crate::sheet::labels;
+use crate::symbols::held;
 use crate::symbols::svg_symbol::{get_parsed_svg, has_svg, ParsedSvgSymbol, SvgShape};
 use crate::symbols::symbols_retired::is_retired_item;
 use crate::symbols::{parse_vector_cmd, symbol_of, VectorPrimitive};
@@ -50,7 +51,10 @@ pub(super) fn write(
         color,
     };
     if let Some(slug) = item.symbol_id_or_slug().filter(|slug| has_svg(slug)) {
-        if let Some(parsed) = get_parsed_svg(&crate::symbols::pneu::chave_parada(item, slug)) {
+        let held = doc.sim.held.contains(&item.id);
+        let held = held.then(|| held::valve_drawing(item, slug)).flatten();
+        let key = held.unwrap_or_else(|| crate::symbols::pneu::chave_parada(item, slug));
+        if let Some(parsed) = get_parsed_svg(&key) {
             write_drawing(dxf, &parsed, &placed, options.show_terminals);
         }
     } else if let Some(sym) = symbol_of(item) {
@@ -73,8 +77,10 @@ fn write_ours(
     options: ExportOptions,
 ) {
     // O mesmo desenho da folha; os comandos são só para as peças sem SVG.
-    let drawing = sym
-        .svg_for_item(item, false, &Default::default(), false)
+    let held = doc.sim.held.contains(&item.id);
+    let drawing = (held.then(|| held::contact_drawing(item, sym)).flatten())
+        .map(Into::into)
+        .or_else(|| sym.svg_for_item(item, false, &Default::default(), false))
         .and_then(|key| get_parsed_svg(&key));
     match drawing {
         Some(parsed) => write_drawing(dxf, &parsed, placed, false),

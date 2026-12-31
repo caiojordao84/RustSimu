@@ -19,7 +19,9 @@ use rustsimu_core::library::LibraryPart;
 use rustsimu_core::model::parts_list::PartsList;
 use rustsimu_core::model::{title_block, ProjectPage, SchematicDocument, SchematicItem};
 use rustsimu_core::project::cables::{self, CableChange};
+use rustsimu_core::project::rulers;
 use rustsimu_core::sheet::parts_table;
+use rustsimu_core::sim::fluids::mark_held;
 use rustsimu_core::text::i18n::AppLanguage;
 
 pub use place::Landing;
@@ -184,11 +186,13 @@ impl Editor {
         self.select(Some(id));
     }
 
-    /// Refaz as tabelas de peças das folhas com o esquema como está, e conta as folhas para as
-    /// legendas. Diz se alguma coisa mudou.
+    /// Refaz as tabelas de peças das folhas com o esquema como está, encaixa as réguas nos cilindros
+    /// e conta as folhas para as legendas. Diz se alguma coisa mudou.
     pub fn refresh_tables(&mut self) -> bool {
         let counted = title_block::stamp(&mut self.pages, Some(&self.file_name));
-        parts_table::refresh(self.lang, &mut self.pages, &self.parts) || counted
+        let seated = rulers::refresh(&mut self.pages);
+        let seated = mark_held(&mut self.pages) || seated;
+        parts_table::refresh(self.lang, &mut self.pages, &self.parts) || counted || seated
     }
 
     /// Larga o que estiver a meio: seleção, fio e arrasto.

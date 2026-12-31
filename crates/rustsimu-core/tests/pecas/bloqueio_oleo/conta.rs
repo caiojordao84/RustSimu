@@ -95,11 +95,16 @@ pub const fn case(what: &'static str, ends: &'static [(&'static str, End)], draw
     }
 }
 
+/// O que se monta na folha além da válvula.
+pub type Besides = Box<dyn Fn(&mut Bench)>;
+
 pub struct Valve {
     pub class: &'static str,
     pub model: Model,
     /// Os pontos de dentro da peça, que não são vias.
     pub inside: &'static [&'static str],
+    /// O que se junta à folha: numa proporcional, o amplificador que a comanda.
+    pub besides: Option<Besides>,
     pub cases: Vec<Case>,
 }
 
@@ -109,11 +114,18 @@ pub fn valve(class: &'static str, model: Model, cases: &[Case]) -> Valve {
         class,
         model,
         inside: &[],
+        besides: None,
         cases: cases.to_vec(),
     }
 }
 
 impl Valve {
+    pub fn rig(&self, ends: &[(&'static str, End)]) -> Bench {
+        let mut b = rig(self.class, ends);
+        self.besides.iter().for_each(|more| more(&mut b));
+        b
+    }
+
     /// O que se mede em cada via, pela conta.
     pub fn expected(&self, b: &Bench, ends: &[(&'static str, End)]) -> Vec<(Read, f64)> {
         let settings = Settings(b);
@@ -158,10 +170,13 @@ impl Valve {
     /// no mínimo e no máximo.
     pub fn prove(&self) {
         for case in &self.cases {
-            let b = rig(self.class, case.ends);
+            let b = self.rig(case.ends);
             let what = format!("{}, {}", self.class, case.what);
             let mut expected = self.expected(&b, case.ends);
-            expected.push((Drawn, f64::from(case.drawn)));
+            // Uma proporcional tem o desenho dela provado à parte.
+            if self.besides.is_none() {
+                expected.push((Drawn, f64::from(case.drawn)));
+            }
             settles(&what, &b, 2000, &expected);
             let items = &b.pages[0].doc.items;
             let part = items.iter().find(|i| i.tag == PART).unwrap();
@@ -188,7 +203,7 @@ impl Valve {
         ends: &'static [(&'static str, End)],
         changes: &[(&'static str, f64)],
     ) -> Bench {
-        let mut b = rig(self.class, ends);
+        let mut b = self.rig(ends);
         for &(key, value) in changes {
             let items = &b.pages[0].doc.items;
             let part = params::of(items.iter().find(|i| i.tag == PART).unwrap()).unwrap();

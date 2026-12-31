@@ -8,30 +8,73 @@ Abre o projeto, simula, aquece 10 s e mede, por omissão, 3 × 60 s. Em cada 10 
 aproximar e a afastar a folha, com o botão em BOTAO carregado a cada 2 s, e 4 com o osciloscópio em
 APARELHO aberto. A janela dele tapa a folha, por isso não se faz tudo ao mesmo tempo.
 
+Noutro projeto, os sítios do botão e do aparelho dizem-se com BOTAO=x,y e APARELHO=x,y. Os das oito
+malhas («Prova oito malhas.toml», critério E80) são 222,209 e 222,281.
+
+Na página do navegador, com `dist/web` feita (`packaging/web/build-web.sh`):
+
+    NAVEGADOR=/caminho/do/chromium python3 crates/rustsimu-app/examples/fluidez.py "projeto.toml"
+
 Precisa de Linux com gamescope (o ecrã virtual, a 60 Hz, com a placa gráfica verdadeira) e xdotool.
 Usa uma pasta pessoal vazia: não mexe nas preferências nem nas janelas de quem a corre.
 """
+import http.server
+import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from functools import partial
 
 RAIZ = pathlib.Path(__file__).resolve().parents[3]
 PROGRAMA = RAIZ / "target/release/rustsimu-app"
 LARGURA, ALTURA = 1600, 1100
 FOLHA = (1000, 560)
+
+
+def sitio(nome, omissao):
+    return tuple(int(n) for n in os.environ.get(nome, omissao).split(","))
+
+
 # Na lista dos comandos da LE01 com um osciloscópio a mais: o botão S1 e o «Abrir».
-BOTAO = (222, 293)
-APARELHO = (222, 491)
+BOTAO = sitio("BOTAO", "222,293")
+APARELHO = sitio("APARELHO", "222,491")
 # Um clique ao lado da janela do osciloscópio fecha-a.
 FORA = (1590, 620)
 AQUECER = 10
 
+# Com NAVEGADOR=<programa>, mede a página de `dist/web` num Chromium.
+NAVEGADOR = os.environ.get("NAVEGADOR")
+WEB = RAIZ / "dist/web"
+# Ficheiro > Projetos guardados > o primeiro.
+MENU = [(33, 19), (90, 124), (360, 124)]
+# A faixa que o Chromium de ensaios põe por cima da página. O ecrã é mais alto o que ela ocupa.
+FAIXA = 57 if NAVEGADOR else 0
+OPCOES = ["--no-first-run", "--no-default-browser-check", "--ozone-platform=x11", "--kiosk", "--lang=pt-PT"]
+OPCOES += [f"--window-size={LARGURA},{ALTURA + FAIXA}", "--window-position=0,0", "--enable-logging=stderr"]
+OPCOES += ["--disable-background-networking", "--password-store=basic", "--ignore-gpu-blocklist"]
+# Diz quem desenha: sem placa gráfica, a medida não vale.
+PLACA = """{
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const quem = gl?.getExtension("WEBGL_debug_renderer_info");
+  const chamada = (t) => {
+    console.log("ritmo " + (performance.timeOrigin + t).toFixed(2) + " chamada 0.00");
+    requestAnimationFrame(chamada);
+  };
+  requestAnimationFrame(chamada);
+  console.log("desenha com " + (quem ? gl.getParameter(quem.UNMASKED_RENDERER_WEBGL) : "nada"));
+}
+"""
+
 
 def rato(*pedido):
+    if pedido[0] == "mousemove":
+        pedido = (*pedido[:2], pedido[2] + FAIXA)
     subprocess.run(["xdotool", *map(str, pedido)], check=True)
 
 
@@ -65,7 +108,9 @@ def mexe(segundos):
 
 
 def le(registo, de, ate):
-    linhas = [l.split() for l in registo.read_text().splitlines() if l.startswith("ritmo ")]
+    # No navegador, cada linha vem dentro de uma da consola.
+    linhas = re.findall(r'(?:^|")(ritmo \S+ \S+ [\d.]+)', registo.read_text(errors="replace"), re.M)
+    linhas = [l.split() for l in linhas]
     linhas = [(float(t), que, float(ms)) for _, t, que, ms in linhas]
     return [l for l in linhas if de <= l[0] <= ate]
 
@@ -73,7 +118,10 @@ def le(registo, de, ate):
 def conta(registo, de, ate, comandos, passo_ms):
     linhas = le(registo, de, ate + 1000)
     imagens = [t for t, que, _ in linhas if que == "imagem"]
-    quadros = [b - a for a, b in zip(imagens, imagens[1:]) if b <= ate]
+    # No navegador contam as vezes em que ele chama a página para desenhar: o registo do programa vem
+    # depois do desenho, e num ecrã a 60 Hz andava para trás e para a frente sem se ver.
+    chamadas = [t for t, que, _ in linhas if que == "chamada"] or imagens
+    quadros = [b - a for a, b in zip(chamadas, chamadas[1:]) if b <= ate]
     passos = [ms for t, que, ms in linhas if que == "passo" and t <= ate]
     feitos = [t for t, que, _ in linhas if que == "comando"]
     esperas = []
@@ -104,12 +152,23 @@ def dentro(projeto, segundos, vezes, imagem, casa):
     registo = casa / "ritmo.log"
     ambiente = dict(os.environ, RUSTSIMU_JANELA=f"{LARGURA}x{ALTURA}", RUSTSIMU_TEMPOS="2")
     ambiente.pop("WAYLAND_DISPLAY", None)
+    comando = [PROGRAMA, projeto]
+    if NAVEGADOR:
+        comando = [NAVEGADOR, *OPCOES, f"--user-data-dir={casa}/perfil", serve(projeto)]
     with open(registo, "w") as erros:
-        programa = subprocess.Popen([PROGRAMA, projeto], stderr=erros, env=ambiente)
+        programa = subprocess.Popen(comando, stderr=erros, env=ambiente)
     try:
-        time.sleep(4)
+        time.sleep(12 if NAVEGADOR else 4)
         janela = subprocess.check_output(["xdotool", "search", "--name", "RustSimu"], text=True).split()[-1]
         rato("windowfocus", janela)
+        if NAVEGADOR:
+            print(*re.findall(r"desenha com [^\"]+", registo.read_text(errors="replace")), flush=True)
+            for ponto in MENU:
+                rato("mousemove", *ponto)
+                time.sleep(0.3)
+                rato("click", 1)
+                time.sleep(0.7)
+            time.sleep(4)
         rato("key", "F5")
         rato("mousemove", *FOLHA)
         time.sleep(AQUECER)
@@ -122,13 +181,49 @@ def dentro(projeto, segundos, vezes, imagem, casa):
             time.sleep(0.5)
             print(f"{vez + 1}.ª medida, {segundos} s:", flush=True)
             certas.append(conta(registo, de, ate, comandos, passo_ms))
-        if imagem:
-            subprocess.run(["import", "-window", janela, imagem], check=True)
         print("cumpre" if all(certas) else "NÃO CUMPRE", flush=True)
     finally:
+        if imagem:
+            subprocess.run(["import", "-window", janela, imagem], check=True)
         programa.kill()
         if os.environ.get("REGISTO"):
             shutil.copy(registo, os.environ["REGISTO"])
+
+
+class Pagina(http.server.SimpleHTTPRequestHandler):
+    """`dist/web`, com o projeto já guardado como se fosse de uma visita anterior."""
+
+    projeto = ""
+
+    def do_GET(self):
+        caminho = self.path.split("?")[0]
+        if caminho == "/projeto":
+            corpo = pathlib.Path(self.projeto).read_bytes()
+        elif caminho == "/pagina.js":
+            corpo = (WEB / "pagina.js").read_text()
+            antes = "const guardado = le()"
+            assert antes in corpo
+            nome = json.dumps("/projetos/" + pathlib.Path(self.projeto).name)
+            traz = f"new Uint8Array(await (await fetch('projeto')).arrayBuffer())"
+            depois = f"const guardado = le().then(async (f) => [...f, [{nome}, {traz}, Date.now()]])"
+            corpo = (PLACA + corpo.replace(antes, depois)).encode()
+        else:
+            return super().do_GET()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/javascript")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def log_message(self, *_):
+        pass
+
+
+def serve(projeto):
+    Pagina.projeto = projeto
+    servidor = http.server.ThreadingHTTPServer(("127.0.0.1", 0), partial(Pagina, directory=str(WEB)))
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    return f"--app=http://127.0.0.1:{servidor.server_port}/?tempos=2"
 
 
 def ritmo_do_projeto(projeto):
@@ -153,7 +248,7 @@ def main():
         for letra in "Ww":
             ecra += [f"-{letra}", str(LARGURA)]
         for letra in "Hh":
-            ecra += [f"-{letra}", str(ALTURA)]
+            ecra += [f"-{letra}", str(ALTURA + FAIXA)]
         eu = [sys.executable, os.path.abspath(__file__), "--dentro", projeto, *resto, str(casa)]
         subprocess.run([*ecra, "--", *eu], env=ambiente, stderr=subprocess.DEVNULL)
     finally:

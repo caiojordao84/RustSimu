@@ -12,15 +12,15 @@ impl Network {
             return branch.reading;
         }
         let chip = self.parts.chips.iter().find(|c| c.item == item)?;
-        let port = chip.kind.ports().iter().position(|&port| port == (a, b))?;
+        let port = chip.kind.poles().iter().position(|&port| port == (a, b))?;
         chip.reading.get(port).copied()
     }
 
     /// A leitura de cada polo.
     fn poles(&self) -> HashMap<Pole, BranchReading> {
-        let mut all = HashMap::new();
+        let mut all = HashMap::default();
         for c in &self.parts.chips {
-            for (&(a, b), reading) in c.kind.ports().iter().zip(&c.reading) {
+            for ((a, b), reading) in c.kind.poles().into_iter().zip(&c.reading) {
                 all.insert((c.item, a as u8, b as u8), *reading);
             }
         }
@@ -72,7 +72,7 @@ impl Network {
             .map(|p| (self.points.at(p.plus), self.points.at(p.minus)))
             .collect();
         let side = |skip: usize, from: usize| -> Option<Level> {
-            let mut seen = HashSet::from([from]);
+            let mut seen = HashSet::from_iter([from]);
             let mut stack = vec![from];
             let mut sum = Level::default();
             while let Some(p) = stack.pop() {
@@ -109,14 +109,14 @@ impl Network {
             .collect();
         let metered = (self.during.iter()).filter(|(&i, _)| self.parts.branches[i].meter);
         let during = metered.map(|(&i, r)| (self.pole_of(i), *r)).collect();
-        let mut sources = HashMap::new();
+        let mut sources = HashMap::default();
         for (pair, amps) in pairs.iter().zip(self.source_amps(pairs)) {
             let waved = [pair.plus, pair.minus].map(|n| self.waved[self.points.at(n)]);
             if let Some(amps) = amps.filter(|_| waved == [false; 2]) {
                 sources.insert(pair.item, steady(pair.level, amps));
             }
         }
-        let mut branches: HashMap<i32, Vec<BranchReading>> = HashMap::new();
+        let mut branches: HashMap<i32, Vec<BranchReading>> = HashMap::default();
         for b in &self.parts.branches {
             if let Some(reading) = b.reading {
                 branches.entry(b.item).or_default().push(reading);
@@ -143,7 +143,7 @@ impl Network {
             powers,
             tracks,
             during,
-            untested: HashMap::new(),
+            untested: HashMap::default(),
         }
     }
 }

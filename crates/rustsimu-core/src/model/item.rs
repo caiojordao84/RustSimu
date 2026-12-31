@@ -30,6 +30,9 @@ pub fn apply_fill_bucket_to_item(item: &mut SchematicItem, color_rgb: i32) -> bo
 
 /// `tipo` dos tubos de ar e de óleo. O meio fica em `subvariant` (`0` ar, `1` óleo).
 pub const TUBO: i32 = 4005;
+/// `tipo` da linha de sinal de um diagrama de blocos: leva uma tensão em relação ao zero da folha, mas
+/// não é um condutor, e por isso não se numera nem entra nos cabos.
+pub const SINAL: i32 = 4020;
 /// Tabela de peças colocada na folha. O CADe_SIMU não a conhece: ver
 /// [`crate::sheet::parts_table::flattened`].
 pub const TABELA_DE_PECAS: i32 = 11;
@@ -114,6 +117,9 @@ pub struct SchematicItem {
     /// Símbolo de uma biblioteca do utilizador com que a peça se desenha. Ver [`crate::library::libraries`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub library: Option<crate::model::symbol::LibraryLink>,
+    /// Uma imagem da folha (`tipo` 9): o ficheiro vai com o projeto.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picture: Option<crate::model::SheetImage>,
     /// Os ajustes e as falhas que não estão no valor inicial, pela chave. Ver
     /// [`crate::symbols::params`].
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -224,13 +230,34 @@ impl SchematicItem {
     pub fn is_wire(&self) -> bool {
         matches!(
             self.tipo,
-            4000 | 4002 | 4003 | 4004 | 4005 | 4006 | 4007 | 4008 | 4009 | 4010 | 4018 | 4019
+            4000 | 4002
+                | 4003
+                | 4004
+                | 4005
+                | 4006
+                | 4007
+                | 4008
+                | 4009
+                | 4010
+                | 4018
+                | 4019
+                | SINAL
         )
     }
 
-    /// Fio elétrico: os cabos sem os tubos nem as mangueiras.
+    /// Linha de sinal de um diagrama de blocos.
+    #[inline]
+    pub fn is_signal(&self) -> bool {
+        self.tipo == SINAL
+    }
+
+    /// Fio elétrico: os cabos sem os tubos, as mangueiras nem as linhas de sinal.
     pub fn is_conductor(&self) -> bool {
-        self.is_wire() && !self.is_tube() && !self.is_hose_trunk() && !self.is_hose_port()
+        self.is_wire()
+            && !self.is_signal()
+            && !self.is_tube()
+            && !self.is_hose_trunk()
+            && !self.is_hose_port()
     }
 
     /// Tubo de ar ou de óleo (ferramenta Tubo).
@@ -294,6 +321,7 @@ impl SchematicItem {
             length_cm: None,
             article: None,
             library: None,
+            picture: None,
             params: Default::default(),
         }
     }

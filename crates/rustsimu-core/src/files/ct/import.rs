@@ -12,8 +12,8 @@ use ct_parser::Pagina;
 
 use super::cursos::Cursos;
 use super::desvios::{desvia, Rede};
-use super::folha;
 use super::pecas::{coloca, FIO_DE_COMANDO, TUBO_DE_AR};
+use super::{folha, listas};
 use crate::files::ct::decifra_ct_bytes;
 use crate::files::grid_migration::{reconnect, Bend};
 use crate::model::{SchematicDocument, SchematicItem, GRID_MODULE_UNITS};
@@ -41,7 +41,7 @@ pub fn schematic_from_ct_bytes(bruto: &[u8]) -> Result<SchematicDocument, Failur
     let mut fio_no_borne = HashMap::new();
     let mut soltos = BTreeSet::new();
     for peca in &ad.esquema.itens {
-        let colocada = coloca(peca, &pagina, &ad.textos, &cursos);
+        let colocada = coloca(peca, &pagina, &ad.textos);
         for b in &colocada.bornes {
             let conn = pagina.objetos.get(&b.conn);
             let eletrica = conn.is_some_and(|c| c.tipo.starts_with('E'));
@@ -55,6 +55,7 @@ pub fn schematic_from_ct_bytes(bruto: &[u8]) -> Result<SchematicDocument, Failur
         mudancas.push((colocada.item.id, bornes.collect()));
         doc.items.push(colocada.item);
     }
+    cursos.encaixa(&mut doc.items);
     // O que sobra são bornes sem tubo: passar-lhes por cima também era ligá-los.
     soltos.retain(|p| !redes.values().any(|r| r.bornes.contains(p)));
     desvia(redes.values_mut(), soltos.into_iter());
@@ -91,6 +92,10 @@ pub fn schematic_from_ct_bytes(bruto: &[u8]) -> Result<SchematicDocument, Failur
         !w.is_wire() || (a != b && vistos.insert((a.min(b), a.max(b))))
     });
     folha::ajusta(&mut doc);
+    if !ad.listas.is_empty() {
+        listas::junta(&mut doc, &ad.listas);
+        folha::ajusta(&mut doc);
+    }
     Ok(doc)
 }
 

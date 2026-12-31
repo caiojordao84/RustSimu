@@ -14,7 +14,9 @@ use rustsimu_core::library::{part_svg, LibraryPart};
 use rustsimu_core::symbols::dictionary::global_concept_dictionary;
 use rustsimu_core::symbols::find_symbol_ref;
 use rustsimu_core::symbols::params::{self, Kind, Param, PartParams};
-use rustsimu_core::symbols::pneu::{blocos, bloqueio, tratamento, valvulas_fixas};
+use rustsimu_core::symbols::pneu::{
+    blocos, bloqueio, proporcionais, sensores, tratamento, valvulas_fixas,
+};
 use rustsimu_core::text::i18n::AppLanguage;
 
 const GATES: [&str; 5] = [
@@ -166,6 +168,10 @@ fn ct_classes(row: &Row, codes: &[String]) -> Vec<String> {
     let classes = classes.split(',').map(str::trim);
     let classes = classes.filter(|c| !c.is_empty() && *c != "—");
     let enters = |class: &str| {
+        // Não é uma peça: entra como tabela. Prova-o `files/ct/listas/tests.rs`.
+        if class == "PART_LIST" {
+            return row.get("Ficha").is_some_and(|f| f == "FS596");
+        }
         let concept = global_concept_dictionary().get_by_fluidsim_class(class);
         let natives = tipos_da_classe(class);
         let native = (natives.first().copied()).or_else(|| concept.and_then(|c| c.cade_tipo));
@@ -174,6 +180,8 @@ fn ct_classes(row: &Row, codes: &[String]) -> Vec<String> {
         let other_name = tratamento::da_classe_do_ct(class).iter().copied();
         let other_name = other_name.chain(bloqueio::da_classe_do_ct(class));
         let other_name = other_name.chain(blocos::da_classe_do_ct(class));
+        let other_name = other_name.chain(sensores::da_classe_do_ct(class));
+        let other_name = other_name.chain(proporcionais::da_classe_do_ct(class));
         let mut other_name = other_name.chain(cilindros_do_tipo(class).iter().copied());
         // Uma válvula entra pela configuração que o ficheiro lhe dá, com as vias da classe.
         let ways = vias_do_tipo(class);
@@ -279,6 +287,8 @@ fn same_values(kind: Kind, wanted: &SheetParam) -> bool {
             let theirs = [low, high, &wanted.start].map(number);
             theirs == [min, max, start].map(Some) && their_unit == unit
         }
+        // Só nas peças em que os ajustes são nossos.
+        Kind::Text(_) => false,
         Kind::Choice { options, start } => {
             // Uma opção pode ter uma vírgula no nome.
             let ours: Vec<&str> = options.iter().map(|(_, name)| *name).collect();

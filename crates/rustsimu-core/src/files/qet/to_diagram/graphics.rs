@@ -6,7 +6,7 @@ use super::super::attributes::{
 use super::super::our_elements::parts_table_description;
 use super::super::text::format_hex_color;
 use super::super::{QetElementInstance, QetInput};
-use super::{make_qet_uuid, PageWriter};
+use super::{images, make_qet_uuid, PageWriter};
 use crate::files::qet_drawing::{self, POINTS, SCALE};
 use crate::model::SchematicItem;
 
@@ -29,6 +29,7 @@ impl PageWriter<'_> {
             font: format!("Sans Serif,{points},-1,5,{weight},0,0,0,0,0"),
             rotation: turn,
             color: (item.color != 0).then(|| format_hex_color(item.color)),
+            raw_attributes: images::text_attributes(item),
         });
     }
 
@@ -61,6 +62,7 @@ impl PageWriter<'_> {
             ("cade_subvariant", item.subvariant),
             ("cade_extra1", item.extra_int1),
             ("cade_extra2", item.extra_int2),
+            ("cade_show_value", item.show_value),
         ] {
             put(name, value.to_string());
         }

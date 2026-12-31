@@ -15,7 +15,7 @@ Contas de 26/12/2026. A coleção de referência tem 598 fichas, e todas estão 
 | **Criar variante** | 41 | Símbolo ANSI/NEMA de uma peça que já temos em IEC |
 | **Total** | **598** | Com 2594 ajustes e 232 falhas para reproduzir |
 
-Juntam-se 96 peças da nossa biblioteca sem ficha correspondente, que também se provam. Nessa data **nenhuma peça estava dada como provada**, nem as que já funcionavam: os testes de então não cobriam todos os ajustes e falhas das fichas. As já provadas estão na [lista](Lista.md). Hoje são 109: os atuadores com a eletroválvula embutida deixaram de contar com a ficha do cilindro simples e provam-se à parte, e entraram a fonte de corrente, o IGBT, o optoacoplador e o LED de cátodo comum.
+Juntam-se 96 peças da nossa biblioteca sem ficha correspondente, que também se provam. Nessa data **nenhuma peça estava dada como provada**, nem as que já funcionavam: os testes de então não cobriam todos os ajustes e falhas das fichas. As já provadas estão na [lista](Lista.md). Hoje são 110: os atuadores com a eletroválvula embutida deixaram de contar com a ficha do cilindro simples e provam-se à parte, e entraram a fonte de corrente, o IGBT, o optoacoplador, o LED de cátodo comum e o pressostato eletrónico de ar.
 
 ## Quando uma peça está pronta
 

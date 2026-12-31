@@ -33,6 +33,8 @@ Não calcula pressões: isso é da crate `fluidos`, chamada por `sim/fluids.rs`.
 | `qet_hidraulico.rs` | Símbolos hidráulicos do QElectroTech que entram na simulação |
 | `qet_map.rs` | Que peça de ar nossa é cada símbolo pneumático do QElectroTech |
 | `svg_editaveis.rs` | Central hidráulica, válvulas de óleo e medição desenhadas em SVG editável (`desenhos/hidraulica` e `sensores-medicao`) |
+| `proporcionais.rs` | Válvulas, reguladores e bomba proporcionais, e as de alavanca: a régua mostra o carretel ou o comando |
+| `sensores.rs` | Os sensores de medida: a parte de ar ou de óleo, que lê a pressão ou a vazão e a passa à parte elétrica |
 | `symbols.rs` e [`symbols/`](symbols/README.md) | O SVG de cada peça de ar ou de óleo, com os bornes na nossa grelha |
 | `tela.rs` | O papel em que se desenham os atuadores de ar: as formas por camadas e as vias com o nome |
 | `tratamento.rs` | Compressores, reservatórios e o tratamento do ar: as peças, as vias e o desenho de cada estado |
@@ -40,3 +42,4 @@ Não calcula pressões: isso é da crate `fluidos`, chamada por `sim/fluids.rs`.
 | `valvula.rs` e [`valvula/`](valvula/README.md) | A válvula direcional configurável, no modelo da janela "Configure Way Valve" do FluidSIM |
 | `valvulas_ar.rs` | A fonte de ar |
 | `valvulas_fixas.rs` | As válvulas direcionais que já vêm feitas na biblioteca |
+| `regua.rs` e [`regua/`](regua/README.md) | A régua de distâncias: as marcas dos sensores ao longo do curso de um cilindro |

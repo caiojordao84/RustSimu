@@ -9,6 +9,7 @@ mod cursos;
 mod desvios;
 mod folha;
 mod import;
+mod listas;
 pub(crate) mod lz77;
 mod pecas;
 mod valvulas;

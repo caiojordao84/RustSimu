@@ -11,7 +11,7 @@
 
 Draw the schematic, press `F5` and watch the circuit work: contactors pull in, motors turn, cylinders extend and protective devices trip.
 
-RustSimu is a free, open-source editor and simulator for **control and power**, **pneumatic** and **hydraulic** circuits. The same app runs on computers (Windows, Linux and macOS), tablets and phones (Android). It is written in Rust, with a [Slint](https://slint.dev) interface, and inspired by CADe_SIMU.
+RustSimu is a free, open-source editor and simulator for **control and power**, **pneumatic** and **hydraulic** circuits. The same app runs on computers (Windows, Linux and macOS), tablets and phones (Android), and it also opens in the browser with nothing to install. It is written in Rust, with a [Slint](https://slint.dev) interface, and inspired by CADe_SIMU.
 
 <p align="center">
   <picture>
@@ -20,9 +20,17 @@ RustSimu is a free, open-source editor and simulator for **control and power**, 
   </picture>
 </p>
 
-<p align="center"><a href="#download">Download</a> · <a href="#what-it-does">What it does</a> · <a href="#file-formats">Formats</a> · <a href="#shortcuts">Shortcuts</a> · <a href="#build-from-source">Build</a> · <a href="Docs/README.md">Documentation</a></p>
+<p align="center"><a href="https://caiojordao84.github.io/RustSimu/">Open in the browser</a> · <a href="#download">Download</a> · <a href="#what-it-does">What it does</a> · <a href="#file-formats">Formats</a> · <a href="#shortcuts">Shortcuts</a> · <a href="#build-from-source">Build</a> · <a href="Docs/README.md">Documentation</a></p>
 
-**New in 0.0.3:** ready-made blocks, project reports, symbol editor, numbered wires and cables, product catalog, several projects open at once and project check. See [everything that changed](CHANGELOG.md) (in Portuguese).
+**New in 0.0.4A:** RustSimu in the browser, calculated voltages and currents, air and oil with pressure and flow, measuring instruments, electronics, DC machines, analog sensors with control loops, a sensor ruler on the cylinder and pictures on the sheet. See [everything that changed](CHANGELOG.md) (in Portuguese).
+
+## Try it in the browser
+
+Open **[caiojordao84.github.io/RustSimu](https://caiojordao84.github.io/RustSimu/)** in a recent browser. It is the same app, with the same parts and the same simulation.
+
+- **Your projects stay in the browser, on that device.** They are not sent anywhere. Clearing the site data deletes them: use **File > Save a copy** (or, on a phone, **Save to device…**) to keep your own file.
+- Some browser shortcuts cannot be used, such as `Ctrl + N` and `Ctrl + W`. The `F1` list shows the ones that change.
+- A heavy project simulates faster in the installed program.
 
 ## Download
 
@@ -72,11 +80,17 @@ Menu names vary a little between brands.
 <p align="center"><img src="Docs/imagens/en/ar.webp" alt="An air cylinder retracting during the simulation, next to its electrical control" width="760"></p>
 
 - **Control and power:** three-phase, single-phase and DC supplies; contactors, timers, relays, sensors, variable-frequency drives and soft starters.
+- **Calculated values:** the voltage, current and power of each part, in DC, AC and three-phase, with capacitors, semiconductors and fuses that blow along their own curve.
+- **Measuring instruments:** voltmeter, ammeter, multimeter, wattmeter and oscilloscope, with a live screen during the simulation.
 - **Motors:** direction of rotation, star-delta, Dahlander, wound rotor, DC and stepper motors.
 - **Protection:** circuit breakers, fuses and the contactor circuit breaker act on short circuits, and the RCD on earth leakage. The thermal relay is tripped by hand, so you can try it out.
 - **Pneumatics and hydraulics:** air and oil in separate circuits, with cylinders, pumps, valves and pressure switches. The tube color shows the pressure, and the reading appears on hover.
+- **Analog signals:** pressure, flow and position sensors, proportional valves and PID controllers, to close the loop on a cylinder.
+- **Distance rule:** place the sensors anywhere along the cylinder stroke.
 - **All connected:** the TAG links solenoids, limit switches and pressure switches to the electrical control, even across sheets.
 - **Simulation panel:** the controls and protective devices of every sheet are at hand, with the state of the devices in view. You can pause and advance step by step.
+
+<p align="center"><img src="Docs/imagens/en/malha.webp" alt="An air cylinder in a closed loop, with the controller, the proportional valve and the values in view" width="760"></p>
 
 ### Draw quickly
 
@@ -138,7 +152,7 @@ On a computer, the example projects are under **File > Examples** and open as co
 
 When you open a file from another program, or export to `.cad`, a report shows what was converted, what was kept only as a drawing and what was left out.
 
-The [Projetos](Projetos) folder has ready-made examples: direct-on-line starting, reversing, star-delta, an electropneumatic cycle and an electrohydraulic press.
+The [Projetos](Projetos) folder has ready-made examples: direct-on-line starting, reversing, star-delta, an electropneumatic cycle and an electrohydraulic press, air and oil power units, and cylinders with controlled position.
 
 ## Shortcuts
 
@@ -224,6 +238,12 @@ With the mouse:
 
 For Android, `packaging/android/build-apk.sh` builds a test APK (Android 8 or later, arm64). It needs the JDK and the Android SDK and NDK.
 
+For the browser page, `packaging/web/build-web.sh` builds the `dist/web` folder. It needs the Rust target `wasm32-unknown-unknown` and `wasm-bindgen` in the `Cargo.lock` version. To view it:
+
+```bash
+python3 -m http.server -d dist/web 8080
+```
+
 Before submitting a change:
 
 ```bash
@@ -245,7 +265,7 @@ The **core** does not depend on any interface: it holds the parts, the simulatio
 ├── crates/ct-parser/           # FluidSIM file reader
 ├── simbolos/                   # Built-in symbols: the IEC and QET libraries
 ├── Projetos/                   # Examples
-├── packaging/                  # Packages for Windows, Linux, macOS and Android
+├── packaging/                  # Packages for Windows, Linux, macOS, Android and the browser
 └── Docs/                       # Documentation
 ```
 

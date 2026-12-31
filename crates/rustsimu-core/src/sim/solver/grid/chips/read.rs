@@ -4,6 +4,8 @@ use super::*;
 use crate::model::SimState;
 use crate::sim::solver::grid::parts::passives::{self, light_ohms};
 use crate::sim::solver::grid::parts::{lamps, meters};
+use crate::sim::solver::grid::Ramp;
+use crate::sim::solver::sensors::{AMPS, LOOP, TRANSMITTER};
 
 /// As peças com uma lâmpada dentro.
 const LIT: [i32; 2] = [1102, 1109];
@@ -60,6 +62,22 @@ impl Kind {
     pub fn of(item: &SchematicItem, sim: &SimState) -> Option<Self> {
         if let Some(kind) = lamps::kind(item).or_else(|| meters::probe(item, sim)) {
             return Some(kind);
+        }
+        if let Some(control) = Control::of(item, sim) {
+            return Some(Self::Control(control));
+        }
+        if item.tipo == TRANSMITTER {
+            let sensor = sim.sensors.get(&item.id).filter(|s| s.powered)?;
+            let amps = sensor.amps.filter(|amps| *amps != 0.0)?;
+            // Uma corrente negativa entra pela saída e volta ao zero da alimentação.
+            let ends = if amps > 0.0 { (0, LOOP) } else { (LOOP, 1) };
+            let from = (sim.energy.start.get(&(item.id, AMPS))).map_or(amps, |a| *a);
+            // Do outro sinal, vem do zero.
+            let ramp = Ramp {
+                from: (from * amps.signum()).max(0.0),
+                to: amps.abs(),
+            };
+            return Some(Self::Loop(ramp, ends));
         }
         if item.tipo == 3013 {
             let diode = Diode::of(item, 0)?;

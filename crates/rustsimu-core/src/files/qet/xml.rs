@@ -9,7 +9,9 @@ use super::attributes::{
 use super::our_elements::{build_embedded_collection_xml, dynamic_text};
 use super::text::{escape_xml_attr, html_text, to_qet_date};
 use super::to_diagram::make_qet_uuid;
-use super::{PageData, QetConductor, QetDiagram, QetElementInstance, QetInput, QetProject};
+use super::{
+    PageData, QetConductor, QetDiagram, QetElementInstance, QetImage, QetInput, QetProject,
+};
 use crate::model::title_block::Template;
 
 /// Serializa um `QetProject` em uma string XML válida do QElectroTech.
@@ -166,6 +168,13 @@ fn write_diagram(xml: &mut String, diagram: &QetDiagram) {
         write_input(xml, input);
     }
     xml.push_str("    </inputs>\n");
+    if !diagram.images.is_empty() {
+        xml.push_str("    <images>\n");
+        for image in &diagram.images {
+            write_image(xml, image);
+        }
+        xml.push_str("    </images>\n");
+    }
     xml.push_str("  </diagram>\n");
 }
 
@@ -288,11 +297,22 @@ fn write_input(xml: &mut String, input: &QetInput) {
     } else {
         attribute("font", &input.font)
     };
+    let own = own_attributes(&input.raw_attributes);
+    let extra: String = own.iter().map(|(name, v)| attribute(name, v)).collect();
     xml.push_str(&format!(
-        "      <input x=\"{:.1}\" y=\"{:.1}\" text=\"{}\"{font} rotation=\"{}\"/>\n",
+        "      <input x=\"{:.1}\" y=\"{:.1}\" text=\"{}\"{font} rotation=\"{}\"{extra}/>\n",
         input.x,
         input.y,
         escape_xml_attr(&html_text(&input.text, input.color.as_deref())),
         input.rotation
+    ));
+}
+
+fn write_image(xml: &mut String, image: &QetImage) {
+    let own = own_attributes(&image.raw_attributes);
+    let extra: String = own.iter().map(|(name, v)| attribute(name, v)).collect();
+    xml.push_str(&format!(
+        "      <image x=\"{:.3}\" y=\"{:.3}\" z=\"0\" rotation=\"{}\" size=\"{}\" is_movable=\"1\"{extra}>{}</image>\n",
+        image.x, image.y, image.rotation, image.size, image.data
     ));
 }

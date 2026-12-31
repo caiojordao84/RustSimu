@@ -6,6 +6,7 @@ use super::sheet::{supplied, Joined, Part, Sheet};
 use super::{Kind, Report};
 use crate::model::SchematicItem;
 use crate::project::wires::{self, Conductor};
+use crate::symbols::config::DetectorWiringMode;
 use crate::symbols::ApparatusRole;
 
 /// Fases ou o positivo ligados por fios a outra linha. O neutro e o negativo podem estar à terra.
@@ -150,8 +151,12 @@ impl<'s, 'a> Supply<'s, 'a> {
                 // O termóstato de um motor é um contacto fechado.
                 closed.extend((item.tipo == 1014).then_some((5, 6)));
             } else if detector {
-                // Entre o + e a saída, como um contacto.
-                closed.push((0, 2));
+                // Como um contacto: do + à saída, da saída ao −, ou no lugar dos dois polos.
+                closed.push(match DetectorWiringMode::from_item(item) {
+                    DetectorWiringMode::Pnp => (0, 2),
+                    DetectorWiringMode::Npn => (1, 2),
+                    DetectorWiringMode::TwoWire => (0, 1),
+                });
             } else if part.role != Role::Terminal && !wires::is_supply(item.tipo) {
                 if part.role != Role::Other && !fluid {
                     closed.extend(&part.layout.pairs);

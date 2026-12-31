@@ -3850,9 +3850,7 @@ Sem tabela específica de ajustes ou falhas na ficha consultada.
 
 **Falta** · Converter a pressão em sinal analógico para o circuito elétrico. Ligar à ficha 429.
 
-**O que falta fazer** · Lote E. Criar a peça própria: desenho, simulação, ajustes e ensaio. Ligar à classe .ct PressSenseProp.
-
-**Compatibilidade .ct** · `PressSenseProp`
+**O que falta fazer** · Lote E. Criar a peça própria: desenho, simulação, ajustes e ensaio.
 
 [Ficha e ilustrações da Art Systems](https://www.art-systems.de/www/site/en/fluidsim/comp-lib/html/p1_1_1_13_5.html) · `Pneu.Proportional.PressureSensor02` · [Ensaio da família](#f-p1_1_1_13) · [Matriz](Lista.md#p1_1_1_13)
 
@@ -3925,11 +3923,9 @@ Sem tabela específica de ajustes ou falhas na ficha consultada.
 
 **Parcial** · Exibir pressão e comandar saídas com limites independentes. Vincular à ficha 434.
 
-**O que falta fazer** · Lote E. Completar a peça própria: o que falta à função, aos ajustes e ao desenho, e provar. Ligar à classe .ct PressureSwitchE.
+**O que falta fazer** · Lote E. Completar a peça própria: o que falta à função, aos ajustes e ao desenho, e provar.
 
 **Base própria parcial** · `PSW1` Pressostato
-
-**Compatibilidade .ct** · `PressureSwitchE`
 
 [Ficha e ilustrações da Art Systems](https://www.art-systems.de/www/site/en/fluidsim/comp-lib/html/p1_1_1_13_9.html) · `Pneu.Sensor.PressureSensor2D` · [Ensaio da família](#f-p1_1_1_13) · [Matriz](Lista.md#p1_1_1_13)
 
@@ -3965,9 +3961,7 @@ Sem tabela específica de ajustes ou falhas na ficha consultada.
 
 **Falta** · Exibir pressão com saída de sinal associada a FS435. O indicador importado sozinho não cobre essa função.
 
-**O que falta fazer** · Lote E. Criar a peça própria: desenho, simulação, ajustes e ensaio. Ligar à classe .ct 152841.
-
-**Compatibilidade .ct** · `152841`
+**O que falta fazer** · Lote E. Criar a peça própria: desenho, simulação, ajustes e ensaio.
 
 [Ficha e ilustrações da Art Systems](https://www.art-systems.de/www/site/en/fluidsim/comp-lib/html/p1_1_1_13_10.html) · `Pneu.Sensor.PressureSensor1A1D` · [Ensaio da família](#f-p1_1_1_13) · [Matriz](Lista.md#p1_1_1_13)
 
@@ -11703,9 +11697,7 @@ Sem tabela específica de ajustes ou falhas na ficha consultada.
 
 **Falta** · Converter pressão em sinal de saída e alimentar o mostrador de FS123. Falta a versão elétrica do sensor.
 
-**O que falta fazer** · Lote E. Criar a peça própria: desenho, simulação, ajustes e ensaio. Ligar à classe .ct 152841.
-
-**Compatibilidade .ct** · `152841`
+**O que falta fazer** · Lote E. Criar a peça própria: desenho, simulação, ajustes e ensaio.
 
 [Ficha e ilustrações da Art Systems](https://www.art-systems.de/www/site/en/fluidsim/comp-lib/html/p4_1_1_3_15.html) · `ET.Sensor.PressureSensor1A1D_Pneu` · [Ensaio da família](#f-p4_1_1_3) · [Matriz](Lista.md#p4_1_1_3)
 
@@ -11747,9 +11739,7 @@ Sem tabela específica de ajustes ou falhas na ficha consultada.
 
 **Falta** · Converter sinal analógico em saídas por limiares com polaridade selecionável.
 
-**O que falta fazer** · Lote E. Criar a peça própria: desenho, simulação, ajustes e ensaio. Ligar à classe .ct Comparator.
-
-**Compatibilidade .ct** · `Comparator`
+**O que falta fazer** · Lote E. Criar a peça própria: desenho, simulação, ajustes e ensaio.
 
 [Ficha e ilustrações da Art Systems](https://www.art-systems.de/www/site/en/fluidsim/comp-lib/html/p4_1_1_3_18.html) · `ET.Switch.SignalConverter` · [Ensaio da família](#f-p4_1_1_3) · [Matriz](Lista.md#p4_1_1_3)
 

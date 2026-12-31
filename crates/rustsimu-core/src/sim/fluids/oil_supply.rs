@@ -7,14 +7,14 @@
 mod commands;
 mod show;
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 
 use fluidos::motor::{Comando, Dispositivo, MotorFluidos};
 use fluidos::oleo::{DadosBombaDeAr, PassagemOleo, PecaOleo, PistaoOleo, Regulacao};
 use fluidos::rede::Regra;
 
 use super::motor::internal_node;
-use super::{oil_actuators as o, oil_meters as e, oil_regulators as r};
+use super::{oil_actuators as o, oil_meters as e, oil_regulators as r, proportional};
 use crate::model::SchematicItem;
 
 use crate::symbols::params::actuators::{
@@ -26,6 +26,7 @@ use crate::symbols::params::supply::{CLOGGED, PRECHARGE};
 use crate::symbols::params::{self, oil_supply as p, oil_values};
 use crate::symbols::pneu::alimentacao_oleo as a;
 use crate::symbols::pneu::hidraulica as h;
+use crate::symbols::pneu::proporcionais as v;
 pub(super) use commands::{apply_commands, move_levers};
 pub(super) use show::{reading, show};
 
@@ -37,7 +38,7 @@ const INSIDE: f64 = 0.001;
 const CHECK_KPA: f64 = 20.0;
 /// O orifício por onde entra o sinal de carga, e o que o esvazia sem ele (l/(min·bar)).
 const LOAD_ORIFICE: f64 = 100.0;
-const LOAD_BLEED: f64 = 0.0005;
+pub(super) const LOAD_BLEED: f64 = 0.0005;
 /// Numa central sem esses ajustes: a faixa da bomba (kPa) e o tempo que ela demora (s).
 const PACK_BAND_KPA: f64 = 100.0;
 const PACK_LAG_S: f64 = 0.02;
@@ -199,6 +200,7 @@ impl OilPart<'_> {
             }
             c if o::is_one(c) => o::parts(self),
             c if r::is_one(c) => r::parts(self),
+            c if v::e_de_oleo(c) => proportional::parts(self),
             c if e::only_reads(c) => Vec::new(),
             c if e::is_one(c) => e::parts(self, m),
             _ => match self.flow_parts() {

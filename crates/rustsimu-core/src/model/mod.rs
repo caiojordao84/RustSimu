@@ -1,11 +1,14 @@
 //! O que um projeto é: as folhas, as peças, os fios, a legenda, as opções e o estado da simulação.
 
 mod document;
+mod drive;
+pub mod figure;
 pub mod instruments;
 mod item;
 pub mod network;
 pub mod page;
 pub mod parts_list;
+pub mod sensors;
 mod settings;
 mod state;
 pub mod symbol;
@@ -18,9 +21,11 @@ pub use document::{
     ProjectDocument, ProjectPage, SchematicDocument, CURRENT_PIN_GRID_VERSION,
     CURRENT_PROJECT_VERSION,
 };
+pub use drive::Drive;
+pub use figure::{SheetImage, TextSide};
 pub use item::{
     apply_fill_bucket_to_item, SchematicItem, CABO, FERRAMENTA_3F, FERRAMENTA_3F_N,
-    FERRAMENTA_TUBO_OLEO, TABELA_DE_PECAS, TUBO,
+    FERRAMENTA_TUBO_OLEO, SINAL, TABELA_DE_PECAS, TUBO,
 };
 pub use settings::{
     CajetinStyle, DocumentSettings, GraphicLineStyle, GridDensity, PageFormat, TitleBlock,

@@ -1,7 +1,7 @@
 //! O atuador linear elétrico (`10550`): os comandos, o curso e os fins de curso. Os de ar com a
 //! eletroválvula embutida estão em `fluids/native.rs`.
 
-use std::collections::HashSet;
+use crate::base::tables::HashSet;
 
 use crate::model::network::NetworkGraph;
 use crate::model::{ItemSimState, Potential, SchematicItem, SimState};
@@ -13,7 +13,7 @@ pub fn collect_linear_actuator_triggers(
     items: &[SchematicItem],
     sim: &SimState,
 ) -> HashSet<String> {
-    let mut triggers = HashSet::new();
+    let mut triggers = HashSet::default();
     for item in items.iter().filter(|i| i.tipo == 10550) {
         let cfg = parse_native_actuator_config(item);
         let pos = sim.get(item.id).actuator_pos_permille.clamp(0, 1000);

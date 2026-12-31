@@ -179,13 +179,20 @@ fn formas_nos_e_imagens() {
         (8, 1, 60, 60)
     );
     assert!(!field.trailing_str.is_empty());
-    let image = place_image(
-        &mut doc,
-        std::path::Path::new("a.png"),
-        (10, 10),
-        image_size(b"x"),
-    );
+    let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"/>"#;
+    let picture = SheetImage::of("a.svg".into(), svg.to_vec()).unwrap();
+    let image = place_image(&mut doc, picture, (60.0, 60.0));
     let image = doc.items.iter().find(|i| i.id == image).unwrap();
-    assert_eq!(image.tipo, 9);
-    assert!(image.x2 > image.x1 && image.y2 > image.y1);
+    assert_eq!((image.tipo, image.trailing_str.as_str()), (9, "a.svg"));
+    assert_eq!((image.x2 - image.x1, image.y2 - image.y1), (48, 24));
+
+    // Esticada pelo canto de baixo, fica na proporção dela; a deformar, vai aonde se leva.
+    let mut image = image.clone();
+    let from = (image.x1, image.y1);
+    let to = |dx, dy| (from.0 + dx, from.1 + dy);
+    assert_eq!(stretched_end(&image, from, to(90, 10), false), to(90, 45));
+    assert_eq!(stretched_end(&image, from, to(10, 60), false), to(120, 60));
+    assert_eq!(stretched_end(&image, from, to(-90, 10), false), to(-90, 45));
+    image.set_keeps_ratio(false);
+    assert_eq!(stretched_end(&image, from, to(90, 10), false), to(90, 10));
 }

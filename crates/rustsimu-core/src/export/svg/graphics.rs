@@ -3,9 +3,9 @@
 use std::fmt::Write;
 
 use super::{SvgSheet, FONT};
-use crate::base::encoding::{encode_base64, xml_escape};
+use crate::base::encoding::xml_escape;
 use crate::model::page::graphic_arc_params;
-use crate::model::{GraphicLineStyle, SchematicItem};
+use crate::model::{GraphicLineStyle, SchematicItem, TextSide};
 
 impl SvgSheet<'_> {
     pub(super) fn write_graphic(&mut self, item: &SchematicItem) {
@@ -91,16 +91,29 @@ impl SvgSheet<'_> {
         format!(r#"fill="{color}" fill-opacity="{opacity}""#)
     }
 
-    /// Uma imagem, dentro do próprio SVG. Se o ficheiro não se lê, uma caixa com o nome dele.
+    /// Uma imagem, dentro do próprio SVG. Se não veio com o projeto, uma caixa com o nome dela.
     fn write_image(&mut self, item: &SchematicItem) {
-        let [x, y, w, h] = self.graphic_area(item, 12);
-        if let Some(data) = image_data_uri(&item.trailing_str) {
+        if let Some(image) = &item.picture {
+            let place = item.image_place();
+            let [cx, cy] = [place.center.0, place.center.1].map(|v| v * self.scale);
+            let [w, h] = [place.size.0, place.size.1].map(|v| v * self.scale);
+            let mut turn = format!("translate({cx:.1} {cy:.1})");
+            if place.turns != 0 {
+                let _ = write!(turn, " rotate({})", place.turns * 90);
+            }
+            if place.mirrored {
+                turn.push_str(" scale(-1 1)");
+            }
             let _ = writeln!(
                 self.out,
-                r#"  <image x="{x:.1}" y="{y:.1}" width="{w:.1}" height="{h:.1}" href="{data}" preserveAspectRatio="none"/>"#
+                r#"  <image transform="{turn}" x="{:.1}" y="{:.1}" width="{w:.1}" height="{h:.1}" href="{}" preserveAspectRatio="none"/>"#,
+                -w / 2.0,
+                -h / 2.0,
+                image.file().address()
             );
             return;
         }
+        let [x, y, w, h] = self.graphic_area(item, 12);
         let color = self.ink(item.color, "#64748b");
         let _ = writeln!(
             self.out,
@@ -202,6 +215,8 @@ impl SvgSheet<'_> {
         }
         if !item.trailing_str.is_empty() {
             let size = item.text_world_height() * scale;
+            let width = item.text_local_size().0 as f32 * scale;
+            text_x += (width - 2.0 * (text_x - x)) * item.text_side().share();
             self.write_lines(item, text_x, text_y + size * 0.78, size);
         }
         if turned != 0 {
@@ -216,13 +231,18 @@ impl SvgSheet<'_> {
         } else {
             ""
         };
+        let anchor = match item.text_side() {
+            TextSide::Left => "",
+            TextSide::Center => r#" text-anchor="middle""#,
+            TextSide::Right => r#" text-anchor="end""#,
+        };
         let step = size * 1.32;
         for (row, line) in item.trailing_str.split('\n').enumerate() {
             let line = xml_escape(line.trim_end_matches('\r'));
             let _ = if row == 0 {
                 write!(
                     self.out,
-                    r#"  <text x="{x:.1}" y="{baseline:.1}" font-size="{size:.1}" {FONT}{weight} fill="{color}">{line}"#
+                    r#"  <text x="{x:.1}" y="{baseline:.1}" font-size="{size:.1}" {FONT}{weight}{anchor} fill="{color}">{line}"#
                 )
             } else {
                 write!(
@@ -276,39 +296,4 @@ fn shortened(text: &str, longest: usize) -> String {
     }
     let start: String = text.chars().take(longest.saturating_sub(3)).collect();
     format!("{start}...")
-}
-
-/// A imagem em base64. PNG, JPEG e SVG vão como estão; as outras passam a PNG.
-fn image_data_uri(path: &str) -> Option<String> {
-    let trimmed = path.trim();
-    if trimmed.is_empty() {
-        return None;
-    }
-    if trimmed.starts_with("data:image/") {
-        return Some(trimmed.to_string());
-    }
-    let path = std::path::Path::new(trimmed);
-    let bytes = crate::base::disk::read(path).ok()?;
-    let ext = path
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    let (kind, bytes) = match ext.as_str() {
-        "png" => ("png", bytes),
-        "jpg" | "jpeg" => ("jpeg", bytes),
-        "svg" => ("svg+xml", bytes),
-        _ => {
-            let mut png = std::io::Cursor::new(Vec::new());
-            image::load_from_memory(&bytes)
-                .ok()?
-                .write_to(&mut png, image::ImageFormat::Png)
-                .ok()?;
-            ("png", png.into_inner())
-        }
-    };
-    Some(format!(
-        "data:image/{kind};base64,{}",
-        encode_base64(&bytes)
-    ))
 }

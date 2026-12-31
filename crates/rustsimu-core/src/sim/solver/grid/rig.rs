@@ -1,17 +1,19 @@
 //! A montagem de um bloco da folha no motor que o resolve no tempo.
 
-use std::collections::HashMap;
+use crate::base::tables::HashMap;
 use std::f64::consts::TAU;
 
 use super::block::Members;
-use super::chips::{Chip, Kind, Sense};
+use super::chips::{Chip, Kind, Mounted, Sense};
+use super::controls::Desk;
 use super::parts::{Element, SHORT_OHMS};
 use super::solve::{Branch, Couple, Parts, Place};
 use super::timed::{bias_part, Feed, FINE};
-use super::Reference;
+use super::{Ramp, Reference};
 use crate::model::network::{BranchReading, Level, Stretch, Track, Wave};
 use crate::sim::instruments::ToothedWheel;
-use crate::sim::solver::values::{self, Circuit, Source, POINTS};
+use crate::sim::solver::signals::CurrentOutput;
+use crate::sim::solver::values::{self, Circuit, Error, Source, POINTS};
 
 /// A partir desta resistência, a fuga de um condensador não conta (Ω).
 const NO_LEAK: f64 = 1e12;
@@ -19,6 +21,10 @@ const NO_LEAK: f64 = 1e12;
 const OPEN_OHMS: f64 = 1e12;
 /// Num salto que caia no fim de um intervalo, vale ainda o valor de antes.
 const JUST_BEFORE: f64 = 1e-6;
+
+/// O tempo que se dá a um bloco de controlo para passar a saída aos outros (s): nenhum, para as
+/// fontes.
+const AT_ONCE: f64 = 1e-9;
 
 /// A tensão entre dois nós e as correntes que se somam.
 struct Probe {
@@ -58,8 +64,12 @@ pub(super) struct Rig<'a> {
     curves: Vec<(i32, Vec<usize>)>,
     /// Quantos caminhos tem cada um.
     paths: Vec<usize>,
+    /// Os blocos de controlo.
+    desk: Desk,
     /// Se há um veio a rodar.
     turns: bool,
+    /// As saídas em corrente dos sensores.
+    loops: Vec<(CurrentOutput, Ramp)>,
     /// A menor indutância (H) e a menor capacidade (F).
     least: (f64, f64),
     /// Os fusíveis: o ramo da folha, o do circuito e a soma dos quadrados da corrente no tempo.
@@ -99,7 +109,9 @@ impl<'a> Rig<'a> {
             stores: Vec::new(),
             curves: Vec::new(),
             paths: Vec::new(),
+            desk: Desk::default(),
             turns: false,
+            loops: Vec::new(),
             least: (f64::INFINITY, f64::INFINITY),
             fuses: Vec::new(),
             summed: 0.0,
@@ -113,7 +125,7 @@ impl<'a> Rig<'a> {
             tracks: Vec::new(),
         };
         // O primeiro ponto de cada grupo de fontes sem referência, e as fontes até aos outros.
-        let mut roots: HashMap<usize, (usize, usize)> = HashMap::new();
+        let mut roots: HashMap<usize, (usize, usize)> = HashMap::default();
         for &p in points {
             let node = rig.circuit.node(None);
             rig.nodes.push(node);
@@ -231,7 +243,12 @@ impl<'a> Rig<'a> {
 
     /// Um semicondutor, a partir do ponto em que estava.
     fn chip(&mut self, chip: &Chip, nodes: &[usize], places: &[Place]) -> Option<()> {
-        let mounted = chip.kind.mount(&mut self.circuit, nodes).ok()?;
+        let mounted = match &chip.kind {
+            Kind::Control(part) => self.desk.add(&mut self.circuit, part, (chip.item, nodes)),
+            &Kind::Loop(ramp, _) => self.current_loop(ramp, nodes),
+            kind => kind.mount(&mut self.circuit, nodes),
+        };
+        let mounted = mounted.ok()?;
         let bias = self.feed.clock.bias_of(chip.item);
         for (&device, at) in mounted.devices.iter().zip(bias) {
             self.circuit.set_bias(device, at);
@@ -246,7 +263,8 @@ impl<'a> Rig<'a> {
             // Os díodos de dentro não têm bornes: só se lhes lê a corrente.
             let &(a, b) = chip.kind.ports().get(i).unwrap_or(&(0, 0));
             let mut ends = (nodes[a], nodes[b]);
-            if i == 0 && chip.output() == Some(chip.pins[a]) && self.knows_zero(chip, places) {
+            let amplifier = matches!(chip.kind, Kind::Amplifier(_));
+            if i == 0 && amplifier && self.knows_zero(chip, places) {
                 // A saída lê-se em relação ao zero da folha, e não ao borne negativo.
                 ends.1 = self.circuit.node(Some(Source::Dc(0.0)));
             }
@@ -309,7 +327,17 @@ impl<'a> Rig<'a> {
     }
 
     pub fn stores(&self) -> bool {
-        !self.stores.is_empty()
+        !self.stores.is_empty() || self.controls()
+    }
+
+    /// Se há blocos de controlo, que querem um relógio certo.
+    pub fn controls(&self) -> bool {
+        !self.desk.is_empty()
+    }
+
+    /// Só se quer a leitura: o estado dos blocos não anda.
+    pub fn freeze_controls(&mut self) {
+        self.desk.frozen = true;
     }
 
     pub fn has_curves(&self) -> bool {
@@ -335,6 +363,17 @@ impl<'a> Rig<'a> {
         self.circuit.seconds()
     }
 
+    fn current_loop(&mut self, ramp: Ramp, nodes: &[usize]) -> Result<Mounted, Error> {
+        let mut out = CurrentOutput::wire(&mut self.circuit, [nodes[0], nodes[1]], 0.0)?;
+        out.drive(&mut self.circuit, ramp.to)?;
+        self.loops.push((out, ramp));
+        Ok(Mounted {
+            devices: Vec::new(),
+            ports: vec![vec![Sense::Branch(out.exit())]],
+            stores: Vec::new(),
+        })
+    }
+
     pub fn rewind(&mut self, seconds: f64) {
         self.circuit.rewind(seconds);
     }
@@ -345,16 +384,12 @@ impl<'a> Rig<'a> {
     }
 
     pub fn step(&mut self, dt: f64) -> Option<()> {
+        if self.controls() {
+            self.set_sources(AT_ONCE);
+            self.desk.before(&mut self.circuit, dt)?;
+        }
         let from = self.circuit.seconds();
-        let at = POINTS.map(|part| from + (part - JUST_BEFORE) * dt);
-        for &(node, p) in &self.fixed {
-            let values = at.map(|t| self.feed.volts(p, t));
-            self.circuit.fix(node, Source::Step(values));
-        }
-        for &(branch, p, root) in &self.driven {
-            let values = at.map(|t| self.feed.volts(p, t) - self.feed.volts(root, t));
-            self.circuit.drive(branch, Source::Step(values));
-        }
+        self.set_sources(dt);
         for &(branch, wheel) in &self.teeth {
             // A roda conta o tempo a partir do fim do passo da simulação.
             let closed = wheel.has_tooth(from + 0.5 * dt - self.feed.clock.now);
@@ -368,6 +403,10 @@ impl<'a> Rig<'a> {
         }
         self.summed += dt;
         self.sum_up(dt)?;
+        if self.controls() {
+            self.set_sources(AT_ONCE);
+            self.desk.settle(&mut self.circuit);
+        }
         if self.recording {
             let seconds = self.circuit.seconds();
             for (k, &probe) in self.followed.iter().enumerate() {
@@ -377,6 +416,31 @@ impl<'a> Rig<'a> {
             }
         }
         Some(())
+    }
+
+    /// A tensão das fontes nos próximos `dt` segundos.
+    fn set_sources(&mut self, dt: f64) {
+        let from = self.circuit.seconds();
+        let at = POINTS.map(|part| from + (part - JUST_BEFORE) * dt);
+        for &(node, p) in &self.fixed {
+            let values = at.map(|t| self.feed.volts(p, t));
+            self.circuit.fix(node, Source::Step(values));
+        }
+        // Uma contínua fica como está: não é preciso voltar a pô-la em cada instante.
+        let feed = self.feed;
+        self.fixed.retain(|&(_, p)| !feed.is_still(p));
+        for &(branch, p, root) in &self.driven {
+            let values = at.map(|t| self.feed.volts(p, t) - self.feed.volts(root, t));
+            self.circuit.drive(branch, Source::Step(values));
+        }
+        let before = from + dt - self.feed.clock.now;
+        for (out, ramp) in &mut self.loops {
+            if ramp.from != ramp.to {
+                let amps = ramp.at(before, self.feed.clock.step);
+                // Mudar a corrente de uma fonte que já existe não falha.
+                let _ = out.drive(&mut self.circuit, amps);
+            }
+        }
     }
 
     /// Começa a somar o que passa em cada ramo.
@@ -552,6 +616,7 @@ impl<'a> Rig<'a> {
                 }
             }
         }
+        all.extend(self.desk.stored(&self.circuit));
         all
     }
 

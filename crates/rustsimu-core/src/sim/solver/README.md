@@ -6,16 +6,24 @@ Não decide o que é cada peça: pergunta a [`rules/`](../rules/README.md).
 
 | Ficheiro | O que tem |
 |---|---|
-| `cascade.rs` | Que peças ficam atuadas: repete o cálculo até nada mudar |
+| `blocks.rs` e [`blocks/`](blocks/README.md) | Os blocos de controlo, o comparador, o PID e a realimentação de estado, em diagrama e na rede. A folha usa-os por `grid/controls.rs` |
+| `cascade.rs` | Que peças ficam atuadas: repete o cálculo até nada mudar. Uma volta que deixa as peças como estavam não se repete |
 | `contacts.rs` | Que contactos ficam atuados: à mão, pela bobina, pelo tempo, por um cilindro ou por um disparo |
+| `comparator.rs` | O comparador com histerese: liga a saída aos 24 V e atua os contactos com a TAG dele |
 | `control.rs` e [`control/`](control/README.md) | O comando e a proteção no tempo: bobinas, temporizadores, disparos, segurança, acionamentos e automóvel. Por agora só na bancada |
+| `control_parts.rs` | O que cada peça de controlo mostra na folha: a marca na régua e a tensão na saída |
 | `grid.rs` e [`grid/`](grid/README.md) | As tensões e as correntes da folha, pelas propriedades das peças |
 | `impulses.rs` | As bobinas que se lembram: retenção, telerruptor, contador e interruptor horário |
 | `interlocks.rs` | Pares de contactores com encravamento mecânico |
 | `loads.rs` | O que fica ligado com a tensão que chega: bobinas, lâmpadas, fontes e cargas de fora |
 | `mains.rs` | As alimentações com vários condutores, a ponte, o transformador trifásico e o que as fontes pedem à entrada |
-| `pages.rs` | Um projeto com várias folhas, em que uma bobina comanda os contactos das outras |
+| `pages.rs` | Um projeto com várias folhas, em que uma bobina comanda os contactos das outras. Uma folha só elétrica que não recebe nada de novo fica como está |
 | `paths.rs` | Que bornes cada peça liga entre si, com os contactos no estado em que estão |
+| `proportional.rs` e [`proportional/`](proportional/README.md) | A parte elétrica das válvulas proporcionais: o cartão, o amplificador e os solenoides. Por agora só na bancada |
+| `sensors.rs` e [`sensors/`](sensors/README.md) | A parte elétrica dos sensores de medida (1124 a 1134): de quem recebe a leitura, quando está alimentada e o que põe nas saídas |
+| `groups.rs` | Num projeto com malhas, que folhas têm de dar o passo juntas |
+| `shares.rs` | Em quantas partes se faz um passo: numa malha com uma válvula proporcional, em partes de 5 ms no máximo |
+| `signals.rs` e [`signals/`](signals/README.md) | Os sinais analógicos: a ligação de um sensor pela TAG, a escala, as saídas em tensão e em corrente e a leitura por períodos. Na folha usam-se a ligação pela TAG e a saída em corrente; o resto, por agora, só na bancada |
 | `sources.rs` | As tensões das fontes da folha e a amostra dos geradores no instante pedido |
 | `supply.rs` | A tensão em cada nó: das alimentações, pelos fios e contactos, e através de transformadores e fontes |
 | `unwired.rs` | O estado das peças de uma folha sem um único fio: nada recebe tensão |

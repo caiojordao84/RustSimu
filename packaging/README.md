@@ -26,7 +26,7 @@ levam também os [`Projetos/`](../Projetos/README.md). A versão é a do `Cargo.
 | Ficheiro | Quando | O que faz |
 |---|---|---|
 | `../.github/workflows/ci.yml` | A cada push e pull request para `main` | Formatação, avisos e testes em Linux, Windows e macOS, o APK e a página do navegador (sem a publicar) |
-| `../.github/workflows/release.yml` | Numa tag `v*`, ou à mão | Todos os pacotes, com as notas tiradas do `CHANGELOG.md` |
+| `../.github/workflows/release.yml` | Numa tag `v*`, ou à mão | Todos os pacotes, com as notas tiradas do `CHANGELOG.md`. Ao publicar, põe também a página do navegador no GitHub Pages (uma vez, no repositório: Settings > Pages > Source: GitHub Actions) |
 | `../.github/workflows/android.yml` | Chamado pelos dois | O APK |
 
 As chaves para assinar estão nos segredos do repositório e nunca em ficheiros. Sem elas os pacotes fazem-se na mesma:

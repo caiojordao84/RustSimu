@@ -57,6 +57,17 @@ Uma decisão nova leva o número seguinte. Se mudar uma antiga, corrige-se a pá
 | 50 | [O eixo, o comando, o ar e o óleo andam no mesmo relógio](50-tudo-na-mesma-conta.md) | Conflitos com nome, bomba no eixo, pausa e ritmo, e a tabela das 179 peças do lote D; por agora na bancada |
 | 51 | [O veio na folha tem um encaixe próprio](51-o-veio-na-folha.md) | O encaixe não é um borne; a velocidade vem da conta; o motor calcula-se pela placa; o que muda nos projetos antigos |
 | 52 | [O que entra na 0.0.4A, e o que fica para a 0.0.x](52-o-que-entra-na-0-0-4a.md) | Ar, óleo, rede elétrica, nove máquinas, sinais analógicos e sete ferramentas da folha; o resto depois |
+| 53 | [Uma medida traz a qualidade com ela](53-uma-medida-traz-a-qualidade.md) | A TAG e o âmbito, dois sensores com o mesmo nome, a saída em corrente na rede, o laço aberto e o prazo de uma leitura; por agora na bancada |
+| 54 | [Um bloco, em circuito ou em diagrama](54-um-bloco-duas-vistas.md) | O relógio das amostras, a ordem dos blocos, os anéis recusados, a alimentação que limita a saída, o PID e a realimentação de estado; por agora na bancada |
+| 55 | [A abertura parcial entra na rede que já existe](55-a-abertura-parcial-entra-na-rede.md) | O carretel como uma lista de arestas, as leis novas ao lado das antigas, e o pedido, a corrente, a posição e o caudal como quatro valores; por agora na bancada |
+| 56 | [A malha fechada do cilindro](56-a-malha-fechada-do-cilindro.md) | As duas bancadas, a ordem de cada amostra, os ganhos em ar e em óleo, o módulo do óleo e o fim da escala; por agora na bancada |
+| 57 | [O que não muda o resultado da malha, e o que a falha faz](57-o-que-nao-muda-o-resultado.md) | Passos iguais com qualquer ecrã, a pausa, o circuito contra o diagrama, o transmissor sem alimentação e a bomba no eixo; por agora na bancada |
+| 58 | [A peça que mede dá o nome ao sensor](58-a-peca-que-mede-da-o-nome.md) | As duas metades na folha, a mudança de nome, a cópia, as saídas sem leitura e os limites de comutação |
+| 59 | [Os blocos de controlo na folha](59-os-blocos-na-folha.md) | A linha de sinal, o zero da folha, o relógio de meio milissegundo, a derivada por período e o comparador que atua contactos |
+| 60 | [Os proporcionais na folha](60-os-proporcionais-na-folha.md) | A régua em vez do carretel a meio, o amplificador ligado pela TAG, as alavancas e os tempos do carretel |
+| 61 | [Uma malha fechada na folha](61-uma-malha-na-folha.md) | O passo partido em 5 ms, o que a válvula obedece, as folhas que não se esperam, os dois projetos de posição e a fluidez com oito malhas |
+| 62 | [As ferramentas da folha](62-as-ferramentas-da-folha.md) | A régua que é do cilindro, a seta com a simulação parada, a imagem dentro do projeto, as figuras à frente e a lista de um `.ct` |
+| 63 | [Desenhar e calcular só o que muda](63-fazer-so-o-que-muda.md) | O que se refaz entre duas imagens, as voltas a mais do cálculo, e um passo demorado que espera pela imagem dele |
 
 ## As quinze de novembro
 

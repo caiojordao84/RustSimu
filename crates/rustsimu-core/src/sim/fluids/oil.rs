@@ -1,6 +1,6 @@
 //! As peças de óleo da folha, no cálculo e de volta. As direcionais estão em `valves.rs`.
 
-use std::collections::{HashMap, HashSet};
+use crate::base::tables::{HashMap, HashSet};
 
 use fluidos::contrato::EstadoCarretel;
 use fluidos::motor::Porta;

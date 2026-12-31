@@ -177,6 +177,7 @@ fn os_detetores_e_o_comutador_do_ct_sao_os_nossos() {
         ("E_B002", 7500),
         ("E_B003", 7506),
         ("E_B008", 7550),
+        ("PressureSwitchE", 7577),
     ] {
         let peca = so_uma_peca(tipo, "label S 1B1", &tres);
         assert_eq!((peca.tipo, peca.tag.as_str()), (nosso, "1B1"), "{tipo}");

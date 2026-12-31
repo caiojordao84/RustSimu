@@ -114,6 +114,10 @@ fn android_main(app: slint::android::AndroidApp) {
     // Os símbolos vêm no APK, mas o núcleo lê-os de uma pasta: copia-os uma vez para a
     // área privada da aplicação, antes de abrir qualquer folha.
     if let Some(dir) = app.internal_data_path() {
+        // Um aparelho não tem variáveis de ambiente: na compilação de medida vêm deste ficheiro.
+        if let Ok(value) = rustsimu_core::base::disk::read_to_string(dir.join("tempos")) {
+            std::env::set_var("RUSTSIMU_TEMPOS", value.trim());
+        }
         let assets = app.asset_manager();
         let installed = bundled::install_symbols(&dir, |name| {
             use std::io::Read;

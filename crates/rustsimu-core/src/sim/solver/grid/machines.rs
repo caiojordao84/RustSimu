@@ -7,7 +7,7 @@
 
 pub mod plate;
 
-use std::collections::{HashMap, HashSet};
+use crate::base::tables::{HashMap, HashSet};
 
 use super::chips::{Mounted, Sense};
 use crate::model::network::NetworkGraph;
@@ -59,7 +59,7 @@ enum Excitation {
 }
 
 /// Um motor com escovas, pelos ajustes dele, e como estava no início do passo.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(in crate::sim) struct Motor {
     excitation: Excitation,
     /// Se roda ao contrário com a mesma polaridade.
@@ -89,7 +89,7 @@ enum Control {
     Speed(f64, f64),
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(in crate::sim) struct Bench {
     control: Control,
     inertia: f64,
@@ -383,7 +383,7 @@ impl Bench {
 }
 
 /// O que está encostado a um veio.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(in crate::sim) enum Turning {
     Motor(Motor),
     Bench(Bench),
@@ -460,8 +460,8 @@ impl Shafts {
         graph: &NetworkGraph,
         mut extra: impl FnMut() -> usize,
     ) -> Self {
-        let mut of_group: HashMap<usize, usize> = HashMap::new();
-        let mut nodes = HashMap::new();
+        let mut of_group: HashMap<usize, usize> = HashMap::default();
+        let mut nodes = HashMap::default();
         // As bancadas que impõem uma velocidade: o veio, a peça e a velocidade.
         let mut asked: Vec<(usize, i32, f64)> = Vec::new();
         for (idx, item) in items.iter().enumerate() {

@@ -114,6 +114,7 @@ fn color_index(tipo: i32, color: i32, monochrome: bool) -> u8 {
         4003 => 1,
         4004 => 5,
         4005 => 7,
+        crate::model::SINAL => 6,
         _ => 7,
     }
 }

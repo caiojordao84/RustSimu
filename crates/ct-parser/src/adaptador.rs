@@ -85,11 +85,23 @@ pub struct TextoEsquema {
     pub altura_px: i32,
 }
 
+/// Uma lista de peças (`PART_LIST`) posta na página.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ListaEsquema {
+    pub id: u32,
+    /// O canto de cima, à esquerda.
+    pub x: i32,
+    pub y: i32,
+    /// As peças iguais numa só linha (`sum_list`).
+    pub junta: bool,
+}
+
 /// Resultado da tradução de uma página.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Adaptacao {
     pub esquema: Esquema,
     pub textos: Vec<TextoEsquema>,
+    pub listas: Vec<ListaEsquema>,
     /// `(id, tipo_ct)` fora do v1 ou sem conceito simulável.
     pub ignorados: Vec<(u32, String)>,
 }
@@ -101,6 +113,7 @@ pub fn adaptar(pagina: &Pagina) -> Adaptacao {
     let mut esquema = Esquema::default();
     let mut ignorados = Vec::new();
     let mut textos = Vec::new();
+    let mut listas = Vec::new();
 
     for (id, obj) in &pagina.objetos {
         if eh_conexao(&obj.tipo) {
@@ -111,6 +124,10 @@ pub fn adaptar(pagina: &Pagina) -> Adaptacao {
                 Some(t) => textos.push(t),
                 None => ignorados.push((*id, obj.tipo.clone())),
             }
+            continue;
+        }
+        if obj.tipo == "PART_LIST" {
+            listas.push(lista_de_objeto(*id, obj, &grelha));
             continue;
         }
         let Some(conceito) = conceito_importavel(obj) else {
@@ -160,6 +177,7 @@ pub fn adaptar(pagina: &Pagina) -> Adaptacao {
     Adaptacao {
         esquema,
         textos,
+        listas,
         ignorados,
     }
 }
@@ -215,6 +233,17 @@ fn caminho_entre(a: &Objeto, b: &Objeto, grelha: &Grelha) -> Vec<Segmento> {
     ligar_path_aos_alvos(&mut segs, de, ate);
     fechar_falhas(&mut segs);
     segs
+}
+
+fn lista_de_objeto(id: u32, obj: &Objeto, grelha: &Grelha) -> ListaEsquema {
+    let [x0, y0, x1, y1] = obj.bbox;
+    let (x, y) = grelha.px(x0.min(x1) as f64, y0.min(y1) as f64);
+    ListaEsquema {
+        id,
+        x,
+        y,
+        junta: obj.prop("sum_list") != Some("F"),
+    }
 }
 
 fn texto_de_objeto(id: u32, obj: &Objeto, grelha: &Grelha) -> Option<TextoEsquema> {

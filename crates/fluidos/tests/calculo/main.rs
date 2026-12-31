@@ -14,6 +14,8 @@ mod oleo_alimentacao;
 mod oleo_atuadores;
 mod oleo_valvulas;
 mod pressao;
+mod proporcionais;
+mod proporcionais_no_circuito;
 mod rede;
 mod rotacao;
 mod tratamento;

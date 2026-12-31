@@ -17,6 +17,7 @@ mod bomba_de_ar;
 mod carretel;
 mod comandos;
 mod passagens;
+mod proporcional;
 mod qualidade;
 mod retencao;
 mod tratamento;
@@ -28,11 +29,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) use ar::escapam;
 use ar::{NADA_S, PASSO_MINIMO_S};
+pub(crate) use proporcional::abertas;
 pub(crate) use trocos::Raizes;
 
 use crate::contrato::{EstadoPistao, NoFluido, Valvula};
 use crate::oleo::{self, PecaOleo};
 
+use crate::rede::CarretelContinuo;
 pub use crate::rede::Comando;
 pub use atuadores::{
     Amortecimento, Atrito, Atuador, Braco, Cilindro, Medidas, MotorDeAr, Musculo, Posicoes,
@@ -89,6 +92,12 @@ pub enum Dispositivo {
         portas: Vec<Porta>,
         /// O que move a válvula. Sem ele, fica onde a põem.
         carretel: Option<Box<Carretel>>,
+    },
+    /// Uma válvula que abre aos poucos. As arestas do carretel vão entre estas vias.
+    Proporcional {
+        id: u32,
+        vias: Vec<u32>,
+        carretel: Box<CarretelContinuo>,
     },
     /// `PVS1` — a saída fica ligada à entrada com mais pressão (OU).
     Alternancia {
@@ -404,6 +413,7 @@ impl Dispositivo {
             Self::Fonte { id, .. }
             | Self::Escape { id, .. }
             | Self::Direcional { id, .. }
+            | Self::Proporcional { id, .. }
             | Self::Alternancia { id, .. }
             | Self::DuasPressoes { id, .. }
             | Self::Atuador { id, .. }
@@ -439,6 +449,7 @@ impl Dispositivo {
             | Self::Escape { no, .. }
             | Self::BombaVacuo { no, .. }
             | Self::Ventosa { no, .. } => vec![*no],
+            Self::Proporcional { vias, .. } => vias.clone(),
             Self::Economizadora {
                 gerador, ventosa, ..
             } => vec![*gerador, *ventosa],
@@ -702,12 +713,14 @@ impl MotorFluidos {
         while ultimo.is_none() || resta > NADA_S {
             let chega = self.empurra_carreteis_de_oleo().unwrap_or(f64::INFINITY);
             let h = (resta.min(chega.max(PASSO_MINIMO_S)))
-                .min(oleo::passo_dos_amortecimentos(&self.oleo));
+                .min(oleo::passo_dos_amortecimentos(&self.oleo))
+                .min(self.passo_dos_continuos_de_oleo());
             resta -= h;
             let andou = self.anda_o_oleo(h);
             self.conta_o_oleo(&andou.1, h);
             ultimo = Some(andou);
             self.anda_carreteis_de_oleo(h);
+            self.anda_continuos_de_oleo(h);
         }
         let Some((estados, caudais)) = ultimo else {
             return;

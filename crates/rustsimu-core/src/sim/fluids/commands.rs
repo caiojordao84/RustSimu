@@ -1,9 +1,9 @@
 //! O que comanda as válvulas e as bombas: bobinas, a mão, a came e a pressão dos pilotos.
 
-use std::collections::{HashMap, HashSet};
+use crate::base::tables::{HashMap, HashSet};
 
 use fluidos::contrato::EstadoCarretel;
-use fluidos::motor::{Dispositivo, Haste, MotorFluidos};
+use fluidos::motor::{Dispositivo, MotorFluidos};
 use fluidos::oleo::PecaOleo;
 
 use super::cylinders::{
@@ -13,7 +13,9 @@ use super::links::{coil_pins_volts, solenoid_on, tag_upper};
 use super::motor::ports_of;
 use super::oil::library_spool;
 use super::valves::{previous, Settings};
-use super::{blocks, flow, native, oil_flow, oil_regulators, oil_supply, treatment, vacuum};
+use super::{
+    blocks, flow, native, oil_flow, oil_regulators, oil_supply, proportional, treatment, vacuum,
+};
 use crate::model::network::NetworkGraph;
 use crate::model::{Potential, SchematicItem, SimState};
 use crate::sim::solver::{volts_between, ExternalSimContext};
@@ -55,6 +57,7 @@ impl Commands<'_> {
                 flow::apply_commands(item, self.sim, motor);
                 vacuum::apply_commands(item, self.sim, motor);
                 let coils = |volts| self.strong_coils(volts);
+                proportional::apply_commands(self, (idx, item), &class, motor);
                 blocks::apply_commands(item, &class, self.sim, motor, &coils);
             }
         }
@@ -80,7 +83,7 @@ impl Commands<'_> {
         });
         Rods {
             own: own.collect(),
-            touches: touches(self.items, &cylinders, &HashSet::new()),
+            touches: touches(self.items, &cylinders, &HashSet::default()),
             cylinders,
         }
     }
@@ -211,12 +214,7 @@ impl Rods {
         let mine: Vec<&Touch> = self.touches.iter().filter(|t| t.item == idx).collect();
         if let [only] = mine.as_slice() {
             if let Some(&Some(cylinder)) = self.own.get(only.cylinder) {
-                let rod = Haste {
-                    cilindro: cylinder,
-                    avancado: only.side == 1,
-                    so_a_passar: passes_over,
-                    forca_n: force,
-                };
+                let rod = only.spot.rod(cylinder, passes_over, force);
                 motor.encosta(id, k == 0, rod);
                 return false;
             }
@@ -224,9 +222,9 @@ impl Rods {
         mine.iter().any(|t| {
             let cylinder = &self.cylinders[t.cylinder];
             if passes_over {
-                cylinder.passing(t.side)
+                cylinder.passing(t.spot)
             } else {
-                cylinder.at(t.side)
+                cylinder.at(t.spot)
             }
         })
     }
@@ -287,7 +285,7 @@ pub(super) fn coil_volts(
     coils: &HashSet<String>,
     sim: &SimState,
 ) -> HashMap<String, f64> {
-    let mut volts: HashMap<String, f64> = HashMap::new();
+    let mut volts: HashMap<String, f64> = HashMap::default();
     for (idx, item) in items.iter().enumerate() {
         let tag = tag_upper(item);
         let nodes = network

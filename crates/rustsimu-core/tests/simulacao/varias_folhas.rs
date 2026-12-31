@@ -153,3 +153,46 @@ fn os_comandos_de_cada_folha() {
     release_component_on_sim(&mut pages[0].doc, 2);
     assert!(held(&pages, 0, 2), "o interruptor fica");
 }
+
+/// Um temporizador numa folha segura o contacto dele noutra, passo após passo, enquanto está ligado.
+#[test]
+fn o_contacto_de_um_temporizador_de_outra_folha_nao_larga() {
+    let wire =
+        |id, a: (i32, i32), b: (i32, i32)| SchematicItem::new_wire(id, 4000, a.0, a.1, b.0, b.1);
+    let built = |items: Vec<SchematicItem>| {
+        let mut doc = SchematicDocument::default();
+        doc.items.extend(items);
+        doc
+    };
+    // Folha 1: L1 -> -KT1 (1 s) -> N. Folha 2: L1 -> contacto -KT1 -> -H1 -> N.
+    let mut timer = SchematicItem::new_symbol(3, 9004, 30, 60, "-KT1");
+    timer.value = "1".to_string();
+    let first = built(vec![
+        SchematicItem::new_symbol(1, 3000, 30, 12, ""),
+        SchematicItem::new_symbol(2, 3001, 30, 120, ""),
+        timer,
+        wire(4, (30, 12), pin(9004, 30, 60, 0)),
+        wire(5, pin(9004, 30, 60, 1), (30, 120)),
+    ]);
+    let second = built(vec![
+        SchematicItem::new_symbol(1, 3000, 30, 12, ""),
+        SchematicItem::new_symbol(2, 3001, 30, 120, ""),
+        SchematicItem::new_symbol(3, 7004, 30, 24, "-KT1"),
+        SchematicItem::new_symbol(4, 9008, 30, 60, "-H1"),
+        wire(5, (30, 12), pin(7004, 30, 24, 0)),
+        wire(6, pin(7004, 30, 24, 1), pin(9008, 30, 60, 0)),
+        wire(7, pin(9008, 30, 60, 1), (30, 120)),
+    ]);
+    let mut pages = vec![
+        ProjectPage::new(1, "Comando", first),
+        ProjectPage::new(2, "Sinal", second),
+    ];
+    for step in 1..=30 {
+        step_simulation_pages(&mut pages, 100);
+        let (timer, sim) = (pages[0].doc.sim.get(3), &pages[1].doc.sim);
+        let on = timer.active && timer.timer_elapsed_ms >= 1000;
+        assert_eq!(on, step >= 10, "o temporizador no passo {step}");
+        assert_eq!(sim.get(3).active, on, "o contacto no passo {step}");
+        assert_eq!(sim.get(4).active, on, "a lâmpada no passo {step}");
+    }
+}

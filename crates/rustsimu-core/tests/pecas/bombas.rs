@@ -81,7 +81,7 @@ fn unidade_hidraulica() {
 }
 
 /// Uma bomba que dá `lpm` até `max` bar, com fuga, contra uma mangueira.
-fn simple(lpm: f64, max: f64, leak: f64, load: f64) -> [f64; 2] {
+pub(super) fn simple(lpm: f64, max: f64, leak: f64, load: f64) -> [f64; 2] {
     let [bar] = balance(|[bar], _| pumped(lpm, *bar, max) - leak * bar - through(*bar, 0.0, load));
     [bar, through(bar, 0.0, load)]
 }

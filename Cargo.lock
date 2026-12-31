@@ -1002,7 +1002,7 @@ checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
 name = "ct-parser"
-version = "0.0.3"
+version = "0.0.4"
 
 [[package]]
 name = "ctor"
@@ -1333,7 +1333,7 @@ checksum = "98de4bbd547a563b716d8dfa9aad1cb19bfab00f4fa09a6a4ed21dbcf44ce9c4"
 
 [[package]]
 name = "fluidos"
-version = "0.0.3"
+version = "0.0.4"
 
 [[package]]
 name = "fnv"
@@ -2361,6 +2361,7 @@ dependencies = [
  "byteorder-lite",
  "color_quant",
  "gif 0.14.2",
+ "image-webp",
  "moxcms",
  "num-traits",
  "png 0.18.1",
@@ -4120,7 +4121,7 @@ dependencies = [
 
 [[package]]
 name = "rustsimu-app"
-version = "0.0.3"
+version = "0.0.4"
 dependencies = [
  "chrono",
  "femtovg",
@@ -4144,7 +4145,7 @@ dependencies = [
 
 [[package]]
 name = "rustsimu-core"
-version = "0.0.3"
+version = "0.0.4"
 dependencies = [
  "ct-parser",
  "flate2",
