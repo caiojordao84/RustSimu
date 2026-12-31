@@ -46,6 +46,7 @@ Não informe um número fixo de testes: a suíte cresceu além dos 78/86 citados
 * **Medida da folha**: a do papel, em `project::xref::sheet_dimensions` (A4 deitado: 330 × 233,3 u), igual no ecrã e na exportação.
 * **Projetos abertos** (`src/app/open.rs`, `ui/app/projects.slint`): o projeto à vista está em `State` (`editor`, `view`…) e os outros guardados ao lado; mudar de separador troca-os. Um campo novo de `State` que seja do projeto tem de ir também nessa troca.
 * **Windows CI**: ativa `git config --system core.longpaths true` antes do checkout (caminhos longos do QET).
+* **Fins de linha**: o `.gitattributes` proíbe o git de os trocar, para os desenhos embutidos serem iguais em todos os sistemas. Um código que procura num SVG não conta com `\n` antes ou depois de uma marca.
 
 ## Regras inegociáveis
 

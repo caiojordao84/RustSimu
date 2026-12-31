@@ -226,22 +226,19 @@ pub fn estado(classe: &str, n: u64) -> Option<(String, impl FnOnce() -> String)>
 
 const LIMITADOR: &str = "Stroke_Limiter";
 
-/// O desenho com mais um grupo, tirado de `outro`.
+/// O desenho com mais um grupo, tirado de `outro`. Serve com qualquer fim de linha (`\n` ou `\r\n`).
 fn com_o_grupo(svg: &str, outro: &str, nome: &str) -> String {
-    let abre = format!("    <g id=\"{nome}\">");
-    let grupo = outro.find(&abre).and_then(|i| {
-        let fim = outro[i..].find("</g>\n")? + 5;
-        Some(&outro[i..i + fim])
-    });
-    // Entra no fim da camada dos traços.
-    svg.replacen(
-        "  </g>\n  <g id=\"Port_Names\">",
-        &format!(
-            "{}  </g>\n  <g id=\"Port_Names\">",
-            grupo.unwrap_or_default()
-        ),
-        1,
-    )
+    let junta = || {
+        let i = outro.find(&format!("    <g id=\"{nome}\">"))?;
+        let fim = i + outro[i..].find("</g>")?;
+        let fim = fim + outro[fim..].find('\n')? + 1;
+        // Entra no fim da camada dos traços, a que vem antes dos nomes das vias.
+        let nomes = svg.find("<g id=\"Port_Names\">")?;
+        let fecho = svg[..nomes].rfind("</g>")?;
+        let linha = svg[..fecho].rfind('\n')? + 1;
+        Some([&svg[..linha], &outro[i..fim], &svg[linha..]].concat())
+    };
+    junta().unwrap_or_else(|| svg.to_owned())
 }
 
 /// O estado de uma destas com a simulação parada, se os ajustes dela o mudam.

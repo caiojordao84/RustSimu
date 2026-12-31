@@ -65,7 +65,8 @@ fn as_partes_juntam_se_no_mesmo_desenho() {
 fn a_alavanca_trocada_nao_muda_o_corpo() {
     let grupo = |svg: &str, nome: &str| {
         let i = svg.find(&format!("<g id=\"{nome}\">")).unwrap();
-        svg[i..i + svg[i..].find("</g>").unwrap()].to_owned()
+        let grupo = &svg[i..i + svg[i..].find("</g>").unwrap()];
+        grupo.lines().map(str::to_owned).collect::<Vec<_>>()
     };
     for fechada in [false, true] {
         let certa = desenho(CORTE, estado_do_corte(fechada, false));
@@ -96,4 +97,16 @@ fn cada_peca_tem_o_seu_desenho() {
         .map(|classe| corpo(&svg(classe, 0.0).unwrap().0))
         .collect();
     assert_eq!(todos.len(), CLASSES.len());
+}
+
+/// O mesmo desenho com os fins de linha do Windows: o grupo entra na mesma, e no mesmo sítio.
+#[test]
+fn o_grupo_entra_com_qualquer_fim_de_linha() {
+    let estados = estados(CARTUCHO_ABRE).unwrap();
+    let unix = |k: usize| estados[k].replace("\r\n", "\n");
+    let windows = |k: usize| unix(k).replace('\n', "\r\n");
+    let certo = com_o_grupo(&unix(0), &unix(2), LIMITADOR);
+    assert!(certo.contains(LIMITADOR));
+    let outro = com_o_grupo(&windows(0), &windows(2), LIMITADOR);
+    assert_eq!(outro.replace("\r\n", "\n"), certo);
 }
